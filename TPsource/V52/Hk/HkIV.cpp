@@ -660,12 +660,16 @@ void tall_etulos(INT32 badge, INT32 t, INT32 tms, INT r_no, int Jono)
 	if ((d = getpos(kno)) > 0) {
 		bool tallfl = false;
 		int tt;
+		INT32 t_tunn;
 
 		itm.kno = kno;
+		t += aikajono[jono]->aikakorjaus;
+		t_tunn = t;
+		if (tunnjono >= 0)
+			t_tunn = tunn_hae_aika(t, kno);   // ottaa ajat-lukon: ennen tall-lukkoa
 		SiTallLukko tallLukko;   // lukko ennen GETREC, ks. SiTallLukko
 		kilp.GETREC(d);
 		entkilp = kilp;
-		t += aikajono[jono]->aikakorjaus;
 		tt = itm.t;
 		itm.t += aikajono[jono]->aikakorjaus * AIKAJAK;
 		itm.date = tm_copydate(itm.t, tt, itm.date);
@@ -689,7 +693,7 @@ void tall_etulos(INT32 badge, INT32 t, INT32 tms, INT r_no, int Jono)
 			piste = 0;
 			}
 		 if (tunnjono >= 0) {
-			t = tunn_hae_aika(t, kno);
+			t = t_tunn;
 			}
 		if (piste >= 0 && t != TMAALI0) {
 			INT32 tls0;

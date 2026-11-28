@@ -757,7 +757,7 @@ static void tark_tls(int cn)
 	  }
    }
 
-#if defined(MAALI)
+#if defined(MAALI) && (defined(EMITLEIMAT) || defined(LUENTA))
 void lahkvaihto(INT ekno, INT eos, INT kno, INT os, INT kielto)
    {
    INT  cn ;
@@ -932,7 +932,7 @@ void tarkcom(LPVOID lpCn)
 					 tark_tls(cn);
 					 break;
 				  case AIKAT:
-#if defined(MAALI)
+#if defined(MAALI) && !defined(LUENTA)
 					 tark_aika(cn);
 #else
 #ifndef LANGSV_K
@@ -948,17 +948,17 @@ void tarkcom(LPVOID lpCn)
 					 tark_ylahto(cn);
 					 break;
 				  case EMITT:
-#if defined(MAALI)
+#if defined(EMITLEIMAT) && defined(MAALI) && !defined(LUENTA)
 					 tark_emit(cn);
 #endif
 					 break;
 				  case EMITVA:
-#if defined(MAALI)
+#if defined(EMITLEIMAT) && defined(MAALI) && !defined(LUENTA)
 					 tark_emitva(cn);
 #endif
 					 break;
 				  case VEMITT:
-#if defined(MAALI)
+#if defined(EMITLEIMAT) && defined(MAALI) && !defined(LUENTA)
 					 tark_vemit(cn);
 #endif
                      break;

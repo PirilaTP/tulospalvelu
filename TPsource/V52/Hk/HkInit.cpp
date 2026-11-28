@@ -2328,7 +2328,6 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 			if (ajanottofl == -1)
 			   ajanottofl = 0;
 			emitfl = 1;
-			kaikki_ajat[ny+1] = 2;
 #ifdef TCPLUKIJA
 			if (!wmemcmpU(fldn+pos+1, L"UDP", 3)) {
 				if (fldn[pos+4] == L'S')

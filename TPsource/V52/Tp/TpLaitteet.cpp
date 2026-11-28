@@ -2567,7 +2567,7 @@ INT start_regnly(INT r_no)
 			   parity = 'n';
 			   break;
 		   }
-		   if (kello_baud && (regnly[r_no] < 10 || regnly[r_no] == LID_ARES || regnly[r_no] == LID_FEIG || regnly[r_no] == LID_LUKIJA || regnly[r_no] == LID_SRRLUKIJA)) {
+		   if (kello_baud && (regnly[r_no] < 10 || regnly[r_no] == LID_ARES || regnly[r_no] == LID_FEIG)) {
 			   bd = kello_baud;
 		   }
 	   }

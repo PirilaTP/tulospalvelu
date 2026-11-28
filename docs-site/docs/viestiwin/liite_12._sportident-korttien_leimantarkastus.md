@@ -59,6 +59,8 @@ missä:
 `LUKIJA=`-parametri **ei** lue SportIdent-kortteja: se on tarkoitettu
 Emit-lukijoille ja SRR-donglen radioleimauksille.
 
+**Tunnistinlaji ennen käynnistystä.** Aseta kilpailun tunnistinlajiksi SportIdent kilpailun määrityksissä ennen kuin työasemat käynnistetään. Jos työasemalle on määritelty SportIdent-lukija mutta kilpailun tunnistin on jokin muu, ohjelma vain varoittaa käynnistyessään eikä korjaa asetusta. Tällöin kortin numero voi mennä päällekkäin toisen kortin numeron kanssa.
+
 Leimantarkastuksessa **ei** anneta `AIKALUKIJAx=VAINz`-parametria — se on
 tarkoitettu vain ajanottokäyttöön. Ilman `AIKALUKIJA`-parametria ohjelma toimii
 leimantarkastusmoodissa: kortin leimaukset luetaan ja tarkistetaan ratatietoja vasten.

@@ -91,16 +91,8 @@ ajat kirjataan lokiin, jos `LOKI` on käytössä.
 ### A11.4 Sarjaportin tiedonsiirtonopeus
 
 SRR-dongle käyttää tiedonsiirtonopeutta **38400 b/s**. `SRRLUKIJA`-parametri asettaa
-oletusnopeudeksi 38400 b/s automaattisesti, joten `KELLOBAUD`-parametria ei tarvita.
-
-Jos käytetään `LUKIJA`-parametria, oletusnopeus on 9600 b/s. Suorassa USB-kytkennässä
-tällä ei ole merkitystä, koska USB CDC -virtuaalisarjaportit välittävät datan riippumatta
-isäntäkoneen asettamasta nopeudesta. RS-232-kytkennässä tai radiomodeemisillan kautta
-on lisättävä:
-
-```
-KELLOBAUD=38400
-```
+nopeuden automaattisesti, eikä `KELLOBAUD`-parametri vaikuta siihen. Käytä donglelle
+vain `SRRLUKIJA=n`-parametria.
 
 ### A11.5 Toiminnan tarkistus
 
@@ -120,7 +112,7 @@ Kun ohjelma on käynnistetty ja ajanotto on aktiivisena:
 | Ongelma | Todennäköinen syy | Ratkaisu |
 |---|---|---|
 | Ei mitään AJANOTTO-näytöllä | Väärä COM-portti tai dongle ei ole kytketty | Tarkista portti Laitehallinnasta |
-| Ei mitään, RS-232-kytkennässä | Väärä tiedonsiirtonopeus | Käytä `SRRLUKIJA` tai lisää `KELLOBAUD=38400` |
+| Ei mitään, RS-232-kytkennässä | Väärä tiedonsiirtonopeus | Käytä `SRRLUKIJA=n`-parametria (asettaa nopeuden 38400 b/s automaattisesti) |
 | Väärä korttinumero | Vanhentunut ohjelmaversio | Päivitä ohjelma SRR-tukea sisältävään versioon |
 | Leimoja ei tule muilla kuin SIAC-korteilla | Kortti ei lähetä radioleimauksia | Normaali toiminta: SRR vastaanottaa vain SIAC-korttien Air+-leimauksia |
 | Numero näkyy mutta nimi puuttuu | Kilpailijatiedostossa ei kyseistä korttia | Normaali toiminta tuntemattomille korteille |
