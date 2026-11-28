@@ -1,0 +1,295 @@
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Copyright (C) 2015 Pekka Pirila
+// Licensed under the GNU General Public License v3 or later; see RestService.h.
+
+#include "doctest.h"
+#include "RestService.h"
+#include "RestHash.h"
+
+using namespace rest;
+
+namespace {
+
+const long long NOW = 1781436725000LL;  // 2026-06-14T14:32:05+03:00
+
+class FakeData : public DataProvider {
+public:
+	FakeData() : isReady(true), lastUpdate(NOW - 2000), calls(0), lastRoles(0) {}
+	bool ready() { return isReady; }
+	int stage() { return 1; }
+	long long dataVersion() { return 18234; }
+	SourceInfo source() { SourceInfo s; s.lastUpdateMs = lastUpdate; return s; }
+	HandlerResult handle(RouteId id, const RouteMatch &m, const HttpRequest &, RoleSet roles, JsonWriter &out)
+	{
+		calls++;
+		lastRoles = roles;
+		if (id == R_V1_CLASS_SPLITS) {
+			if (*m.param("class") != "H21")
+				return HandlerResult::fail(404, "class_not_found", "Unknown class.");
+			out.field("class", "H21");
+			return HandlerResult();
+		}
+		out.field("name", "Testikisa");
+		return HandlerResult();
+	}
+	bool isReady;
+	long long lastUpdate;
+	int calls;
+	RoleSet lastRoles;
+};
+
+HttpRequest get(const std::string &target, const char *key = 0)
+{
+	HttpRequestParser p((HttpLimits()));
+	std::string text = "GET " + target + " HTTP/1.1\r\nHost: tulos\r\n";
+	if (key)
+		text += std::string("Authorization: Bearer ") + key + "\r\n";
+	text += "\r\n";
+	REQUIRE(p.feed(text.data(), text.size()) == HTTP_COMPLETE);
+	return p.request();
+}
+
+RestConfig config()
+{
+	RestConfig c;
+	ApiKey ops;
+	ops.clientId = "ops";
+	ops.sha256Hex = toHex(sha256("ops-key"));
+	ops.roles = ROLE_OPERATIONS;
+	c.auth.keys.push_back(ops);
+	ApiKey cis;
+	cis.clientId = "cis";
+	cis.sha256Hex = toHex(sha256("cis-key"));
+	cis.roles = ROLE_COMMENTATOR;
+	c.auth.keys.push_back(cis);
+	c.auth.anonymousRoles = ROLE_PUBLIC;
+	return c;
+}
+
+AppInfo app()
+{
+	AppInfo a;
+	a.application = "HkKisaWin";
+	a.appVersion = "5.21";
+	a.appBuild = "5.22.002/2026-07-31";
+	a.gitCommit = "abc1234";
+	a.startedAtMs = NOW - 3600 * 1000;
+	return a;
+}
+
+ApiDescriptions docs()
+{
+	ApiDescriptions d;
+	d.openapiYaml = "openapi: 3.1.0\n";
+	d.openapiVersion = "1.0.0";
+	return d;
+}
+
+const std::string *hdr(const HttpResponse &r, const char *name)
+{
+	for (size_t i = 0; i < r.headers.size(); i++)
+		if (equalsIgnoreCase(r.headers[i].name, name))
+			return &r.headers[i].value;
+	return 0;
+}
+
+} // namespace
+
+TEST_CASE("iso time with offset (V-API-5)") {
+	CHECK(RestService::isoTime(NOW, 180) == "2026-06-14T14:32:05+03:00");
+	CHECK(RestService::isoTime(0, 0) == "1970-01-01T00:00:00+00:00");
+	CHECK(RestService::isoTime(NOW, -330) == "2026-06-14T06:02:05-05:30");
+	CHECK(RestService::isoTime(951782400000LL, 0) == "2000-02-29T00:00:00+00:00");
+}
+
+TEST_CASE("every response has X-Api-Version; errors use the common body (V-VER-3, V-API-7)") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	ServiceResult r = s.handle(get("/api/v1/nothing"), "10.0.0.1", NOW, 180);
+	CHECK(r.response.status == 404);
+	REQUIRE(hdr(r.response, "X-Api-Version"));
+	CHECK(*hdr(r.response, "X-Api-Version") == REST_API_VERSION);
+	CHECK(r.response.body == "{\"error\":\"not_found\",\"message\":\"Unknown path.\"}");
+}
+
+TEST_CASE("version is open and hides details without operations (V-VER-1, V-VER-6)") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	ServiceResult r = s.handle(get("/api/version"), "10.0.0.1", NOW, 180);
+	REQUIRE(r.response.status == 200);
+	const std::string &b = r.response.body;
+	CHECK(b.find("\"service\":\"tulospalvelu-rest\"") != std::string::npos);
+	CHECK(b.find("\"domain\":\"individual\"") != std::string::npos);
+	CHECK(b.find("\"git_commit\":null") != std::string::npos);
+	CHECK(b.find("\"uptime_s\":null") != std::string::npos);
+	CHECK(b.find("\"openapi_version\":\"1.0.0\"") != std::string::npos);
+	CHECK(b.find("\"asyncapi_version\":null") != std::string::npos);
+	CHECK(b.find("\"auth\":\"on\"") != std::string::npos);
+
+	r = s.handle(get("/api/v1/version", "ops-key"), "10.0.0.1", NOW, 180);
+	CHECK(r.response.body.find("\"git_commit\":\"abc1234\"") != std::string::npos);
+	CHECK(r.response.body.find("\"uptime_s\":3600") != std::string::npos);
+	CHECK(r.response.body.find("\"started_at\":\"2026-06-14T13:32:05+03:00\"") != std::string::npos);
+}
+
+TEST_CASE("docs.public = no requires a key for descriptions, not for health") {
+	FakeData d;
+	RestConfig c = config();
+	c.docs.isPublic = false;
+	RestService s(c, app(), docs(), &d);
+	CHECK(s.handle(get("/api/version"), "10.0.0.1", NOW, 0).response.status == 401);
+	CHECK(s.handle(get("/api/version", "cis-key"), "10.0.0.1", NOW, 0).response.status == 200);
+	CHECK(s.handle(get("/api/health"), "10.0.0.1", NOW, 0).response.status == 200);
+}
+
+TEST_CASE("health reports not_ready and stale (V-VER-7)") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	ServiceResult r = s.handle(get("/api/health"), "10.0.0.1", NOW, 0);
+	CHECK(r.response.status == 200);
+	CHECK(r.response.body == "{\"status\":\"ok\"}");
+	d.isReady = false;
+	d.lastUpdate = NOW - 61000;
+	r = s.handle(get("/api/health"), "10.0.0.1", NOW, 0);
+	CHECK(r.response.status == 503);
+	CHECK(r.response.body == "{\"status\":\"degraded\",\"reasons\":[\"not_ready\",\"stale\"]}");
+}
+
+TEST_CASE("data responses carry the envelope (V-API-10)") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	ServiceResult r = s.handle(get("/api/v1/competition"), "10.0.0.1", NOW, 180);
+	REQUIRE(r.response.status == 200);
+	CHECK(r.response.body == "{\"generated\":\"2026-06-14T14:32:05+03:00\",\"stage\":1,\"data_version\":18234,"
+		"\"source\":{\"mode\":\"network-client\",\"last_update\":\"2026-06-14T14:32:03+03:00\","
+		"\"last_update_age_s\":2},\"name\":\"Testikisa\"}");
+	CHECK(d.lastRoles == ROLE_PUBLIC);
+}
+
+TEST_CASE("handler errors and not_ready") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	ServiceResult r = s.handle(get("/api/v1/classes/D99/splits"), "10.0.0.1", NOW, 0);
+	CHECK(r.response.status == 404);
+	CHECK(r.response.body.find("class_not_found") != std::string::npos);
+	d.isReady = false;
+	r = s.handle(get("/api/v1/classes"), "10.0.0.1", NOW, 0);
+	CHECK(r.response.status == 503);
+	CHECK(r.response.body.find("not_ready") != std::string::npos);
+}
+
+TEST_CASE("roles: anonymous 401, wrong role 403, invalid key 401 and logged (V-SEC-4)") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	ServiceResult r = s.handle(get("/api/v1/status"), "10.0.0.1", NOW, 0);
+	CHECK(r.response.status == 401);
+	CHECK(hdr(r.response, "WWW-Authenticate"));
+	CHECK(s.handle(get("/api/v1/status", "cis-key"), "10.0.0.1", NOW, 0).response.status == 200);
+	CHECK(s.handle(get("/api/v1/status/connections", "cis-key"), "10.0.0.1", NOW, 0).response.status == 403);
+	CHECK(s.handle(get("/api/v1/status/connections", "ops-key"), "10.0.0.1", NOW, 0).response.status == 200);
+	r = s.handle(get("/api/v1/classes", "bad"), "10.0.0.1", NOW, 0);
+	CHECK(r.response.status == 401);
+	bool logged = false;
+	for (size_t i = 0; i < r.log.size(); i++)
+		if (r.log[i].find("auth_failure 10.0.0.1 invalid_key") == 0)
+			logged = true;
+	CHECK(logged);
+}
+
+TEST_CASE("relay-only path in an individual competition is 400 (V-API-11)") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	ServiceResult r = s.handle(get("/api/v1/classes/H21/legs/1/splits"), "10.0.0.1", NOW, 0);
+	CHECK(r.response.status == 400);
+	CHECK(d.calls == 0);
+}
+
+TEST_CASE("405 with Allow") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	HttpRequest req = get("/api/v1/classes");
+	req.method = "DELETE";
+	ServiceResult r = s.handle(req, "10.0.0.1", NOW, 0);
+	CHECK(r.response.status == 405);
+	REQUIRE(hdr(r.response, "Allow"));
+	CHECK(*hdr(r.response, "Allow") == "GET, HEAD");
+}
+
+TEST_CASE("rate limit per key, health not counted (V-SEC-2, V-VER-7)") {
+	FakeData d;
+	RestConfig c = config();
+	c.rateLimitPerMinPerKey = 2;
+	RestService s(c, app(), docs(), &d);
+	CHECK(s.handle(get("/api/v1/classes"), "10.0.0.1", NOW, 0).response.status == 200);
+	CHECK(s.handle(get("/api/v1/classes"), "10.0.0.1", NOW, 0).response.status == 200);
+	ServiceResult r = s.handle(get("/api/v1/classes"), "10.0.0.1", NOW, 0);
+	CHECK(r.response.status == 429);
+	CHECK(hdr(r.response, "Retry-After"));
+	CHECK(s.handle(get("/api/v1/classes"), "10.0.0.2", NOW, 0).response.status == 200);  // other client
+	CHECK(s.handle(get("/api/health"), "10.0.0.1", NOW, 0).response.status == 200);
+}
+
+TEST_CASE("descriptions: ETag and 304, 503 when not embedded (V-SPEC-5)") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	ServiceResult r = s.handle(get("/api/v1/openapi.yaml"), "10.0.0.1", NOW, 0);
+	REQUIRE(r.response.status == 200);
+	CHECK(r.response.body == "openapi: 3.1.0\n");
+	REQUIRE(hdr(r.response, "ETag"));
+	std::string etag = *hdr(r.response, "ETag");
+	CHECK(*hdr(r.response, "Cache-Control") == "no-cache");
+	HttpRequest cond = get("/api/v1/openapi.yaml");
+	HttpHeader h;
+	h.name = "If-None-Match";
+	h.value = "W/" + etag;
+	cond.headers.push_back(h);
+	CHECK(s.handle(cond, "10.0.0.1", NOW, 0).response.status == 304);
+	CHECK(s.handle(get("/api/v1/asyncapi.json"), "10.0.0.1", NOW, 0).response.status == 503);
+}
+
+TEST_CASE("key is not written to the access log (V-PRX-12)") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	ServiceResult r = s.handle(get("/api/v1/classes?key=cis-key"), "10.0.0.1", NOW, 0);
+	for (size_t i = 0; i < r.log.size(); i++)
+		CHECK(r.log[i].find("cis-key") == std::string::npos);
+}
+
+TEST_CASE("CORS only for configured origins (V-SEC-3)") {
+	FakeData d;
+	RestConfig c = config();
+	c.server.corsOrigins.push_back("https://cis.example");
+	RestService s(c, app(), docs(), &d);
+	HttpRequest req = get("/api/v1/classes");
+	HttpHeader o;
+	o.name = "Origin";
+	o.value = "https://cis.example";
+	req.headers.push_back(o);
+	ServiceResult r = s.handle(req, "10.0.0.1", NOW, 0);
+	REQUIRE(hdr(r.response, "Access-Control-Allow-Origin"));
+	req.headers.back().value = "https://evil.example";
+	r = s.handle(req, "10.0.0.1", NOW, 0);
+	CHECK_FALSE(hdr(r.response, "Access-Control-Allow-Origin"));
+	HttpRequest pre = get("/api/v1/classes");
+	pre.method = "OPTIONS";
+	o.value = "https://cis.example";
+	pre.headers.push_back(o);
+	r = s.handle(pre, "10.0.0.1", NOW, 0);
+	CHECK(r.response.status == 204);
+	CHECK(hdr(r.response, "Access-Control-Allow-Methods"));
+}
+
+TEST_CASE("forwarded client address used for key IP checks (V-SEC-5)") {
+	FakeData d;
+	RestConfig c = config();
+	c.server.trustedProxies.push_back("127.0.0.1");
+	c.auth.keys[1].allowedIps.push_back("192.168.1.20");
+	RestService s(c, app(), docs(), &d);
+	HttpRequest req = get("/api/v1/status", "cis-key");
+	HttpHeader h;
+	h.name = "X-Forwarded-For";
+	h.value = "192.168.1.20";
+	req.headers.push_back(h);
+	CHECK(s.handle(req, "127.0.0.1", NOW, 0).response.status == 200);
+	CHECK(s.handle(req, "10.9.9.9", NOW, 0).response.status == 403);  // untrusted peer
+}

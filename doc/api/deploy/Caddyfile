@@ -1,0 +1,66 @@
+# Caddy profile for the tulospalvelu REST API (requirements 9.6, V-PRX-8).
+# Phase 1 skeleton: proxying, health check and log filtering. The browser
+# applications (/cis/, /dashboard/, V-PRX-10..18) and the deployment guide
+# (V-DOK-2) are added in phases 2-4.
+#
+# Network layout (K30, V-SEC-6):
+#   - HkKisaWin / ViestiWin runs on the API machine in the timing network
+#     and listens on 127.0.0.1:8080 only (restapi.xml: bind_address).
+#   - Caddy runs on the same machine and is the only service visible to
+#     the user network. Users have no access to the timing network: the
+#     program's own data transfer ports (laskenta.cfg yhteys<n>, UDP/TCP)
+#     must not be reachable from the user network. Check this with the
+#     firewall before the competition.
+#
+# Replace USER_NETWORK_ADDRESS with the API machine's address in the user
+# network (or a host name with TLS). Tested Caddy version: not yet tested
+# (to be recorded in the deployment guide).
+
+{
+	# No automatic HTTPS for a plain address in a closed network; use a
+	# host name and remove this line to get certificates (V-PRX-5).
+	auto_https off
+}
+
+http://USER_NETWORK_ADDRESS:80 {
+	# Listen only on the user network interface, not on the timing network.
+	bind USER_NETWORK_ADDRESS
+
+	log {
+		output file caddy-access.log
+		format filter {
+			wrap json
+			# The API key never ends up in the access log (V-PRX-12).
+			fields {
+				request>headers>Authorization delete
+				request>headers>X-Api-Key delete
+				request>uri query {
+					replace key ***
+				}
+			}
+		}
+	}
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8080 {
+			# Health check of the application (V-VER-7, V-PRX-7 d).
+			health_uri /api/health
+			health_interval 10s
+			# WebSocket upgrades are passed on automatically; keep idle
+			# connections longer than websocket.ping_interval_s (V-PRX-7 a).
+			transport http {
+				read_timeout 120s
+			}
+			# The application trusts X-Forwarded-* only from 127.0.0.1
+			# (server.trusted_proxies, V-SEC-5).
+		}
+	}
+
+	handle /api {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		respond "tulospalvelu REST API: see /api" 404
+	}
+}
