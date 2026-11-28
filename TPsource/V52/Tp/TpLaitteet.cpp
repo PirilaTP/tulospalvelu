@@ -1857,7 +1857,7 @@ static bool ecAsetaKelloAlussa(int r_no, wchar_t *txt)
 	if (!vastasi)
 		wcscpy(txt, L"Kellon asetus: asema ei vastannut.");
 	else
-		swprintf(txt, L"Kellon asetus epäonnistui, aseman kello %s.", AIKATOWSTRS(was, ecdata[r_no].devtime, t0));
+		swprintf(txt, L"Kellon asetus ep\x00E4onnistui, aseman kello %s.", AIKATOWSTRS(was, ecdata[r_no].devtime, t0));
 	return(false);
 }
 
@@ -1929,7 +1929,7 @@ static void ecAsetaKoodiAlussa(int r_no)
 	if (!vastasi)
 		swprintf(msg, L"Lukija %d: asema ei vastannut. Koodia %d ei voitu varmistaa.", r_no + 1, koodi);
 	else
-		swprintf(msg, L"Lukija %d: koodin asetus epäonnistui. Haluttu koodi %d, asemalla %d.",
+		swprintf(msg, L"Lukija %d: koodin asetus ep\x00E4onnistui. Haluttu koodi %d, asemalla %d.",
 			r_no + 1, koodi, (int) ecdata[r_no].code);
 	ecNaytaTila(msg);
 }
