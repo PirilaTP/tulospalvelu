@@ -62,20 +62,20 @@ static bool kirjYhd = false;
 static ColTp FileCols0[HT_FILECOLS]
  = {
 	{L"Id", 50, 1, 0, 0, true},
-	{L"Sukunimi", 80, 1, 1, 0, true},
-	{L"Etunimi", 80, 1, 2, 0, true},
-	{L"Seura", 100, 1, 3, 0, true},
-	{L"Maa", 30, 1, 4, 0, true},
-	{L"Joukkue", 55, 1, 11, 0, true},
-	{L"Sarja", 60, 1, 7, 0, true},
-	{L"Badge", 45, 1, 9, 0, true},
-	{L"Bib", 40, 1, 8, 0, false},
-	{L"Sukup.", 30, 1, 6, 0, false},
-	{L"Synt.", 30, 1, 5, 0, false},
-	{L"Ikä", 50, 1, 0, 0, false},
-	{L"OsOttoLkm", 60, 1, 0, 0, false},
-	{L"ViimOsOtto", 60, 1, 0, 0, false},
-	{L"Lisätieto", 60, 1, 0, 0, false}
+	{L"Sukunimi", 80, 1, 0, 1, true},
+	{L"Etunimi", 80, 1, 0, 2, true},
+	{L"Seura", 100, 1, 0, 3, true},
+	{L"Maa", 30, 1, 0, 4, true},
+	{L"Joukkue", 55, 1, 0, 11, true},
+	{L"Sarja", 60, 1, 0, 7, true},
+	{L"Badge", 45, 1, 0, 9, true},
+	{L"Bib", 40, 1, 0, 8, false},
+	{L"Sukup.", 30, 1, 0, 6, false},
+	{L"Synt.", 30, 1, 0, 5, false},
+	{L"Ikä", 50, 1, 0, -1, false},
+	{L"OsOttoLkm", 60, 1, 0, 14, false},
+	{L"ViimOsOtto", 60, 1, 0, 15, false},
+	{L"Lisätieto", 60, 1, 0, 16, false}
 };
 
 #define HENKID_KILPID 	1
@@ -751,6 +751,7 @@ int __fastcall TFormTKanta::NaytaHenkilot(wchar_t *alain, wchar_t *ylain, wchar_
 	if ((hTGridCols[13].Visible = Maksumerkint1->Checked) == true) n++;
 	if ((hTGridCols[14].Visible = Osanotot1->Checked) == true) n++;
 	if ((hTGridCols[15].Visible = Osanotot1->Checked) == true) n++;
+	if ((hTGridCols[16].Visible = Lisatieto1->Checked) == true) n++;
 	if ((hTGridCols[17].Visible = Yhdistys1->Checked) == true) n++;
 	hTGrid->ColCount = n;
 	n = 0;
@@ -1337,6 +1338,33 @@ void TFormTKanta::paivitaHenkilot(void)
 }
 //---------------------------------------------------------------------------
 
+// Value of the person database column i (index of hTGridCols) straight from the record,
+// not from the grid, whose cells may be stale or hidden.
+static UnicodeString henkKentta(henkTieto &h, int i)
+{
+	switch (i) {
+		case 0: return UnicodeString(h.id);
+		case 1: return UnicodeString(h.sukunimi);
+		case 2: return UnicodeString(h.etunimi);
+		case 3: return UnicodeString(h.seura);
+		case 4: return UnicodeString(h.maa);
+		case 5: return UnicodeString(h.synt);
+		case 6: return UnicodeString(h.sukupuoli);
+		case 7: return UnicodeString(h.sarja);
+		case 8: return UnicodeString(h.bib);
+		case 9: return UnicodeString(h.badge);
+		case 10: return UnicodeString(h.intid);
+		case 11: return UnicodeString(h.joukkue);
+		case 12: return UnicodeString(h.ranki);
+		case 13: return UnicodeString(h.maksettu);
+		case 14: return UnicodeString(h.oolkm);
+		case 15: return UnicodeString(h.viimoo);
+		case 16: return UnicodeString(h.lisatieto);
+		case 17: return UnicodeString(h.yhdistys);
+		}
+	return UnicodeString(L"");
+}
+
 void TFormTKanta::laadiRivi(wchar_t *oBuf, int len, int r, bool kokonimi)
 {
 	wmemset(oBuf, 0, len);
@@ -1360,7 +1388,7 @@ void TFormTKanta::laadiRivi(wchar_t *oBuf, int len, int r, bool kokonimi)
 	else  {
 		if (r == 0) {
 			for (int c = 0; c < nFileCols; c++) {
-				wcscat(oBuf, hTGridCols[FileCols[c].Order].Caption);
+				wcscat(oBuf, FileCols[c].Order >= 0 ? hTGridCols[FileCols[c].Order].Caption : FileCols[c].Caption);
 				if (c < nFileCols-1)
 					oBuf[wcslen(oBuf)] = erotin;
 				}
@@ -1371,9 +1399,11 @@ void TFormTKanta::laadiRivi(wchar_t *oBuf, int len, int r, bool kokonimi)
 			}
 		else {
 			for (int c = 0; c < nFileCols; c++) {
-				if (hTGridCols[FileCols[c].Order].Visible &&
-					hTGrid->Cells[hTGridCols[FileCols[c].Order].Order][r].Length() > 0)
-					wcscat(oBuf, hTGrid->Cells[hTGridCols[FileCols[c].Order].Order][r].c_str());
+				if (FileCols[c].Order >= 0) {
+					UnicodeString kentta = henkKentta(Henkilot[r-1], FileCols[c].Order);
+					if (kentta.Length() > 0)
+						wcscat(oBuf, kentta.c_str());
+					}
 				if (c < nFileCols-1)
 					oBuf[wcslen(oBuf)] = erotin;
 				}
