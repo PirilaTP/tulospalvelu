@@ -373,6 +373,63 @@ void writeControls(JsonWriter &w, const std::vector<std::pair<int, ControlUse> >
 	w.endArray();
 }
 
+// Index just after a JSON string starting at s[i] == '"', or npos.
+static size_t skipString(const std::string &s, size_t i)
+{
+	for (i++; i < s.size(); i++) {
+		if (s[i] == '\\')
+			i++;
+		else if (s[i] == '"')
+			return i + 1;
+	}
+	return std::string::npos;
+}
+
+std::string jsonInfoVersion(const std::string &json)
+{
+	// Walks the top-level object: finds the key "info" at depth 1, then the
+	// key "version" directly inside it (depth 2). Strings are skipped as a
+	// whole, so the words inside descriptions do not match.
+	int depth = 0;
+	bool inInfo = false;
+	for (size_t i = 0; i < json.size(); i++) {
+		char c = json[i];
+		if (c == '{' || c == '[')
+			depth++;
+		else if (c == '}' || c == ']') {
+			depth--;
+			if (inInfo && depth < 2)
+				return "";
+		}
+		else if (c == '"') {
+			size_t end = skipString(json, i);
+			if (end == std::string::npos)
+				return "";
+			std::string text = json.substr(i + 1, end - i - 2);
+			size_t j = end;
+			while (j < json.size() && (json[j] == ' ' || json[j] == '\n' || json[j] == '\r' || json[j] == '\t'))
+				j++;
+			bool isKey = j < json.size() && json[j] == ':';
+			if (isKey && depth == 1 && text == "info") {
+				inInfo = true;
+			}
+			else if (isKey && inInfo && depth == 2 && text == "version") {
+				j++;
+				while (j < json.size() && (json[j] == ' ' || json[j] == '\n' || json[j] == '\r' || json[j] == '\t'))
+					j++;
+				if (j < json.size() && json[j] == '"') {
+					size_t e = skipString(json, j);
+					if (e != std::string::npos)
+						return json.substr(j + 1, e - j - 2);
+				}
+				return "";
+			}
+			i = end - 1;
+		}
+	}
+	return "";
+}
+
 int findClass(const std::vector<std::string> &names, const std::string &key)
 {
 	if (key.empty())

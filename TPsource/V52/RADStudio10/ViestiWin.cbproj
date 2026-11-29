@@ -165,7 +165,6 @@
         <ILINK_StackCommitSize>0x10000</ILINK_StackCommitSize>
         <DCC_UnitSearchPath>..\COMM;.\;$(BDS)\lib;$(BDS)\lib\obj;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <ILINK_StackReserveSize>0x200000</ILINK_StackReserveSize>
-        <BRCC_UserSuppliedOptions> -I..\COMM;$(BDS)\include;$(BDS)\include\vcl;$(BDS)\include\dinkumware</BRCC_UserSuppliedOptions>
         <BCC_GenerateMultithreaded>true</BCC_GenerateMultithreaded>
         <DCC_DcuOutput>obj\</DCC_DcuOutput>
         <BCC_PCHCache>true</BCC_PCHCache>
@@ -555,6 +554,10 @@
         <CppCompile Include="..\com\WinUDP.cpp">
             <BuildOrder>31</BuildOrder>
         </CppCompile>
+        <ResourceCompile Include="..\Tp\RestApi.rc">
+            <Form>RestApi.res</Form>
+            <BuildOrder>159</BuildOrder>
+        </ResourceCompile>
         <CppCompile Include="..\Tp\RestHash.cpp">
             <BuildOrder>148</BuildOrder>
         </CppCompile>

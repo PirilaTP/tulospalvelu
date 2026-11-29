@@ -13,6 +13,7 @@
 #include "doctest.h"
 #include "RestRouter.h"
 #include "RestService.h"
+#include "RestModel.h"
 #include <stdio.h>
 #include <string>
 #include <vector>
@@ -196,4 +197,16 @@ TEST_CASE("asyncapi.yaml version equals the API version") {
 	std::string text;
 	REQUIRE(readFile(REST_SPEC_DIR "/asyncapi.yaml", text));
 	CHECK(infoVersion(lines(text)) == REST_API_VERSION);
+}
+
+TEST_CASE("generated JSON descriptions are embedded with the right version (V-TST-6)") {
+	// doc/api/gen/*.json are what Tp/RestApi.rc embeds; kuvaukset.py checks
+	// that they equal the YAML sources.
+	std::string oj, aj;
+	REQUIRE(readFile(REST_SPEC_DIR "/gen/openapi.json", oj));
+	REQUIRE(readFile(REST_SPEC_DIR "/gen/asyncapi.json", aj));
+	CHECK(rest::jsonInfoVersion(oj) == REST_API_VERSION);
+	CHECK(rest::jsonInfoVersion(aj) == REST_API_VERSION);
+	CHECK(oj.find("\"/api/v1/competition\"") != std::string::npos);
+	CHECK(rest::isValidUtf8(oj));
 }

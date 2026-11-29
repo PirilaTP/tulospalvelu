@@ -43,6 +43,12 @@ Command-line build of the same projects: `TPsource\V52\RADStudio10\build-gui.ps1
 editions). CI runs it in the `gui` job of `.github/workflows/build.yml` on the
 self-hosted Windows runner (labels `self-hosted, Windows, X64`).
 
+`build-gui.ps1` first validates the REST API descriptions that the GUI programs embed
+(`doc/api/tools/kuvaukset.py tarkista`, requirement V-TST-7) and stops if they are invalid
+or `doc/api/gen/*.json` is out of date. It needs Python 3.8+ with the locked tools:
+`pip install -r doc/api/tools/requirements.lock` (choose the interpreter with `-Python` or
+`TP_PYTHON`). After editing `doc/api/*.yaml`, run `python -I doc/api/tools/kuvaukset.py tuota`.
+
 Releases: pushing a `v*` tag runs `.github/workflows/release.yml`, which builds
 console + GUI programs, collects the C++Builder runtime (BPL/DLL) files with
 `TPsource\V52\RADStudio10\collect-gui-runtime.ps1` and publishes one ZIP as a
@@ -60,6 +66,11 @@ If linker heap errors occur: run `bcdedit /set IncreaseUserVa 3072` as Administr
 
 doctest tests in `TPsource\V52\Tests\`: build `TPsource\V52\VS\Tests\TpTest.sln` and
 run `TpTest.exe`. CI does not run them yet, and `Tests/run.sh` (g++) is currently broken.
+
+REST API tests (`TPsource\V52\Tests\rest\`): `VS\Tests\RestTest.sln` (MSVC, run
+`VS\Tests\Release\RestTest.exe` from `TPsource\V52`) and `Tests/rest/run.sh` (g++). CI runs
+both: the `rest-linux` job (g++ three ways and the description check) and the `console` job
+(MSVC). Status of the REST work: `doc/rest-api-toteutus.md`.
 
 ## Architecture documentation and editing rules
 

@@ -12,9 +12,9 @@
 
 | Vaihe (vaatimukset luku 11) | Tila |
 |---|---|
-| 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). Testien CI-kytkentä on tekemättä. |
+| 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). REST-testit on kytketty CI:hin (luku 6.4); vanhan `Tests/run.sh`:n korjaus on yhä tekemättä. |
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
-| 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Tekemättä: `status` ja `status/connections` (503 `not_available`), kuvausten sulautus (6.3), testien CI-kytkentä (6.4). |
+| 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -295,6 +295,22 @@ Erä 2:
     (`orienteering`, `skiing`, …). Skeema ei määrää arvojoukkoa.
 15. **Viestin etäisyydet** ovat vain `va_matka`-tekstistä, koska radat ovat joukkuekohtaisia.
 
+Kuvausten sulautus (luku 6.3):
+
+16. **Generoitu JSON on versionhallinnassa** (`doc/api/gen/`), ja käännös tarkistaa, että se
+    vastaa YAML-lähdettä. Vaihtoehto olisi tuottaa JSON vasta käännöksessä, mutta silloin
+    IDE:stä käännettäessä RC-tiedoston kohde puuttuisi. Nyt IDE-käännös toimii ilman Pythonia,
+    mutta se ei validoi kuvauksia; `build-gui.ps1` ja CI validoivat aina. V-TST-7:n "ohjelmaa ei
+    voi kääntää virheellisellä kuvauksella" toteutuu siis CI:n ja `build-gui.ps1`:n tasolla, ei
+    IDE:n.
+17. **`build-gui.ps1` vaatii Pythonin ja lukitut paketit** myös kehittäjän koneella ja
+    itse isännöidyllä CI-koneella.
+18. **AsyncAPI-skeema on kopioitu repoon** (Apache-2.0), jotta validointi ei tarvitse verkkoa
+    eikä Node.js:ää.
+19. **Lint-säännön "virhevastaukset" tulkinta:** vähintään yksi 4xx- tai 5xx-vastaus
+    operaatiota kohden. Siksi avoimiin operaatioihin kirjattiin 401 ja 429, jotka käsittelyketju
+    todella palauttaa.
+
 ## 5. Nykyisen koodin kohdat seuraavaa erää varten
 
 Luettu revisiosta f7fe553 (koodi ei muuttunut d42aa5a:ssa). Tarkista rivit ennen käyttöä.
@@ -340,18 +356,49 @@ Kohdat 1–4 tehty 2026-11-29 (luvut 2.6 ja 2.7). Jäljellä tästä erästä:
 
 ### 6.3 Kuvausten sulautus ja validointi (V-SPEC-2, V-TST-7)
 
-- Käännöksen esivaihe: validoi `openapi.yaml` ja `asyncapi.yaml`, tuota JSON-muodot ja
-  RC-tiedosto (`RCDATA`), josta `ApiDescriptions` täytetään. Työkalujen versiot lukitaan
-  (`doc/api/`), ja puuttuva työkalu keskeyttää käännöksen. Ajetaan `build-gui.ps1`:ssä ja CI:ssä.
-- `info.version` → `ApiDescriptions.openapiVersion`/`asyncapiVersion`.
-- `servers`-kenttien täyttö ajon aikana (V-SPEC-3) on tekemättä.
+**Tehty 2026-11-29.**
+
+| Osa | Toteutus |
+|---|---|
+| Työkalu | `doc/api/tools/kuvaukset.py` (Python, `-I`). `tarkista`: validointi ja vertailu generoituihin tiedostoihin, ei kirjoita mitään. `tuota`: validointi ja `doc/api/gen/*.json` kirjoitus. Paluuarvo 0 = kunnossa, 1 = virhe kuvauksessa, 2 = työkalu puuttuu tai väärä versio. |
+| (a) skeemat | OpenAPI 3.1: `openapi-spec-validator`. AsyncAPI 3.0.0: virallinen skeema `doc/api/tools/schemas/asyncapi-3.0.0.json` (`@asyncapi/specs` 6.11.1, `3.0.0-without-$id.json`, Apache-2.0, lisenssi vieressä), `jsonschema` Draft 7. |
+| (b) lint | Säännöt `doc/api/tools/saannot.json`: `operationId` (yksilöllinen), `summary` tai `description`, `x-roles` tunnetuilla rooleilla, vähintään yksi 4xx/5xx-vastaus; AsyncAPI-operaatioilla `action`, `channel`, `messages` ja teksti, viesteillä `payload`. Kaikki `$ref`-viittaukset ratkeavat, ulkoiset kielletty. Avain ilman arvoa hylätään (YAML-lipsahdus). |
+| (c) esimerkit | Skeemojen `examples`, mediatyyppien ja parametrien `example`/`examples` sekä AsyncAPI-viestien `examples[].payload` validoidaan skeemaansa vasten (`$ref` ratkaistaan dokumentin sisällä, `format: date-time` tarkistetaan). |
+| (d) versio | `info.version` = `REST_API_VERSION` (`Tp/RestService.h`). |
+| Lukitus | `doc/api/tools/requirements.lock` (pip freeze); asennetut versiot verrataan siihen. YAML luetaan YAML 1.2:n tapaan: vain `true`/`false` ovat totuusarvoja eikä päivämääriä muunneta, joten JSON vastaa kirjoitettua. |
+| Sulautus | `Tp/RestApi.rc` (RCDATA: `REST_OPENAPI_YAML`, `REST_OPENAPI_JSON`, `REST_ASYNCAPI_YAML`, `REST_ASYNCAPI_JSON`) suoraan tiedostoista `doc/api/*.yaml` ja `doc/api/gen/*.json`. `ResourceCompile`-rivi kummassakin `.cbproj`:ssa (huom. ei `RcCompile`, jota C++Builderin MSBuild-kohteet eivät tunne). HkKisaWin kääntää resurssit `cgrc`:llä ja ViestiWin klassisella `brcc32`:lla; jälkimmäinen ei hyväksy `\\`-polkuja, joten RC-tiedostossa on kauttaviivapolut (ja varmuuden vuoksi C-kommentit). ViestiWin.cbproj:sta poistettiin vanha asetus `BRCC_UserSuppliedOptions` (`-I..\COMM;$(BDS)\include;…` ilman lainausmerkkejä): välilyönnillinen polku katkesi, ja brcc32 yritti avata tiedoston `files.RC`. Asetuksella ei ollut aiemmin vaikutusta, koska ViestiWinissä ei ollut RC-tiedostoja, ja sama hakupolku on jo asetuksessa `BRCC_IncludePath`. `com/RestApp.cpp` lukee resurssit käynnistyksessä (`FindResource`) ja `info.version`in JSONista (`jsonInfoVersion`, `Tp/RestModel`). Puuttuva resurssi kirjataan lokiin, ja operaatio vastaa 503 `not_available`. |
+| Käännös | `build-gui.ps1` ajaa `kuvaukset.py tarkista` ennen projekteja ja keskeyttää, jos tarkistus epäonnistuu tai Pythonia ei löydy (`-Python`, `TP_PYTHON`, `py -3`, `python`). |
+
+**Ajotesti (2026-11-29):** HkKisaWin ja ViestiWin palauttavat kaikki neljä kuvausta tavu
+tavulta samoina kuin lähdetiedostot; ehdollinen pyyntö ETagilla antaa 304, ja `/api/version`
+näyttää `openapi_version` ja `asyncapi_version` 1.0.0. Lokiin kirjautuu `descriptions openapi
+1.0.0, asyncapi 1.0.0`. (Testatut ohjelmat käännettiin ennen kuin `.gitattributes` lukitsi
+kuvaukset LF-muotoon, joten niissä YAML oli vielä CRLF-rivinvaihdoin.)
+
+Validointi löysi kuvauksista neljä aitoa virhettä, jotka korjattiin: avoimilta operaatioilta
+puuttuivat vastaukset 401 ja 429 (käsittelyketju palauttaa ne, luku 2.2), AsyncAPI-operaatioilta
+puuttui kuvausteksti, ja `Error`-skeeman `description` hajosi YAML:ssa pilkkujen kohdalta
+ylimääräisiksi avaimiksi.
+
+Jäljellä: `servers`-kenttien ja `info.x-application`in täyttö ajon aikana (V-SPEC-3), `/api/docs`
+kuvauksesta muodostettuna (V-SPEC-6) ja WebSocket-tapahtumatyyppien vertailu (V-TST-6, vaihe 3).
 
 ### 6.4 Testit Windowsilla
 
 - ~~MSVC-testiprojekti REST-yksiköille~~ **Tehty 2026-11-29:** `VS/Tests/RestTest.sln` (luku 3).
-- CI: `Tests/rest/run.sh` Linux-työhön ja `RestTest.sln` Windows-työhön (vaatimus V-TST-5).
-  Tekemättä. CI käyttää työkalusarjaa `v143` (`/p:PlatformToolset=v143`), jolla projektia ei
-  ole vielä käännetty.
+- **CI tehty 2026-11-29** (`.github/workflows/build.yml`):
+  - uusi työ `rest-linux` (ubuntu-latest, Python 3.13): lukitut työkalut, `kuvaukset.py
+    tarkista`, `run.sh` kolmella tavalla (tavallinen, ASan/UBSan, `-funsigned-char
+    -fshort-wchar`);
+  - työ `console`: `RestTest.sln` (v143) ja `RestTest.exe` hakemistosta `TPsource\V52`;
+  - työ `gui` (ja `release.yml`:n GUI-työ): Python ja lukitut työkalut omaan venv:iin,
+    `TP_PYTHON` → `build-gui.ps1` validoi kuvaukset ennen käännöstä.
+
+  Paikallisesti todennettu: Linux-työn vaiheet WSL:ssä (Python 3.12, kaikki läpi), GUI-työn
+  asennusvaihe puhtaaseen venv:iin ja `GITHUB_ENV` ilman BOMia. **Ei todennettu:** `RestTest`
+  työkalusarjalla v143 (ei asennettu tälle koneelle) eikä itse GitHub Actions -ajo, koska haaraa
+  ei ole pushattu. Itse isännöidyllä koneella pitää olla verkkoyhteys PyPI:hin, tai
+  `setup-python`in ja pip-pakettien välimuisti.
 - Sovittimille testiaineisto molemmista domaineista (V-TST-1).
 
 ### 6.5 Käyttöönotto

@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include "RestApp.h"
+#include "RestModel.h"
 #include "RestServer.h"
 
 static std::wstring restParam;
@@ -106,6 +107,36 @@ static bool readFile(const std::wstring &name, std::string &out)
 	return true;
 }
 
+// RCDATA resource of the executable (Tp/RestApi.rc); empty if missing.
+static std::string resourceText(const char *name)
+{
+	HRSRC r = FindResourceA(0, name, MAKEINTRESOURCEA(10));   // 10 = RT_RCDATA
+	if (!r)
+		return std::string();
+	HGLOBAL g = LoadResource(0, r);
+	DWORD n = SizeofResource(0, r);
+	const char *p = g ? (const char *)LockResource(g) : 0;
+	return p ? std::string(p, (size_t)n) : std::string();
+}
+
+// The descriptions embedded in this build (V-SPEC-2). A missing resource
+// is logged; its operation then answers 503 not_available.
+static ApiDescriptions loadDescriptions(void)
+{
+	ApiDescriptions d;
+	d.openapiYaml = resourceText("REST_OPENAPI_YAML");
+	d.openapiJson = resourceText("REST_OPENAPI_JSON");
+	d.asyncapiYaml = resourceText("REST_ASYNCAPI_YAML");
+	d.asyncapiJson = resourceText("REST_ASYNCAPI_JSON");
+	d.openapiVersion = jsonInfoVersion(d.openapiJson);
+	d.asyncapiVersion = jsonInfoVersion(d.asyncapiJson);
+	if (d.openapiYaml.empty() || d.openapiJson.empty() || d.asyncapiYaml.empty() || d.asyncapiJson.empty())
+		restApiLog("warning descriptions missing from this build (Tp/RestApi.rc)");
+	else
+		restApiLog("descriptions openapi " + d.openapiVersion + ", asyncapi " + d.asyncapiVersion);
+	return d;
+}
+
 bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error)
 {
 	error.clear();
@@ -143,7 +174,7 @@ bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error)
 	for (size_t i = 0; i < lines.size(); i++)
 		restApiLog("config " + lines[i]);
 
-	service = new RestService(cfg, app, ApiDescriptions(), data);
+	service = new RestService(cfg, app, loadDescriptions(), data);
 	server = new RestServer(service, serverLog, 0);
 	std::string err;
 	if (!server->start(err)) {

@@ -967,6 +967,10 @@
         <CppCompile Include="..\com\WinUDP.cpp">
             <BuildOrder>74</BuildOrder>
         </CppCompile>
+        <ResourceCompile Include="..\Tp\RestApi.rc">
+            <Form>RestApi.res</Form>
+            <BuildOrder>161</BuildOrder>
+        </ResourceCompile>
         <CppCompile Include="..\Tp\RestHash.cpp">
             <BuildOrder>150</BuildOrder>
         </CppCompile>

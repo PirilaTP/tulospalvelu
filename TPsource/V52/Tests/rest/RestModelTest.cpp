@@ -249,3 +249,14 @@ TEST_CASE("class lookup by name or id (V-API-8)") {
 	CHECK(findClass(names, "") == -1);
 	CHECK(findClass(names, "H99") == -1);
 }
+
+TEST_CASE("info.version from a generated JSON description") {
+	CHECK(jsonInfoVersion("{\"openapi\": \"3.1.0\", \"info\": {\"title\": \"x\", \"version\": \"1.0.0\"}}") == "1.0.0");
+	// Words inside strings and nested objects do not match.
+	CHECK(jsonInfoVersion("{\"x\": \"\\\"info\\\": {\\\"version\\\": 9\", \"info\": {\"license\": {\"version\": \"no\"},"
+		" \"description\": \"version: 2\", \"version\": \"2.0.0\"}}") == "2.0.0");
+	CHECK(jsonInfoVersion("{\"paths\": {\"info\": {\"version\": \"1\"}}}") == "");
+	CHECK(jsonInfoVersion("{\"info\": {\"title\": \"x\"}, \"version\": \"3\"}") == "");
+	CHECK(jsonInfoVersion("") == "");
+	CHECK(jsonInfoVersion("{\"info\": {\"version\": \"1.0") == "");
+}

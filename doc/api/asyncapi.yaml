@@ -31,16 +31,19 @@ channels:
 operations:
   receiveHello:
     action: send
+    summary: The server greets the client after the upgrade (V-VER-5).
     channel: { $ref: '#/channels/events' }
     messages: [{ $ref: '#/channels/events/messages/hello' }]
   clientSubscribe:
     action: receive
+    summary: The client subscribes to and unsubscribes from events (V-WS-3).
     channel: { $ref: '#/channels/events' }
     messages:
       - { $ref: '#/channels/events/messages/subscribe' }
       - { $ref: '#/channels/events/messages/unsubscribe' }
   sendEvents:
     action: send
+    summary: The server sends events, gaps and errors (V-WS-1, V-WS-4).
     channel: { $ref: '#/channels/events' }
     messages:
       - { $ref: '#/channels/events/messages/passing' }

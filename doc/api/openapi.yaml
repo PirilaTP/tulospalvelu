@@ -47,6 +47,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Root' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /api/version:
     get:
       tags: [service]
@@ -61,6 +63,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Version' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /api/health:
     get:
       tags: [service]
@@ -93,6 +96,8 @@ paths:
           content:
             text/html: {}
         '304': { $ref: '#/components/responses/NotModified' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /api/v1:
     get:
       tags: [service]
@@ -106,6 +111,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Root' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /api/v1/version:
     get:
       tags: [service]
@@ -120,6 +127,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Version' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /api/v1/openapi.json:
     get:
       tags: [service]
@@ -134,6 +142,8 @@ paths:
             application/json: {}
         '304': { $ref: '#/components/responses/NotModified' }
         '503': { $ref: '#/components/responses/Unavailable' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /api/v1/openapi.yaml:
     get:
       tags: [service]
@@ -148,6 +158,8 @@ paths:
             application/yaml: {}
         '304': { $ref: '#/components/responses/NotModified' }
         '503': { $ref: '#/components/responses/Unavailable' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /api/v1/asyncapi.json:
     get:
       tags: [service]
@@ -162,6 +174,8 @@ paths:
             application/json: {}
         '304': { $ref: '#/components/responses/NotModified' }
         '503': { $ref: '#/components/responses/Unavailable' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /api/v1/asyncapi.yaml:
     get:
       tags: [service]
@@ -176,6 +190,8 @@ paths:
             application/yaml: {}
         '304': { $ref: '#/components/responses/NotModified' }
         '503': { $ref: '#/components/responses/Unavailable' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /api/v1/competition:
     get:
       tags: [competition]
@@ -373,7 +389,7 @@ components:
       type: object
       required: [error, message]
       properties:
-        error: { type: string, description: Machine-readable code, e.g. not_found, invalid_key. }
+        error: { type: string, description: 'Machine-readable code, e.g. not_found, invalid_key.' }
         message: { type: string }
     Links:
       type: object
