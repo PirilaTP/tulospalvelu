@@ -43,6 +43,22 @@ TEST_CASE("request arriving in pieces, then a pipelined second one") {
 	CHECK_FALSE(p.request().keepAlive());
 }
 
+TEST_CASE("buffered bytes tell an idle connection from a started request") {
+	HttpRequestParser p((HttpLimits()));
+	CHECK(p.buffered() == 0);
+	std::string full = "GET /api HTTP/1.1\r\nHost: x\r\n\r\n";
+	REQUIRE(parseAll(p, full + "GET /a") == HTTP_COMPLETE);
+	p.consume();
+	CHECK(p.parse() == HTTP_NEED_MORE);
+	CHECK(p.buffered() == 6);
+	HttpRequestParser q((HttpLimits()));
+	REQUIRE(parseAll(q, full) == HTTP_COMPLETE);
+	q.consume();
+	CHECK(q.parse() == HTTP_NEED_MORE);
+	CHECK(q.buffered() == 0);
+	CHECK(std::string(reasonPhrase(408)) == "Request Timeout");
+}
+
 TEST_CASE("body with Content-Length") {
 	HttpRequestParser p((HttpLimits()));
 	CHECK(parseAll(p, "POST /api/v1/x HTTP/1.1\r\nHost: h\r\nContent-Length: 5\r\n\r\nab") == HTTP_NEED_MORE);

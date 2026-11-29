@@ -13,8 +13,10 @@
 #     firewall before the competition.
 #
 # Replace USER_NETWORK_ADDRESS with the API machine's address in the user
-# network (or a host name with TLS). Tested Caddy version: not yet tested
-# (to be recorded in the deployment guide).
+# network (or a host name with TLS). Tested Caddy version: 2.11.9
+# (2026-11-29, on 127.0.0.1:8081 in place of USER_NETWORK_ADDRESS:80;
+# doc/rest-api-toteutus.md chapter 3.1). To be recorded in the deployment
+# guide.
 
 {
 	# No automatic HTTPS for a plain address in a closed network; use a

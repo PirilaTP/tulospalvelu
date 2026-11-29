@@ -93,6 +93,10 @@ public:
 	// Valid after HTTP_ERROR: 400, 413, 414, 431, 501 or 505.
 	int errorStatus() const { return errorStatus_; }
 	const char *errorCode() const { return errorCode_; }
+	// Bytes received but not yet consumed. After HTTP_NEED_MORE a non-zero
+	// value means a request has started (the socket layer uses it to tell
+	// an idle keep-alive connection from a slow request).
+	size_t buffered() const { return buf_.size() - consumed_; }
 
 private:
 	HttpParseStatus fail(int status, const char *code);

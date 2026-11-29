@@ -1,6 +1,6 @@
 # REST-rajapinta: toteutuksen tila
 
-> Päivitetty 2026-11-28. Haara `feature/rest-api`. Vaatimukset: `doc/rest-api-vaatimukset.md`
+> Päivitetty 2026-11-29. Haara `feature/rest-api`. Vaatimukset: `doc/rest-api-vaatimukset.md`
 > (luonnos 14). Työn seuranta: GitHub-issue #97.
 >
 > Tämä tiedosto on jatko-ohje: mitä on tehty, miten se testataan ja mitä seuraavaksi tehdään.
@@ -13,12 +13,14 @@
 | Vaihe (vaatimukset luku 11) | Tila |
 |---|---|
 | 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). Testien CI-kytkentä on tekemättä. |
-| 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla Linuxissa. |
-| 1. Perusta, erä 2: Windows-kytkentä | **Aloittamatta.** Ks. luku 6. |
+| 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
+| 1. Perusta, erä 2: Windows-kytkentä | **Kesken.** Valmis: Winsock-palvelin `com/RestServer`, sen integraatiotestit, MSVC-testiprojekti ja Caddy-ajo (luku 2.6). Tekemättä: sovittimet, käynnistys ja RAD Studio -projektit (luku 6), koska ne vaativat C++Builderin. |
 | 2–5 | Aloittamatta. |
 
-Erää 1 ei ole käännetty MSVC:llä eikä C++Builderin `bcc32`:lla. Yksiköt on kirjoitettu
-C++03:lla ja tarkistettu `g++ -std=c++03 -pedantic`, mutta vasta Windows-käännös todentaa ne.
+Erän 1 yksiköt ja `com/RestServer.cpp` on käännetty MSVC:llä (v145), mutta ei vielä C++Builderin
+`bcc32`:lla. `RestServer.cpp` on tarkistettu C++03-tilassa 32-bittisellä MinGW-kääntäjällä
+(`i686-w64-mingw32-g++ -std=c++03 -pedantic -Werror`), myös `<windows.h>`:n jälkeen
+sisällytettynä. Vasta bcc32-käännös todentaa yhteensopivuuden.
 
 Päätökset, jotka ohjaavat toteutusta: K25 (C++ sovelluksen sisällä), K30 (käyttäjät vain
 edustapalvelimen kautta, erillään tulospalveluverkosta), K21 (vain HkKisaWin ja ViestiWin).
@@ -96,7 +98,7 @@ Uusi operaatio lisätään kolmeen paikkaan: `RouteId` (`RestRouter.h`), `ROUTES
 | `openapi.yaml` | OpenAPI 3.1, vaiheen 1 operaatiot ja skeemat. Validoitu `openapi-spec-validator`illa (ei vielä osa käännöstä). Kenttien skeemat ovat ehdotuksia, jotka tarkennetaan sovitinta tehtäessä. |
 | `asyncapi.yaml` | AsyncAPI 3.0 -luonnos (`hello`, `subscribe`, `unsubscribe`, `passing`, `gap`, `error`). Valmistuu vaiheessa 3. |
 | `deploy/restapi.xml` | Esimerkkiasetukset. Esimerkkiavainten tiivisteet ovat sanojen `example-cis` ja `example-safety` SHA-256-arvot. |
-| `deploy/Caddyfile` | Profiilin runko K30:n mukaan: Caddy käyttäjäverkon osoitteessa, sovellus `127.0.0.1:8080`:ssa, avain pois lokista, terveystarkistus. **Ei ajettu Caddylla.** |
+| `deploy/Caddyfile` | Profiilin runko K30:n mukaan: Caddy käyttäjäverkon osoitteessa, sovellus `127.0.0.1:8080`:ssa, avain pois lokista, terveystarkistus. **Ajettu Caddy 2.11.9:llä 2026-11-29** (luku 3.1). |
 
 ### 2.5 `restapi.xml`-muoto
 
@@ -106,6 +108,39 @@ Jokainen V-KONF-2:n osio on yksi elementti, ja asetukset ovat sen attribuutteja.
 virheellinen arvo, toistuva osio tai attribuutti, tekstisisältö ja virheellinen UTF-8 hylkäävät
 koko tiedoston. Kaikki virheet listataan rivinumeroineen. Totuusarvoiksi kelpaavat
 `yes/no/true/false/on/off/1/0`, ja desimaalipilkku hyväksytään.
+
+### 2.6 Winsock-palvelin (`com/RestServer.h/.cpp`, erä 2)
+
+`rest::RestServer` ottaa `RestService`-olion (ja sen `DataProvider`in) ja lokifunktion. Se ei
+lue globaaleja eikä koske VCL:ään (V-SUO-3). Winsock on vain `.cpp`-tiedostossa, joten otsikon
+voi sisällyttää VCL-yksikköön `<windows.h>`:n (`winsock.h`) jälkeen.
+
+- **Säikeet:** yksi hyväksyntäsäie ja yksi säie yhteyttä kohden, enintään
+  `server.max_connections`. Rajan ylittävä yhteys saa vastauksen 503 (`too_many_connections`,
+  `Retry-After: 5`) ilman omaa säiettä.
+- **Lukitus:** kaikki `RestService`-kutsut tehdään palvelimen omassa lukossa, koska palvelu ja
+  nopeusraja eivät ole säieturvallisia. `DataProvider::handle` kutsutaan siis yhdestä säikeestä
+  kerrallaan. Palvelin ei koske `tall_CriticalSection`iin. Lokifunktiota kutsutaan ilman lukkoa,
+  joten sen pitää itse olla säieturvallinen.
+- **Yhteys:** keep-alive ja liukuhihnoitus. Jäsentimen raja on `server.max_request_bytes`.
+  Jäsennysvirhe (400, 413, 414, 431, …) vastataan ja yhteys suljetaan (`Connection: close`).
+- **Aikakatkaisut (`RestServerTimeouts`):** joutoaika 15 s (yhteys suljetaan hiljaa), pyynnön
+  ensimmäisestä tavusta loppuun 30 s (408 `request_timeout`) ja yksi `send()` 30 s. Arvot eivät
+  ole `restapi.xml`:ssä, koska V-KONF-2 ei niitä määrittele.
+- **Pysäytys:** `stop()` sulkee kuuntelijan ja avoimet yhteydet ja odottaa säikeet. Odotus tehdään
+  `select()`-paloissa (100 ms), koska `shutdown()` toisesta säikeestä ei herätä estävää
+  `recv()`:tä Windowsissa. Testi vaatii, että pysäytys kestää alle 2 s. Palvelimen voi käynnistää
+uudelleen.
+- **Virheet:** portin varaus (`SO_EXCLUSIVEADDRUSE`) tai virheellinen osoite palauttaa
+  `start()`:sta virheilmoituksen (V-LUO-2). Palvelun poikkeus vastataan 500:lla
+  (`internal_error`), ja palvelin jatkaa (V-LUO-1).
+- **Rajaus:** vain IPv4 (`inet_addr`, `inet_ntoa`).
+
+Lokirivit: `listening <osoite>:<portti>`, palvelun pääsyloki ja tunnistusvirheet,
+`reject <osoite> <koodi>`, `error exception <osoite> <viesti>`, `start_failed <syy>`, `stopped`.
+
+Pieniä lisäyksiä erän 1 yksikköön: `HttpRequestParser::buffered()` (erottaa joutilaan yhteyden
+aloitetusta pyynnöstä) ja syyteksti 408 (`reasonPhrase`).
 
 ## 3. Testit
 
@@ -118,9 +153,29 @@ CXX="g++ -funsigned-char -fshort-wchar" ./Tests/rest/run.sh   # Windows-käänt�
 ```
 
 Skripti kääntää ensin jokaisen yksikön erikseen tilassa `-std=c++03 -pedantic -Werror`
-(V-YHT-3) ja sitten testit (doctest, C++11). Tulos 2026-11-28: **61 testitapausta, 1890
-tarkistusta, kaikki läpi** kaikilla kolmella tavalla. Testiohjelma on `./RestTest`
+(V-YHT-3) ja sitten testit (doctest, C++11). Tulos 2026-11-29 (WSL, Ubuntu 24.04, g++ 13.3):
+**62 testitapausta, kaikki läpi** kaikilla kolmella tavalla. Testiohjelma on `./RestTest`
 (`.gitignore`ssa).
+
+Windowsissa `run.sh` haetaan CRLF-rivinvaihdoin (`core.autocrlf=true`), jolloin `sh` antaa
+virheen `set: Illegal option -`. WSL:ssä ajetaan kopio, josta CR-merkit on poistettu:
+
+```
+tr -d '\r' < Tests/rest/run.sh > /tmp/run.sh; OUT=/tmp/RestTest sh /tmp/run.sh
+```
+
+**MSVC:** `VS/Tests/RestTest.sln` (Release/Debug, Win32, v145). Samat testitiedostot ja lisäksi
+`RestServerTest.cpp` (vain Windows, Winsock). Ajetaan hakemistosta `TPsource/V52`, jotta
+`doc/api` löytyy:
+
+```
+MSBuild.exe VS\Tests\RestTest.sln /p:Configuration=Release /p:Platform=Win32
+VS\Tests\Release\RestTest.exe
+```
+
+Tulos 2026-11-29 (MSVC 19.52): **72 testitapausta, kaikki läpi** Release- ja Debug-käännöksellä.
+Palvelintestit ajettiin 10 kertaa peräkkäin, ja ne menivät joka kerta läpi. Erot g++-ajoon:
+yksi tarkistus vähemmän (16-bittinen `wchar_t`) ja 10 palvelintestiä.
 
 | Testitiedosto (`Tests/rest/`) | Kattaa |
 |---|---|
@@ -132,9 +187,31 @@ tarkistusta, kaikki läpi** kaikilla kolmella tavalla. Testiohjelma on `./RestTe
 | `RestConfigTest.cpp` | Oletukset, täysi tiedosto, 16 hylättävää tiedostoa, avainten tarkistus, V-AUT-3, ISO 8601, esimerkkitiedosto `doc/api/deploy/restapi.xml` |
 | `RestServiceTest.cpp` | Valedatalla (`FakeData`): runko, versio, terveys, roolit, nopeusraja, ETag/304, CORS, lokit |
 | `RestSpecTest.cpp` | `openapi.yaml` ↔ reittitaulukko kumpaankin suuntaan, `info.version` (V-TST-6). Lukee YAMLin riveittäin; polku `REST_SPEC_DIR` (oletus `../../doc/api`). |
+| `RestServerTest.cpp` (vain MSVC) | Oikeat soketit `127.0.0.1`:ssä: keep-alive, liukuhihnoitus, HEAD, 400/413 ja sulku, joutoaika, 408, `max_connections` → 503, varattu portti ja virheellinen osoite (V-LUO-2), poikkeus → 500 (V-LUO-1), pysäytys ja uudelleenkäynnistys, 20 rinnakkaista asiakasta. |
 
 OpenAPI-validointi tehtiin käsin:
 `pip install openapi-spec-validator` ja `validate(read_from_filename('doc/api/openapi.yaml')[0])`.
+Toistettu 2026-11-29 (openapi-spec-validator 0.9.0): kelvollinen.
+
+### 3.1 Päästä päähän Caddyn kautta (2026-11-29)
+
+Kertaluonteinen käsitesti, ei vielä V-PRX-18:n automaattinen testi. Apuohjelma (ei repossa)
+käynnisti `RestServer`in valedatalla ja asetuksilla `doc/api/deploy/restapi.xml`
+(`127.0.0.1:8080`). Caddy 2.11.9 ajettiin `deploy/Caddyfile`n kopiolla, jossa
+`USER_NETWORK_ADDRESS:80` oli korvattu osoitteella `127.0.0.1:8081`. `caddy validate` hyväksyi
+profiilin, myös lokisuodattimen. Tulokset Caddyn kautta:
+
+| Pyyntö | Tulos |
+|---|---|
+| `GET /api`, `/api/health`, `/api/v1/competition` | 200, `X-Api-Version: 1.0.0` |
+| `GET /api/v1/status` ilman avainta / väärällä avaimella | 401 |
+| `GET /api/v1/status`, `X-Api-Key: example-cis` | 200 |
+| `GET /other` | 404 (Caddyn oma vastaus) |
+| Caddyn terveystarkistus | `GET /api/health` 10 s välein näkyy sovelluksen lokissa |
+| Caddyn pääsyloki | ei avainta eikä `X-Api-Key`-otsaketta |
+
+Huomio: `?key=` hyväksytään vain WebSocket-reiteillä (`extractKey`, `allowQueryKey`), joten
+REST-pyyntö kyselyavaimella saa 401:n. Tämä on suunniteltu toiminta.
 
 Vanha `Tests/run.sh` on rikki (rivinjatkomerkki puuttuu `Juk/VRinnakkaisOsuus.cpp`-rivin
 lopusta). Sitä ei korjattu, koska upstreamissa on haara `fix/run-sh-continuation`.
@@ -181,12 +258,10 @@ Ehdotettu järjestys. Jokainen kohta on suunniteltu muutos (laji E).
 
 ### 6.2 Uudet tiedostot (vain RAD Studio -projekteihin, V-ARK-7)
 
-1. **`com/RestServer.cpp/.h`**: Winsock-kuuntelija (`server.bind_address`, `server.port`),
-   yksi hyväksyntäsäie ja rajattu määrä yhteyssäikeitä (`server.max_connections`). Yhteys:
-   `HttpRequestParser` (rajat: `max_request_bytes`), `RestService::handle`, `serialize`.
-   Keep-alive ja aikakatkaisu. Jäsennysvirhe → `parseError` ja yhteyden sulku. Ei VCL:ää
-   (V-SUO-3). Portin varausvirhe ei kaada ohjelmaa (V-LUO-2). Lokirivit sovelluksen lokiin.
-   `RestService` ja `RateLimiter` suojataan omalla lukolla tai jaetaan pyynnöt yhdelle säikeelle.
+1. ~~**`com/RestServer.cpp/.h`**~~ **Tehty 2026-11-29** (luku 2.6). Ei vielä lisätty
+   `.cbproj`-tiedostoihin: se lisätään samassa muutoksessa kuin käynnistys (kohta 3), jotta
+   bcc32-käännös todennetaan kerralla. Lokifunktioksi tarvitaan säieturvallinen kirjoitus
+   sovelluksen lokiin.
 2. **`Hk/HkRest.cpp`** ja **`Juk/VRest.cpp`**: `DataProvider`-toteutukset. Kopioivat tarvittavat
    kentät `tall_CriticalSection`in sisällä ja muodostavat JSONin lukon ulkopuolella (V-SUO-1).
    Vaiheessa 1 suora kopiointi pyynnöstä riittää; lukumallit (V-VM-*) tulevat vaiheessa 2.
@@ -207,15 +282,17 @@ Ehdotettu järjestys. Jokainen kohta on suunniteltu muutos (laji E).
 
 ### 6.4 Testit Windowsilla
 
-- MSVC-testiprojekti REST-yksiköille (esim. `VS/Tests/` uutena projektina; `main`issa on
-  `VS/Tests/TpCore.sln`). Samat `Tests/rest/*.cpp`-tiedostot.
-- CI: `Tests/rest/run.sh` Linux-työhön ja MSVC-testit Windows-työhön (vaatimus V-TST-5).
+- ~~MSVC-testiprojekti REST-yksiköille~~ **Tehty 2026-11-29:** `VS/Tests/RestTest.sln` (luku 3).
+- CI: `Tests/rest/run.sh` Linux-työhön ja `RestTest.sln` Windows-työhön (vaatimus V-TST-5).
+  Tekemättä. CI käyttää työkalusarjaa `v143` (`/p:PlatformToolset=v143`), jolla projektia ei
+  ole vielä käännetty. `run.sh` tarvitsee Linux-työssä LF-rivinvaihdot; repossa ne ovat LF,
+  joten ongelma koskee vain Windows-checkoutia (luku 3).
 - Sovittimille testiaineisto molemmista domaineista (V-TST-1).
 
 ### 6.5 Käyttöönotto
 
-- Aja `doc/api/deploy/Caddyfile` oikealla Caddylla, kirjaa testattu versio ja korjaa syntaksi
-  tarvittaessa (lokisuodattimen muoto vaihtelee versioittain).
+- ~~Aja `doc/api/deploy/Caddyfile` oikealla Caddylla~~ **Tehty 2026-11-29** Caddy 2.11.9:llä
+  (luku 3.1). Syntaksiin ei tarvittu muutoksia.
 - Käyttöönotto-ohje (V-DOK-2) verkkojen erotuksineen (V-SEC-6) on vaiheen 4 työ, mutta
   erotuksen tarkistus kannattaa kirjata jo vaiheen 1 testiin.
 
@@ -229,8 +306,14 @@ Ehdotettu järjestys. Jokainen kohta on suunniteltu muutos (laji E).
   dokumenttityösäiettä (V-TLS-4).
 - Vaihe 5: syötöt; K31 on päätettävä ennen V-VKA-4:n toteutusta.
 
-## 8. Ympäristö, jossa erä 1 tehtiin
+## 8. Ympäristöt
 
-Linux, g++ 14.2 (Debian). Windows-kääntäjiä ei ollut käytettävissä. Python-työkaluja
+**Erä 1:** Linux, g++ 14.2 (Debian). Windows-kääntäjiä ei ollut käytettävissä. Python-työkaluja
 (`pyyaml`, `openapi-spec-validator`) käytettiin vain kertaluonteiseen tarkistukseen; niitä ei
 ole lisätty repoon.
+
+**Erä 2 (2026-11-29):** Windows 11, VS 2026 Build Tools (MSVC 19.52, v145), Windows SDK
+10.0.26100.4188 (ei uudempaa, ks. CLAUDE.md), WSL 2 + Ubuntu 24.04 (g++ 13.3,
+`g++-mingw-w64-i686`), Python 3.13 (openapi-spec-validator 0.9.0, PyYAML 6.0.4), Caddy 2.11.9.
+C++Builder 13 ei ollut asennettuna, joten bcc32-käännös ja erän loput kohdat (luku 6.2, kohdat
+2–4) jäivät tekemättä.
