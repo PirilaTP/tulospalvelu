@@ -967,6 +967,39 @@
         <CppCompile Include="..\com\WinUDP.cpp">
             <BuildOrder>74</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestHash.cpp">
+            <BuildOrder>150</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestJson.cpp">
+            <BuildOrder>151</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestHttp.cpp">
+            <BuildOrder>152</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestAuth.cpp">
+            <BuildOrder>153</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestRouter.cpp">
+            <BuildOrder>154</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestConfig.cpp">
+            <BuildOrder>155</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestService.cpp">
+            <BuildOrder>156</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestModel.cpp">
+            <BuildOrder>157</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\com\RestServer.cpp">
+            <BuildOrder>158</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\com\RestApp.cpp">
+            <BuildOrder>159</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Hk\HkRest.cpp">
+            <BuildOrder>160</BuildOrder>
+        </CppCompile>
         <None Include="..\Hk\BuildNo.h">
             <BuildOrder>103</BuildOrder>
         </None>

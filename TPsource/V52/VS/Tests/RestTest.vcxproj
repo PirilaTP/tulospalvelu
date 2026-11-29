@@ -105,6 +105,7 @@
     <ClCompile Include="..\..\Tests\rest\RestServiceTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestSpecTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestServerTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestModelTest.cpp" />
     <ClCompile Include="..\..\Tp\RestHash.cpp" />
     <ClCompile Include="..\..\Tp\RestJson.cpp" />
     <ClCompile Include="..\..\Tp\RestHttp.cpp" />
@@ -112,6 +113,7 @@
     <ClCompile Include="..\..\Tp\RestRouter.cpp" />
     <ClCompile Include="..\..\Tp\RestConfig.cpp" />
     <ClCompile Include="..\..\Tp\RestService.cpp" />
+    <ClCompile Include="..\..\Tp\RestModel.cpp" />
     <ClCompile Include="..\..\com\RestServer.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -123,6 +125,7 @@
     <ClInclude Include="..\..\Tp\RestRouter.h" />
     <ClInclude Include="..\..\Tp\RestConfig.h" />
     <ClInclude Include="..\..\Tp\RestService.h" />
+    <ClInclude Include="..\..\Tp\RestModel.h" />
     <ClInclude Include="..\..\com\RestServer.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

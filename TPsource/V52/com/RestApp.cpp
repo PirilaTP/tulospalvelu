@@ -1,0 +1,192 @@
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Copyright (C) 2015 Pekka Pirila
+// Licensed under the GNU General Public License v3 or later; see Tp/RestApp.h.
+
+// REST API start-up and log, shared by HkKisaWin and ViestiWin.
+
+#include <windows.h>
+#include <stdio.h>
+#include <wchar.h>
+#include <string>
+#include <vector>
+#include "RestApp.h"
+#include "RestServer.h"
+
+static std::wstring restParam;
+static bool restRequested = false;
+
+void restApiSetParam(const wchar_t *value)
+{
+	restRequested = true;
+	if (!value || !value[0] || !wcscmp(value, L"1"))
+		restParam = L"restapi.xml";
+	else
+		restParam = value;
+}
+
+bool restApiRequested(void)
+{
+	return restRequested;
+}
+
+namespace rest {
+
+static RestService *service = 0;
+static RestServer *server = 0;
+
+static CRITICAL_SECTION logLock;
+static bool logLockInit = false;
+static FILE *logFile = 0;
+
+long long restNowMs(void)
+{
+	FILETIME ft;
+	GetSystemTimeAsFileTime(&ft);
+	ULARGE_INTEGER u;
+	u.LowPart = ft.dwLowDateTime;
+	u.HighPart = ft.dwHighDateTime;
+	return (long long)((u.QuadPart - 116444736000000000ULL) / 10000ULL);
+}
+
+int restUtcOffsetMinutes(void)
+{
+	TIME_ZONE_INFORMATION tz;
+	DWORD r = GetTimeZoneInformation(&tz);
+	long bias = tz.Bias;
+	if (r == TIME_ZONE_ID_DAYLIGHT)
+		bias += tz.DaylightBias;
+	else if (r == TIME_ZONE_ID_STANDARD)
+		bias += tz.StandardBias;
+	return (int)-bias;
+}
+
+void restApiLog(const std::string &line)
+{
+	if (!logLockInit)
+		return;
+	SYSTEMTIME st;
+	GetLocalTime(&st);
+	EnterCriticalSection(&logLock);
+	if (logFile) {
+		fprintf(logFile, "%04d-%02d-%02d %02d:%02d:%02d.%03d %s\n", st.wYear, st.wMonth, st.wDay,
+			st.wHour, st.wMinute, st.wSecond, st.wMilliseconds, line.c_str());
+		fflush(logFile);
+	}
+	LeaveCriticalSection(&logLock);
+}
+
+static void serverLog(void *, const char *line)
+{
+	restApiLog(line);
+}
+
+static std::wstring widen(const std::string &utf8)
+{
+	if (utf8.empty())
+		return std::wstring();
+	int n = MultiByteToWideChar(CP_UTF8, 0, utf8.data(), (int)utf8.size(), 0, 0);
+	if (n <= 0)
+		return std::wstring(utf8.begin(), utf8.end());
+	std::vector<wchar_t> b((size_t)n);
+	MultiByteToWideChar(CP_UTF8, 0, utf8.data(), (int)utf8.size(), &b[0], n);
+	return std::wstring(&b[0], (size_t)n);
+}
+
+static bool readFile(const std::wstring &name, std::string &out)
+{
+	FILE *f = _wfopen(name.c_str(), L"rb");
+	if (!f)
+		return false;
+	char buf[4096];
+	size_t n;
+	out.clear();
+	while ((n = fread(buf, 1, sizeof(buf), f)) > 0)
+		out.append(buf, n);
+	fclose(f);
+	return true;
+}
+
+bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error)
+{
+	error.clear();
+	if (!restRequested || server)
+		return true;
+	if (!logLockInit) {
+		InitializeCriticalSection(&logLock);
+		logLockInit = true;
+	}
+	EnterCriticalSection(&logLock);
+	if (!logFile)
+		logFile = _wfopen(L"restapi.log", L"a");
+	LeaveCriticalSection(&logLock);
+
+	restApiLog("start " + app.application + " " + app.appBuild + ", REST API " REST_API_VERSION);
+
+	std::string xml;
+	if (!readFile(restParam, xml)) {
+		error = L"REST-rajapinnan asetustiedostoa ei voitu lukea: " + restParam;
+		restApiLog("start_failed config file not readable");
+		return false;
+	}
+	RestConfig cfg;
+	std::vector<std::string> errors;
+	if (!parseRestConfig(xml, cfg, errors)) {
+		error = L"REST-rajapinnan asetustiedosto " + restParam + L" on virheellinen:";
+		for (size_t i = 0; i < errors.size(); i++) {
+			error += L"\n" + widen(errors[i]);
+			restApiLog("config_error " + errors[i]);
+		}
+		restApiLog("start_failed invalid configuration");
+		return false;
+	}
+	std::vector<std::string> lines = cfg.describe();
+	for (size_t i = 0; i < lines.size(); i++)
+		restApiLog("config " + lines[i]);
+
+	service = new RestService(cfg, app, ApiDescriptions(), data);
+	server = new RestServer(service, serverLog, 0);
+	std::string err;
+	if (!server->start(err)) {
+		delete server;
+		server = 0;
+		delete service;
+		service = 0;
+		// \x00e4 = a with diaeresis; the file stays ASCII (merkistot.md)
+		error = L"REST-rajapintaa ei voitu k\x00e4ynnist\x00e4\x00e4: " + widen(err);
+		return false;
+	}
+	return true;
+}
+
+void restApiStop(void)
+{
+	if (server) {
+		server->stop();
+		delete server;
+		server = 0;
+	}
+	if (service) {
+		delete service;
+		service = 0;
+	}
+	if (logLockInit) {
+		EnterCriticalSection(&logLock);
+		if (logFile) {
+			fclose(logFile);
+			logFile = 0;
+		}
+		LeaveCriticalSection(&logLock);
+	}
+}
+
+bool restApiRunning(void)
+{
+	return server != 0 && server->running();
+}
+
+int restApiCommentatorMinLevel(void)
+{
+	return service ? service->config().visibility.commentatorMinLevel : 1;
+}
+
+} // namespace rest

@@ -36,6 +36,9 @@
 #include "HkMuotoilu.h"
 #include "TpLaitteet.h"
 #include "BuildNo.h"
+#ifndef _CONSOLE
+#include "RestApp.h"
+#endif
 
 #define ALGE
 #define NRIVI 15
@@ -616,6 +619,7 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 					|| !wmemcmpU(fldn, L"LOKI=", 5) || !wmemcmpU(fldn, L"TARRA=", 6)
 					|| !wmemcmpU(fldn, L"KOMENTO", 7) || !wmemcmpU(fldn, L"TAULUOT", 7)
 					|| !wmemcmpU(fldn, L"SIRITAR", 7)
+					|| !wmemcmpU(fldn, L"RESTAPI", 7)
 					|| !wmemcmpU(fldn, L"SIRITDE", 7) || !wmemcmpU(fldn, L"IKKUNAO", 7)) {
 					if (wcslen(fld[ncl]) > 7)
 						wcsncpy(fldn+7, fld[ncl]+7, 76);
@@ -745,6 +749,13 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 				}
 			continue;
 			}
+#ifndef _CONSOLE
+		 // REST API (V-KONF-1): RESTAPI=<file> or RESTAPI=1, GUI only (V-ARK-7)
+		 if (!wmemcmpU(fldn, L"RESTAPI", 7)) {
+			restApiSetParam(fldn[7] == L'=' ? fldn + 8 : L"");
+			continue;
+			}
+#endif
 		 if (!wmemcmpU(fldn, L"SQLSTART", 7)) {
 			sqlparam.autostart = true;
 			continue;

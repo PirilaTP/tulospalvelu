@@ -10,7 +10,7 @@ set -e
 
 CXX=${CXX:-g++}
 OUT=${OUT:-./RestTest}
-UNITS="Tp/RestHash.cpp Tp/RestJson.cpp Tp/RestHttp.cpp Tp/RestAuth.cpp Tp/RestRouter.cpp Tp/RestConfig.cpp Tp/RestService.cpp"
+UNITS="Tp/RestHash.cpp Tp/RestJson.cpp Tp/RestHttp.cpp Tp/RestAuth.cpp Tp/RestRouter.cpp Tp/RestConfig.cpp Tp/RestService.cpp Tp/RestModel.cpp"
 
 for u in $UNITS; do
 	$CXX -std=c++03 -pedantic -Wall -Wextra -Wno-long-long -Werror -fsyntax-only -I Tp "$u"
@@ -26,6 +26,7 @@ $CXX -std=c++11 -Wall -Wextra -o "$OUT" -I Tp -I Tests \
 	Tests/rest/RestConfigTest.cpp \
 	Tests/rest/RestServiceTest.cpp \
 	Tests/rest/RestSpecTest.cpp \
+	Tests/rest/RestModelTest.cpp \
 	$UNITS
 
 exec "$OUT" "$@"

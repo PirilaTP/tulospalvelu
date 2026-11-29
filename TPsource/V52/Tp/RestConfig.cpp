@@ -177,6 +177,10 @@ std::vector<std::string> RestConfig::describe() const
 // declaration and the five predefined entities plus numeric references.
 // No DTD, no CDATA, no namespaces. Character data other than white space
 // is an error, because the format keeps every value in attributes.
+//
+// Calls from this anonymous namespace to functions of namespace rest are
+// qualified (rest::...): classic bcc32 does not find them otherwise
+// (E2268 "Call to undefined function").
 
 namespace {
 
@@ -201,7 +205,7 @@ public:
 	{
 		if (t_.compare(0, 3, "\xEF\xBB\xBF") == 0)
 			p_ = 3;
-		if (!isValidUtf8(t_))
+		if (!rest::isValidUtf8(t_))
 			return fail("file is not valid UTF-8", err);
 		skipMisc();
 		if (p_ >= t_.size() || t_[p_] != '<')
@@ -292,7 +296,7 @@ private:
 					: strtoul(ent.c_str() + 1, &end, 10);
 				if (!end || *end || cp == 0)
 					return fail("bad character reference", err);
-				appendUtf8(out, cp);
+				rest::appendUtf8(out, cp);
 			}
 			else
 				return fail("unknown entity &" + ent + ";", err);
@@ -535,9 +539,9 @@ void readKey(const XmlNode &n, RestConfig &cfg, std::vector<std::string> &errors
 	if (!isHex64(hash))
 		s.error(n.line, "auth.key " + k.clientId + ": sha256 must be 64 hex digits");
 	k.sha256Hex = hash;
-	if (!parseRoles(roles, k.roles) || k.roles == 0)
+	if (!rest::parseRoles(roles, k.roles) || k.roles == 0)
 		s.error(n.line, "auth.key " + k.clientId + ": roles missing or unknown");
-	if (!expires.empty() && !parseIsoTime(expires, k.expiresAt))
+	if (!expires.empty() && !rest::parseIsoTime(expires, k.expiresAt))
 		s.error(n.line, "auth.key " + k.clientId + ": expires is not an ISO 8601 date or time");
 	for (size_t i = 0; i < cfg.auth.keys.size(); i++) {
 		if (cfg.auth.keys[i].clientId == k.clientId)
@@ -581,7 +585,7 @@ void readSection(const XmlNode &n, RestConfig &cfg, std::vector<std::string> &er
 				s.error(mode->line, "auth.mode: on or off expected");
 		}
 		const XmlAttr *anon = s.find("anonymous_roles");
-		if (anon && !parseRoles(anon->value, cfg.auth.anonymousRoles))
+		if (anon && !rest::parseRoles(anon->value, cfg.auth.anonymousRoles))
 			s.error(anon->line, "auth.anonymous_roles: unknown role");
 		s.boolean("allow_anonymous_privileged", cfg.auth.allowAnonymousPrivileged);
 		for (size_t i = 0; i < n.children.size(); i++) {

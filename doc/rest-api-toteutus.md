@@ -14,13 +14,14 @@
 |---|---|
 | 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). Testien CI-kytkentä on tekemättä. |
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
-| 1. Perusta, erä 2: Windows-kytkentä | **Kesken.** Valmis: Winsock-palvelin `com/RestServer`, sen integraatiotestit, MSVC-testiprojekti ja Caddy-ajo (luku 2.6). Tekemättä: sovittimet, käynnistys ja RAD Studio -projektit (luku 6), koska ne vaativat C++Builderin. |
+| 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Tekemättä: `status` ja `status/connections` (503 `not_available`), kuvausten sulautus (6.3), testien CI-kytkentä (6.4). |
 | 2–5 | Aloittamatta. |
 
-Erän 1 yksiköt ja `com/RestServer.cpp` on käännetty MSVC:llä (v145), mutta ei vielä C++Builderin
-`bcc32`:lla. `RestServer.cpp` on tarkistettu C++03-tilassa 32-bittisellä MinGW-kääntäjällä
-(`i686-w64-mingw32-g++ -std=c++03 -pedantic -Werror`), myös `<windows.h>`:n jälkeen
-sisällytettynä. Vasta bcc32-käännös todentaa yhteensopivuuden.
+Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
+ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
+löytäneet: `RestConfig.cpp`:n nimetön nimiavaruus ei näe ympäröivän `rest`-nimiavaruuden
+funktioita (E2268). Kutsut on nyt kirjoitettu muodossa `rest::...`. Konsoliohjelmat (HkMaali,
+ViestiMaali, ViestiLuenta) kääntyvät MSVC:llä muutosten jälkeen (V-ARK-7).
 
 Päätökset, jotka ohjaavat toteutusta: K25 (C++ sovelluksen sisällä), K30 (käyttäjät vain
 edustapalvelimen kautta, erillään tulospalveluverkosta), K21 (vain HkKisaWin ja ViestiWin).
@@ -44,6 +45,7 @@ globaaleja eivätkä sisällä `windows.h`:ta tai VCL:ää (V-TST-5). Jaetut rak
 | `RestRouter.h/.cpp` | `RouteId`, reittitaulukko (`routeTable`), `matchRoute` (HEAD = GET, 404, 405 + `Allow`), `routeAllows` | V-API-1/2/7/11, V-SPEC-4 |
 | `RestConfig.h/.cpp` | `RestConfig` (kaikki V-KONF-2:n oletukset), `parseRestConfig` omalla pienellä XML-lukijalla, `describe()` (lokiin ja `admin/config`:iin, ei tiivisteitä), `parseIsoTime` | V-KONF-1–4 |
 | `RestService.h/.cpp` | Käsittelyketju `RestService::handle` ja `DataProvider`-rajapinta. Vakiot `REST_API_VERSION` (`1.0.0`), `REST_WS_PROTOCOL` | 5.12, V-API-10, V-VER-1–7, V-SEC-3 |
+| `RestModel.h/.cpp` (erä 2) | Sovittimien täyttämät rakenteet (`CompetitionInfo`, `ClassInfo`, `SplitDef`, `CourseDef`) ja niiden JSON. Säännöt: väliaikapisteiden ohituskerrat ja pistetunnisteet (`buildSplits`), etäisyyden lähde rata → teksti → sarjan matka, useiden ratojen väli, näkyvyysraja roolin ja `min_level`in mukaan (`visibilityLimit`), etäisyystekstin jäsennys, paikallisaika ISO 8601 -muotoon päivän vaihtuessa, sarjan haku nimellä tai tunnisteella (`findClass`) | V-KIL-1–3, V-VAP-1–5, V-JUL-1, V-API-5, V-API-8 |
 
 ### 2.2 Käsittelyketju (`RestService::handle`)
 
@@ -80,13 +82,13 @@ tai käyttää yhtä palvelua säiettä kohden (`RateLimiter` on palvelukohtaine
 | `/api/health` | avoin | valmis (`not_ready`, `stale`, `no_data_provider` → 503) |
 | `/api/docs` | avoin | valmis, minimaalinen sivu reittitaulukosta (V-SPEC-6) |
 | `/api/v1/openapi.{json,yaml}`, `/api/v1/asyncapi.{json,yaml}` | avoin | valmis, jos sisältö annetaan `ApiDescriptions`issa; muuten 503 `not_available` |
-| `/api/v1/competition` | public | **odottaa sovitinta** |
-| `/api/v1/classes` | public | **odottaa sovitinta** |
-| `/api/v1/classes/{class}/splits` | public | **odottaa sovitinta** |
-| `/api/v1/classes/{class}/legs/{leg}/splits` | public, vain viesti | **odottaa sovitinta** |
-| `/api/v1/controls` | public | **odottaa sovitinta** |
-| `/api/v1/status` | commentator, operations | **odottaa sovitinta** |
-| `/api/v1/status/connections` | operations | **odottaa sovitinta** |
+| `/api/v1/competition` | public | valmis (HK, viesti) |
+| `/api/v1/classes` | public | valmis (HK, viesti) |
+| `/api/v1/classes/{class}/splits` | public | valmis (HK; viestissä 1. osuus) |
+| `/api/v1/classes/{class}/legs/{leg}/splits` | public, vain viesti | valmis (viesti) |
+| `/api/v1/controls` | public | valmis (HK, viesti) |
+| `/api/v1/status` | commentator, operations | **seuraava erä**; nyt 503 `not_available` |
+| `/api/v1/status/connections` | operations | **seuraava erä**; nyt 503 `not_available` |
 
 Uusi operaatio lisätään kolmeen paikkaan: `RouteId` (`RestRouter.h`), `ROUTES[]`
 (`RestRouter.cpp`) ja `doc/api/openapi.yaml`. Testi `RestSpecTest` kaatuu, jos ne eroavat.
@@ -142,6 +144,49 @@ Lokirivit: `listening <osoite>:<portti>`, palvelun pääsyloki ja tunnistusvirhe
 Pieniä lisäyksiä erän 1 yksikköön: `HttpRequestParser::buffered()` (erottaa joutilaan yhteyden
 aloitetusta pyynnöstä) ja syyteksti 408 (`reasonPhrase`).
 
+### 2.7 Käynnistys ja sovittimet (erä 2)
+
+**Käyttö:** sovelluksen parametri `RESTAPI=1` (tiedosto `restapi.xml` kilpailun työkansiossa)
+tai `RESTAPI=<polku>` (`laskenta.cfg` tai komentorivi). Ilman parametria rajapinta ei käynnisty
+(V-SEC-1). Polku saa sisältää välilyöntejä ja on enintään 75 merkkiä (`fldn`-puskuri).
+
+| Tiedosto | Sisältö |
+|---|---|
+| `Tp/RestApp.h`, `com/RestApp.cpp` | Yhteinen käynnistys: parametri (`restApiSetParam`), asetustiedoston luku ja tarkistus, `RestService` ja `RestServer`, loki `restapi.log` työkansiossa (käynnistys, käytetyt asetukset ilman tiivisteitä, pääsy- ja tunnistusrivit). Virhe palautetaan käyttäjälle näytettäväksi (V-LUO-2). |
+| `Hk/HkRest.cpp` | HK:n `DataProvider`. Kopioi tarvittavat kentät `tall_CriticalSection`in sisällä ja muodostaa JSONin lukon ulkopuolella (V-SUO-1). Etäisyydet radasta `haerata_sarja(srj, k_pv)` (`ratatp.matka[]` on kumulatiivinen etäisyys metreinä, maali `viitmatka`). `ready()` on epätosi vaiheen vaihdon ajan (`vaiheenvaihto`). |
+| `Juk/VRest.cpp` | Viestin `DataProvider`. Osuudet 1..`ntosuus`, yhteislähdöt `ylahto[]`, päivämäärä `kilpparam.Date`-tekstistä (`DateNoFromSt`). Ratojen etäisyyksiä ei käytetä, koska viestin rata riippuu joukkueesta (hajonta); etäisyys tulee `va_matka`-tekstistä. |
+
+Muutokset olemassa oleviin tiedostoihin (merkistö, BOM ja rivinvaihdot ennallaan; tavutason
+lisäys, uudet rivit samalla rivinvaihdolla kuin naapuririvit):
+
+| Tiedosto | Muutos |
+|---|---|
+| `Hk/HkInit.cpp`, `Juk/VInit.cpp` | `RESTAPI` lisätty avainsanoihin, joiden arvo säilytetään sellaisenaan (ei isoiksi kirjaimiksi eikä katkaista välilyöntiin), ja käsittelijä `#ifndef _CONSOLE`-ehdon sisään. Konsoliversioissa parametri ei tee mitään. |
+| `cbHk/WinHk.cpp`, `ViestiWin/UnitMain.cpp` | `hkRestStart()` / `vRestStart()` tietojen latauksen jälkeen (ennen MySQL-automaattikäynnistystä) ja `hkRestStop()` / `vRestStop()` ennen `lopetus1()`:tä sulkemisessa. |
+| `RADStudio10/HkKisaWin.cbproj`, `ViestiWin.cbproj` | 11 uutta `CppCompile`-riviä (`BuildOrder` 150–160 / 148–158). Lisätty käsin: IDE tallentaa käännöksessä projektin uudella `ProjectVersion`illa, ja nämä muutokset palautetaan ennen committia. |
+
+**Ajotesti HkKisaWinillä (2026-11-29):** testikilpailu (kaksi sarjaa, kolme väliaikapistettä,
+toistuva rastikoodi, julkisuustasot Yes / Level3 / No), käynnistys `Init.cfg`:llä (`TULOSP`,
+`AVAA`, `CFG=`). Tulokset: nimi `REST-testikilpailu Äänekoski` oikein UTF-8:na, ensimmäiset
+lähdöt paikallisaikana (`2026-11-29T11:00:00+02:00`), etäisyydet tekstistä ja maali sarjan
+matkasta. `public` näkee vain julkiset pisteet, `commentator` myös tason 3 ja `safety` myös
+piilotetun toisen ohituksen (`31.2`). `min_level=5` tiukentaa rajaa, `min_level=x` antaa 400,
+HK:n osuuspolku 400 ja tuntematon sarja 404. Loki sisältää käynnistyksen ja asetukset.
+
+**Ajotesti ViestiWinillä (2026-11-29):** kaksi sarjaa, kolme osuutta, yhteislähtö 3. osuudella,
+päivämäärä muodossa `29.11.2026`. `classes` antaa `legs: 3` ja `mass_starts` (`null`, `null`,
+`12:30`), `…/splits` 1. osuuden, `…/legs/2/splits` 2. osuuden ja `…/legs/4/splits` 404.
+`controls` yhdistää rastin 51 käytöt sarjoittain ja osuuksittain. Viestin XML-luku tallentaa
+`Public=Yes`-pisteen tasolle 9 (HK: 10), mikä tukee luvun 4 kohtaa 10.
+
+**Portti varattu (V-LUO-2):** kun portti 8080 oli toisen ohjelman käytössä, HkKisaWin näytti
+virheikkunan, kirjasi `start_failed port in use: 127.0.0.1:8080` ja jatkoi toimintaansa.
+
+Testikilpailut olivat kansiossa `%LOCALAPPDATA%\tulospalvelu-dev\guitest` (polun pituus:
+`cfgfilename` kopioi enintään 120 merkkiä). Sulkemista ohjelman omalla tavalla (`FormCloseQuery`
+→ `hkRestStop`) ei testattu, koska vahvistusikkunaa ei automatisoitu; palvelimen pysäytys on
+testattu `RestServerTest`issä.
+
 ## 3. Testit
 
 Ajo hakemistosta `TPsource/V52`:
@@ -154,7 +199,7 @@ CXX="g++ -funsigned-char -fshort-wchar" ./Tests/rest/run.sh   # Windows-käänt�
 
 Skripti kääntää ensin jokaisen yksikön erikseen tilassa `-std=c++03 -pedantic -Werror`
 (V-YHT-3) ja sitten testit (doctest, C++11). Tulos 2026-11-29 (WSL, Ubuntu 24.04, g++ 13.3):
-**62 testitapausta, kaikki läpi** kaikilla kolmella tavalla. Testiohjelma on `./RestTest`
+**72 testitapausta, kaikki läpi** kaikilla kolmella tavalla (62 ennen `RestModel`ia). Testiohjelma on `./RestTest`
 (`.gitignore`ssa).
 
 `.gitattributes` (`*.sh text eol=lf`) pitää skriptit LF-muotoisina myös Windows-checkoutissa
@@ -171,7 +216,7 @@ MSBuild.exe VS\Tests\RestTest.sln /p:Configuration=Release /p:Platform=Win32
 VS\Tests\Release\RestTest.exe
 ```
 
-Tulos 2026-11-29 (MSVC 19.52): **72 testitapausta, kaikki läpi** Release- ja Debug-käännöksellä.
+Tulos 2026-11-29 (MSVC 19.52): **82 testitapausta, kaikki läpi** Release- ja Debug-käännöksellä.
 Palvelintestit ajettiin 10 kertaa peräkkäin, ja ne menivät joka kerta läpi. Erot g++-ajoon:
 yksi tarkistus vähemmän (16-bittinen `wchar_t`) ja 10 palvelintestiä.
 
@@ -186,6 +231,7 @@ yksi tarkistus vähemmän (16-bittinen `wchar_t`) ja 10 palvelintestiä.
 | `RestServiceTest.cpp` | Valedatalla (`FakeData`): runko, versio, terveys, roolit, nopeusraja, ETag/304, CORS, lokit |
 | `RestSpecTest.cpp` | `openapi.yaml` ↔ reittitaulukko kumpaankin suuntaan, `info.version` (V-TST-6). Lukee YAMLin riveittäin; polku `REST_SPEC_DIR` (oletus `../../doc/api`). |
 | `RestServerTest.cpp` (vain MSVC) | Oikeat soketit `127.0.0.1`:ssä: keep-alive, liukuhihnoitus, HEAD, 400/413 ja sulku, joutoaika, 408, `max_connections` → 503, varattu portti ja virheellinen osoite (V-LUO-2), poikkeus → 500 (V-LUO-1), pysäytys ja uudelleenkäynnistys, 20 rinnakkaista asiakasta. |
+| `RestModelTest.cpp` | Näkyvyysraja rooleittain ja `min_level`, etäisyystekstit, ohituskerrat ja pistetunnisteet, etäisyyden lähteet, useiden ratojen väli, piilotetut pisteet, ISO-aika päivän vaihtuessa, `competition`-, `classes`-, `splits`- ja `controls`-JSON, sarjan haku nimellä tai tunnisteella |
 
 OpenAPI-validointi tehtiin käsin:
 `pip install openapi-spec-validator` ja `validate(read_from_filename('doc/api/openapi.yaml')[0])`.
@@ -227,13 +273,35 @@ lopusta). Sitä ei korjattu, koska upstreamissa on haara `fix/run-sh-continuatio
 6. **Avaimen IP-rajaus** vertaa osoitetta merkkijonona; verkkoalueita (CIDR) ei tueta.
 7. **Kuvausten ETag** on SHA-256:n 32 ensimmäistä heksamerkkiä; heikko `W/`-tagi hyväksytään (V-PRX-7 b).
 
+Erä 2:
+
+8. **`source.mode = "local"` ja `last_update` = nyt.** Vaiheessa 1 ei tiedetä, milloin tieto on
+   viimeksi tullut verkosta, joten terveystarkistus antaisi muuten aina 503 `stale` ja Caddy
+   pudottaisi taustapalvelimen. Verkon tuoreus (V-VKA-3, `network-client`) tulee
+   yhteyskytkentöjen mukana. `local` ei ole OpenAPI-esimerkkien arvo.
+9. **`data_version` on 0**, kunnes muutoslaskuri (V-VM-1) tehdään vaiheessa 2.
+10. **Julkinen taso:** `public` näkee pisteet, joiden `va_piilota` ≥ 9, koska ohjelma näyttää
+    arvot ≥ 9 julkisina ("Julkinen", `cbHk/UnitVaPisteet.cpp`). V-JUL-1:n teksti sanoo
+    "vain tason 10".
+11. **Piste ilman rastikoodia** saa tunnisteen `va{index}` ja tyhjän `code`n. V-API-4 ei kata
+    tätä tapausta.
+12. **Lähtötapa (HK):** `luonne = 2` → `pursuit`, `lahtovali = 0` → `mass`, muuten `interval`.
+    Viestissä aina `mass`. Yhteislähdön tunnistus lähtövälistä on päättely, ei ohjelman oma tieto.
+13. **Kellonajat** lasketaan kuten ohjelman näyttö: aika + `t0` modulo 24 h vaiheen
+    päivämäärällä. Jos päivämäärää ei ole asetettu, käytetään kuluvaa päivää (`date` on silloin
+    `null`). Aikavyöhyke on palvelimen nykyinen, joten kesäaikaan siirtymisen yön ajat voivat
+    olla tunnin väärin.
+14. **Lajin nimet** ovat pieniä englanninkielisiä tunnisteita `Hk/HkXml.cpp`:n Dis/Sub-taulukoista
+    (`orienteering`, `skiing`, …). Skeema ei määrää arvojoukkoa.
+15. **Viestin etäisyydet** ovat vain `va_matka`-tekstistä, koska radat ovat joukkuekohtaisia.
+
 ## 5. Nykyisen koodin kohdat seuraavaa erää varten
 
 Luettu revisiosta f7fe553 (koodi ei muuttunut d42aa5a:ssa). Tarkista rivit ennen käyttöä.
 
 | Tarve | Kohta |
 |---|---|
-| Käynnistysparametri `RESTAPI` (V-KONF-1) | Parametrien luku: `Hk/HkInit.cpp:748` (vrt. `SQLSTART`), `Juk/VInit.cpp:837`, GUI-asetukset `cbHk/UnitCfg.cpp:2380` |
+| Käynnistysparametri `RESTAPI` (V-KONF-1) | **Tehty** (luku 2.7). GUI:n asetuslomake (`cbHk/UnitCfg.cpp`, `TulkitseTiedot`) ei tunne parametria, joten sillä ei ole omaa kenttää. Rivi säilyy silti lomakkeen tekstissä, koska `PoistaTulkitut` poistaa vain tulkitut rivit. Oma kenttä on mahdollinen lisäys. |
 | Versiotiedot (V-VER-1) | `Hk/BuildNo.h:17-18` (`VERSIOKDI`, `BUILD`, `wchar_t`-literaaleja) |
 | Status-luvut (V-STA-1/2) | `cbHk/UnitStatus.cpp` (`TFormStatus::Lukumaarat`), globaalit luvussa 2.1 vaatimuksissa; H-139 (HK:n laskurivirhe) |
 | Yhteyksien tila (V-STA-4) | `naytayhteydet()` `cbHk/UnitStatus.cpp:153`, `ViestiWin/UnitStatus.cpp:93`; `lahettamatta()` `Tp/TpComY.cpp:471` |
@@ -243,7 +311,7 @@ Luettu revisiosta f7fe553 (koodi ei muuttunut d42aa5a:ssa). Tarkista rivit ennen
 | Winsock-pohja | `com/WinUDP.cpp` (TCP-palvelin; huomaa avoimet H-027, H-028, H-155 – älä kopioi niiden malleja) |
 | Projektit | `RADStudio10/HkKisaWin.cbproj`, `ViestiWin.cbproj`: `<CppCompile Include="..\Tp\TpComY.cpp"><BuildOrder>77</BuildOrder></CppCompile>` -muotoiset rivit |
 
-## 6. Seuraava erä: Windows-kytkentä (vaihe 1, erä 2)
+## 6. Erä 2: Windows-kytkentä (vaihe 1) ja mitä siitä on jäljellä
 
 Ehdotettu järjestys. Jokainen kohta on suunniteltu muutos (laji E).
 
@@ -256,19 +324,19 @@ Ehdotettu järjestys. Jokainen kohta on suunniteltu muutos (laji E).
 
 ### 6.2 Uudet tiedostot (vain RAD Studio -projekteihin, V-ARK-7)
 
-1. ~~**`com/RestServer.cpp/.h`**~~ **Tehty 2026-11-29** (luku 2.6). Ei vielä lisätty
-   `.cbproj`-tiedostoihin: se lisätään samassa muutoksessa kuin käynnistys (kohta 3), jotta
-   bcc32-käännös todennetaan kerralla. Lokifunktioksi tarvitaan säieturvallinen kirjoitus
-   sovelluksen lokiin.
-2. **`Hk/HkRest.cpp`** ja **`Juk/VRest.cpp`**: `DataProvider`-toteutukset. Kopioivat tarvittavat
-   kentät `tall_CriticalSection`in sisällä ja muodostavat JSONin lukon ulkopuolella (V-SUO-1).
-   Vaiheessa 1 suora kopiointi pyynnöstä riittää; lukumallit (V-VM-*) tulevat vaiheessa 2.
-   Merkkijonot: `utf8FromWide` / `utf8FromCp1252`.
-3. **Käynnistys**: parametri `RESTAPI=<polku>` tai `RESTAPI=1` (luku 5), tiedoston luku
-   (`parseRestConfig`), käytetyt arvot lokiin (`describe()`), virheet näkyviin käyttäjälle.
-   Uudelleenluku (V-KONF-3) voi odottaa vaiheeseen 2.
-4. **`AppInfo`**: `VERSIOKDI`, `BUILD` (`wchar_t` → UTF-8), `SPORTIDENT`-käännösehto,
-   käynnistysaika. `git_commit` jää `null`iksi, kunnes käännös antaa sen.
+Kohdat 1–4 tehty 2026-11-29 (luvut 2.6 ja 2.7). Jäljellä tästä erästä:
+
+1. **`status`** (V-STA-1–3): luvut sarjoittain. HK:n globaaleissa laskureissa on H-139, joten
+   luvut lasketaan tietueista, ei kopioida `nilm`/`ntulos`-taulukoista. Vaiheessa 1 tietueiden
+   läpikäynti pyynnöstä (lukko tietue kerrallaan, kuten V-VM-15); vaiheessa 2 lukumallista.
+2. **`status/connections`** (V-STA-4): `comopen`, `comtype`, `ipparam`, `lahettamatta()`
+   (luku 5).
+3. **Verkon tuoreus** (V-VKA-3): viimeisimmän vastaanotetun sanoman aika tiedonsiirrosta,
+   `source.mode = network-client` ja `stale` (ks. luku 4, kohta 8).
+4. **SportIdent-haaran ristiriitariski (SI-11)** arvioimatta. Erä muutti tiedostoja
+   `Hk/HkInit.cpp`, `Juk/VInit.cpp`, `cbHk/WinHk.cpp`, `ViestiWin/UnitMain.cpp` ja kahta
+   `.cbproj`-tiedostoa. Muutokset ovat lyhyitä lisäyksiä.
+5. Uudelleenluku (V-KONF-3) ja `git_commit` (`AppInfo`) odottavat edelleen.
 
 ### 6.3 Kuvausten sulautus ja validointi (V-SPEC-2, V-TST-7)
 
@@ -312,5 +380,6 @@ ole lisätty repoon.
 **Erä 2 (2026-11-29):** Windows 11, VS 2026 Build Tools (MSVC 19.52, v145), Windows SDK
 10.0.26100.4188 (ei uudempaa, ks. CLAUDE.md), WSL 2 + Ubuntu 24.04 (g++ 13.3,
 `g++-mingw-w64-i686`), Python 3.13 (openapi-spec-validator 0.9.0, PyYAML 6.0.4), Caddy 2.11.9.
-C++Builder 13 ei ollut asennettuna, joten bcc32-käännös ja erän loput kohdat (luku 6.2, kohdat
-2–4) jäivät tekemättä.
+Erän alkuosassa C++Builder ei ollut vielä asennettuna. Loppuosa tehtiin C++Builder 13
+Community (Studio 37.0, klassinen bcc32) -asennuksella: `build-gui.ps1` kääntää kaikki neljä
+GUI-projektia (perusta ennen muutoksia 372 s, muutosten jälkeen 157–176 s).
