@@ -40,6 +40,46 @@ jobs:
         working-directory: TPsource/V52
         run: CXX="g++ -funsigned-char -fshort-wchar" OUT="$RUNNER_TEMP/RestTestWin" ./Tests/rest/run.sh
 
+  proxy:
+    name: Proxy package (portal, developer guide, applications)
+    # V-PRX-25, V-PRX-26: package check and end-to-end test through Caddy
+    # with a fake API and headless Chrome (preinstalled on ubuntu-latest).
+    runs-on: ubuntu-latest
+    env:
+      CADDY_VERSION: "2.11.9"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check the proxy package
+        run: python -I proxy/tools/paketoi.py tarkista
+
+      - name: Install Caddy ${{ env.CADDY_VERSION }} (checksum verified)
+        run: |
+          base="https://github.com/caddyserver/caddy/releases/download/v${CADDY_VERSION}"
+          tarball="caddy_${CADDY_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$tarball" "$base/$tarball"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/checksums.txt" "$base/caddy_${CADDY_VERSION}_checksums.txt"
+          (cd "$RUNNER_TEMP" && grep " $tarball\$" checksums.txt | sha512sum -c -)
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" caddy
+          "$RUNNER_TEMP/caddy" version
+
+      - name: End-to-end test through Caddy
+        run: python -I proxy/tools/e2e.py --caddy "$RUNNER_TEMP/caddy" --screenshots "$RUNNER_TEMP/screenshots"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: proxy-screenshots
+          path: ${{ runner.temp }}/screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
+
   console:
     name: Console programs (MSVC)
     runs-on: windows-latest

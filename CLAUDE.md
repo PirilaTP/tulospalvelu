@@ -72,6 +72,11 @@ REST API tests (`TPsource\V52\Tests\rest\`): `VS\Tests\RestTest.sln` (MSVC, run
 both: the `rest-linux` job (g++ three ways and the description check) and the `console` job
 (MSVC). Status of the REST work: `doc/rest-api-toteutus.md`.
 
+Proxy package (`proxy/`: Caddyfile, `/portal`, `/developer`, web applications under `app/<name>/`):
+check with `python -I proxy/tools/paketoi.py tarkista`, test with `python -I proxy/tools/e2e.py`
+(needs Caddy; Edge or Chrome for the browser checks). CI job `proxy`; the release attaches
+`tulospalvelu-proxy-<version>.zip` as a separate file.
+
 ## Architecture documentation and editing rules
 
 Detailed, bilingual (Finnish/English) architecture docs are in `doc/arkkitehtuuri/`;

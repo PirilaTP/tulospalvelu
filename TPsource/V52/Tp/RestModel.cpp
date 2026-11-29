@@ -373,6 +373,77 @@ void writeControls(JsonWriter &w, const std::vector<std::pair<int, ControlUse> >
 	w.endArray();
 }
 
+void StatusCounts::add(const StatusCounts &o)
+{
+	registered += o.registered;
+	results += o.results;
+	dnf += o.dnf;
+	dsq += o.dsq;
+	dns += o.dns;
+	open += o.open;
+}
+
+void countCompetitor(StatusCounts &c, wchar_t status, bool hasFinishTime)
+{
+	if (status >= L'a' && status <= L'z')
+		status = (wchar_t)(status - L'a' + L'A');
+	c.registered++;
+	switch (status) {
+		case L'H':
+		case L'M':
+			c.dsq++;
+			break;
+		case L'K':
+		case L'O':
+		case L'X':
+			c.dnf++;
+			break;
+		case L'P':
+		case L'V':
+		case L'E':
+		case L'B':
+			c.dns++;
+			break;
+		default:
+			if (hasFinishTime)
+				c.results++;
+			else
+				c.open++;
+			break;
+	}
+}
+
+static void writeCounts(JsonWriter &w, const StatusCounts &c)
+{
+	w.field("registered", c.registered);
+	w.field("results", c.results);
+	w.field("dnf", c.dnf);
+	w.field("dsq", c.dsq);
+	w.field("dns", c.dns);
+	w.field("open", c.open);
+	w.fieldNull("cards_presented");
+	w.fieldNull("cards_read");
+}
+
+void writeStatus(JsonWriter &w, const std::string &cardSystem, const StatusCounts &totals,
+	const std::vector<ClassStatusInfo> &byClass)
+{
+	fieldOrNull(w, "card_system", cardSystem);
+	w.key("totals").beginObject();
+	writeCounts(w, totals);
+	w.endObject();
+	w.key("by_class").beginArray();
+	for (size_t i = 0; i < byClass.size(); i++) {
+		w.beginObject();
+		w.field("class", byClass[i].className);
+		if (byClass[i].leg > 0)
+			w.field("leg", byClass[i].leg);
+		writeCounts(w, byClass[i].counts);
+		w.endObject();
+	}
+	w.endArray();
+}
+
 // Index just after a JSON string starting at s[i] == '"', or npos.
 static size_t skipString(const std::string &s, size_t i)
 {

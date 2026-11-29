@@ -221,7 +221,55 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		return HandlerResult();
 	}
 
-	// R_V1_STATUS, R_V1_STATUS_CONNECTIONS: next batch (V-STA-1, V-STA-4).
+	if (id == R_V1_STATUS) {
+		// Relay counters are kept per leg by the program (ViestiWin
+		// Seuranta form); H-139 concerns only the individual competition.
+		// Teams: the row without a leg is the last leg of the class.
+		std::vector<ClassStatusInfo> rows;
+		StatusCounts totals;
+		std::string cards;
+		wchar_t b[LPSARJA + 1];
+		EnterCriticalSection(&tall_CriticalSection);
+		if (kilpparam.badgelaji == L'E')
+			cards = "emit";
+		else if (kilpparam.badgelaji == L'I')
+			cards = "sportident";
+		for (int srj = 0; srj < sarjaluku; srj++) {
+			std::string name = utf8FromWide(Sarjat[srj].Sarjanimi(b, false));
+			int nos = Sarjat[srj].ntosuus;
+			if (nos > MAXOSUUSLUKU)
+				nos = MAXOSUUSLUKU;
+			std::vector<ClassStatusInfo> legs;
+			for (int os = 0; os < nos; os++) {
+				ClassStatusInfo r;
+				r.className = name;
+				r.leg = os + 1;
+				r.counts.registered = nilm[srj];
+				r.counts.results = ntulos[srj][os][0];
+				r.counts.dnf = nkesk[srj][os];
+				r.counts.dsq = nhyl[srj][os];
+				r.counts.dns = neil[srj][os];
+				int rest = r.counts.registered - r.counts.results - r.counts.dnf - r.counts.dsq
+					- r.counts.dns;
+				r.counts.open = rest > 0 ? rest : 0;
+				legs.push_back(r);
+			}
+			ClassStatusInfo team;
+			team.className = name;
+			if (!legs.empty())
+				team.counts = legs.back().counts;
+			else
+				team.counts.registered = team.counts.open = nilm[srj];
+			totals.add(team.counts);
+			rows.push_back(team);
+			rows.insert(rows.end(), legs.begin(), legs.end());
+		}
+		LeaveCriticalSection(&tall_CriticalSection);
+		writeStatus(out, cards, totals, rows);
+		return HandlerResult();
+	}
+
+	// R_V1_STATUS_CONNECTIONS: next batch (V-STA-4).
 	return HandlerResult::fail(503, "not_available", "Not implemented in this version.");
 }
 

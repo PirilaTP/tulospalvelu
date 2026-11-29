@@ -87,7 +87,7 @@ tai käyttää yhtä palvelua säiettä kohden (`RateLimiter` on palvelukohtaine
 | `/api/v1/classes/{class}/splits` | public | valmis (HK; viestissä 1. osuus) |
 | `/api/v1/classes/{class}/legs/{leg}/splits` | public, vain viesti | valmis (viesti) |
 | `/api/v1/controls` | public | valmis (HK, viesti) |
-| `/api/v1/status` | commentator, operations | **seuraava erä**; nyt 503 `not_available` |
+| `/api/v1/status` | commentator, operations | valmis (HK: luvut tietueista; viesti: ohjelman osuuslaskurit, luku 2.8) |
 | `/api/v1/status/connections` | operations | **seuraava erä**; nyt 503 `not_available` |
 
 Uusi operaatio lisätään kolmeen paikkaan: `RouteId` (`RestRouter.h`), `ROUTES[]`
@@ -100,7 +100,7 @@ Uusi operaatio lisätään kolmeen paikkaan: `RouteId` (`RestRouter.h`), `ROUTES
 | `openapi.yaml` | OpenAPI 3.1, vaiheen 1 operaatiot ja skeemat. Validoitu `openapi-spec-validator`illa (ei vielä osa käännöstä). Kenttien skeemat ovat ehdotuksia, jotka tarkennetaan sovitinta tehtäessä. |
 | `asyncapi.yaml` | AsyncAPI 3.0 -luonnos (`hello`, `subscribe`, `unsubscribe`, `passing`, `gap`, `error`). Valmistuu vaiheessa 3. |
 | `deploy/restapi.xml` | Esimerkkiasetukset. Esimerkkiavainten tiivisteet ovat sanojen `example-cis` ja `example-safety` SHA-256-arvot. |
-| `deploy/Caddyfile` | Profiilin runko K30:n mukaan: Caddy käyttäjäverkon osoitteessa, sovellus `127.0.0.1:8080`:ssa, avain pois lokista, terveystarkistus. **Ajettu Caddy 2.11.9:llä 2026-11-29** (luku 3.1). |
+| `deploy/Caddyfile` | **Siirretty** tiedostoksi `proxy/Caddyfile` edustapalvelinpakettiin (luku 2.9). |
 
 ### 2.5 `restapi.xml`-muoto
 
@@ -186,6 +186,48 @@ Testikilpailut olivat kansiossa `%LOCALAPPDATA%\tulospalvelu-dev\guitest` (polun
 `cfgfilename` kopioi enintään 120 merkkiä). Sulkemista ohjelman omalla tavalla (`FormCloseQuery`
 → `hkRestStop`) ei testattu, koska vahvistusikkunaa ei automatisoitu; palvelimen pysäytys on
 testattu `RestServerTest`issä.
+
+### 2.8 Status (`GET /api/v1/status`, V-STA-1, V-STA-2)
+
+Tehty 2026-11-29 esimerkkisovellusta `mobile-status` varten (V-PRX-24).
+
+- **Puhdas osa** (`Tp/RestModel`): `StatusCounts` (`registered`, `results`, `dnf`, `dsq`, `dns`,
+  `open`), `countCompetitor(tila, maaliaika)` ja `writeStatus`. Ryhmittely on sama kuin ohjelman
+  omissa laskureissa (`Hk/HkIx.cpp`): H M = hylätty; K O X = keskeyttänyt; P V E B = ei
+  lähtenyt; muuten tulos, jos maaliaika on (`p_aika(0, 1) != 0`), ja muuten avoin. Pienet
+  kirjaimet luetaan isoina (V-API-6).
+- **HK** (`Hk/HkRest.cpp`): luvut lasketaan tietueista `1..nrec-1` (`GETREC`, poistetut
+  `kilpstatus != 0` ohitetaan), ei kopioida laskureista, koska niissä on H-139. Lukko varataan
+  tietue kerrallaan (V-SUO-1). Jos vaihe vaihtuu kesken, vastaus on 503 `not_ready`.
+- **Viesti** (`Juk/VRest.cpp`): ohjelman omat osuuskohtaiset laskurit (`nilm`, `ntulos`,
+  `nkesk`, `nhyl`, `neil`) kopioidaan lukon sisällä; H-139 koskee vain HK:ta. `by_class`:ssa on
+  jokaiselle sarjalle rivi ilman `leg`-kenttää (joukkueet = viimeinen osuus) ja rivi osuutta
+  kohden. Avoimet = ilmoittautuneet − (tulos + keskeyttänyt + hylätty + ei lähtenyt).
+- `card_system` on `emit`/`sportident` `badgelaji`n mukaan; `cards_presented`/`cards_read` ovat
+  vielä `null` (V-STA-2 osittain), samoin `points`, `last_result_at` ja `prizes_awarded`
+  (V-STA-1/3 osittain).
+
+### 2.9 Edustapalvelinpaketti (`proxy/`, V-PRX-19–26, luku 9.6.6)
+
+| Tiedosto | Sisältö |
+|---|---|
+| `proxy/Caddyfile` | `/api` sovellukseen, `/` → `/portal/`, `/portal/` (Caddy-mallipohja), `/developer/`, `/app/` (staattiset tiedostot, ei hakemistolistausta), HTML `Cache-Control: no-cache`, avain pois pääsylokista. Pakettihakemisto: Caddyn käynnistyshakemisto tai `TULOSPALVELU_PROXY_ROOT`. |
+| `proxy/portal/` | Portaali luetaan pyynnön aikana hakemistosta `app/` (`listFiles`, `include` + `fromJson`). Virheellinen `app.json` näytetään merkinnällä. Kaikki `app.json`-arvot kulkevat `html`-funktion läpi, koska Caddyn mallipohjat eivät ole HTML-tietoisia. |
+| `proxy/developer/` | Kehittäjäsivu englanniksi: yleiskuva, roolit ja avaimet, virheet ja rajat, ohje sovelluksen lisäämiseen. REST-operaatiot (polku, metodi, kuvaus, roolit, virheet) ja WebSocket-viestit luetaan selaimessa käynnissä olevan ohjelman kuvauksista. Kun kuvaukset vaativat avaimen, sivu pyytää sen. |
+| `proxy/app/mobile-status/` | Esimerkkisovellus (V-PRX-24): `/api/version`-tarkistus, sitten 15 s välein `competition` ja `status`; taulukko sarjoittain avoimet ja valmiit (`results + dnf + dsq`) sekä summat; avain `sessionStorage`ssa; 401/403 → avainlomake, 429 → `Retry-After`, 503 → uusi yritys. |
+| `proxy/README.md` | Asennus ja päivitys (englanniksi). |
+| `proxy/tools/paketoi.py` | `tarkista`: `app.json`-kentät, nimet `[a-z0-9-]`, `index.html`, ei ulkoisia osoitteita. `paketoi --version`: `tulospalvelu-proxy-<versio>.zip` (kiinteät aikaleimat, sama lähde → sama paketti). |
+| `proxy/tools/e2e.py` | Päästä päähän -testi (V-PRX-25): paketti puretaan, lisätään rikkinäinen ja HTML-otsikollinen testisovellus, käynnistetään vale-API ja Caddy, tarkistetaan 21 kohtaa, myös selaimella (Edge/Chrome headless) renderöity kehittäjäsivu ja `mobile-status`. Valinnaisesti kuvakaappaukset. |
+
+**Julkaisu:** `release.yml` tekee paketin `tulospalvelu-proxy-<tagi>.zip` ja liittää sen samaan
+GitHub-julkaisuun ohjelmapaketin rinnalle. **CI:** `build.yml`:n uusi työ `proxy` ajaa
+tarkistuksen ja päästä päähän -testin (Caddy 2.11.9 tarkistussummalla, Chrome).
+
+**Testit 2026-11-29:** `e2e.py` Windowsissa Caddy 2.11.9:llä ja Edgellä 21/21; Linuxissa (WSL,
+CI-työn vaiheet) 14/14 ilman selainta. Selaintesti löysi virheen: `display`-sääntö ohitti
+`hidden`-attribuutin, ja avainlomake näkyi taulukon kanssa; korjattu (`[hidden]
+{ display: none !important; }`) ja lisätty testi. Kuvakaappausten mukaan sivut toimivat
+puhelimen levyisinä.
 
 ## 3. Testit
 
@@ -310,6 +352,15 @@ Kuvausten sulautus (luku 6.3):
 19. **Lint-säännön "virhevastaukset" tulkinta:** vähintään yksi 4xx- tai 5xx-vastaus
     operaatiota kohden. Siksi avoimiin operaatioihin kirjattiin 401 ja 429, jotka käsittelyketju
     todella palauttaa.
+20. **Edustapalvelinpaketin sijainti** on uusi päähakemisto `proxy/` (vaatimuksissa V-PRX-14:n
+    `web/` muutettiin muotoon `proxy/app/<nimi>/`). Caddyfile siirrettiin sinne.
+21. **Portaali muodostetaan palvelimella** Caddyn mallipohjalla, ei selaimen JavaScriptillä:
+    toimii ilman skriptejä eikä vaadi hakemistolistauksen avaamista.
+22. **Kehittäjäsivun luettelot muodostetaan selaimessa** käynnissä olevan ohjelman kuvauksista,
+    eivät paketointivaiheessa, jotta ne vastaavat aina ohjelmaversiota (V-PRX-19).
+23. **`mobile-status` on englanninkielinen** kuten kehittäjämateriaali. Valmis = tulos +
+    keskeyttänyt + hylätty, avoin = muut paitsi ei lähteneet (V-PRX-24).
+24. **Viestin `status`** käyttää ohjelman osuuslaskureita; joukkuerivi = viimeinen osuus.
 
 ## 5. Nykyisen koodin kohdat seuraavaa erää varten
 
@@ -342,7 +393,7 @@ Ehdotettu järjestys. Jokainen kohta on suunniteltu muutos (laji E).
 
 Kohdat 1–4 tehty 2026-11-29 (luvut 2.6 ja 2.7). Jäljellä tästä erästä:
 
-1. **`status`** (V-STA-1–3): luvut sarjoittain. HK:n globaaleissa laskureissa on H-139, joten
+1. ~~**`status`**~~ **Tehty 2026-11-29** (luku 2.8). Alkuperäinen suunnitelma: luvut sarjoittain. HK:n globaaleissa laskureissa on H-139, joten
    luvut lasketaan tietueista, ei kopioida `nilm`/`ntulos`-taulukoista. Vaiheessa 1 tietueiden
    läpikäynti pyynnöstä (lukko tietue kerrallaan, kuten V-VM-15); vaiheessa 2 lukumallista.
 2. **`status/connections`** (V-STA-4): `comopen`, `comtype`, `ipparam`, `lahettamatta()`

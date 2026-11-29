@@ -9,7 +9,7 @@
   previous values stay in force.
 
   Deployment for users (K30, V-SEC-6): the users reach the API only
-  through the reverse proxy (Caddyfile next to this file), and they are
+  through the reverse proxy (proxy package, proxy/Caddyfile), and they are
   kept out of the timing network. With Caddy on the same machine the
   program listens on 127.0.0.1 only.
 

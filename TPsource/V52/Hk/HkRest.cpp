@@ -224,7 +224,56 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 		return HandlerResult();
 	}
 
-	// R_V1_STATUS, R_V1_STATUS_CONNECTIONS: next batch (V-STA-1, V-STA-4).
+	if (id == R_V1_STATUS) {
+		// Counted from the records, not copied from nilm/ntulos: the global
+		// counters have an open defect (H-139, V-STA-1). The lock is held
+		// for one record at a time (V-SUO-1, as V-VM-15).
+		std::vector<std::string> names;
+		std::string cards;
+		int n, pv;
+		EnterCriticalSection(&tall_CriticalSection);
+		n = nrec;
+		pv = k_pv;
+		for (int srj = 0; srj < sarjaluku; srj++)
+			names.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
+		if (kilpparam.badgelaji == L'E')
+			cards = "emit";
+		else if (kilpparam.badgelaji == L'I')
+			cards = "sportident";
+		LeaveCriticalSection(&tall_CriticalSection);
+
+		std::vector<ClassStatusInfo> byClass(names.size());
+		for (size_t i = 0; i < names.size(); i++)
+			byClass[i].className = names[i];
+		kilptietue kilp;
+		for (int d = 1; d < n; d++) {
+			EnterCriticalSection(&tall_CriticalSection);
+			bool stageChanged = vaiheenvaihto || k_pv != pv;
+			int srj = -1;
+			wchar_t st = 0;
+			bool finish = false;
+			if (!stageChanged && d < nrec) {
+				kilp.GETREC(d);
+				if (!kilp.kilpstatus) {
+					srj = kilp.Sarja();
+					st = kilp.tark();
+					finish = kilp.p_aika(0, 1) != 0;
+				}
+			}
+			LeaveCriticalSection(&tall_CriticalSection);
+			if (stageChanged)
+				return HandlerResult::fail(503, "not_ready", "Stage change in progress.");
+			if (srj >= 0 && srj < (int)byClass.size())
+				countCompetitor(byClass[srj].counts, st, finish);
+		}
+		StatusCounts totals;
+		for (size_t i = 0; i < byClass.size(); i++)
+			totals.add(byClass[i].counts);
+		writeStatus(out, cards, totals, byClass);
+		return HandlerResult();
+	}
+
+	// R_V1_STATUS_CONNECTIONS: next batch (V-STA-4).
 	return HandlerResult::fail(503, "not_available", "Not implemented in this version.");
 }
 

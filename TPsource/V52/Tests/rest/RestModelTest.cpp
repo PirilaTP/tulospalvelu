@@ -260,3 +260,57 @@ TEST_CASE("info.version from a generated JSON description") {
 	CHECK(jsonInfoVersion("") == "");
 	CHECK(jsonInfoVersion("{\"info\": {\"version\": \"1.0") == "");
 }
+
+TEST_CASE("status counts by status letter (V-STA-1, HkIx.cpp grouping)") {
+	StatusCounts c;
+	countCompetitor(c, L'-', true);    // finish time -> result
+	countCompetitor(c, L'T', true);
+	countCompetitor(c, L'-', false);   // no finish time -> open
+	countCompetitor(c, L'I', false);   // card presented, still open
+	countCompetitor(c, L'K', false);
+	countCompetitor(c, L'o', true);    // lower case as upper case
+	countCompetitor(c, L'X', false);
+	countCompetitor(c, L'H', true);
+	countCompetitor(c, L'M', false);
+	countCompetitor(c, L'E', false);
+	countCompetitor(c, L'P', false);
+	countCompetitor(c, L'V', false);
+	countCompetitor(c, L'B', false);
+	CHECK(c.registered == 13);
+	CHECK(c.results == 2);
+	CHECK(c.open == 2);
+	CHECK(c.dnf == 3);
+	CHECK(c.dsq == 2);
+	CHECK(c.dns == 4);
+	CHECK(c.finished() == 7);
+	StatusCounts t;
+	t.add(c);
+	t.add(c);
+	CHECK(t.registered == 26);
+	CHECK(t.open == 4);
+}
+
+static StatusCounts statTotals;
+static std::vector<ClassStatusInfo> statClasses;
+static void fillStatus(JsonWriter &w) { writeStatus(w, "emit", statTotals, statClasses); }
+
+TEST_CASE("status payload (V-STA-1, V-STA-2)") {
+	statTotals = StatusCounts();
+	statClasses.clear();
+	ClassStatusInfo a;
+	a.className = "H21";
+	countCompetitor(a.counts, L'-', true);
+	countCompetitor(a.counts, L'-', false);
+	statClasses.push_back(a);
+	ClassStatusInfo b;
+	b.className = "H21";
+	b.leg = 2;
+	statClasses.push_back(b);
+	statTotals.add(a.counts);
+	CHECK(payload(fillStatus) == "{\"card_system\":\"emit\",\"totals\":{\"registered\":2,\"results\":1,"
+		"\"dnf\":0,\"dsq\":0,\"dns\":0,\"open\":1,\"cards_presented\":null,\"cards_read\":null},"
+		"\"by_class\":[{\"class\":\"H21\",\"registered\":2,\"results\":1,\"dnf\":0,\"dsq\":0,\"dns\":0,"
+		"\"open\":1,\"cards_presented\":null,\"cards_read\":null},{\"class\":\"H21\",\"leg\":2,"
+		"\"registered\":0,\"results\":0,\"dnf\":0,\"dsq\":0,\"dns\":0,\"open\":0,\"cards_presented\":null,"
+		"\"cards_read\":null}]}");
+}

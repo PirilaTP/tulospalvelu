@@ -194,6 +194,33 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # Proxy package (V-PRX-26): Caddyfile, portal, developer guide and web
+      # applications, distributed as a separate file of the same release.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Build proxy package
+        id: proxy
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          $safeVersion = $env:VERSION -replace '[^A-Za-z0-9._-]', '-'
+          python -I proxy/tools/paketoi.py paketoi --version $safeVersion --out dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $zip = Get-ChildItem dist -Filter 'tulospalvelu-proxy-*.zip' | Select-Object -First 1
+          "zip_path=dist/$($zip.Name)" >> $env:GITHUB_OUTPUT
+          "name=$($zip.BaseName)" >> $env:GITHUB_OUTPUT
+
+      - name: Upload proxy package artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.proxy.outputs.name }}
+          path: ${{ steps.proxy.outputs.zip_path }}
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Publish GitHub Release
         if: github.ref_type == 'tag'
         shell: pwsh
@@ -201,8 +228,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           ZIP_PATH: ${{ steps.package.outputs.zip_path }}
+          PROXY_ZIP_PATH: ${{ steps.proxy.outputs.zip_path }}
         run: |
-          gh release create $env:TAG $env:ZIP_PATH `
+          gh release create $env:TAG $env:ZIP_PATH $env:PROXY_ZIP_PATH `
             --repo $env:GITHUB_REPOSITORY `
             --title "Tulospalvelu $env:TAG" `
             --generate-notes `

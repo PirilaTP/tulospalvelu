@@ -1,7 +1,12 @@
-# Caddy profile for the tulospalvelu REST API (requirements 9.6, V-PRX-8).
-# Phase 1 skeleton: proxying, health check and log filtering. The browser
-# applications (/cis/, /dashboard/, V-PRX-10..18) and the deployment guide
-# (V-DOK-2) are added in phases 2-4.
+# Caddy configuration of the tulospalvelu REST API proxy package
+# (requirements doc/rest-api-vaatimukset.md 9.6, V-PRX-8, V-PRX-19..26).
+#
+# Paths served:
+#   /api/*        HkKisaWin / ViestiWin REST API (and WebSocket later)
+#   /portal/      list of the installed web applications (template)
+#   /developer/   API guide for application developers
+#   /app/<name>/  web applications, one directory each (V-PRX-21)
+#   /             redirects to /portal/
 #
 # Network layout (K30, V-SEC-6):
 #   - HkKisaWin / ViestiWin runs on the API machine in the timing network
@@ -12,11 +17,10 @@
 #     must not be reachable from the user network. Check this with the
 #     firewall before the competition.
 #
-# Replace USER_NETWORK_ADDRESS with the API machine's address in the user
-# network (or a host name with TLS). Tested Caddy version: 2.11.9
-# (2026-11-29, on 127.0.0.1:8081 in place of USER_NETWORK_ADDRESS:80;
-# doc/rest-api-toteutus.md chapter 3.1). To be recorded in the deployment
-# guide.
+# Before use: replace USER_NETWORK_ADDRESS with the API machine's address
+# in the user network (or a host name with TLS), and start Caddy in this
+# directory (caddy run --config Caddyfile), or set the environment variable
+# TULOSPALVELU_PROXY_ROOT to it. See README.md. Tested Caddy version: 2.11.9.
 
 {
 	# No automatic HTTPS for a plain address in a closed network; use a
@@ -27,6 +31,9 @@
 http://USER_NETWORK_ADDRESS:80 {
 	# Listen only on the user network interface, not on the timing network.
 	bind USER_NETWORK_ADDRESS
+
+	# The files of this package (portal/, developer/, app/).
+	root * {$TULOSPALVELU_PROXY_ROOT:.}
 
 	log {
 		output file caddy-access.log
@@ -42,6 +49,10 @@ http://USER_NETWORK_ADDRESS:80 {
 			}
 		}
 	}
+
+	redir / /portal/
+	redir /portal /portal/
+	redir /developer /developer/
 
 	handle /api/* {
 		reverse_proxy 127.0.0.1:8080 {
@@ -62,7 +73,28 @@ http://USER_NETWORK_ADDRESS:80 {
 		reverse_proxy 127.0.0.1:8080
 	}
 
+	# Portal: built from /app/*/app.json on every request (V-PRX-20). Only
+	# this directory is a template; application files are served as is.
+	handle /portal/* {
+		templates
+		header Cache-Control no-cache
+		file_server
+	}
+
+	handle /developer/* {
+		header Cache-Control no-cache
+		file_server
+	}
+
+	# Web applications (V-PRX-21). HTML is revalidated on every load so a
+	# new version is used after a reload (V-PRX-15). No directory listing.
+	handle /app/* {
+		@html path *.html */
+		header @html Cache-Control no-cache
+		file_server
+	}
+
 	handle {
-		respond "tulospalvelu REST API: see /api" 404
+		respond "Not found. Applications: /portal/" 404
 	}
 }

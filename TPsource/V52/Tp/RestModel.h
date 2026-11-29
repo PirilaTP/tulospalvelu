@@ -129,7 +129,40 @@ struct ControlUse {
 	ControlUse() : leg(0), index(0), occurrence(1), distanceM(-1) {}
 };
 
+// Counts of GET /api/v1/status (V-STA-1).
+struct StatusCounts {
+	int registered;
+	int results;   // accepted result
+	int dnf;
+	int dsq;
+	int dns;
+	int open;      // registered, none of the above yet
+	StatusCounts() : registered(0), results(0), dnf(0), dsq(0), dns(0), open(0) {}
+	void add(const StatusCounts &o);
+	// finished = results + dnf + dsq (V-PRX-24)
+	int finished() const { return results + dnf + dsq; }
+};
+
+struct ClassStatusInfo {
+	std::string className;
+	int leg;                // 0 = whole class (individual, or relay teams)
+	StatusCounts counts;
+	ClassStatusInfo() : leg(0) {}
+};
+
 #pragma pack(pop)
+
+// Adds one competitor of the active stage by its status letter (kilptietue
+// tark(): -TIHKOEVPXMB, lower case read as upper case, V-API-6) and by
+// whether it has a finish time. Same grouping as the program's own counters
+// (Hk/HkIx.cpp): H M = dsq; K O X = dnf; P V E B = dns; otherwise a result
+// if there is a finish time, else open.
+void countCompetitor(StatusCounts &c, wchar_t status, bool hasFinishTime);
+
+// Status payload. cardSystem "emit", "sportident" or empty (null).
+// Card counts are null in phase 1 (V-STA-2).
+void writeStatus(JsonWriter &w, const std::string &cardSystem, const StatusCounts &totals,
+	const std::vector<ClassStatusInfo> &byClass);
 
 // Visibility of split points: the lowest va_piilota level the caller may
 // see (V-JUL-1). public sees only public points (>= 9, shown as
