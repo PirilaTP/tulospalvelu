@@ -157,12 +157,10 @@ Skripti kääntää ensin jokaisen yksikön erikseen tilassa `-std=c++03 -pedant
 **62 testitapausta, kaikki läpi** kaikilla kolmella tavalla. Testiohjelma on `./RestTest`
 (`.gitignore`ssa).
 
-Windowsissa `run.sh` haetaan CRLF-rivinvaihdoin (`core.autocrlf=true`), jolloin `sh` antaa
-virheen `set: Illegal option -`. WSL:ssä ajetaan kopio, josta CR-merkit on poistettu:
-
-```
-tr -d '\r' < Tests/rest/run.sh > /tmp/run.sh; OUT=/tmp/RestTest sh /tmp/run.sh
-```
+`.gitattributes` (`*.sh text eol=lf`) pitää skriptit LF-muotoisina myös Windows-checkoutissa
+(`core.autocrlf=true`), joten `run.sh` toimii WSL:ssä sellaisenaan. Ilman sitä `sh` antoi
+virheen `set: Illegal option -`. Vanhassa checkoutissa skriptit pitää hakea uudelleen
+(poista ja `git checkout -- <tiedosto>`).
 
 **MSVC:** `VS/Tests/RestTest.sln` (Release/Debug, Win32, v145). Samat testitiedostot ja lisäksi
 `RestServerTest.cpp` (vain Windows, Winsock). Ajetaan hakemistosta `TPsource/V52`, jotta
@@ -285,8 +283,7 @@ Ehdotettu järjestys. Jokainen kohta on suunniteltu muutos (laji E).
 - ~~MSVC-testiprojekti REST-yksiköille~~ **Tehty 2026-11-29:** `VS/Tests/RestTest.sln` (luku 3).
 - CI: `Tests/rest/run.sh` Linux-työhön ja `RestTest.sln` Windows-työhön (vaatimus V-TST-5).
   Tekemättä. CI käyttää työkalusarjaa `v143` (`/p:PlatformToolset=v143`), jolla projektia ei
-  ole vielä käännetty. `run.sh` tarvitsee Linux-työssä LF-rivinvaihdot; repossa ne ovat LF,
-  joten ongelma koskee vain Windows-checkoutia (luku 3).
+  ole vielä käännetty.
 - Sovittimille testiaineisto molemmista domaineista (V-TST-1).
 
 ### 6.5 Käyttöönotto
