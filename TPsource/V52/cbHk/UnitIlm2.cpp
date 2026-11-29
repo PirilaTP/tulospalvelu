@@ -1369,7 +1369,8 @@ void __fastcall TFormIlm2::PalaaHenkHausta(bool tallenna)
 {
 	if (tallenna) {
 		SiirraHTTiedot(0);
-		CSarja->SetFocus();
+		if (CSarja->CanFocus())
+			CSarja->SetFocus();
 		}
 	BringToFront();
 	return;
