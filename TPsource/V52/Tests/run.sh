@@ -16,7 +16,6 @@ ${CXX:-g++} -Wall -o "$OUT" \
 	Tests/SID3PunchTest.cpp \
 	Tests/EmitBadgeTest.cpp \
 	Tests/VRinnakkaisOsuusTest.cpp \
-	Juk/VRinnakkaisOsuus.cpp \
 	Tests/HkEnnTavTest.cpp \
 	Tp/SITulkinta.cpp \
 	Tp/SICenterJson.cpp \
