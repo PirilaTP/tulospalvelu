@@ -106,6 +106,10 @@
     <ClCompile Include="..\..\Tests\rest\RestSpecTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestServerTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestModelTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestRankTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestEventsTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestCacheTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestSnapshotTest.cpp" />
     <ClCompile Include="..\..\Tp\RestHash.cpp" />
     <ClCompile Include="..\..\Tp\RestJson.cpp" />
     <ClCompile Include="..\..\Tp\RestHttp.cpp" />
@@ -114,6 +118,11 @@
     <ClCompile Include="..\..\Tp\RestConfig.cpp" />
     <ClCompile Include="..\..\Tp\RestService.cpp" />
     <ClCompile Include="..\..\Tp\RestModel.cpp" />
+    <ClCompile Include="..\..\Tp\RestAtomic.cpp" />
+    <ClCompile Include="..\..\Tp\RestRank.cpp" />
+    <ClCompile Include="..\..\Tp\RestEvents.cpp" />
+    <ClCompile Include="..\..\Tp\RestCache.cpp" />
+    <ClCompile Include="..\..\Tp\RestSnapshot.cpp" />
     <ClCompile Include="..\..\com\RestServer.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -126,6 +135,11 @@
     <ClInclude Include="..\..\Tp\RestConfig.h" />
     <ClInclude Include="..\..\Tp\RestService.h" />
     <ClInclude Include="..\..\Tp\RestModel.h" />
+    <ClInclude Include="..\..\Tp\RestAtomic.h" />
+    <ClInclude Include="..\..\Tp\RestRank.h" />
+    <ClInclude Include="..\..\Tp\RestEvents.h" />
+    <ClInclude Include="..\..\Tp\RestCache.h" />
+    <ClInclude Include="..\..\Tp\RestSnapshot.h" />
     <ClInclude Include="..\..\com\RestServer.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

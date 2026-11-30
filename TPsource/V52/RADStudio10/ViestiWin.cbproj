@@ -591,6 +591,21 @@
         <CppCompile Include="..\Juk\VRest.cpp">
             <BuildOrder>158</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestAtomic.cpp">
+            <BuildOrder>160</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestRank.cpp">
+            <BuildOrder>161</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestEvents.cpp">
+            <BuildOrder>162</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestCache.cpp">
+            <BuildOrder>163</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestSnapshot.cpp">
+            <BuildOrder>164</BuildOrder>
+        </CppCompile>
         <None Include="..\INCLUDE\tputil.h">
             <BuildOrder>14</BuildOrder>
         </None>

@@ -10,13 +10,15 @@ set -e
 
 CXX=${CXX:-g++}
 OUT=${OUT:-./RestTest}
-UNITS="Tp/RestHash.cpp Tp/RestJson.cpp Tp/RestHttp.cpp Tp/RestAuth.cpp Tp/RestRouter.cpp Tp/RestConfig.cpp Tp/RestService.cpp Tp/RestModel.cpp"
+UNITS="Tp/RestHash.cpp Tp/RestJson.cpp Tp/RestHttp.cpp Tp/RestAuth.cpp Tp/RestRouter.cpp Tp/RestConfig.cpp Tp/RestService.cpp Tp/RestModel.cpp Tp/RestAtomic.cpp Tp/RestRank.cpp Tp/RestEvents.cpp Tp/RestCache.cpp Tp/RestSnapshot.cpp"
 
 for u in $UNITS; do
 	$CXX -std=c++03 -pedantic -Wall -Wextra -Wno-long-long -Werror -fsyntax-only -I Tp "$u"
 done
 
-$CXX -std=c++11 -Wall -Wextra -o "$OUT" -I Tp -I Tests \
+# -pthread: RestSnapshotTest runs threads against the spin lock and the
+# reference counts.
+$CXX -std=c++11 -Wall -Wextra -pthread -o "$OUT" -I Tp -I Tests \
 	Tests/DoctestMain.cpp \
 	Tests/rest/RestHashTest.cpp \
 	Tests/rest/RestJsonTest.cpp \
@@ -27,6 +29,10 @@ $CXX -std=c++11 -Wall -Wextra -o "$OUT" -I Tp -I Tests \
 	Tests/rest/RestServiceTest.cpp \
 	Tests/rest/RestSpecTest.cpp \
 	Tests/rest/RestModelTest.cpp \
+	Tests/rest/RestRankTest.cpp \
+	Tests/rest/RestEventsTest.cpp \
+	Tests/rest/RestCacheTest.cpp \
+	Tests/rest/RestSnapshotTest.cpp \
 	$UNITS
 
 exec "$OUT" "$@"

@@ -1004,6 +1004,21 @@
         <CppCompile Include="..\Hk\HkRest.cpp">
             <BuildOrder>160</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestAtomic.cpp">
+            <BuildOrder>162</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestRank.cpp">
+            <BuildOrder>163</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestEvents.cpp">
+            <BuildOrder>164</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestCache.cpp">
+            <BuildOrder>165</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestSnapshot.cpp">
+            <BuildOrder>166</BuildOrder>
+        </CppCompile>
         <None Include="..\Hk\BuildNo.h">
             <BuildOrder>103</BuildOrder>
         </None>

@@ -15,7 +15,8 @@
 | 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). REST-testit on kytketty CI:hin (luku 6.4); vanhan `Tests/run.sh`:n korjaus on yhä tekemättä. |
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
-| 2–5 | Aloittamatta. |
+| 2. CIS | **Erä 1 valmis 2026-11-30** (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle, testattu g++:lla, MSVC:llä ja bcc32:lla. Ei vielä kytketty ohjelmaan. Erät 2–6 tekemättä (luku 9.2), erää 2 ennen päätettävää luvussa 9.4. |
+| 3–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -511,3 +512,121 @@ ole lisätty repoon.
 Erän alkuosassa C++Builder ei ollut vielä asennettuna. Loppuosa tehtiin C++Builder 13
 Community (Studio 37.0, klassinen bcc32) -asennuksella: `build-gui.ps1` kääntää kaikki neljä
 GUI-projektia (perusta ennen muutoksia 372 s, muutosten jälkeen 157–176 s).
+
+## 9. Vaihe 2 (CIS): aloitus
+
+Kirjattu 2026-11-30. Luku 9.1 ja 9.3 kuvaavat nykyistä koodia (laji A, luettu revisiosta
+7363f76), luvut 9.2 ja 9.4 suunniteltua työtä (laji E).
+
+### 9.1 Lähtötilanne
+
+- Haara `feature/rest-api-phase2` tehtiin commitista 7363f76. Siinä on `feature/rest-api`
+  (vaihe 1) ja PirilaTP:n `main` (9640645: #77, #78, #88 `SETECUCODE`, #90 ja `Tests/run.sh`:n
+  korjaus). Merge meni ilman ristiriitoja. Molemmat puolet olivat muuttaneet tiedostoja
+  `Hk/HkInit.cpp` ja `Juk/VInit.cpp`, mutta eri kohdista (`SETECUCODE` ja `RESTAPI`).
+- Mergen jälkeen kaikki kääntyy ja testit menevät läpi: konsoliohjelmat (MSVC v145), neljä
+  GUI-projektia (bcc32, `build-gui.ps1`, kuvausten tarkistus mukana), `RestTest` 88/88 (MSVC)
+  ja 78/78 (g++), `TpTest` 51/51 (MSVC) ja `Tests/run.sh` 46/46 (g++). `Tests/run.sh` toimii
+  nyt upstreamin korjauksen ansiosta, joten luvun 1 maininta sen rikkinäisyydestä on vanhentunut.
+- Remote `upstream` = `https://github.com/PirilaTP/tulospalvelu.git` (`origin` on oma fork).
+
+### 9.2 Ehdotettu eräjako
+
+Jokainen erä kääntyy ja testataan erikseen. Puhtaat yksiköt ensin, kuten vaiheessa 1.
+
+| Erä | Sisältö | Vaatimukset |
+|---|---|---|
+| 1. Puhtaat yksiköt (`Tp/`, g++ ja MSVC) | Sijat ja erot järjestetystä taulukosta (tasatulokset, hylätyt); tapahtumapuskuri (`seq`, tyypit, `gap`, koko asetuksesta, oletus 5000); vastausvälimuisti (avaimen normalisointi, ETag, LRU, `cache.max_bytes`); viitelaskettu lukumallin säiliö; mediaaniarvio. Atomiset laskurit ohuen kääreen takana (`Interlocked*` Windowsilla, g++:n `__sync_*` testeissä), koska C++03:ssa ei ole `std::atomic`ia. | V-VM-3, V-VM-6–9, V-ARK-2, V-PST-3/4, V-ARV-1, V-TST-5, V-ARK-9 |
+| 2. Kytkentä tallennuspolkuun | Ilmoitus samasta kohdasta kuin `kirjKilpSQL` (luku 9.3): muutoslaskurit, likaisten joukko, synkroniset tapahtumat vanhan ja uuden tietueen vertailusta. Lisäkytkennät `addtall`, `deltall`, sarjat, pisteet, vaiheen vaihto. Konsoliversioissa tyhjät funktiot. | V-VM-1, V-VM-13–18, V-ARK-7 |
+| 3. Poimintamoduulit ja lukumalli | `Hk/HkSeuranta.cpp`, `Juk/VSeuranta.cpp` (VCL-riippumattomat, palauttavat rivejä); sarjan lukumallin rakentaja (lukko vain kopioinnin ajan); alkulataus taustasäikeessä ja 503 `not_ready`. | V-ARK-1, V-VM-2, V-VM-4, V-VM-15, V-SUO-1 |
+| 4. Päätepisteet | `standings` (HK ja viestin osuudet), `controls/{code}/passings`, `competitors` ja `teams` tunnisteineen ja hakuineen; `data_version` lukumallista (luku 4, kohta 9); `status/api` välimuistin luvuilla; OpenAPI-päivitys ja V-TST-6. Sijavertailu `sijat2`/`merk_sijat`-tulokseen molemmissa domaineissa. | V-SRJ-1–6, V-PST-1–5, V-PST-9, V-KLP-1–3, V-KLP-8, V-PAIV-1, V-VM-10, V-TST-3 |
+| 5. CIS-selainsovellus | `proxy/app/cis/`, versio- ja ominaisuustarkistus, avain istuntomuistissa, päästä päähän -testi Caddyn kautta (`proxy/tools/e2e.py`). | V-PRX-10–15, V-PRX-18 |
+| 6. Kuormitustesti | Aineistogeneraattori ja kuormitustyökalu `Tests/load/`, ajo suoraan ja Caddyn kautta, raportti `Tests/load/results/`. | V-KUO-1–7, V-PRX-9, V-SUO-2 |
+
+S-prioriteetin kohdat (V-SRJ-7–13, V-PST-6–8, V-KLP-4–7) jätetään erän 4 jälkeen, ellei
+CIS-sovellus tarvitse niitä.
+
+### 9.3 Kytkentäkohdat revisiossa 7363f76
+
+Tarkistettu luvun 5 taulukosta. Ainoa siirtymä: upstreamin #78 muutti `Juk/vdat.cpp`:tä.
+
+| Tarve | Kohta |
+|---|---|
+| Tietueen tallennus (HK) | `kirjKilpSQL(d)` `Hk/HkDat.cpp:592`; `addtapahtuma(this, p)` `Hk/HkDat.cpp:1247` |
+| Tietueen tallennus (viesti) | `kirjKilpSQL(d)` `Juk/vkilp.cpp:247`; `addtapahtuma` `Juk/vdat.cpp:799` ja `:811` (aiemmin 795 ja 807) |
+| Nykyinen tapahtumapuskuri (GUI, `UnicodeString`) | HK `cbHk/UnitStatus.cpp:102` (`tyhjtapahtumat`), `:108` (`addtapahtuma`); viesti `ViestiWin/UnitMain.cpp:393` |
+| Konsolin tyhjät vastineet | `HkConsole/HkCons0.cpp:79` ja `:141`; `JukConsole/laskent0.cpp:38` |
+| Nykyinen sijalaskenta | `sijat2` `Hk/HkTulostus.cpp:1165`; `kilptietue::merk_sijat` `Hk/HkTls.cpp:1065`; viestin `merk_sijat` `Juk/vApu.cpp:374` |
+| Tilanne-näyttö | `TTilanneForm::PaivitaGrid` `cbHk/TulosUnit.cpp:480`, `ViestiWin/TulosUnit.cpp:248`; `SmartJarj` `cbHk/TulosUnit.cpp:261` |
+
+### 9.4 Päätettävää ennen erää 2
+
+1. **SportIdent-haara (V-ARK-8, SI-11).** `upstream/feature/sportident-reader` on yhä
+   yhdistämättä (71 committia `main`ia edellä, päivitetty 2026-11-30). Se muuttaa juuri vaiheen 2
+   kytkentätiedostoja: `cbHk/UnitStatus.cpp` ja `ViestiWin/UnitMain.cpp` (nykyiset
+   tapahtumapuskurit), `ViestiWin/UnitStatus.cpp`, `Hk/HkTulostus.cpp` (`sijat2`) ja molemmat
+   `.cbproj`-tiedostot. Erä 1 ei koske niitä. Ennen erää 2 pitää päättää: odotetaanko haaran
+   yhdistämistä, tehdäänkö erä 2 haaran päältä vai jatketaanko poikkeamaa ja hyväksytään
+   ristiriitojen ratkaisu myöhemmin.
+2. **Vaiheen 1 vienti upstreamiin.** Issuen #97 työnkulun mukaan jokainen vaihe viedään
+   `main`iin omana pull requestinaan. Vaihe 1 on vain forkin haarassa. Viedäänkö vaihe 1 ensin,
+   jotta vaiheen 2 pull request ei sisällä vaihetta 1?
+3. **Ali-issue ja haaran nimi.** Työnkulku edellyttää ali-issueta ja haaraa `<numero>-<slug>`.
+   Ali-issueta vaiheelle 2 ei vielä ole. Haara `feature/rest-api-phase2` on väliaikainen nimi.
+4. **Kuormitustyökalun kieli (V-KUO-6):** JBang-Java haaran `poc-…` tapaan vai oma C++-työkalu.
+5. **Tilanne-näytön siirto (V-ARK-1, V-VM-11):** V-SRJ-1 edellyttää samaa moduulia, mutta
+   näytön siirto on vasta vaiheen 2 jälkeen. Ehdotus: erän 4 testi vertaa lukumallin sijoja
+   `sijat2`/`merk_sijat`-tulokseen (V-TST-3). Se riittää, kunnes näyttö siirretään.
+
+### 9.5 Erä 1: puhtaat yksiköt (tehty 2026-11-30)
+
+Uudet tiedostot hakemistossa `Tp/`, nimiavaruus `rest`. Kuten vaiheen 1 yksiköt ne ovat
+ASCII-muotoisia, LF-rivinvaihtoisia, ilman BOMia ja C++03:a. Ne eivät ole säieturvallisia,
+vaan sovitin pitää lukkoa niiden ympärillä. Poikkeus on `RestAtomic`, joka toteuttaa
+atomiset operaatiot. Jokaisen otsikkotiedoston rakenteet on lukittu `#pragma pack(push, 8)`
+-parilla (V-ARK-9). Ohjelma ei vielä kutsu yksiköitä; ne kytketään erissä 2–4.
+
+| Yksikkö | Sisältö | Vaatimukset |
+|---|---|---|
+| `RestAtomic` | `atomicIncrement`/`Decrement`/`Add`/`Exchange`/`CompareExchange`/`Load` erillisille `volatile long` -laskureille, `SpinLock`. Windowsilla `Interlocked*`, g++:lla `__sync_*`. Ainoa REST-yksikkö `com/`-kerroksen ulkopuolella, joka sisällyttää `windows.h`:n. Otsikkotiedosto ei sisällytä sitä, joten muut puhtaat yksiköt pysyvät siitä vapaina. | V-VM-1, V-VM-6, V-ARK-9 |
+| `RestRank` | `rankOrdered` (sijat valmiista järjestyksestä samalla säännöllä kuin `sijat2`/`merk_sijat`), `rankValues` (lajittelu esim. osuusajoille), `gapsToLeader`, `median`, `estimateLeg` (`median_leg` → `median_pace` → `none`), `virtualRank`. | V-VM-3, V-SRJ-4, V-ARV-1, V-SRJ-8 |
+| `RestEvents` | `EventBuffer`: kiinteäkokoinen rengas kiinteäkokoisia tietueita (`Event`, 192 tavua, koko ja siirtymät tarkistetaan käännöksessä), `seq` alkaa 1:stä eikä koskaan pienene, suodatus pisteen, maalin, sarjojen ja tyyppien mukaan, `gap` ja `more`. | V-ARK-2, V-PST-1–5, V-PST-9, V-VM-13, V-VM-17 |
+| `RestCache` | `cacheKey` (normalisoitu avain), `makeEtag`, `etagMatches` (`If-None-Match`), `ResponseCache` (LRU, tavuraja, tilastot V-VM-10:lle). | V-VM-7–10 |
+| `RestSnapshot` | `Snapshot` (viitelaskettu, muuttumaton lukumalli), `SnapshotRef`, `SnapshotSlot` (vaihto kerralla), `decideBuild` (rakennetaanko, käytetäänkö vanhaa vai odotetaanko). | V-VM-4, V-VM-6, V-VM-9 |
+
+**Testit:** `Tests/rest/RestRankTest.cpp`, `RestEventsTest.cpp`, `RestCacheTest.cpp` ja
+`RestSnapshotTest.cpp`. Säiliötestit ajavat C++11-säikeitä spin-lukkoa ja viitelaskuria vastaan.
+`run.sh` linkittää siksi `-pthread`-lipulla. Tulokset 2026-11-30: g++ 120/120 kaikilla kolmella
+CI-asetuksella (tavallinen, ASan/UBSan, `-funsigned-char -fshort-wchar`), MSVC `RestTest`
+130/130, ja bcc32 kääntää yksiköt HkKisaWiniin ja ViestiWiniin ilman varoituksia.
+ThreadSanitizer (ajettu käsin, ei CI:ssä) löysi virheen g++-polun `atomicExchange`ista:
+`__sync_lock_test_and_set` on vain acquire-este, joten `SpinLock::unlock` ei ollut
+release-operaatio. Korjattu compare-and-swap-silmukaksi, jonka jälkeen TSan ei löydä
+kilpailutilanteita. Windows-polku (`InterlockedExchange`) oli jo täysieste.
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa** (jatkoa luvun 4 numeroinnille):
+
+27. **Tapahtumatietue on kiinteäkokoinen:** nimi enintään 63, seura 47 ja maa 3 tavua UTF-8:aa,
+    katkaistu merkin rajalta. Näin lisäys ei varaa muistia tallennuspolussa. Pidemmät nimet
+    voi hakea lukumallista tietuenumerolla (`record`).
+28. **Kyselyn semantiikka:** `newestFirst` (passings) palauttaa uusimmat `limit` tapahtumaa
+    `since`-arvon jälkeen ja asettaa `more`, jos niitä oli enemmän. Vanhimmasta alkaen
+    (jatkaminen, WebSocket) palauttaa seuraavat `limit`. Jos `since` on puskurin viimeistä
+    suurempi (esim. ohjelman uudelleenkäynnistyksen jälkeen), tuloksena on tyhjä vastaus ilman
+    `gap`-merkintää, ja `lastSeq` kertoo puskurin tilan.
+29. **Vaiheen vaihto tyhjentää puskurin, mutta `seq` jatkuu.** Asiakas saa `gap`-merkinnän
+    menetetyistä tapahtumista eikä näe numeroinnin alkavan alusta.
+30. **Sija verrataan vain edelliseen** (kuten `sijat2`): jos järjestys ei olisi lajiteltu, sama
+    tulos ei-peräkkäisillä riveillä ei jaa sijaa.
+31. **Mediaani** parillisella otosmäärällä on kahden keskimmäisen keskiarvo alaspäin
+    pyöristettynä. Vauhti lasketaan kokonaislukuna aikana kilometriä kohden.
+32. **Virtuaalinen sija** = 1 + niiden määrä, joiden aika on aidosti pienempi.
+33. **ETag** on `"v{versio}-{16 heksamerkkiä avaimen SHA-256:sta}"`, ja kellosta riippuviin
+    vastauksiin lisätään `-{sekunti}`. `If-None-Match` hyväksyy luettelon, `*`:n ja heikon
+    vertailun (`W/`).
+34. **Välimuistin koko** lasketaan avaimen, ETagin ja rungon tavuina sekä 128 tavun kiinteänä
+    lisänä merkintää kohden. Rajaa suurempaa vastausta ei tallenneta (`rejected`).
+35. **Rakennuspäätös:** `rebuild_min_interval_ms`-ajan sisällä käytetään aina edellistä mallia,
+    vaikka se olisi `stale_max_ms`-rajaa vanhempi. Vanhuus mitataan hetkestä, jolloin data
+    ensimmäisen kerran muuttui mallin jälkeen (`changedAtMs`). Sovittimen pitää kirjata tämä
+    hetki erässä 2.
