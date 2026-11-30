@@ -2549,7 +2549,7 @@ void asetaOletusarvot(void)
 
 int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
    {
-   int  y,bd,i,nc, ntls, ret = 0;
+   int  y,bd,i,nc, ret = 0;
    static char msg0[81] = "PROMPT=KIRJOITA EXIT PALATAKSESI$_";
    wchar_t msg[200], st[100];
 	kilptietue kilpx;
@@ -2858,7 +2858,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 	if (teejarj())
 		return(1);
 
-	ntls = 0;
+	int ntls = 0;
    for (i=0; i < sarjaluku; i++)
 	  ntls += ntulost[i];
    if (ntls == 0) {
