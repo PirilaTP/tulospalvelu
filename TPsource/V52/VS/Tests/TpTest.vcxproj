@@ -95,6 +95,7 @@
     <ClCompile Include="..\..\Tp\EmitBadge.cpp" />
     <ClCompile Include="..\..\tputilv2\T_time_l.cpp" />
     <ClCompile Include="..\..\Tests\HkEnnTavTest.cpp" />
+    <ClCompile Include="..\..\Tests\HkExportPvTest.cpp" />
     <ClCompile Include="..\..\Hk\HkEnnTav.cpp" />
     <ClCompile Include="..\..\tputilv2\aikatowst_s.cpp" />
     <ClCompile Include="..\..\tputilv2\putint_r.cpp" />
@@ -113,6 +114,7 @@
     <ClInclude Include="..\..\Tp\TpDef.h" />
     <ClInclude Include="..\..\Juk\VRinnakkaisOsuus.h" />
     <ClInclude Include="..\..\Hk\HkEnnTav.h" />
+    <ClInclude Include="..\..\Hk\HkExportPv.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
