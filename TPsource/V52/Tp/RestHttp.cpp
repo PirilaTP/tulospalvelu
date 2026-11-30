@@ -187,11 +187,18 @@ static bool parseContentLength(const std::string &v, size_t &out)
 {
 	if (v.empty() || v.size() > 12)
 		return false;
+	// Saturates instead of wrapping: with a 32-bit size_t, 4294967296 must
+	// not become 0. A saturated value is always over maxBodyBytes (413).
+	const size_t maxN = (size_t)-1;
 	size_t n = 0;
 	for (size_t i = 0; i < v.size(); i++) {
 		if (v[i] < '0' || v[i] > '9')
 			return false;
-		n = n * 10 + (size_t)(v[i] - '0');
+		size_t digit = (size_t)(v[i] - '0');
+		if (n > (maxN - digit) / 10)
+			n = maxN;
+		else
+			n = n * 10 + digit;
 	}
 	out = n;
 	return true;
@@ -455,16 +462,35 @@ static void splitList(const std::string &v, std::vector<std::string> &out)
 	}
 }
 
+// All field lines of a list header joined with commas (RFC 9110 5.3), so
+// a second line from the client cannot hide the proxy's own entry.
+static bool joinedHeader(const HttpRequest &req, const char *name, std::string &out)
+{
+	bool found = false;
+	out.clear();
+	for (size_t i = 0; i < req.headers.size(); i++) {
+		if (!equalsIgnoreCase(req.headers[i].name, name))
+			continue;
+		if (found)
+			out += ',';
+		out += req.headers[i].value;
+		found = true;
+	}
+	return found;
+}
+
+// Caddy appends its own hop to Forwarded and replaces X-Forwarded-For
+// (proxy/Caddyfile); in both the right-most untrusted address is the client.
 std::string clientAddress(const std::string &peer, const HttpRequest &req,
 	const std::vector<std::string> &trustedProxies)
 {
 	if (!listed(trustedProxies, peer))
 		return peer;
 	std::vector<std::string> chain;
-	const std::string *fwd = req.header("Forwarded");
-	if (fwd) {
+	std::string fwd, xff;
+	if (joinedHeader(req, "Forwarded", fwd)) {
 		std::vector<std::string> elems;
-		splitList(*fwd, elems);
+		splitList(fwd, elems);
 		for (size_t i = 0; i < elems.size(); i++) {
 			std::string e = elems[i];
 			size_t semi = 0;
@@ -480,10 +506,9 @@ std::string clientAddress(const std::string &peer, const HttpRequest &req,
 		}
 	}
 	else {
-		const std::string *xff = req.header("X-Forwarded-For");
-		if (xff) {
+		if (joinedHeader(req, "X-Forwarded-For", xff)) {
 			std::vector<std::string> parts;
-			splitList(*xff, parts);
+			splitList(xff, parts);
 			for (size_t i = 0; i < parts.size(); i++)
 				chain.push_back(normaliseAddress(parts[i]));
 		}

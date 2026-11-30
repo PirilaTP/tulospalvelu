@@ -196,6 +196,33 @@ TEST_CASE("roles: anonymous 401, wrong role 403, invalid key 401 and logged (V-S
 	CHECK(logged);
 }
 
+TEST_CASE("failed key attempts are limited per address, log stays bounded") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	size_t lines = 0;
+	for (int i = 0; i < 10; i++) {
+		ServiceResult r = s.handle(get("/api/v1/classes", "bad"), "10.0.0.1", NOW + i, 0);
+		CHECK(r.response.status == 401);
+		for (size_t k = 0; k < r.log.size(); k++)
+			if (r.log[k].find("auth_failure") == 0)
+				lines++;
+	}
+	CHECK(lines == 11);  // ten auth_failure lines and one auth_failure_limit
+	// Used up: even a valid key from this address gets 429, nothing logged.
+	ServiceResult r = s.handle(get("/api/v1/status", "ops-key"), "10.0.0.1", NOW + 20, 0);
+	CHECK(r.response.status == 429);
+	REQUIRE(hdr(r.response, "Retry-After"));
+	r = s.handle(get("/api/v1/classes", "bad"), "10.0.0.1", NOW + 30, 0);
+	CHECK(r.response.status == 429);
+	for (size_t i = 0; i < r.log.size(); i++)
+		CHECK(r.log[i].find("auth_failure") == std::string::npos);
+	// Anonymous reads and other addresses are not affected.
+	CHECK(s.handle(get("/api/v1/classes"), "10.0.0.1", NOW + 40, 0).response.status == 200);
+	CHECK(s.handle(get("/api/v1/status", "ops-key"), "10.0.0.2", NOW + 40, 0).response.status == 200);
+	// The next window starts over.
+	CHECK(s.handle(get("/api/v1/status", "ops-key"), "10.0.0.1", NOW + 60000, 0).response.status == 200);
+}
+
 TEST_CASE("relay-only path in an individual competition is 400 (V-API-11)") {
 	FakeData d;
 	RestService s(config(), app(), docs(), &d);

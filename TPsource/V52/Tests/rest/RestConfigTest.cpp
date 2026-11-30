@@ -6,10 +6,38 @@
 #include "RestConfig.h"
 #include "RestHash.h"
 #include <stdio.h>
+#include <stdlib.h>
+#include <string>
+#include <time.h>
 
 using namespace rest;
 
 static const char *HASH_A = "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b";  // "secret"
+
+// Sets the process time zone for one test and restores it afterwards.
+struct TimeZone {
+	std::string old;
+	bool had;
+	explicit TimeZone(const char *tz) {
+		const char *o = getenv("TZ");
+		had = o != 0;
+		old = o ? o : "";
+		set(tz);
+	}
+	~TimeZone() { set(had ? old.c_str() : 0); }
+	static void set(const char *tz) {
+#ifdef _WIN32
+		_putenv_s("TZ", tz ? tz : "");
+		_tzset();
+#else
+		if (tz)
+			setenv("TZ", tz, 1);
+		else
+			unsetenv("TZ");
+		tzset();
+#endif
+	}
+};
 
 TEST_CASE("defaults match V-KONF-2") {
 	RestConfig c;
@@ -42,6 +70,7 @@ TEST_CASE("the sha256 constant in this test is right") {
 }
 
 TEST_CASE("full file is read") {
+	TimeZone utc("UTC0");  // expires="2026-12-31" is local time
 	std::string xml = std::string(
 		"\xEF\xBB\xBF<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
 		"<!-- test -->\n"
@@ -165,13 +194,27 @@ TEST_CASE("the example doc/api/deploy/restapi.xml is valid") {
 	CHECK(c.auth.keys[1].sha256Hex == toHex(sha256("example-safety")));
 }
 
+TEST_CASE("a date alone ends at local midnight") {
+	long long t;
+	{
+		TimeZone fi("EET-2EEST");  // Finland in winter: UTC+2
+		CHECK(parseIsoTime("2026-12-31", t));
+		CHECK(t == 1798754399LL);  // 2026-12-31T23:59:59+02:00
+	}
+	{
+		TimeZone utc("UTC0");
+		CHECK(parseIsoTime("2024-02-29", t));
+		CHECK(t == 1709251199LL);
+	}
+}
+
 TEST_CASE("ISO 8601 times") {
 	long long t;
 	CHECK(parseIsoTime("1970-01-01T00:00:00Z", t));
 	CHECK(t == 0);
 	CHECK(parseIsoTime("2026-06-14T14:32:05+03:00", t));
 	CHECK(t == 1781436725LL);
-	CHECK(parseIsoTime("2024-02-29", t));
+	CHECK(parseIsoTime("2024-02-29T23:59:59Z", t));
 	CHECK(t == 1709251199LL);
 	CHECK_FALSE(parseIsoTime("2023-02-29", t));
 	CHECK_FALSE(parseIsoTime("2026-13-01", t));

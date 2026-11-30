@@ -20,10 +20,17 @@
 
 namespace rest {
 
+// Failed key checks (401 invalid/expired key, 403 ip_not_allowed) allowed
+// per client address and minute. When used up, every request from that
+// address that carries a key gets 429 until the window ends, even with a
+// valid key, so guessing cannot go on and the log does not grow.
+static const unsigned int AUTH_FAILURES_PER_MIN = 10;
+
 RestService::RestService(const RestConfig &cfg, const AppInfo &app, const ApiDescriptions &docs,
 	DataProvider *data)
 	: cfg_(cfg), auth_(cfg.authSettings()), app_(app), docs_(docs), data_(data),
-	  limiter_((unsigned int)cfg.rateLimitPerMinPerKey), lastPruneMs_(0)
+	  limiter_((unsigned int)cfg.rateLimitPerMinPerKey), authFailures_(AUTH_FAILURES_PER_MIN),
+	  lastPruneMs_(0)
 {
 }
 
@@ -272,6 +279,7 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 
 	if (nowMs - lastPruneMs_ > 60000) {
 		limiter_.prune(nowMs);
+		authFailures_.prune(nowMs);
 		lastPruneMs_ = nowMs;
 	}
 
@@ -304,9 +312,19 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 		std::string limiterKey = a.clientId.empty() ? "ip:" + client : a.clientId;
 		int retryAfter = 0;
 
-		if (a.failed()) {
+		if (a.outcome != AUTH_ANONYMOUS && authFailures_.exhausted("ip:" + client, nowMs, retryAfter)) {
+			// Not logged: one line was written when the limit was reached.
+			sendError(res, &req, 429, "rate_limited", "Too many failed key attempts.");
+			res.response.setHeader("Retry-After", itos(retryAfter));
+		}
+		else if (a.failed()) {
+			authFailures_.allow("ip:" + client, nowMs, retryAfter);
 			res.log.push_back("auth_failure " + client + " " + a.errorCode() +
 				(a.clientId.empty() ? std::string() : " client=" + a.clientId));
+			if (authFailures_.exhausted("ip:" + client, nowMs, retryAfter))
+				res.log.push_back("auth_failure_limit " + client + " keyed requests refused for " +
+					itos(retryAfter) + " s");
+			retryAfter = 0;
 			sendError(res, &req, a.status(), a.errorCode(),
 				a.status() == 401 ? "Missing or invalid API key." : "Key not allowed from this address.");
 			if (a.status() == 401)

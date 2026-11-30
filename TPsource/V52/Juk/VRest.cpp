@@ -210,7 +210,17 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		int leg = 1;
 		if (id == R_V1_CLASS_LEG_SPLITS) {
 			const std::string *l = m.param("leg");
-			leg = l ? atoi(l->c_str()) : 0;
+			// Digits only, at most three: "1abc", "+1" or "" is not a leg.
+			leg = 0;
+			if (l && !l->empty() && l->size() <= 3)
+				for (size_t k = 0; k < l->size(); k++) {
+					char ch = (*l)[k];
+					if (ch < '0' || ch > '9') {
+						leg = 0;
+						break;
+					}
+					leg = leg * 10 + (ch - '0');
+				}
 			if (leg < 1 || leg > (int)cls[i].legs.size())
 				return HandlerResult::fail(404, "leg_not_found", "Unknown leg.");
 		}

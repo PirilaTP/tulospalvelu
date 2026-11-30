@@ -85,9 +85,21 @@ function showStatus(s) {
     (age != null && age > 60 ? DASH + 'data are ' + Math.round(age / 60) + ' min old' : '');
 }
 
-async function refresh() {
+// The competition basics need the public role. An operations-only key may
+// not read them (403); the counts are still shown without the basics.
+async function loadCompetition() {
   try {
     showCompetition(await api('/api/v1/competition'));
+  } catch (e) {
+    if (e.status !== 403) throw e;
+    $('title').textContent = 'Competition status';
+    $('details').textContent = '';
+  }
+}
+
+async function refresh() {
+  try {
+    await loadCompetition();
     showStatus(await api('/api/v1/status'));
     message('');
     $('forget').hidden = !key();
@@ -112,8 +124,11 @@ async function start() {
       return;
     }
   } catch (e) {
-    message('No connection to the server: ' + e.message + '. Retrying.');
-    setTimeout(start, POLL_MS);
+    // docs.public = "no": even the version needs a valid key.
+    if (e.status === 401) askKey(key() ? 'The key was not accepted.' : 'Enter an API key to use this application.');
+    else if (e.status === 403) askKey('This key may not be used from this address.');
+    else if (e.status === 429) { message('Too many requests; waiting.'); timer = setTimeout(start, (e.retryAfter || 30) * 1000); }
+    else { message('No connection to the server: ' + e.message + '. Retrying.'); timer = setTimeout(start, POLL_MS); }
     return;
   }
   refresh();
@@ -124,7 +139,7 @@ $('keyform').addEventListener('submit', ev => {
   sessionStorage.setItem(KEY, $('key').value.trim());
   $('key').value = '';
   $('keyform').hidden = true;
-  refresh();
+  start();
 });
 
 $('forget').addEventListener('click', ev => {

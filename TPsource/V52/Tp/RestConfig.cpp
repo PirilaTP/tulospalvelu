@@ -18,6 +18,8 @@
 #include "RestJson.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <time.h>
 
 namespace rest {
 
@@ -767,6 +769,24 @@ bool parseIsoTime(const std::string &t, long long &out)
 		}
 		else
 			return false;
+	}
+	if (t.size() == 10) {
+		// Date alone: end of the day in local time. If mktime cannot
+		// represent it (e.g. a 32-bit time_t after 2038), UTC is used.
+		struct tm lt;
+		memset(&lt, 0, sizeof(lt));
+		lt.tm_year = y - 1900;
+		lt.tm_mon = mo - 1;
+		lt.tm_mday = d;
+		lt.tm_hour = h;
+		lt.tm_min = mi;
+		lt.tm_sec = se;
+		lt.tm_isdst = -1;
+		time_t local = mktime(&lt);
+		if (local != (time_t)-1) {
+			out = (long long)local;
+			return true;
+		}
 	}
 	out = daysFromCivil(y, mo, d) * 86400 + h * 3600 + mi * 60 + se - offset;
 	return true;

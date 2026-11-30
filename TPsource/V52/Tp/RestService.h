@@ -165,6 +165,7 @@ private:
 	ApiDescriptions docs_;
 	DataProvider *data_;
 	RateLimiter limiter_;
+	RateLimiter authFailures_;  // per client address, AUTH_FAILURES_PER_MIN
 	long long lastPruneMs_;
 };
 

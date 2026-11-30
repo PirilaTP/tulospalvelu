@@ -54,8 +54,23 @@ http://USER_NETWORK_ADDRESS:80 {
 	redir /portal /portal/
 	redir /developer /developer/
 
+	# Forwarded (RFC 7239) is handled like X-Forwarded-For: Caddy appends
+	# its own hop, for=<client address>, to the header the client sent.
+	# The application takes the right-most address that is not in
+	# server.trusted_proxies, so addresses a client writes into the header
+	# are never used (V-SEC-5). IPv6 addresses are quoted and bracketed.
+	map {client_ip} {tp_forwarded_for} {
+		~^(.*:.*)$ "\"[${1}]\""
+		default {client_ip}
+	}
+	map {http.request.header.Forwarded} {tp_forwarded_prev} {
+		~^(.+)$ "${1}, "
+		default ""
+	}
+
 	handle /api/* {
 		reverse_proxy 127.0.0.1:8080 {
+			header_up Forwarded "{tp_forwarded_prev}for={tp_forwarded_for}"
 			# Health check of the application (V-VER-7, V-PRX-7 d).
 			health_uri /api/health
 			health_interval 10s
@@ -70,7 +85,9 @@ http://USER_NETWORK_ADDRESS:80 {
 	}
 
 	handle /api {
-		reverse_proxy 127.0.0.1:8080
+		reverse_proxy 127.0.0.1:8080 {
+			header_up Forwarded "{tp_forwarded_prev}for={tp_forwarded_for}"
+		}
 	}
 
 	# Portal: built from /app/*/app.json on every request (V-PRX-20). Only

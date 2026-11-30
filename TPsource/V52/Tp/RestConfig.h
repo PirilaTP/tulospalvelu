@@ -144,7 +144,8 @@ bool parseRestConfig(const std::string &xml, RestConfig &cfg, std::vector<std::s
 
 // Seconds since 1970 UTC for "2026-12-31", "2026-12-31T23:59:59Z" or
 // "2026-12-31T23:59:59+02:00". A date alone means the end of that day
-// in UTC. Returns false on a malformed value.
+// (23:59:59) in the local time of the API machine, daylight saving time
+// included. Returns false on a malformed value.
 bool parseIsoTime(const std::string &text, long long &out);
 
 } // namespace rest

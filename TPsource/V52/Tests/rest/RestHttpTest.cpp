@@ -79,6 +79,18 @@ TEST_CASE("limits are enforced before data is used (V-SEC-2)") {
 		CHECK(p.errorStatus() == 413);
 	}
 	{
+		// 2^32 and 2^32 + 5 must not wrap to 0 or 5 with a 32-bit size_t
+		// (MSVC Win32 build); the body would be read as a new request.
+		const char *big[] = { "4294967296", "4294967301", "999999999999" };
+		for (size_t i = 0; i < sizeof(big) / sizeof(big[0]); i++) {
+			HttpRequestParser p(lim);
+			INFO(big[i]);
+			CHECK(parseAll(p, std::string("POST / HTTP/1.1\r\nHost: h\r\nContent-Length: ") + big[i] +
+				"\r\n\r\nGET /x HTTP/1.1\r\nHost: h\r\n\r\n") == HTTP_ERROR);
+			CHECK(p.errorStatus() == 413);
+		}
+	}
+	{
 		HttpRequestParser p(lim);
 		CHECK(parseAll(p, "GET / HTTP/1.1\r\nHost: h\r\nX: " + std::string(300, 'a')) == HTTP_ERROR);
 		CHECK(p.errorStatus() == 431);
@@ -179,6 +191,22 @@ TEST_CASE("forwarded headers only from trusted proxies (V-SEC-5)") {
 	HttpRequestParser s((HttpLimits()));
 	parseAll(s, "GET / HTTP/1.1\r\nHost: h\r\nForwarded: for=192.0.2.43:80\r\n\r\n");
 	CHECK(clientAddress("127.0.0.1", s.request(), t2) == "192.0.2.43");
+
+	// Caddy appends its own hop to what the client sent (proxy/Caddyfile):
+	// the faked entries on the left are never used.
+	HttpRequestParser f((HttpLimits()));
+	parseAll(f, "GET / HTTP/1.1\r\nHost: h\r\nForwarded: for=6.6.6.6, for=192.168.1.20\r\n\r\n");
+	CHECK(clientAddress("127.0.0.1", f.request(), t2) == "192.168.1.20");
+	HttpRequestParser g((HttpLimits()));
+	parseAll(g, "GET / HTTP/1.1\r\nHost: h\r\nForwarded: for=6.6.6.6,for=5.5.5.5, for=\"[2001:db8::7]\"\r\n\r\n");
+	CHECK(clientAddress("127.0.0.1", g.request(), t2) == "2001:db8::7");
+	// Several field lines count as one list (RFC 9110 5.3).
+	HttpRequestParser m((HttpLimits()));
+	parseAll(m, "GET / HTTP/1.1\r\nHost: h\r\nForwarded: for=192.168.1.20\r\nForwarded: for=6.6.6.6\r\n\r\n");
+	CHECK(clientAddress("127.0.0.1", m.request(), t2) == "6.6.6.6");
+	HttpRequestParser x((HttpLimits()));
+	parseAll(x, "GET / HTTP/1.1\r\nHost: h\r\nX-Forwarded-For: 6.6.6.6\r\nX-Forwarded-For: 192.168.1.20\r\n\r\n");
+	CHECK(clientAddress("127.0.0.1", x.request(), t2) == "192.168.1.20");
 }
 
 TEST_CASE("query parsing") {

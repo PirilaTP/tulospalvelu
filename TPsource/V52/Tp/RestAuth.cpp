@@ -195,6 +195,24 @@ bool RateLimiter::allow(const std::string &client, long long nowMs, int &retryAf
 	return true;
 }
 
+bool RateLimiter::exhausted(const std::string &client, long long nowMs, int &retryAfterS) const
+{
+	retryAfterS = 0;
+	if (limit_ == 0)
+		return false;
+	std::map<std::string, Window>::const_iterator it = windows_.find(client);
+	if (it == windows_.end())
+		return false;
+	const Window &w = it->second;
+	if (w.count < limit_ || nowMs - w.start >= 60000 || nowMs < w.start)
+		return false;
+	long long left = 60000 - (nowMs - w.start);
+	retryAfterS = (int)((left + 999) / 1000);
+	if (retryAfterS < 1)
+		retryAfterS = 1;
+	return true;
+}
+
 void RateLimiter::prune(long long nowMs)
 {
 	std::map<std::string, Window>::iterator it = windows_.begin();

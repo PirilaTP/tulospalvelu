@@ -841,7 +841,8 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 #ifndef _CONSOLE
 		 // REST API (V-KONF-1): RESTAPI=<file> or RESTAPI=1, GUI only (V-ARK-7)
 		 if (!wmemcmp(fldn, L"RESTAPI", 7)) {
-			restApiSetParam(fldn[7] == L'=' ? fldn + 8 : L"");
+			// The path is read from fld[ncl]: fldn keeps only about 75 characters.
+			restApiSetParam(fld[ncl][7] == L'=' ? fld[ncl] + 8 : L"");
 			continue;
 			}
 #endif

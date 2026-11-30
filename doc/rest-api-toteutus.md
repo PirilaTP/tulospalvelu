@@ -1,6 +1,6 @@
 # REST-rajapinta: toteutuksen tila
 
-> Päivitetty 2026-11-29. Haara `feature/rest-api`. Vaatimukset: `doc/rest-api-vaatimukset.md`
+> Päivitetty 2026-11-30. Haara `feature/rest-api`. Vaatimukset: `doc/rest-api-vaatimukset.md`
 > (luonnos 14). Työn seuranta: GitHub-issue #97.
 >
 > Tämä tiedosto on jatko-ohje: mitä on tehty, miten se testataan ja mitä seuraavaksi tehdään.
@@ -229,6 +229,24 @@ CI-työn vaiheet) 14/14 ilman selainta. Selaintesti löysi virheen: `display`-s�
 { display: none !important; }`) ja lisätty testi. Kuvakaappausten mukaan sivut toimivat
 puhelimen levyisinä.
 
+### 2.10 Palautekierroksen korjaukset (2026-11-30)
+
+Ulkoisen katselmoinnin kymmenen havaintoa tarkistettiin koodista, ja kaikki pitivät paikkansa.
+Kaikki korjattiin tällä haaralla omistajan päätöksellä.
+
+| # | Havainto | Korjaus | Testi |
+|---|---|---|---|
+| 1 | `Content-Length` 4294967296 pyörähti 32-bittisellä `size_t`:llä nollaksi, jolloin runko luettiin uutena pyyntönä. | `parseContentLength` kyllästää arvon maksimiin, joten tulos on aina 413 (`Tp/RestHttp.cpp`). | `RestHttpTest` "limits are enforced": 2^32, 2^32+5. Todellinen 32-bittinen ajo vain MSVC Win32 -käännöksessä (CI). |
+| 2 | Asiakas pystyi väärentämään osoitteensa `Forwarded`-otsakkeella, koska Caddy välitti sen sellaisenaan. | Caddy lisää oman hyppynsä otsakkeen perään (`proxy/Caddyfile`, `map` + `header_up`, IPv6 muodossa `"[...]"`). Sovellus yhdistää otsakkeen useat rivit (RFC 9110 5.3), joten toinen rivi ei peitä Caddyn merkintää. | `RestHttpTest` "forwarded headers", `e2e.py` "Forwarded: …" (Caddy 2.11.9). |
+| 3 | Vääriä avaimia ei rajoitettu, ja jokainen yritys kirjoitti lokirivin. | Oma rajoitin `authFailures_` (10 / min / osoite, päätös 25). Lokiin kirjoitetaan enintään 10 `auth_failure`-riviä ja yksi `auth_failure_limit`-rivi minuutissa osoitetta kohden. `RateLimiter::exhausted` tarkistaa laskematta. | `RestServiceTest` "failed key attempts are limited". |
+| 4 | Maalin etäisyytenä oli `viitmatka` (viimeinen rasti–maali), ei radan pituus. | `ratapit`. Jos se on 0, `matka[viim] + viitmatka` kuten `cbTp/UnitRadat.cpp` (`Hk/HkRest.cpp`). | Ei yksikkötestiä (VCL-sovitin); tarkistettava HkKisaWinissä RADAT XML -radoilla. |
+| 5 | Tilalaskurit laskivat poissaolevat (P) ilmoittautuneiksi ja dns:ksi, kun ohjelma ohittaa ne. | `countedInStage` = `HkIx.cpp`:n `onMukana`-sääntö, kun `ToimintaTila == 2` (`Hk/HkRest.cpp`). | Ei yksikkötestiä; vertaa HkKisaWinin Status-lomakkeeseen. |
+| 6 | `mobile-status` ei toiminut pelkällä operations-avaimella (`competition` 403). | 403 kohteesta `competition` ohitetaan, ja luvut näytetään ilman kilpailun perustietoja. | `e2e.py` "…competition is 403 (operations key)". |
+| 7 | Pitkä `RESTAPI=`-polku katkesi noin 75 merkkiin (`fldn[90]`). | Arvo luetaan katkaisemattomasta `fld[ncl]`-merkkijonosta (`Hk/HkInit.cpp`, `Juk/VInit.cpp`; CRLF ja cp1252 säilytetty). | Ei yksikkötestiä. |
+| 8 | `expires="2026-12-31"` tulkittiin UTC-ajaksi. | Paikallinen aika, `mktime` (päätös 5). Jos `mktime` ei pysty (32-bittinen `time_t` vuoden 2038 jälkeen), käytetään UTC:tä. | `RestConfigTest` "a date alone ends at local midnight" (TZ asetetaan testissä). |
+| 9 | Kun `docs.public="no"`, `mobile-status` ei kysynyt avainta, vaan yritti uudelleen loputtomasti. | `start()` käsittelee 401/403/429 kohteesta `/api/version`; avainlomake käynnistää versiotarkistuksen uudelleen. | `e2e.py` "…/api/version is 401". |
+| 10 | Osuusnumero `1abc` tulkittiin osuudeksi 1 (`atoi`). | Vain numerot, enintään kolme (`Juk/VRest.cpp`). | Ei yksikkötestiä. |
+
 ## 3. Testit
 
 Ajo hakemistosta `TPsource/V52`:
@@ -311,7 +329,8 @@ lopusta). Sitä ei korjattu, koska upstreamissa on haara `fix/run-sh-continuatio
    Java-haara antaisi 503. V-AUT-3:n teksti on tässä epäselvä.
 4. **`auth.mode = off` ja kelvollinen avain:** avaimen roolit lisätään nimettömien rooleihin.
    Väärä avain on virhe myös silloin, jotta asiakkaan väärä asetus huomataan.
-5. **`expires="2026-12-31"`** tarkoittaa päivän loppua UTC-aikaa (yksikkö ei tunne aikavyöhykettä).
+5. **`expires="2026-12-31"`** tarkoittaa päivän loppua (23:59:59) API-koneen paikallista aikaa,
+   kesäaika mukaan lukien (`mktime`). Muutettu 2026-11-30 (luku 2.10, kohta 8); aiemmin UTC.
 6. **Avaimen IP-rajaus** vertaa osoitetta merkkijonona; verkkoalueita (CIDR) ei tueta.
 7. **Kuvausten ETag** on SHA-256:n 32 ensimmäistä heksamerkkiä; heikko `W/`-tagi hyväksytään (V-PRX-7 b).
 
@@ -361,6 +380,17 @@ Kuvausten sulautus (luku 6.3):
 23. **`mobile-status` on englanninkielinen** kuten kehittäjämateriaali. Valmis = tulos +
     keskeyttänyt + hylätty, avoin = muut paitsi ei lähteneet (V-PRX-24).
 24. **Viestin `status`** käyttää ohjelman osuuslaskureita; joukkuerivi = viimeinen osuus.
+
+Palautekierros (luku 2.10):
+
+25. **Väärien avainten raja on kiinteä 10 / min / osoite** (`AUTH_FAILURES_PER_MIN`,
+    `Tp/RestService.cpp`), ei asetus. Kun raja täyttyy, kaikki avaimen sisältävät pyynnöt siitä
+    osoitteesta saavat 429:n ikkunan loppuun, myös oikealla avaimella. Avaimettomat pyynnöt eivät
+    esty.
+26. **Caddy käsittelee `Forwarded`-otsakkeen kuten `X-Forwarded-For`:in:** se lisää oman hyppynsä
+    `for=<asiakas>` asiakkaan lähettämän otsakkeen perään (omistajan valinta 2026-11-30).
+    Sovellus lukee edelleen ensin `Forwarded`-otsakkeen ja valitsee oikeanpuoleisimman
+    osoitteen, joka ei ole `server.trusted_proxies`-listalla.
 
 ## 5. Nykyisen koodin kohdat seuraavaa erää varten
 

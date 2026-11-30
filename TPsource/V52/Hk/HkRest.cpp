@@ -23,6 +23,18 @@ using namespace rest;
 
 namespace {
 
+// Same rule as onMukana in HkIx.cpp: a competitor absent from the stage
+// (P) is not counted in the result service mode, unless POISSAMUKAAN or
+// the class's combined points include absent competitors.
+bool countedInStage(kilptietue &kilp, int i_pv)
+{
+	if (ToimintaTila != 2)
+		return true;
+	return kilp.tark(i_pv) != L'P' || kilpparam.poissamukaan >= 4 ||
+		(i_pv == k_pv && kilpparam.poissamukaan > 0 &&
+		(Sarjat[kilp.Sarja()].pistekaava[k_pv].yhtpiston & 6) == 6);
+}
+
 // kilpparam.kilplaji / alalaji letters as in Hk/HkXml.cpp (Dis, Sub).
 const wchar_t SPORT_LETTERS[] = L"SHJUAMNPB";
 const char *const SPORT_NAMES[] = { "orienteering", "skiing", "running", "swimming", "biathlon",
@@ -120,7 +132,15 @@ void copyClasses(std::vector<ClassSnap> &out, std::vector<ClassCombination> &com
 					cd.codes.push_back(rt->rastikoodi[k]);
 					cd.distancesM.push_back(rt->matka[k]);
 				}
-				cd.finishM = rt->viitmatka;
+				// Course length (ratapit). viitmatka is only the last leg
+				// to the finish; use it to complete the length when the
+				// course has no ratapit (as UnitRadat.cpp does).
+				if (rt->ratapit > 0)
+					cd.finishM = rt->ratapit;
+				else if (rt->rastiluku <= 0)
+					cd.finishM = rt->viitmatka;
+				else if (rt->rastiluku <= MAXNRASTI && rt->matka[rt->rastiluku - 1] > 0)
+					cd.finishM = rt->matka[rt->rastiluku - 1] + rt->viitmatka;
 				c.courses.push_back(cd);
 			}
 		}
@@ -254,7 +274,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 			bool finish = false;
 			if (!stageChanged && d < nrec) {
 				kilp.GETREC(d);
-				if (!kilp.kilpstatus) {
+				if (!kilp.kilpstatus && countedInStage(kilp, pv)) {
 					srj = kilp.Sarja();
 					st = kilp.tark();
 					finish = kilp.p_aika(0, 1) != 0;

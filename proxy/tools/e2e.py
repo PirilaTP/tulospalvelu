@@ -61,7 +61,10 @@ STATUS = {"card_system": "emit", "totals": counts(30, 12, 2, 1, 3),
 
 class FakeApi(http.server.BaseHTTPRequestHandler):
     anonymous_status = False
+    competition_forbidden = False  # an operations-only key (403)
+    version_requires_key = False   # docs.public = "no"
     seen_keys = []
+    forwarded = None
 
     def log_message(self, *a):
         pass
@@ -88,8 +91,12 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
         auth = self.headers.get('Authorization', '')
         if auth:
             FakeApi.seen_keys.append(auth)
+        FakeApi.forwarded = self.headers.get('Forwarded')
         if path == '/api/health':
             return self.send_json(200, {"status": "ok"})
+        if path == '/api/version' and FakeApi.version_requires_key and not auth:
+            return self.send_json(401, {"error": "key_required", "message": "An API key is required."},
+                                  {'WWW-Authenticate': 'Bearer'})
         if path == '/api/version':
             return self.send_json(200, {"service": "tulospalvelu-rest", "application": "HkKisaWin",
                                         "domain": "individual", "app_version": "5.21", "api_version": "1.0.0",
@@ -97,6 +104,8 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
         if path in ('/api/v1/openapi.json', '/api/v1/asyncapi.json'):
             with open(os.path.join(GEN, path.rsplit('/', 1)[1]), 'rb') as f:
                 return self.send_json(200, json.loads(f.read()))
+        if path == '/api/v1/competition' and FakeApi.competition_forbidden:
+            return self.send_json(403, {"error": "forbidden", "message": "The key's roles do not allow this operation."})
         if path == '/api/v1/competition':
             return self.send_json(200, self.envelope(COMPETITION))
         if path == '/api/v1/status':
@@ -243,6 +252,11 @@ def main():
         check('API proxied: status without key 401', st == 401, str(st))
         st, _, body = get(base + '/api/v1/status', {'Authorization': 'Bearer ' + KEY})
         check('API proxied: status with key 200', st == 200 and '"by_class"' in body, str(st))
+        get(base + '/api/v1/status', {'Forwarded': 'for=6.6.6.6;proto=https'})
+        check('Forwarded: Caddy appends the client address to a faked header',
+              FakeApi.forwarded == 'for=6.6.6.6;proto=https, for=127.0.0.1', str(FakeApi.forwarded))
+        get(base + '/api/v1/status')
+        check('Forwarded: Caddy writes the client address', FakeApi.forwarded == 'for=127.0.0.1', str(FakeApi.forwarded))
         st, _, _ = get(base + '/nothing')
         check('unknown path 404', st == 404, str(st))
 
@@ -268,6 +282,19 @@ def main():
                   rows == [('H21', '6', '12'), ('D21', '6', '3')], str(rows))
             check('browser: mobile-status totals',
                   'id="total-open">12<' in dom and 'id="total-finished">15<' in dom)
+            FakeApi.competition_forbidden = True
+            dom = dump_dom(browser, base + '/app/mobile-status/', prof)
+            rows = re.findall(r'<tr[^>]*><td>([^<]*)</td><td class="num">(\d+)</td><td class="num">(\d+)</td></tr>', dom)
+            check('browser: mobile-status shows the counts when competition is 403 (operations key)',
+                  rows == [('H21', '6', '12'), ('D21', '6', '3')] and 'E2E-kisa' not in dom, str(rows))
+            FakeApi.competition_forbidden = False
+            FakeApi.anonymous_status = False
+            FakeApi.version_requires_key = True
+            dom = dump_dom(browser, base + '/app/mobile-status/', prof)
+            form = re.search(r'<form id="keyform"[^>]*>', dom)
+            check('browser: mobile-status asks for a key when /api/version is 401 (docs.public = no)',
+                  form is not None and 'hidden' not in form.group(0) and 'Enter an API key' in dom)
+            FakeApi.version_requires_key = False
             if a.screenshots:
                 os.makedirs(a.screenshots, exist_ok=True)
                 for name, url, size in (('mobile-status.png', '/app/mobile-status/', '504,900'),

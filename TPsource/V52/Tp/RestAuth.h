@@ -114,6 +114,9 @@ public:
 	// Counts one request at nowMs. Returns true if it is allowed; else
 	// retryAfterS is set to the seconds until the window resets.
 	bool allow(const std::string &client, long long nowMs, int &retryAfterS);
+	// True if the client has used up its window at nowMs (nothing counted);
+	// retryAfterS is then set as in allow().
+	bool exhausted(const std::string &client, long long nowMs, int &retryAfterS) const;
 	// Removes clients idle for more than one window.
 	void prune(long long nowMs);
 	size_t size() const { return windows_.size(); }
