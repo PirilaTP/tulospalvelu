@@ -15,7 +15,7 @@
 | 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). REST-testit on kytketty CI:hin (luku 6.4); vanhan `Tests/run.sh`:n korjaus on yhä tekemättä. |
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
-| 2. CIS | **Erät 1–4 valmiit 2026-12-01** (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erät 5–6 tekemättä (luku 9.2). |
+| 2. CIS | **Erät 1–5 valmiit 2026-12-01.** Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6 (kuormitustesti) tekemättä (luku 9.2). |
 | 3–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -919,3 +919,56 @@ ViestiWiniä ei ole ajettu, eikä kumpaakaan ohjelmaa ole ajettu kilpailijoiden 
     viestissä `iof` on aina null.
 60. **Matkalla oleva** (`running`): lähtenyt, ei maaliaikaa eikä lopputilaa. Virtuaalinen sija
     lasketaan maaliin tulleiden aikoihin.
+
+### 9.9 Erä 5: CIS-selainsovellus (tehty 2026-12-01)
+
+Luku kuvaa tehtyä (laji A). Uusi sovellus `proxy/app/cis/` (`index.html`, `app.js`,
+`style.css`, `app.json`), kirjastoton HTML, CSS ja JavaScript kuten `mobile-status`.
+Käyttöliittymä on suomeksi, `app.json` ja portaalin tekstit englanniksi (V-PRX-23).
+
+| Näkymä | Rajapinta | Päivitys |
+|---|---|---|
+| Tilanne: sarja, osuus (viesti), piste (maali, väliaikapisteet, lähtö, hylätyt ja keskeyttäneet), valinnat hylätyistä ja väliajoista | `classes/{class}/splits`, `classes/{class}/standings` tai `…/legs/{leg}/…` | 5 s; selain lähettää `If-None-Match`, ja muuttumaton sarja on 304 |
+| Rasti: ohitukset uusin ensin, sarjasuodatin | `controls`, `controls/{code}/passings?since=` | 3 s jatkaen viimeisestä `seq`-arvosta; `gap` aloittaa listan alusta |
+| Haku: nimen osa tai tunniste | `competitors?name=` ja `text_id=`, numerolla `iof_id=` ja `national_id=` | haettaessa |
+| Kilpailija (rivin napsautus): väliajat, sijat, erot, tulos, matkalla olevan juoksuaika ja virtuaalinen sija, tunnisteet | `competitors/{bib}` tai `teams/{bib}/legs/{leg}` | 5 s |
+
+Käynnistyksessä sovellus lukee `GET /api/version` ja pysähtyy selkeään ilmoitukseen, jos
+pääversio ei ole 1 (V-PRX-13), ja valitsee henkilö- tai viestipolut `domain`-kentästä. Avain on
+vain `sessionStorage`ssa samalla nimellä kuin `mobile-status`issa, ja se lähetetään
+`Authorization`-otsakkeessa (V-PRX-11). Ilman avainta sovellus toimii `auth.anonymous_roles`-
+rooleilla; 401 ja 403 avaavat avainlomakkeen. Tiedon ikä näkyy otsikossa (`generated`), ja yli
+60 s vanha tieto (`source.last_update_age_s`) korostetaan (V-PRX-17). Näkymä on URL:n
+#-osassa (`#view=passings&control=31`), joten sen voi tallentaa kirjanmerkiksi.
+
+**Välimuistiohjeet (V-PRX-15).** Aiemmin Caddy antoi `no-cache`-otsakkeen vain HTML:lle, joten
+selain saattoi päivityksen jälkeen käyttää vanhaa `app.js`:ää heuristisesta välimuistista. Nyt
+kaikki sovellustiedostot tarkistetaan joka latauksella (`no-cache`, Caddy vastaa 304 tiedoston
+ETagilla), ja tiedostot, joiden nimessä on tiiviste (`app.3f2a9c1d.js`), saavat
+`max-age=31536000, immutable`.
+
+**Testit (V-PRX-18):** `proxy/tools/e2e.py` laajennettiin. Valerajapinta antaa CIS:lle
+henkilökilpailun testidatan (`classes`, `controls`, `splits`, `standings` maalissa ja
+väliajalla, `passings`, haku ja kilpailija). Edge (headless) avaa jokaisen näkymän ja tarkistaa
+sisällön: sijat ja järjestys, tuoreen tuloksen korostus, matkalla oleva, ohitukset uusin ensin,
+hakuosuma tunnisteineen, kilpailijan väliajat ja tulos sekä avainlomake, kun ohitukset vaativat
+avaimen. Lopuksi kaikki sovelluksen tekemät pyynnöt verrataan `openapi.json`-kuvaukseen: polun on
+oltava kuvauksessa ja jokaisen kyselyparametrin dokumentoitu kyseiselle operaatiolle.
+Tarkistuksen oma koe varmistaa, että tuntematon polku ja dokumentoimaton parametri hylätään.
+Tulos 2026-12-01: 39/39. Lisäksi CIS ajettiin käsin Caddyn kautta oikeaa HkKisaWiniä vastaan
+(testikilpailu ilman kilpailijoita): kaikki neljä näkymää latautuvat ilman virheitä.
+
+**Ei tehty:** viestiä ei ole testattu selaimessa (valerajapinta on henkilökilpailu), eikä
+sovellusta ole ajettu kilpailijoiden kanssa. WebSocket tulee vaiheessa 3 (V-PRX-17:n
+uudelleenyhdistäminen koskee sitä).
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa:**
+
+61. **Käyttöliittymä on suomeksi** (kuuluttajat), sovelluksen kuvaus englanniksi.
+62. **Pollausvälit:** tilanne ja kilpailija 5 s, ohitukset 3 s. Yksi avoin näkymä tekee enintään
+    20 pyyntöä minuutissa (nopeusraja 600/min/avain).
+63. **Haun tulkinta:** pelkät numerot haetaan IOF- ja lisenssitunnisteena, muu teksti nimen osana
+    ja tekstitunnisteena; tulokset yhdistetään.
+64. **Tuore tulos** (alle 60 s, `result_age_s`) korostetaan, kärki merkitään vihreällä, ja
+    kärjen eroa ei näytetä.
+65. **Kaikki sovellustiedostot `no-cache`**, tiivisteelliset vuoden välimuistiin (V-PRX-15).

@@ -10,7 +10,7 @@ It does not contain Caddy, the programs or any API keys.
 | `Caddyfile` | Caddy configuration: `/api` to the program, `/portal/`, `/developer/`, `/app/` |
 | `portal/` | Application portal, built by Caddy from `app/*/app.json` on every request |
 | `developer/` | Developer guide: REST and WebSocket API, access rights, adding an application |
-| `app/<name>/` | Web applications, one directory each (`mobile-status` is the example) |
+| `app/<name>/` | Web applications, one directory each: `cis` (commentator: standings, passings, competitors, search; Finnish UI) and `mobile-status` (the example for new applications) |
 
 ## Install
 

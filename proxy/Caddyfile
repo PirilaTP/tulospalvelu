@@ -103,11 +103,16 @@ http://USER_NETWORK_ADDRESS:80 {
 		file_server
 	}
 
-	# Web applications (V-PRX-21). HTML is revalidated on every load so a
-	# new version is used after a reload (V-PRX-15). No directory listing.
+	# Web applications (V-PRX-21). Every file is revalidated on each load
+	# (file_server answers 304 from its ETag), so a new version is used after
+	# a reload (V-PRX-15). Files with a content hash in the name
+	# (app.3f2a9c1d.js) never change and are cached for a year. No directory
+	# listing.
 	handle /app/* {
-		@html path *.html */
-		header @html Cache-Control no-cache
+		@hashed path_regexp \.[0-9a-f]{8,}\.(js|css|svg|png|webp|woff2)$
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		@plain not path_regexp \.[0-9a-f]{8,}\.(js|css|svg|png|webp|woff2)$
+		header @plain Cache-Control no-cache
 		file_server
 	}
 
