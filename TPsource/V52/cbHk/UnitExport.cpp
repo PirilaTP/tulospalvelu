@@ -404,7 +404,8 @@ void TFormExport::kirjCsv(wchar_t *flname)
 			if (d < 0)
 				break;
 			kilp.GETREC(d);
-			if (!SarjaValinnat[kilp.Sarja()])
+			// Yksi vaihe valittuna: sarjarajaus valitun vaiheen sarjan mukaan (sarja voi vaihtua vaiheittain)
+			if (!SarjaValinnat[pvMax - pvMin == 1 ? kilp.Sarja(pvMin) : kilp.Sarja()])
 				continue;
 			datarivi(&kilp, line, sizeof(line)/2, erotin);
 			outfl->WriteLine(line);
