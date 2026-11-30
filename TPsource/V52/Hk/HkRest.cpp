@@ -5,8 +5,12 @@
 // REST API adapter of the individual competition (HkKisaWin, phase 1).
 // Copies the needed fields of the globals under tall_CriticalSection and
 // builds the JSON outside the lock (V-SUO-1); the rules are in
-// Tp/RestModel.cpp. Phase 1 copies on every request; the read models and
-// change counters (V-VM-*) come in phase 2. GUI only (V-ARK-7).
+// Tp/RestModel.cpp. Phase 1 copies on every request; the read models
+// come in phase 2. GUI only (V-ARK-7).
+//
+// Phase 2, batch 2: the change hooks restTallennus, restMuutos and
+// restSarjaMuutos (declared in HkDeclare.h, empty in HkConsole/HkCons0.cpp)
+// feed the change counters and the event log (Tp/RestChanges.h).
 
 #ifdef _BORLAND_
 #include <vcl.h>
@@ -17,11 +21,115 @@
 #include "HkDeclare.h"
 #include "BuildNo.h"
 #include "RestApp.h"
+#include "RestChanges.h"
 #include "RestModel.h"
 
 using namespace rest;
 
 namespace {
+
+// Created by hkRestStart before the API answers and never deleted: the
+// save path may call the hooks from any thread until the program ends, so
+// hkRestStop only detaches them (the memory goes with the process).
+ChangeTracker *volatile hkChanges = 0;
+EventLog *volatile hkEventLog = 0;
+
+// Stored clock time (TMAALI0 = none) as ms of the day, -1 = none.
+long long clockOfDay(long t)
+{
+	if (t == TMAALI0)
+		return -1;
+	return msOfDay((long long)t + (long long)t0 * TUNTI);
+}
+
+// Common fields of an event about competitor d (new record values).
+void fillCompetitor(Event &e, kilptietue &k, int d, long long now)
+{
+	clearEvent(e);
+	e.recordedAtMs = now;
+	e.classId = k.Sarja() + 1;
+	e.leg = 0;
+	e.bib = k.id();
+	e.record = d;
+	e.status = (char)k.tark();
+	wchar_t nb[LSNIMI + LENIMI + 4];
+	k.nimi(nb, LSNIMI + LENIMI + 2, false);
+	setEventTextW(e.name, sizeof(e.name), nb);
+	setEventTextW(e.club, sizeof(e.club), k.seura);
+	setEventTextW(e.country, sizeof(e.country), k.maa);
+}
+
+// Events of one save, from the stored record o and the new record n
+// (V-VM-17, V-PST-5). Runs under kilpdat_CriticalSection: only compares
+// fields of the two records, no look-ups.
+void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long now)
+{
+	Event e;
+	int srj = n.Sarja();
+	bool sameClass = o.Sarja() == srj;
+
+	if (!sameClass || o.id() != n.id() || wcscmp(o.sukunimi, n.sukunimi) ||
+		wcscmp(o.etunimi, n.etunimi) || wcscmp(o.seura, n.seura) || wcscmp(o.maa, n.maa) ||
+		o.Badge(k_pv, 0) != n.Badge(k_pv, 0) || o.Badge(k_pv, 1) != n.Badge(k_pv, 1)) {
+		fillCompetitor(e, n, d, now);
+		e.type = EVENT_COMPETITOR_UPDATE;
+		log.publish(e);
+	}
+	// After a class change the points of the two classes do not match;
+	// the competitor_update event and the read model tell the rest.
+	if (!sameClass || srj < 0 || srj >= sarjaluku)
+		return;
+
+	long os = o.p_aika(-1), ns = n.p_aika(-1);
+	TimeChange c = classifyTime(os == TMAALI0 ? NO_TIME : os, ns == TMAALI0 ? NO_TIME : ns);
+	if (c != TIME_SAME) {
+		fillCompetitor(e, n, d, now);
+		e.type = EVENT_START_CHANGE;
+		e.point = EVENT_POINT_START;
+		e.clockMs = clockOfDay(ns);
+		e.cleared = c == TIME_CLEARED;
+		log.publish(e);
+	}
+
+	// Splits in order, then the finish. Time 0 means "no time" here.
+	int nva = Sarjat[srj].valuku[k_pv];
+	if (nva < 0)
+		nva = 0;
+	if (nva > VALUKU)
+		nva = VALUKU;
+	for (int i = 1; i <= nva + 1; i++) {
+		int piste = i <= nva ? i : 0;
+		long ot = o.p_aika(piste), nt = n.p_aika(piste);
+		c = classifyTime(ot ? ot : NO_TIME, nt ? nt : NO_TIME);
+		int type = timeEventType(c);
+		if (type < 0)
+			continue;
+		fillCompetitor(e, n, d, now);
+		e.type = type;
+		e.point = piste;
+		e.controlCode = piste ? Sarjat[srj].va_koodi[k_pv][piste - 1] : 0;
+		if (nt) {
+			e.timeMs = nt;
+			e.clockMs = clockOfDay(n.maali(piste));
+			e.rank = n.p_sija(piste);
+		}
+		e.cleared = c == TIME_CLEARED;
+		log.publish(e);
+	}
+
+	if (statusEventNeeded((char)o.tark(), (char)n.tark())) {
+		fillCompetitor(e, n, d, now);
+		e.type = EVENT_STATUS;
+		e.point = EVENT_POINT_FINISH;
+		log.publish(e);
+	}
+	if (wcscmp(o.pv[k_pv].asakot, n.pv[k_pv].asakot) || o.pv[k_pv].sakko != n.pv[k_pv].sakko) {
+		fillCompetitor(e, n, d, now);
+		e.type = EVENT_PENALTY;
+		e.point = EVENT_POINT_FINISH;
+		log.publish(e);
+	}
+}
 
 // Same rule as onMukana in HkIx.cpp: a competitor absent from the stage
 // (P) is not counted in the result service mode, unless POISSAMUKAAN or
@@ -162,8 +270,12 @@ public:
 	HkData() : commentatorMinLevel(1), started(false) {}
 	bool ready() { return started && !vaiheenvaihto; }
 	int stage() { return k_pv + 1; }
-	// No change counter before the read models of phase 2 (V-VM-1).
-	long long dataVersion() { return 0; }
+	// Change counter of the whole competition (V-VM-1, V-API-10).
+	long long dataVersion()
+	{
+		ChangeTracker *ch = hkChanges;
+		return ch ? ch->version() : 0;
+	}
 	SourceInfo source()
 	{
 		// Phase 1: the data are the program's own; network freshness
@@ -325,13 +437,82 @@ void hkRestStart(void)
 		return;
 	}
 	hkData->commentatorMinLevel = restApiCommentatorMinLevel();
+	if (!hkChanges) {
+		// Record numbers 0..maxrec (PUTREC accepts d <= maxrec).
+		ChangeTracker *ch = new ChangeTracker(MAXSARJALUKU, 1, maxrec + 1);
+		ch->markAllDirty();   // initial load (V-VM-15, batch 3)
+		hkEventLog = new EventLog((size_t)restApiEventsBufferSize());
+		hkChanges = ch;
+	}
 	hkData->started = true;
 }
 
 // Called from TFormMain::FormCloseQuery before lopetus1().
 void hkRestStop(void)
 {
+	// The hooks stop here; the tracker and the log stay allocated (see
+	// hkChanges).
+	hkChanges = 0;
+	hkEventLog = 0;
 	restApiStop();
 	delete hkData;
 	hkData = 0;
+}
+
+// Called from TFormMain after a stage change, when vaiheenvaihto is
+// cleared (V-VM-16, decision 29): every version changes, every record is
+// read again and the event buffer starts empty with seq continuing.
+void hkRestStageChanged(void)
+{
+	ChangeTracker *ch = hkChanges;
+	EventLog *log = hkEventLog;
+	if (!ch)
+		return;
+	ch->classChanged(-1, restNowMs());
+	ch->markAllDirty();
+	if (log)
+		log->reset();
+}
+
+// Change hooks of the save path (HkDeclare.h, V-VM-13). They must never
+// stop a save, so every failure (e.g. out of memory) is swallowed; at
+// worst the read model misses a change until the next one.
+
+// From kilptietue::PUTREC(d, 1) under kilpdat_CriticalSection, before the
+// new record replaces the old one in kilparr.
+void restTallennus(int d, kilptietue *vanha, kilptietue *uusi)
+{
+	ChangeTracker *ch = hkChanges;
+	if (!ch || !uusi)
+		return;
+	try {
+		long long now = restNowMs();
+		ch->recordChanged(d, uusi->Sarja(), 0, now);
+		if (vanha && vanha->Sarja() != uusi->Sarja())
+			ch->recordChanged(d, vanha->Sarja(), 0, now);
+		EventLog *log = hkEventLog;
+		if (log && vanha && !vanha->kilpstatus && !uusi->kilpstatus)
+			publishEvents(*log, d, *vanha, *uusi, now);
+	} catch (...) {
+	}
+}
+
+// Competitor added (addtall) or deleted (deltall).
+void restMuutos(int d, int srj)
+{
+	ChangeTracker *ch = hkChanges;
+	if (!ch)
+		return;
+	try {
+		ch->recordChanged(d, srj, 0, restNowMs());
+	} catch (...) {
+	}
+}
+
+// Class data, split points or courses written (kirjsarjat, kirjEventXml).
+void restSarjaMuutos(void)
+{
+	ChangeTracker *ch = hkChanges;
+	if (ch)
+		ch->classChanged(-1, restNowMs());
 }

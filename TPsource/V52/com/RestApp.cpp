@@ -220,4 +220,9 @@ int restApiCommentatorMinLevel(void)
 	return service ? service->config().visibility.commentatorMinLevel : 1;
 }
 
+int restApiEventsBufferSize(void)
+{
+	return service ? service->config().eventsBufferSize : 5000;
+}
+
 } // namespace rest

@@ -111,6 +111,7 @@ extern void naytayhteydet(void);
 void lopetus1(void);
 void hkRestStart(void);   // Hk/HkRest.cpp
 void hkRestStop(void);
+void hkRestStageChanged(void);
 void joukkuepisteet(bool naytolle, tulostusparamtp *tulprm);
 
 typedef struct {
@@ -2148,6 +2149,7 @@ void __fastcall TFormMain::Vaiheenvaihto1Click(TObject *Sender)
 		   hProsEmitThread = _beginthread(ProsEmitThread, 20480, 0);
 		   }
 		vaiheenvaihto = false;
+		hkRestStageChanged();
 		}
 }
 //---------------------------------------------------------------------------
@@ -2230,6 +2232,7 @@ MESSAGE void __fastcall TFormMain::VaihdaVaiheHandler(TMyMessage &msg)
 		   hProsEmitThread = _beginthread(ProsEmitThread, 20480, 0);
 		   }
 		vaiheenvaihto = false;
+		hkRestStageChanged();
 		}
 }
 //---------------------------------------------------------------------------

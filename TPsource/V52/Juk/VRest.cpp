@@ -8,6 +8,11 @@
 // are not used: relay courses depend on the team (haerata(kilp, osuus),
 // forking), so the split distances come from the va_matka texts.
 // GUI only (V-ARK-7).
+//
+// Phase 2, batch 2: the change hooks restTallennus, restMuutos and
+// restSarjaMuutos (VDeclare.h, #ifndef _CONSOLE at the call sites) feed
+// the change counters per class and leg and the event log
+// (Tp/RestChanges.h).
 
 #ifdef _BORLAND_
 #include <vcl.h>
@@ -19,11 +24,164 @@
 #include "VDeclare.h"
 #include "BuildNo.h"
 #include "RestApp.h"
+#include "RestChanges.h"
 #include "RestModel.h"
 
 using namespace rest;
 
 namespace {
+
+// Never deleted; see Hk/HkRest.cpp.
+ChangeTracker *volatile vChanges = 0;
+EventLog *volatile vEventLog = 0;
+
+long long clockOfDay(long t)
+{
+	if (t == TMAALI0)
+		return -1;
+	return msOfDay((long long)t + (long long)t0 * TUNTI);
+}
+
+// Common fields of an event about team record d; os = runner index
+// (ostiet) or -1 for the team.
+void fillTeam(Event &e, kilptietue &k, int d, int os, long long now)
+{
+	clearEvent(e);
+	e.recordedAtMs = now;
+	e.classId = k.sarja + 1;
+	e.bib = k.kilpno;
+	e.record = d;
+	wchar_t b[LSEURA + OSNIMIL + 8];
+	if (os >= 0) {
+		e.leg = Sarjat[k.sarja].yosuus[os] + 1;
+		e.status = k.Tark(os, 0);
+		k.Nimi(b, OSNIMIL + 1, os);
+		setEventTextW(e.name, sizeof(e.name), b);
+	}
+	// Team events (os < 0) have no status: Tark(-1) would read
+	// ostiet[-1] before it handles the team case.
+	k.Joukkue(b, LSEURA + 5);
+	setEventTextW(e.club, sizeof(e.club), b);
+	wchar_t m[8];
+	m[0] = 0;
+	k.Maa(m);
+	m[3] = 0;
+	setEventTextW(e.country, sizeof(e.country), m);
+}
+
+// Events of one save (V-VM-17, V-PST-5), stored team o against new team
+// n. Runs in tallenna under tall_CriticalSection; compares the two
+// records only. Ranks are not known at this point in the relay (tallenna
+// does not call haesija), so rank stays 0 (null).
+void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long now)
+{
+	Event e;
+	int srj = n.sarja;
+	bool sameClass = o.sarja == srj;
+
+	if (!sameClass || o.kilpno != n.kilpno || o.joukkue != n.joukkue || strcmp(o.seura, n.seura) ||
+		strcmp(o.maa, n.maa) || strcmp(o.joukknimi, n.joukknimi)) {
+		fillTeam(e, n, d, -1, now);
+		e.type = EVENT_COMPETITOR_UPDATE;
+		log.publish(e);
+	}
+	if (!sameClass || srj < 0 || srj >= sarjaluku)
+		return;
+
+	int nos = Sarjat[srj].osuusluku;
+	if (nos > MAXOSUUSLUKU)
+		nos = MAXOSUUSLUKU;
+	for (int os = 0; os < nos; os++) {
+		osrec &ro = o.ostiet[os], &rn = n.ostiet[os];
+		if (ro == rn)
+			continue;
+		int yos = Sarjat[srj].yosuus[os];
+		if (strcmp(ro.nimi, rn.nimi) || strcmp(ro.osseura, rn.osseura) ||
+			ro.badge[0] != rn.badge[0] || ro.badge[1] != rn.badge[1]) {
+			fillTeam(e, n, d, os, now);
+			e.type = EVENT_COMPETITOR_UPDATE;
+			log.publish(e);
+		}
+
+		long os0 = ro.Maali(-1), ns0 = rn.Maali(-1);
+		TimeChange c = classifyTime(os0 == TMAALI0 ? NO_TIME : os0, ns0 == TMAALI0 ? NO_TIME : ns0);
+		if (c != TIME_SAME) {
+			fillTeam(e, n, d, os, now);
+			e.type = EVENT_START_CHANGE;
+			e.point = EVENT_POINT_START;
+			e.clockMs = clockOfDay(ns0);
+			e.cleared = c == TIME_CLEARED;
+			log.publish(e);
+		}
+
+		// Splits in order, then the finish of the leg.
+		int nva = Sarjat[srj].valuku[yos];
+		if (nva < 0)
+			nva = 0;
+		if (nva > VAIKALUKU)
+			nva = VAIKALUKU;
+		for (int i = 1; i <= nva + 1; i++) {
+			int va = i <= nva ? i : 0;
+			long ot = ro.Maali(va), nt = rn.Maali(va);
+			c = classifyTime(ot == TMAALI0 ? NO_TIME : ot, nt == TMAALI0 ? NO_TIME : nt);
+			int type = timeEventType(c);
+			if (type < 0)
+				continue;
+			fillTeam(e, n, d, os, now);
+			e.type = type;
+			e.point = va;
+			e.controlCode = va ? Sarjat[srj].va_koodi[yos][va - 1] : 0;
+			if (nt != TMAALI0) {
+				long tls = n.Tulos(os, va);
+				e.timeMs = tls ? tls : -1;
+				e.clockMs = clockOfDay(nt);
+			}
+			e.cleared = c == TIME_CLEARED;
+			log.publish(e);
+		}
+
+		if (statusEventNeeded(ro.keskhyl, rn.keskhyl)) {
+			fillTeam(e, n, d, os, now);
+			e.type = EVENT_STATUS;
+			e.point = EVENT_POINT_FINISH;
+			log.publish(e);
+		}
+		if (strcmp(ro.ampsakot, rn.ampsakot) || ro.sakko != rn.sakko) {
+			fillTeam(e, n, d, os, now);
+			e.type = EVENT_PENALTY;
+			e.point = EVENT_POINT_FINISH;
+			log.publish(e);
+		}
+	}
+}
+
+// Marks the changed legs of team d (all legs when the team data or the
+// class changed).
+void trackTeam(ChangeTracker &ch, int d, kilptietue &o, kilptietue &n, long long now)
+{
+	int srj = n.sarja;
+	if (o.sarja != srj) {
+		ch.recordChanged(d, o.sarja, -1, now);
+		ch.recordChanged(d, srj, -1, now);
+		return;
+	}
+	if (o.vert0(n) != 0 || srj < 0 || srj >= sarjaluku) {
+		ch.recordChanged(d, srj, -1, now);
+		return;
+	}
+	bool any = false;
+	int nos = Sarjat[srj].osuusluku;
+	if (nos > MAXOSUUSLUKU)
+		nos = MAXOSUUSLUKU;
+	for (int os = 0; os < nos; os++) {
+		if (!(o.ostiet[os] == n.ostiet[os])) {
+			ch.recordChanged(d, srj, Sarjat[srj].yosuus[os], now);
+			any = true;
+		}
+	}
+	if (!any)
+		ch.recordChanged(d, srj, -1, now);
+}
 
 const wchar_t SPORT_LETTERS[] = L"SHJUAMNPB";
 const char *const SPORT_NAMES[] = { "orienteering", "skiing", "running", "swimming", "biathlon",
@@ -133,7 +291,11 @@ public:
 	VData() : commentatorMinLevel(1), started(false) {}
 	bool ready() { return started; }
 	int stage() { return 1; }
-	long long dataVersion() { return 0; }   // phase 2 (V-VM-1)
+	long long dataVersion()   // V-VM-1, V-API-10
+	{
+		ChangeTracker *ch = vChanges;
+		return ch ? ch->version() : 0;
+	}
 	SourceInfo source()
 	{
 		SourceInfo s;
@@ -311,13 +473,64 @@ void vRestStart(void)
 		return;
 	}
 	vData->commentatorMinLevel = restApiCommentatorMinLevel();
+	if (!vChanges) {
+		ChangeTracker *ch = new ChangeTracker(MAXSARJALUKU, MAXOSUUSLUKU, maxrec + 1);
+		ch->markAllDirty();   // initial load (V-VM-15, batch 3)
+		vEventLog = new EventLog((size_t)restApiEventsBufferSize());
+		vChanges = ch;
+	}
 	vData->started = true;
 }
 
 // Called from TFormMain::FormCloseQuery before lopetus1().
 void vRestStop(void)
 {
+	vChanges = 0;   // the hooks stop; memory stays (see vChanges)
+	vEventLog = 0;
 	restApiStop();
 	delete vData;
 	vData = 0;
+}
+
+// Change hooks of the save path (VDeclare.h, V-VM-13). A failure never
+// stops the save.
+
+// From tallenna (Juk/vdat.cpp) under tall_CriticalSection, before the new
+// record is stored.
+void restTallennus(int d, kilptietue *vanha, kilptietue *uusi)
+{
+	ChangeTracker *ch = vChanges;
+	if (!ch || !uusi)
+		return;
+	try {
+		long long now = restNowMs();
+		if (vanha)
+			trackTeam(*ch, d, *vanha, *uusi, now);
+		else
+			ch->recordChanged(d, uusi->sarja, -1, now);
+		EventLog *log = vEventLog;
+		if (log && vanha && !vanha->kilpstatus && !uusi->kilpstatus)
+			publishEvents(*log, d, *vanha, *uusi, now);
+	} catch (...) {
+	}
+}
+
+// Team added or deleted, or stored with kilptietue::putrec(d, true).
+void restMuutos(int d, int srj)
+{
+	ChangeTracker *ch = vChanges;
+	if (!ch)
+		return;
+	try {
+		ch->recordChanged(d, srj, -1, restNowMs());
+	} catch (...) {
+	}
+}
+
+// Class data or split points written (kirjsarjat, kirjEventXml).
+void restSarjaMuutos(void)
+{
+	ChangeTracker *ch = vChanges;
+	if (ch)
+		ch->classChanged(-1, restNowMs());
 }

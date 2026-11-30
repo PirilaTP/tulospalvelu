@@ -1019,6 +1019,9 @@
         <CppCompile Include="..\Tp\RestSnapshot.cpp">
             <BuildOrder>166</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestChanges.cpp">
+            <BuildOrder>167</BuildOrder>
+        </CppCompile>
         <None Include="..\Hk\BuildNo.h">
             <BuildOrder>103</BuildOrder>
         </None>

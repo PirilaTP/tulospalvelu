@@ -15,7 +15,7 @@
 | 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). REST-testit on kytketty CI:hin (luku 6.4); vanhan `Tests/run.sh`:n korjaus on yhä tekemättä. |
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
-| 2. CIS | **Erä 1 valmis 2026-11-30** (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle, testattu g++:lla, MSVC:llä ja bcc32:lla. Ei vielä kytketty ohjelmaan. Erät 2–6 tekemättä (luku 9.2), erää 2 ennen päätettävää luvussa 9.4. |
+| 2. CIS | **Erät 1 ja 2 valmiit 2026-11-30.** Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erät 3–6 tekemättä (luku 9.2). |
 | 3–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -568,6 +568,10 @@ Tarkistettu luvun 5 taulukosta. Ainoa siirtymä: upstreamin #78 muutti `Juk/vdat
    `.cbproj`-tiedostot. Erä 1 ei koske niitä. Ennen erää 2 pitää päättää: odotetaanko haaran
    yhdistämistä, tehdäänkö erä 2 haaran päältä vai jatketaanko poikkeamaa ja hyväksytään
    ristiriitojen ratkaisu myöhemmin.
+   **Päätetty 2026-11-30:** jatketaan poikkeamaa, ja ristiriidat ratkaistaan myöhemmin.
+   Erä 2 ei muuttanut tiedostoja `UnitStatus.cpp`, `UnitMain.cpp` tai `HkTulostus.cpp`.
+   Haaran kanssa yhteisiä tiedostoja ovat silti molemmat `.cbproj`-tiedostot (yksi rivi
+   kumpaankin) ja mahdollisesti jaetut tiedostot, joihin kytkentä lisättiin (luku 9.6).
 2. **Vaiheen 1 vienti upstreamiin.** Issuen #97 työnkulun mukaan jokainen vaihe viedään
    `main`iin omana pull requestinaan. Vaihe 1 on vain forkin haarassa. Viedäänkö vaihe 1 ensin,
    jotta vaiheen 2 pull request ei sisällä vaihetta 1?
@@ -629,4 +633,105 @@ kilpailutilanteita. Windows-polku (`InterlockedExchange`) oli jo täysieste.
 35. **Rakennuspäätös:** `rebuild_min_interval_ms`-ajan sisällä käytetään aina edellistä mallia,
     vaikka se olisi `stale_max_ms`-rajaa vanhempi. Vanhuus mitataan hetkestä, jolloin data
     ensimmäisen kerran muuttui mallin jälkeen (`changedAtMs`). Sovittimen pitää kirjata tämä
-    hetki erässä 2.
+    hetki erässä 2. (Tehty: `ChangeTracker::pendingSinceMs`, luku 9.6.)
+
+### 9.6 Erä 2: kytkentä tallennuspolkuun (tehty 2026-11-30)
+
+Luku kuvaa koodia erän 2 jälkeen (laji A). Ohjelma ilmoittaa nyt jokaisesta tallennuksesta
+rajapinnalle, kun rajapinta on käynnissä. Ilmoitus kasvattaa muutoslaskureita, merkitsee
+tietueen muuttuneeksi ja muodostaa tapahtumat. Lukumallia, joka lukee merkinnät, ei vielä ole
+(erä 3), eivätkä tapahtumat näy vielä rajapinnassa (erä 4). Ainoa näkyvä muutos on
+`data_version`, joka on nyt koko kilpailun muutoslaskuri eikä enää 0.
+
+**Uusi puhdas yksikkö `Tp/RestChanges.h/.cpp`** (ASCII, LF, C++03, ei `windows.h`:ta):
+
+| Osa | Sisältö | Vaatimukset |
+|---|---|---|
+| `ChangeTracker` | Laskurit koko kilpailulle, sarjoille ja sarja + osuus -pareille: erilliset `volatile long` -muuttujat, luku ilman lukkoa. Muuttuneiden tietueiden joukko: yksi merkintä tietuetta kohden, ei voi ylivuotaa. Jos tietue tai sarja on alueen ulkopuolella, kaikki merkitään muuttuneiksi, joten muutosta ei menetetä. Lisäksi sarjan ensimmäisen muutoksen hetki edellisen rakennuksen jälkeen (`pendingSinceMs`, `decideBuild`in `changedAtMs`). | V-VM-1, V-VM-14, V-VM-16, V-ARK-9 |
+| `EventLog` | `EventBuffer` oman spin-lukon takana: tallennuspolku kirjoittaa, pyyntösäikeet lukevat. | V-ARK-2, V-PST-4 |
+| Vertailusäännöt | `classifyTime` (ohitus, korjaus, tyhjennys), `statusEventNeeded`, `msOfDay`, `setEventTextW` (UTF-8 kiinteään puskuriin ilman muistinvarausta, 16- ja 32-bittinen `wchar_t`). | V-VM-17, V-PST-5, V-PST-9 |
+
+**Kytkentäkohdat:**
+
+| Kohta | HK | Viesti |
+|---|---|---|
+| Tietueen tallennus | `kilptietue::PUTREC(d, 1)` (`Hk/HkDat.cpp`) ennen riviä `kilparr[d] = *this`, `kilpdat_CriticalSection`in sisällä: `restTallennus(d, &kilparr[d], this)` | `tallenna` (`Juk/vdat.cpp`) ennen riviä `kilp = *ekilp`, `tall_CriticalSection`in sisällä: `restTallennus(d, &kilp, ekilp)` |
+| Muu tallennus | (kaikki kulkevat `PUTREC(d, 1)`:n kautta) | `kilptietue::putrec(d, true)` (`Juk/vkilp.cpp`) SQL-kytkennän vieressä, SQL-asetuksesta riippumatta: `restMuutos(d, sarja)` |
+| Lisäys ja poisto | `addtall`, `deltall`: `restMuutos` | `addtall`, `deltall`: `restMuutos` |
+| Sarjat, väliaikapisteet, radat | `kirjsarjat` (`Hk/HkSrj.cpp`), `kirjEventXml` (`Hk/HkXml.cpp`, kun sarjat tai radat kirjoitetaan): `restSarjaMuutos` | `kirjsarjat` (`Juk/vSarjat.cpp`), `kirjEventXml` (`Juk/VXml.cpp`) |
+| Vaiheen vaihto | `cbHk/WinHk.cpp`, molemmat kohdat, joissa `vaiheenvaihto = false`: `hkRestStageChanged()` (kaikki versiot kasvavat, kaikki tietueet merkitään, tapahtumapuskuri tyhjenee ja `seq` jatkuu) | ei vaiheita |
+| Konsoliversiot (V-VM-18) | tyhjät funktiot `HkConsole/HkCons0.cpp`:ssä, esittely `Hk/HkDeclare.h`:ssa | kutsut `#ifndef _CONSOLE` -ehdon takana, esittely `Juk/VDeclare.h`:ssa |
+
+Sovittimet (`Hk/HkRest.cpp`, `Juk/VRest.cpp`) luovat seurannan ja tapahtumalokin, kun
+rajapinta käynnistyy. HK:ssa on `MAXSARJALUKU` sarjaa ja yksi osuus, viestissä `MAXSARJALUKU`
+sarjaa ja `MAXOSUUSLUKU` osuutta, ja tietueita on `maxrec + 1`. Tapahtumapuskurin koko tulee
+asetuksesta `events.buffer_size` (uusi `restApiEventsBufferSize()`). Ilman `RESTAPI`-parametria
+kytkentäfunktiot palaavat heti, koska seurantaa ei ole luotu. Kytkentä ei koskaan keskeytä
+tallennusta: poikkeukset (esim. muisti loppui) ohitetaan.
+
+**Tapahtumat** syntyvät vertaamalla tallennettua ja uutta tietuetta (V-VM-17):
+
+| Muutos | Tapahtuma | HK | Viesti |
+|---|---|---|---|
+| Lähtöaika muuttui | `start_change`, piste −1 | `p_aika(-1)` | juoksijan oma lähtö `ylahto` |
+| Väliaika tai maaliaika tuli | `passing` | `p_aika(piste)`, aika lähdöstä, kellonaika `maali()`, sija `p_sija()` | `Maali(osuus, va)`, aika `Tulos()` (joukkueen aika lähdöstä), sija 0 |
+| Aika muuttui | `correction` | samoin | samoin |
+| Aika poistui | `correction`, `cleared`, aika null (V-PST-9) | | |
+| Tila muuttui tuloksen ulkopuolelle tai takaisin | `status` | `tark()` | juoksijan `keskhyl` |
+| Ammunnan tai muut sakot muuttuivat | `penalty` | `asakot`, `sakko` | `ampsakot`, `sakko` |
+| Nimi, seura, maa, numero, kortti tai sarja muuttui | `competitor_update` | | joukkueen tiedot osuudella 0, juoksijan tiedot osuudellaan |
+
+**Testit:** `Tests/rest/RestChangesTest.cpp` (11 testitapausta, joista kaksi säikeillä). Tulokset
+2026-11-30:
+
+| Ajo | Tulos |
+|---|---|
+| g++ kolmella CI-asetuksella | 131/131 kullakin |
+| MSVC `RestTest` | 141/141 |
+| ThreadSanitizer (`RestChangesTest` ja `RestSnapshotTest`, käsin) | 3 ajoa, ei löydöksiä |
+| bcc32 (`build-gui.ps1`) | HkKisaWin ja ViestiWin OK, ei varoituksia muutetuista tiedostoista |
+| Konsoliohjelmat (MSVC) | HkMaali, ViestiMaali, ViestiLuenta OK |
+| `TpTest` | 51/51 |
+| Ydintestit (`Tests/run_core_tests.py`) | 20 PASS, 19 XFAIL (tunnetut viat). 8 FAIL ovat ASan- ja Debug-ohjelmia, joita ei käännetty ("program not built"). |
+
+Testeissä korjattiin kaksi ympäristöeroa. MSVC ei salli `const`-muuttujan implisiittistä
+kaappausta lambdassa. `-fshort-wchar`-ajossa libstdc++:n `std::wstring` olettaa yhä 32-bittisen
+`wchar_t`:n, joten testi käyttää taulukoita. bcc32 varoitti vakioehdosta
+`sizeof(wchar_t) == 2` (W8008); valinta tehdään nyt esikääntäjässä (`WCHAR_MAX`).
+
+**Ei todennettu:** kytkentää ei ole ajettu käynnissä olevassa HkKisaWinissä tai ViestiWinissä,
+koska tapahtumia ei vielä voi lukea rajapinnasta. Ensimmäinen ajotesti tehdään erässä 4
+(`passings`), tai sitä ennen testipäätepisteellä, jos omistaja haluaa.
+
+**Jäi myöhemmäksi:**
+
+- *Viimeiset tapahtumat* -näytöt (`cbHk/UnitStatus.cpp`, `ViestiWin/UnitMain.cpp`) lukevat yhä
+  omaa puskuriaan. V-ARK-2:n siirto tehdään erikseen, koska tiedostot ovat SportIdent-haarassa.
+- `punch`-tapahtumia (V-WS-6) ei muodosteta: leimaukset ovat emit-tietueissa, eivät
+  kilpailijatietueessa.
+- Viestissä polut, jotka kirjoittavat `PUTREC(&kilp, d)`:llä ilman `tallenna`a tai
+  `putrec(d, true)`:ta (esim. sijojen merkintä), eivät ilmoita muutosta. Lukumalli laskee sijat
+  itse (V-VM-3), joten tämä ei vaikuta siihen.
+- Taustasäie, joka lukee muuttuneet tietueet, ja alkulataus (erä 3).
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa:**
+
+36. **HK:n kytkentä on `PUTREC(d, 1)`:ssä** eikä `tallenna`ssa. Se kattaa kaikki tallennuspolut
+    (myös arvonnan ja sijojen kirjoituksen), ja vanha tietue on vielä `kilparr`issa. Seuraus:
+    tulosteiden sijojen tallennus (`sijat2`) kasvattaa versioita, vaikka vain sijat muuttuivat.
+    Se aiheuttaa ylimääräisiä lukumallin rakennuksia tulostuksen aikana, mutta ei tapahtumia.
+37. **Tapahtuman sija:** HK:ssa ohjelman oma sija (`haesija` ajetaan ennen `PUTREC`ia),
+    viestissä 0 (null), koska `tallenna` ei laske sijoja. Ero kärkeen (`gapMs`) on aina null.
+    Päätepiste voi täydentää molemmat lukumallista (erä 4).
+38. **`status`- ja `penalty`-tapahtumat saavat pisteen maali** (0), joten ne näkyvät maalin
+    suodatuksessa. Päätepiste rajaa tyypit tarvittaessa.
+39. **Sarjan vaihto** tuottaa vain `competitor_update`-tapahtuman, ei aikatapahtumia, koska
+    sarjojen pisteet eivät vastaa toisiaan.
+40. **Lisäys ja poisto** eivät tuota tapahtumia, vain laskurit ja merkinnän.
+41. **Viestin joukkuetason `competitor_update`** saa osuuden 0 ja tyhjän tilan. `Tark(-1)`
+    lukisi `ostiet[-1]`:n ennen kuin se käsittelee joukkueen.
+42. **Viestin tapahtuman aika** on `Tulos(osuus, va)` eli joukkueen aika lähdöstä, ei osuusaika.
+43. **Sarjatietojen kirjoitus** kasvattaa kaikkien sarjojen versiota (`kirjsarjat` ei kerro,
+    mikä sarja muuttui).
+44. **Seuranta ja tapahtumaloki vapautetaan vasta ohjelman päättyessä.** Kytkentä voi olla
+    käynnissä missä tahansa säikeessä, joten `hkRestStop`/`vRestStop` vain irrottavat ne.

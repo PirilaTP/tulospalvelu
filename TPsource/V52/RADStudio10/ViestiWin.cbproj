@@ -606,6 +606,9 @@
         <CppCompile Include="..\Tp\RestSnapshot.cpp">
             <BuildOrder>164</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestChanges.cpp">
+            <BuildOrder>165</BuildOrder>
+        </CppCompile>
         <None Include="..\INCLUDE\tputil.h">
             <BuildOrder>14</BuildOrder>
         </None>
