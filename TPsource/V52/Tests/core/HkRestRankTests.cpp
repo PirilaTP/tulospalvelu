@@ -132,6 +132,9 @@ TEST_CASE("V-TST-3 HK read model ranks equal the program's ranks")
 		hkSeurantaRivi(kilparr[d], d, m.rows.back());
 	}
 	rest::computeStandings(m);
+	// Name parts (V-API-9).
+	CHECK(m.rows[0].lastName == "Aalto");
+	CHECK(m.rows[0].firstName == "Testi");
 
 	int compared = 0;
 	for (int d = 1; d <= NSPECS; d++) {

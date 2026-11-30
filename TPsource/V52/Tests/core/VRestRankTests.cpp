@@ -123,6 +123,11 @@ TEST_CASE("V-TST-3 relay read model ranks equal the program's ranks")
 			REQUIRE(vSeurantaRivi(k, d, yos, m.rows.back()));
 		}
 		rest::computeStandings(m);
+		CHECK(m.rows[0].name.find("Juoksija") != std::string::npos);
+		CHECK(m.rows[0].firstName + m.rows[0].lastName != "");
+		CHECK(m.rows[0].club == "OK A");
+		CHECK(m.rows[0].teamNo == 1);
+		CHECK(m.rows[0].teamName.find("OK A") == 0);
 		for (int d = 1; d <= NTEAMS; d++) {
 			kilptietue k;
 			GETREC(&k, d);

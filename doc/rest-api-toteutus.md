@@ -15,7 +15,7 @@
 | 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). REST-testit on kytketty CI:hin (luku 6.4); vanhan `Tests/run.sh`:n korjaus on yhä tekemättä. |
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
-| 2. CIS | **Erät 1–5 valmiit 2026-12-01.** Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6 (kuormitustesti) tekemättä (luku 9.2). |
+| 2. CIS | **Erät 1–5 ja 6a valmiit 2026-12-01.** Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä, kaikki rajat täyttyvät; tulosvirta (6b) tekemättä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -578,6 +578,8 @@ Tarkistettu luvun 5 taulukosta. Ainoa siirtymä: upstreamin #78 muutti `Juk/vdat
 3. **Ali-issue ja haaran nimi.** Työnkulku edellyttää ali-issueta ja haaraa `<numero>-<slug>`.
    Ali-issueta vaiheelle 2 ei vielä ole. Haara `feature/rest-api-phase2` on väliaikainen nimi.
 4. **Kuormitustyökalun kieli (V-KUO-6):** JBang-Java haaran `poc-…` tapaan vai oma C++-työkalu.
+   **Päätetty 2026-12-01:** JBang-Java, koska testi kohdistuu REST-rajapintaan ja simuloi
+   loppukäyttäjien liikennettä (luku 9.10).
 5. **Tilanne-näytön siirto (V-ARK-1, V-VM-11):** V-SRJ-1 edellyttää samaa moduulia, mutta
    näytön siirto on vasta vaiheen 2 jälkeen. Ehdotus: erän 4 testi vertaa lukumallin sijoja
    `sijat2`/`merk_sijat`-tulokseen (V-TST-3). Se riittää, kunnes näyttö siirretään.
@@ -972,3 +974,89 @@ uudelleenyhdistäminen koskee sitä).
 64. **Tuore tulos** (alle 60 s, `result_age_s`) korostetaan, kärki merkitään vihreällä, ja
     kärjen eroa ei näytetä.
 65. **Kaikki sovellustiedostot `no-cache`**, tiivisteelliset vuoden välimuistiin (V-PRX-15).
+
+### 9.10 Erä 6a: kuormitustesti loppukäyttäjien liikenteellä (tehty 2026-12-01)
+
+Luku kuvaa tehtyä ja mitattua (laji A). Omistajan päätös 2026-12-01: kuormitustyökalu tehdään
+JBang-Javalla, koska testi kohdistuu REST-rajapintaan ja simuloi loppukäyttäjien liikennettä
+(luvun 9.4 kohta 4 ratkaistu).
+
+**Tiedostot (`Tests/load/`, ohje `README.md`):**
+
+| Tiedosto | Sisältö |
+|---|---|
+| `GenerateLoadData.java` | Kilpailuhakemisto: 3000 kilpailijaa (HK) tai 3000 joukkuetta kolmella osuudella (viesti), 10 väliaikapistettä, 100 sarjaa tai yksi sarja (V-KUO-1). `KILP.DAT` kirjoitetaan ohjelman omassa tietuemuodossa (HK `Hk/HkDat.cpp`:n kenttätaulukot, viesti `Juk/vdat.cpp`:n `pack`). Kilpailu on puolivälissä: noin 60 % maalissa, 25 % matkalla, 10 % lähtemättä, 3 % keskeyttänyt ja 2 % hylätty. |
+| `LoadTest.java` | Asiakkaat virtuaalisäikeinä ja mittaukset, Markdown-raportti. Ei riippuvuuksia JDK:n ulkopuolelta. |
+| `run-load.ps1` | Yksi ajo: aineisto, ohjelma, valinnaisesti Caddy, kuorma, raportti ja siisti sulkeminen. |
+| `results/` | Raportit (V-KUO-6). |
+
+Asiakkaat ovat vaiheen 2 osa V-KUO-3:sta:
+- 50 tilanteen pollaajaa kerran sekunnissa, kukin eri sarjaa (viestissä osuutta); joka kolmas
+  väliaikoineen, kaikki `If-None-Match`-otsakkeella.
+- 5 ohitusten seuraajaa `since`-parametrilla.
+- 5 kilpailijan tai joukkueen osuuden katselijaa.
+- 1 hakija.
+
+Pahimmassa tapauksessa kaikki 50 tilanteen pollaajaa kyselevät samaa 3000 kilpailijan sarjaa.
+
+**Tulokset 2026-12-01** (120 s mittaus 10 s lämmittelyn jälkeen, sama kone, Windows 11;
+`Tests/load/results/2026-12-01-*.md`). Tilanteen sarakkeessa on tilanteen 95. persentiili,
+suurempi kahdesta (ilman väliaikoja / väliajoin).
+
+| Ajo | Tilanne 95 % | Ohitukset 95 % | Virheet | Lukko rakennuksessa, enintään | CPU yhdestä ytimestä | Muisti |
+|---|--:|--:|--:|--:|--:|--:|
+| HK, 100 sarjaa, suoraan | 6,3 ms | 5,1 ms | 0 | 3 ms | 8 % | 73 MB |
+| HK, 100 sarjaa, Caddy | 7,9 ms | 6,2 ms | 0 | 2 ms | 8 % | 73 MB |
+| HK, 1 sarja, kaikki samaan, suoraan | 66,0 ms | 49,1 ms | 0 | 1 ms | 33 % | 76 MB |
+| HK, 1 sarja, kaikki samaan, Caddy | 72,1 ms | 24,7 ms | 0 | 4 ms | 33 % | 77 MB |
+| Viesti, 100 sarjaa, suoraan | 6,1 ms | 4,3 ms | 0 | 3 ms | 8 % | 54 MB |
+| Viesti, 100 sarjaa, Caddy | 8,1 ms | 5,6 ms | 0 | 2 ms | 8 % | 54 MB |
+| Viesti, 1 sarja, kaikki samaan, suoraan | 70,5 ms | 19,2 ms | 0 | 10 ms | 31 % | 58 MB |
+| Viesti, 1 sarja, kaikki samaan, Caddy | 74,8 ms | 38,6 ms | 0 | 20 ms | 29 % | 58 MB |
+
+Kaikki ajot täyttävät V-KUO-5:n rajat (tilanne alle 200 ms, ei virheitä, lukko enintään
+20 ms). Ohjelma avaa 3000 kilpailijan aineiston ja on valmis sekunnissa.
+
+**Havainnot:**
+
+1. **Viestin lukko on rajalla.** Yhden 3000 joukkueen osuuden rakennus piti lukkoa 10–20 ms.
+   HK:ssa vastaava oli 1–4 ms. Ero syntyy siitä, että `VSeuranta` purkaa jokaisen joukkueen
+   `GETREC`illä ja laskee `jtulos`-avaimet lukon sisällä, kun HK lukee tietueen paikallaan.
+   Avainten laskennan voi siirtää lukon ulkopuolelle kopioimalla tarvittavat ajat ensin.
+   Tämä on syytä tehdä ennen vaihetta 3, koska tulosvirta lisää rakennuksia.
+2. **304-vastauksia on vähän** (alle 1 %). Tilanteen ETag vaihtuu joka sekunti, koska
+   vastauksessa on kellosta riippuva `result_age_s` (V-VM-8), ja asiakas kyselee kerran
+   sekunnissa. Välimuisti toimii silti: sama vastaus muodostetaan sarjaa kohden kerran
+   sekunnissa, ja muut saavat sen välimuistista (osumia noin 95 %).
+3. **Pyynnöt käsitellään yksi kerrallaan** (`serviceLock`). Isossa sarjassa yksi vastaus on
+   satoja kilotavuja, ja muut pyynnöt odottavat sen kirjoitusta. Siksi ohitusten ja kilpailijan
+   viiveet kasvavat pahimmassa tapauksessa (95. persentiili 20–50 ms). Raja täyttyy, mutta
+   rinnakkainen käsittely (esim. lukko vain välimuistin ja mallin varaukselle) on luonteva
+   parannus myöhemmin.
+4. **Prosessorikuorma** on noin 8 % yhdestä ytimestä tavallisessa tapauksessa ja noin 30 %
+   pahimmassa. Muisti kasvaa ajon aikana 5–15 MB (välimuisti ja mallit).
+5. Caddy lisää viivettä noin 1–2 ms.
+
+**Generaattorin ja ajon aikana löydetyt virheet** (korjattu tässä erässä):
+- `HkSeuranta` ja `VSeuranta` eivät täyttäneet nimen osia (`first_name`, `last_name`) eivätkä
+  viestin joukkueen nimeä ja numeroa (erän 4 puute; valerajapintaa käyttänyt e2e-testi ei
+  huomannut sitä). Korjattu, ja `hk-rest-ranks`- ja `juk-rest-ranks`-ydintestit tarkistavat ne
+  nyt.
+
+**Ei tehty (erä 6b ja myöhemmin):**
+- Tulosvirta nykyisen tiedonsiirron kautta (V-KUO-2: 20 tallennusta sekunnissa, 100/s
+  purske). Ilman sitä data ei muutu ajon aikana, joten mittaus ei kata rakennuksia muutosten
+  aikana eikä tallennusviivettä. Lähettäjä toteutetaan UDP-protokollalla (kuori
+  `STX|portti|kone`, kehys `SOH|id|255-id|luokka|pituus|summa`, ALKUT-kättely, kuittaus
+  paketti kerrallaan; `doc/arkkitehtuuri/tiedonsiirto.md`).
+- Turvallisuus, WebSocket ja dokumentit (vaiheet 3 ja 4).
+- GitHub Actionsin `workflow_dispatch`-työnkulku itse ylläpidetylle ajokoneelle (V-KUO-6).
+- Vertailumittaus nykyisellä toteutustavalla (V-KUO-8).
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa:**
+
+66. **Kuormitusajon `restapi.xml`** sallii 256 yhteyttä ja käytännössä rajattoman pyyntömäärän,
+    koska kaikki asiakkaat tulevat samasta osoitteesta ilman avainta.
+67. **Ajojen järjestys ja kesto:** 120 s mittaus 10 s lämmittelyn jälkeen, kahdeksan ajoa
+    (kaksi domainia, kaksi muunnelmaa, suoraan ja Caddyn kautta).
+68. **Hyväksyntä** tarkistetaan työkalussa (paluukoodi), muisti ja prosessori vain raportoidaan.

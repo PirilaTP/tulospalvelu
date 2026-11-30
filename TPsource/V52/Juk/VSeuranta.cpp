@@ -71,7 +71,14 @@ bool vSeurantaRivi(kilptietue &kilp, int d, int yos, ModelRow &row)
 	row.counted = true;
 	kilp.Nimi(b, OSNIMIL + 1, os);
 	row.name = utf8(b);
+	kilp.EtuNimi(b, OSNIMIL + 1, os);
+	row.firstName = utf8(b);
+	kilp.SukuNimi(b, OSNIMIL + 1, os);
+	row.lastName = utf8(b);
 	kilp.Joukkue(b, LSEURA + 5);
+	row.teamName = utf8(b);
+	row.teamNo = kilp.joukkue;
+	kilp.Seura(b, LSEURA);
 	row.club = utf8(b);
 	wchar_t m[8];
 	m[0] = 0;

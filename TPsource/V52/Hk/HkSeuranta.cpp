@@ -75,7 +75,10 @@ void hkSeurantaRivi(kilptietue &kilp, int d, ModelRow &row)
 	row.counted = hkSeurantaMukana(kilp, k_pv);
 	kilp.nimi(nb, LSNIMI + LENIMI + 2, false);
 	row.name = utf8(nb);
+	row.firstName = utf8(kilp.etunimi);
+	row.lastName = utf8(kilp.sukunimi);
 	row.club = utf8(kilp.seura);
+	row.clubShort = utf8(kilp.seuralyh);
 	row.country = utf8(kilp.maa);
 	row.textId = utf8(kilp.wrkoodi);
 	row.nationalId = kilp.lisno[0];
