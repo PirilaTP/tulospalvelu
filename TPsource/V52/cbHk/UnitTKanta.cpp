@@ -404,6 +404,7 @@ int henkTieto::tulkRivi(wchar_t *iBuf)
 {
 	wchar_t *p, *fields[50], st[100] = L"", erottimet[4] = L";\n";
 	int nfld = 0, k = 0;
+	bool otsikkoRivi = false;
 
 	memset(fields, 0, sizeof(fields));
 	erottimet[0] = erotin;
@@ -524,6 +525,7 @@ int henkTieto::tulkRivi(wchar_t *iBuf)
 		id =  _wtoi(fields[0]);
 		if (id == 0 && fields[0][0] > L'9') {
 			yhdKol = etsiOtsikkoKolumni(fields, nfld, L"Yhdistys");
+			otsikkoRivi = true;
 			goto pois;
 			}
 
@@ -571,7 +573,7 @@ int henkTieto::tulkRivi(wchar_t *iBuf)
 		++k;
 		}
 	pois:
-	if (yhdKol >= 0 && yhdKol < nfld && fields[yhdKol]) {
+	if (!otsikkoRivi && yhdKol >= 0 && yhdKol < nfld && fields[yhdKol]) {
 		wcsncpy(yhdistys, fields[yhdKol], LYHD);
 		elimwbl(yhdistys);
 		}
@@ -1576,6 +1578,9 @@ void TFormTKanta::lisaaKilpailijat(bool kaikki)
 		kilp.GETREC(d);
 		if (kilp.kilpstatus != 0 || (!kaikki && (!kilp.lasna() || (ilmkentat > 1 && kilp.pv[k_pv].badge[1] == 0))))
 			continue;
+		// vakantit (ei nimea) eivat ole henkiloita
+		if (kilp.tark(k_pv) == L'V' || (kilp.sukunimi[0] == 0 && kilp.etunimi[0] == 0))
+			continue;
 		if (kilp.lisno[0] == 0) {
 			while (1) {
 
@@ -1635,7 +1640,7 @@ void TFormTKanta::lisaaKilpailijat(bool kaikki)
 			Henkilot[k].id = kilp.lisno[0];
 			wcscpy(Henkilot[k].sukunimi, kilp.sukunimi);
 			wcscpy(Henkilot[k].etunimi, kilp.etunimi);
-			wcscpy(Henkilot[k].seura, kilp.seura);
+			kopioJosEiTyhja(Henkilot[k].seura, sizeof(Henkilot[k].seura)/2, kilp.seura);
 			kopioJosEiTyhja(Henkilot[k].yhdistys, sizeof(Henkilot[k].yhdistys)/2, kilp.yhdistys);
 			kopioJosEiTyhja(Henkilot[k].maa, sizeof(Henkilot[k].maa)/2, kilp.maa);
 			kopioJosEiTyhja(Henkilot[k].joukkue, sizeof(Henkilot[k].joukkue)/2, kilp.joukkue);
