@@ -102,21 +102,28 @@ TEST_CASE("record change increments competition, class and leg counters") {
 	CHECK(t.classVersion(1) == 1);
 	CHECK(t.legVersion(1, 0) == 1);
 	CHECK(t.legVersion(1, 1) == 0);
-	CHECK(t.pendingSinceMs(1) == 5000);
+	CHECK(t.pendingSinceMs(1, 0) == 5000);
+	CHECK(t.pendingSinceMs(1, 1) == 0);
 	CHECK(t.pendingSinceMs(0) == 0);
 
-	// The first change time stays until the builder clears it.
+	// The first change time stays until the builder clears it, per leg.
 	t.recordChanged(11, 1, 1, 6000);
-	CHECK(t.pendingSinceMs(1) == 5000);
+	t.recordChanged(12, 1, 0, 6500);
+	CHECK(t.pendingSinceMs(1, 0) == 5000);
+	CHECK(t.pendingSinceMs(1, 1) == 6000);
 	CHECK(t.legVersion(1, 1) == 1);
-	t.clearPending(1);
-	CHECK(t.pendingSinceMs(1) == 0);
+	t.clearPending(1, 0);
+	CHECK(t.pendingSinceMs(1, 0) == 0);
+	CHECK(t.pendingSinceMs(1, 1) == 6000);
+	t.clearPending(1, 1);
 	t.recordChanged(11, 1, -1, 7000);   // all legs
-	CHECK(t.pendingSinceMs(1) == 7000);
-	CHECK(t.legVersion(1, 0) == 2);
+	CHECK(t.pendingSinceMs(1, 0) == 7000);
+	CHECK(t.pendingSinceMs(1, 1) == 7000);
+	CHECK(t.pendingSinceMs(1, 2) == 0);   // out of range
+	CHECK(t.legVersion(1, 0) == 3);
 	CHECK(t.legVersion(1, 1) == 2);
-	CHECK(t.classVersion(1) == 3);
-	CHECK(t.version() == 3);
+	CHECK(t.classVersion(1) == 4);
+	CHECK(t.version() == 4);
 
 	CHECK(t.classVersion(3) == -1);
 	CHECK(t.legVersion(0, 2) == -1);

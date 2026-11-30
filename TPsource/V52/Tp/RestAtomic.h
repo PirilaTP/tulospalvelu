@@ -39,6 +39,8 @@ long atomicLoad(volatile long *p);
 
 // Gives the rest of the time slice to another thread.
 void yieldThread();
+// Sleeps at least ms milliseconds (0 = yield).
+void sleepMs(int ms);
 
 #pragma pack(push, 8)
 

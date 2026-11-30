@@ -11,6 +11,7 @@
 #include <windows.h>
 #else
 #include <sched.h>
+#include <time.h>
 #endif
 
 namespace rest {
@@ -27,6 +28,7 @@ long atomicCompareExchange(volatile long *p, long exchange, long comparand)
 }
 long atomicLoad(volatile long *p) { return InterlockedCompareExchange(p, 0, 0); }
 void yieldThread() { Sleep(0); }
+void sleepMs(int ms) { Sleep(ms > 0 ? (DWORD)ms : 0); }
 
 #else
 
@@ -52,6 +54,17 @@ long atomicCompareExchange(volatile long *p, long exchange, long comparand)
 }
 long atomicLoad(volatile long *p) { return __sync_val_compare_and_swap(p, 0L, 0L); }
 void yieldThread() { sched_yield(); }
+void sleepMs(int ms)
+{
+	if (ms <= 0) {
+		sched_yield();
+		return;
+	}
+	struct timespec t;
+	t.tv_sec = ms / 1000;
+	t.tv_nsec = (long)(ms % 1000) * 1000000L;
+	nanosleep(&t, 0);
+}
 
 #endif
 

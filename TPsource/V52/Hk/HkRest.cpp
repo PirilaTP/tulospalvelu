@@ -21,8 +21,11 @@
 #include "HkDeclare.h"
 #include "BuildNo.h"
 #include "RestApp.h"
+#include <process.h>
+#include "HkSeuranta.h"
 #include "RestChanges.h"
 #include "RestModel.h"
+#include "RestReadModel.h"
 
 using namespace rest;
 
@@ -131,16 +134,85 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 	}
 }
 
-// Same rule as onMukana in HkIx.cpp: a competitor absent from the stage
-// (P) is not counted in the result service mode, unless POISSAMUKAAN or
-// the class's combined points include absent competitors.
-bool countedInStage(kilptietue &kilp, int i_pv)
-{
-	if (ToimintaTila != 2)
+// ---------------------------------------------------------------------
+// Read models (phase 2, batch 3; V-VM-2, V-VM-4, V-VM-15, V-SUO-1).
+
+// Reads the records for the store and the loader. Lock order as in the
+// program: tall_CriticalSection, then kilpdat_CriticalSection; the record
+// is read in place in kilparr, without a copy of the whole record.
+class HkSource : public ClassSource, public RecordProbe {
+public:
+	bool copyRows(int classIdx, int leg, const std::vector<int> &records,
+		std::vector<ModelRow> &rows, int &pointCount, long long &lockMs)
+	{
+		(void)leg;
+		rows.reserve(records.size());
+		EnterCriticalSection(&tall_CriticalSection);
+		if (vaiheenvaihto) {
+			LeaveCriticalSection(&tall_CriticalSection);
+			return false;
+		}
+		long long t = restNowMs();
+		EnterCriticalSection(&kilpdat_CriticalSection);
+		pointCount = hkSeurantaPisteet(classIdx);
+		for (size_t i = 0; i < records.size(); i++) {
+			int d = records[i];
+			if (d < 1 || d >= nrec)
+				continue;
+			kilptietue &k = kilparr[d];
+			if (hkSeurantaSarja(k) != classIdx)
+				continue;
+			rows.push_back(ModelRow());
+			hkSeurantaRivi(k, d, rows.back());
+		}
+		LeaveCriticalSection(&kilpdat_CriticalSection);
+		lockMs = restNowMs() - t;
+		LeaveCriticalSection(&tall_CriticalSection);
 		return true;
-	return kilp.tark(i_pv) != L'P' || kilpparam.poissamukaan >= 4 ||
-		(i_pv == k_pv && kilpparam.poissamukaan > 0 &&
-		(Sarjat[kilp.Sarja()].pistekaava[k_pv].yhtpiston & 6) == 6);
+	}
+	int recordCount()
+	{
+		EnterCriticalSection(&tall_CriticalSection);
+		int n = nrec;
+		LeaveCriticalSection(&tall_CriticalSection);
+		return n;
+	}
+	int classOf(int d)
+	{
+		int srj = -1;
+		EnterCriticalSection(&tall_CriticalSection);
+		EnterCriticalSection(&kilpdat_CriticalSection);
+		if (d >= 1 && d < nrec && !vaiheenvaihto)
+			srj = hkSeurantaSarja(kilparr[d]);
+		LeaveCriticalSection(&kilpdat_CriticalSection);
+		LeaveCriticalSection(&tall_CriticalSection);
+		return srj;
+	}
+	bool busy() { return vaiheenvaihto; }
+};
+
+long long storeClock() { return restNowMs(); }
+
+// Created with the tracker, never deleted (see hkChanges).
+HkSource *hkSource = 0;
+ModelStore *hkStore = 0;
+ModelLoader *hkLoader = 0;
+HANDLE hkLoaderThread = 0;
+volatile long hkLoaderStop = 0;
+
+// Background thread of the loader (V-VM-15): initial load, the changed
+// records every 50 ms, and a full scan after a stage change.
+unsigned __stdcall loaderThread(void *)
+{
+	while (!atomicLoad(&hkLoaderStop)) {
+		try {
+			hkLoader->runOnce(*hkSource);
+		} catch (...) {
+			// Out of memory or similar: try again on the next round.
+		}
+		sleepMs(50);
+	}
+	return 0;
 }
 
 // kilpparam.kilplaji / alalaji letters as in Hk/HkXml.cpp (Dis, Sub).
@@ -268,7 +340,8 @@ void copyClasses(std::vector<ClassSnap> &out, std::vector<ClassCombination> &com
 class HkData : public DataProvider {
 public:
 	HkData() : commentatorMinLevel(1), started(false) {}
-	bool ready() { return started && !vaiheenvaihto; }
+	// After the initial load of the read models (V-VM-15, V-VKA-2).
+	bool ready() { return started && hkLoader && hkLoader->ready() && !vaiheenvaihto; }
 	int stage() { return k_pv + 1; }
 	// Change counter of the whole competition (V-VM-1, V-API-10).
 	long long dataVersion()
@@ -386,7 +459,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 			bool finish = false;
 			if (!stageChanged && d < nrec) {
 				kilp.GETREC(d);
-				if (!kilp.kilpstatus && countedInStage(kilp, pv)) {
+				if (!kilp.kilpstatus && hkSeurantaMukana(kilp, pv)) {
 					srj = kilp.Sarja();
 					st = kilp.tark();
 					finish = kilp.p_aika(0, 1) != 0;
@@ -442,7 +515,18 @@ void hkRestStart(void)
 		ChangeTracker *ch = new ChangeTracker(MAXSARJALUKU, 1, maxrec + 1);
 		ch->markAllDirty();   // initial load (V-VM-15, batch 3)
 		hkEventLog = new EventLog((size_t)restApiEventsBufferSize());
+		CacheConfig cc = restApiCacheConfig();
+		StoreConfig sc;
+		sc.minIntervalMs = cc.rebuildMinIntervalMs;
+		sc.staleMaxMs = cc.staleMaxMs;
+		hkSource = new HkSource;
+		hkStore = new ModelStore(*ch, MAXSARJALUKU, 1, maxrec + 1, sc, storeClock);
+		hkLoader = new ModelLoader(*hkStore, *ch);
 		hkChanges = ch;
+	}
+	if (!hkLoaderThread) {
+		hkLoaderStop = 0;
+		hkLoaderThread = (HANDLE)_beginthreadex(0, 64 * 1024, loaderThread, 0, 0, 0);
 	}
 	hkData->started = true;
 }
@@ -454,6 +538,12 @@ void hkRestStop(void)
 	// hkChanges).
 	hkChanges = 0;
 	hkEventLog = 0;
+	if (hkLoaderThread) {
+		atomicExchange(&hkLoaderStop, 1);
+		WaitForSingleObject(hkLoaderThread, 5000);
+		CloseHandle(hkLoaderThread);
+		hkLoaderThread = 0;
+	}
 	restApiStop();
 	delete hkData;
 	hkData = 0;

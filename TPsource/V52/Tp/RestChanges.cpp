@@ -126,14 +126,14 @@ ChangeTracker::ChangeTracker(int classes, int legs, int records)
 {
 	classVersion_ = new long[classes_ > 0 ? classes_ : 1];
 	legVersion_ = new long[classes_ * legs_ > 0 ? classes_ * legs_ : 1];
-	pendingSince_ = new long long[classes_ > 0 ? classes_ : 1];
+	pendingSince_ = new long long[classes_ * legs_ > 0 ? classes_ * legs_ : 1];
 	dirtyMark_ = new unsigned char[records_ > 0 ? records_ : 1];
-	for (int i = 0; i < classes_; i++) {
+	for (int i = 0; i < classes_; i++)
 		classVersion_[i] = 0;
+	for (int i = 0; i < classes_ * legs_; i++) {
+		legVersion_[i] = 0;
 		pendingSince_[i] = 0;
 	}
-	for (int i = 0; i < classes_ * legs_; i++)
-		legVersion_[i] = 0;
 	memset(dirtyMark_, 0, records_ > 0 ? records_ : 1);
 }
 
@@ -153,13 +153,13 @@ void ChangeTracker::bumpClass(int classIdx, int leg, long long nowMs)
 		return;
 	}
 	atomicIncrement(&classVersion_[classIdx]);
-	if (leg < 0) {
-		for (int l = 0; l < legs_; l++)
-			atomicIncrement(&legVersion_[classIdx * legs_ + l]);
-	} else
-		atomicIncrement(&legVersion_[classIdx * legs_ + leg]);
-	if (pendingSince_[classIdx] == 0)
-		pendingSince_[classIdx] = nowMs > 0 ? nowMs : 1;
+	int first = leg < 0 ? 0 : leg, last = leg < 0 ? legs_ - 1 : leg;
+	for (int l = first; l <= last; l++) {
+		int i = classIdx * legs_ + l;
+		atomicIncrement(&legVersion_[i]);
+		if (pendingSince_[i] == 0)
+			pendingSince_[i] = nowMs > 0 ? nowMs : 1;
+	}
 }
 
 void ChangeTracker::recordChanged(int record, int classIdx, int leg, long long nowMs)
@@ -203,20 +203,20 @@ long ChangeTracker::legVersion(int classIdx, int leg) const
 	return atomicLoad(&legVersion_[classIdx * legs_ + leg]);
 }
 
-long long ChangeTracker::pendingSinceMs(int classIdx) const
+long long ChangeTracker::pendingSinceMs(int classIdx, int leg) const
 {
-	if (classIdx < 0 || classIdx >= classes_)
+	if (classIdx < 0 || classIdx >= classes_ || leg < 0 || leg >= legs_)
 		return 0;
 	SpinGuard g(lock_);
-	return pendingSince_[classIdx];
+	return pendingSince_[classIdx * legs_ + leg];
 }
 
-void ChangeTracker::clearPending(int classIdx)
+void ChangeTracker::clearPending(int classIdx, int leg)
 {
-	if (classIdx < 0 || classIdx >= classes_)
+	if (classIdx < 0 || classIdx >= classes_ || leg < 0 || leg >= legs_)
 		return;
 	SpinGuard g(lock_);
-	pendingSince_[classIdx] = 0;
+	pendingSince_[classIdx * legs_ + leg] = 0;
 }
 
 bool ChangeTracker::takeDirty(std::vector<int> &out)

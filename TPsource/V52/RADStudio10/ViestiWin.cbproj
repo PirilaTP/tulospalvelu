@@ -609,6 +609,12 @@
         <CppCompile Include="..\Tp\RestChanges.cpp">
             <BuildOrder>165</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestReadModel.cpp">
+            <BuildOrder>166</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Juk\VSeuranta.cpp">
+            <BuildOrder>167</BuildOrder>
+        </CppCompile>
         <None Include="..\INCLUDE\tputil.h">
             <BuildOrder>14</BuildOrder>
         </None>

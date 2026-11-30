@@ -87,12 +87,13 @@ public:
 	long classVersion(int classIdx) const;     // -1 if out of range
 	long legVersion(int classIdx, int leg) const;
 
-	// Time of the first change of the class after the last clearPending
-	// (BuildState::changedAtMs); 0 = none.
-	long long pendingSinceMs(int classIdx) const;
-	// Called by the builder before it copies the class. A change during
-	// the copy sets the time again, which only causes one more build.
-	void clearPending(int classIdx);
+	// Time of the first change of the class (and leg) after the last
+	// clearPending (BuildState::changedAtMs); 0 = none.
+	long long pendingSinceMs(int classIdx, int leg = 0) const;
+	// Called by the builder before it copies the class (leg). A change
+	// during the copy sets the time again, which only causes one more
+	// build.
+	void clearPending(int classIdx, int leg = 0);
 
 	// Moves the marked records to out (ascending order not guaranteed) and
 	// clears the marks. Returns true if every record must be read again
@@ -120,7 +121,7 @@ private:
 	volatile long *legVersion_;     // [classes_ * legs_]
 
 	mutable SpinLock lock_;         // guards the members below
-	long long *pendingSince_;       // [classes_]
+	long long *pendingSince_;       // [classes_ * legs_]
 	unsigned char *dirtyMark_;      // [records_]
 	std::vector<int> dirty_;
 	bool allDirty_;

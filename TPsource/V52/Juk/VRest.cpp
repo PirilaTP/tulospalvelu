@@ -24,8 +24,11 @@
 #include "VDeclare.h"
 #include "BuildNo.h"
 #include "RestApp.h"
+#include <process.h>
 #include "RestChanges.h"
 #include "RestModel.h"
+#include "RestReadModel.h"
+#include "VSeuranta.h"
 
 using namespace rest;
 
@@ -153,6 +156,90 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 			log.publish(e);
 		}
 	}
+}
+
+// ---------------------------------------------------------------------
+// Read models (phase 2, batch 3; V-VM-2, V-VM-4, V-VM-15, V-SUO-1).
+
+// Reads the team records for the store and the loader under
+// tall_CriticalSection and kilpdat_CriticalSection (the program's lock
+// order). A model slot is a class and a leg (yosuus, 0-based).
+class VSource : public ClassSource, public RecordProbe {
+public:
+	bool copyRows(int classIdx, int leg, const std::vector<int> &records,
+		std::vector<ModelRow> &rows, int &pointCount, long long &lockMs)
+	{
+		rows.reserve(records.size());
+		kilptietue k;
+		EnterCriticalSection(&tall_CriticalSection);
+		long long t = restNowMs();
+		EnterCriticalSection(&kilpdat_CriticalSection);
+		pointCount = vSeurantaPisteet(classIdx, leg);
+		int n = (int)datf2.numrec;
+		for (size_t i = 0; pointCount > 0 && i < records.size(); i++) {
+			int d = records[i];
+			if (d < 1 || d >= n)
+				continue;
+			GETREC(&k, d);
+			if (vSeurantaSarja(k) != classIdx)
+				continue;
+			rows.push_back(ModelRow());
+			if (!vSeurantaRivi(k, d, leg, rows.back()))
+				rows.pop_back();
+		}
+		LeaveCriticalSection(&kilpdat_CriticalSection);
+		lockMs = restNowMs() - t;
+		LeaveCriticalSection(&tall_CriticalSection);
+		if (pointCount <= 0)
+			pointCount = 1;   // no such leg: an empty model
+		return true;
+	}
+	int recordCount()
+	{
+		EnterCriticalSection(&tall_CriticalSection);
+		int n = (int)datf2.numrec;
+		LeaveCriticalSection(&tall_CriticalSection);
+		return n;
+	}
+	// Loader thread only: probe_ is not shared.
+	int classOf(int d)
+	{
+		int srj = -1;
+		EnterCriticalSection(&tall_CriticalSection);
+		EnterCriticalSection(&kilpdat_CriticalSection);
+		if (d >= 1 && d < (int)datf2.numrec) {
+			GETREC(&probe_, d);
+			srj = vSeurantaSarja(probe_);
+		}
+		LeaveCriticalSection(&kilpdat_CriticalSection);
+		LeaveCriticalSection(&tall_CriticalSection);
+		return srj;
+	}
+	bool busy() { return false; }   // the relay has no stages
+private:
+	kilptietue probe_;
+};
+
+long long storeClock() { return restNowMs(); }
+
+// Never deleted (see vChanges).
+VSource *vSource = 0;
+ModelStore *vStore = 0;
+ModelLoader *vLoader = 0;
+HANDLE vLoaderThread = 0;
+volatile long vLoaderStop = 0;
+
+// Background thread of the loader (V-VM-15).
+unsigned __stdcall loaderThread(void *)
+{
+	while (!atomicLoad(&vLoaderStop)) {
+		try {
+			vLoader->runOnce(*vSource);
+		} catch (...) {
+		}
+		sleepMs(50);
+	}
+	return 0;
 }
 
 // Marks the changed legs of team d (all legs when the team data or the
@@ -289,7 +376,8 @@ void copyClasses(std::vector<ClassSnap> &out, std::vector<ClassCombination> &com
 class VData : public DataProvider {
 public:
 	VData() : commentatorMinLevel(1), started(false) {}
-	bool ready() { return started; }
+	// After the initial load of the read models (V-VM-15, V-VKA-2).
+	bool ready() { return started && vLoader && vLoader->ready(); }
 	int stage() { return 1; }
 	long long dataVersion()   // V-VM-1, V-API-10
 	{
@@ -477,7 +565,18 @@ void vRestStart(void)
 		ChangeTracker *ch = new ChangeTracker(MAXSARJALUKU, MAXOSUUSLUKU, maxrec + 1);
 		ch->markAllDirty();   // initial load (V-VM-15, batch 3)
 		vEventLog = new EventLog((size_t)restApiEventsBufferSize());
+		CacheConfig cc = restApiCacheConfig();
+		StoreConfig sc;
+		sc.minIntervalMs = cc.rebuildMinIntervalMs;
+		sc.staleMaxMs = cc.staleMaxMs;
+		vSource = new VSource;
+		vStore = new ModelStore(*ch, MAXSARJALUKU, MAXOSUUSLUKU, maxrec + 1, sc, storeClock);
+		vLoader = new ModelLoader(*vStore, *ch);
 		vChanges = ch;
+	}
+	if (!vLoaderThread) {
+		vLoaderStop = 0;
+		vLoaderThread = (HANDLE)_beginthreadex(0, 64 * 1024, loaderThread, 0, 0, 0);
 	}
 	vData->started = true;
 }
@@ -487,6 +586,12 @@ void vRestStop(void)
 {
 	vChanges = 0;   // the hooks stop; memory stays (see vChanges)
 	vEventLog = 0;
+	if (vLoaderThread) {
+		atomicExchange(&vLoaderStop, 1);
+		WaitForSingleObject(vLoaderThread, 5000);
+		CloseHandle(vLoaderThread);
+		vLoaderThread = 0;
+	}
 	restApiStop();
 	delete vData;
 	vData = 0;

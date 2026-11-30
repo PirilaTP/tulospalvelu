@@ -1022,6 +1022,12 @@
         <CppCompile Include="..\Tp\RestChanges.cpp">
             <BuildOrder>167</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestReadModel.cpp">
+            <BuildOrder>168</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Hk\HkSeuranta.cpp">
+            <BuildOrder>169</BuildOrder>
+        </CppCompile>
         <None Include="..\Hk\BuildNo.h">
             <BuildOrder>103</BuildOrder>
         </None>

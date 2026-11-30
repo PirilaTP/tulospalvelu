@@ -51,6 +51,8 @@ int restApiCommentatorMinLevel(void);
 // events.buffer_size of the running configuration (5000 if not running,
 // V-PST-4).
 int restApiEventsBufferSize(void);
+// cache.* of the running configuration (defaults if not running).
+CacheConfig restApiCacheConfig(void);
 
 // Appends a line to restapi.log (thread safe).
 void restApiLog(const std::string &line);

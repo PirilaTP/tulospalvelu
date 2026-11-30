@@ -15,7 +15,7 @@
 | 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). REST-testit on kytketty CI:hin (luku 6.4); vanhan `Tests/run.sh`:n korjaus on yhä tekemättä. |
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
-| 2. CIS | **Erät 1 ja 2 valmiit 2026-11-30.** Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erät 3–6 tekemättä (luku 9.2). |
+| 2. CIS | **Erät 1–3 valmiit 2026-11-30.** Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä; päätepisteet eivät vielä lue mallia. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erät 4–6 tekemättä (luku 9.2). |
 | 3–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -735,3 +735,67 @@ koska tapahtumia ei vielä voi lukea rajapinnasta. Ensimmäinen ajotesti tehdä�
     mikä sarja muuttui).
 44. **Seuranta ja tapahtumaloki vapautetaan vasta ohjelman päättyessä.** Kytkentä voi olla
     käynnissä missä tahansa säikeessä, joten `hkRestStop`/`vRestStop` vain irrottavat ne.
+
+### 9.7 Erä 3: poimintamoduulit ja lukumalli (tehty 2026-11-30)
+
+Luku kuvaa koodia erän 3 jälkeen (laji A). Lukumalli rakennetaan ja ladataan, mutta mikään
+päätepiste ei vielä lue sitä (erä 4). Näkyvä muutos: rajapinta vastaa 503 `not_ready`, kunnes
+alkulataus on valmis (V-VM-15, V-VKA-2).
+
+**Uusi puhdas yksikkö `Tp/RestReadModel.h/.cpp`:**
+
+| Osa | Sisältö | Vaatimukset |
+|---|---|---|
+| `ModelRow`, `ClassModel` | Sarjan (viestissä sarja + osuus) muuttumaton kopio: numero, nimi, seura, maa, tunnisteet, tila, lähtöaika ja pisteittäin aika, kellonaika ja ohjelman järjestysavain. | V-VM-2, V-KLP-2 |
+| `computeStandings` | Sijat ja erot pisteittäin lukon ulkopuolella. Järjestys avaimen mukaan (tasatuloksissa numeron mukaan), sijasääntö `rankOrdered` (sama kuin `sijat2`/`merk_sijat`), ero näytetystä ajasta. | V-VM-3, V-SUO-1 |
+| `ModelStore` | Yksi voimassa oleva malli sarjaa (osuutta) kohden `SnapshotSlot`issa. Rakennus pyynnöstä, kun versio on muuttunut, enintään kerran `rebuild_min_interval_ms`-aikana. Rakennuksen aikana muut pyynnöt saavat edellisen mallin `stale_max_ms`-rajan sisällä tai odottavat. Pitää myös tietueiden sarjajäsenyyden, joten rakennus kopioi vain sarjan tietueet. Tilastot V-VM-10:lle. | V-VM-4, V-VM-6, V-VM-9 |
+| `ModelLoader` | Taustasäikeen kierros: täysi läpikäynti, kun seuranta pyytää sitä (käynnistys, vaiheen vaihto), muuten vain muuttuneet tietueet. Täyden läpikäynnin aikana tulleet muutokset jäävät merkityiksi ja käsitellään seuraavalla kierroksella. | V-VM-15, V-VM-14 |
+
+Erän 2 seurantaan tehtiin yksi muutos: ensimmäisen muutoksen hetki on nyt sarja + osuus
+-kohtainen (`pendingSinceMs(sarja, osuus)`), koska viestin malli rakennetaan osuuksittain.
+`RestAtomic`iin lisättiin `sleepMs`.
+
+**Poimintamoduulit (V-ARK-1):** `Hk/HkSeuranta.h/.cpp` ja `Juk/VSeuranta.h/.cpp`, vain
+GUI-projekteissa. Ne palauttavat `ModelRow`-rivejä eivätkä käytä VCL:ää. HK:n `countedInStage`
+siirtyi sovittimesta nimelle `hkSeurantaMukana`. Järjestysavaimet otetaan kuten ohjelman omassa
+järjestyksessä (`addjarjarr`):
+
+| | HK (`Hk/HkIx.cpp`) | Viesti (`Juk/VIx.cpp`) |
+|---|---|---|
+| Maali | `tulos_pv(k_pv, true, 2)`, kun `tulos_pv(k_pv, true, 1)` ≠ 0 | `jtulos(kilp, osuus, 0)`, kun < `jtulosaskel` (rogaining-poikkeus mukana) |
+| Väliaika | `pyoristatls(tulos2(piste, 1), 2)` hyväksytyille | `jtulos(kilp, osuus, va)` samoin ehdoin |
+| Ei sijaa | poissaolevat (`hkSeurantaMukana`), ei tulosta | ei tulosta tai hylätty |
+
+**Sovittimet:** `HkSource`/`VSource` lukevat tietueet ohjelman lukitusjärjestyksessä
+(`tall_CriticalSection`, sitten `kilpdat_CriticalSection`). HK lukee tietueen paikallaan
+`kilparr`ista kopioimatta koko tietuetta, viesti purkaa sen `GETREC`illä. Lukko pidetään vain
+sarjan kenttien kopioinnin ajan (V-SUO-1). Alkulatauksessa lukko pidetään yhden tietueen ajan.
+Taustasäie käy 50 ms välein. `ready()` on tosi vasta ensimmäisen täyden läpikäynnin jälkeen
+(HK:ssa myös `vaiheenvaihto` on epätosi). Taustasäie pysäytetään `hkRestStop`/`vRestStop`issa.
+
+**Testit:** `Tests/rest/RestReadModelTest.cpp` (10 testitapausta: sijat ja erot, jäsenyys,
+alkulataus, rakennusväli, vanha malli rakennuksen aikana, odotus, osuuskohtaiset mallit,
+epäonnistunut kopiointi, `dropAll`). Tulokset 2026-11-30: g++ kolmella CI-asetuksella kaikki
+läpi, MSVC `RestTest` 151/151, ThreadSanitizer kolme ajoa ilman löydöksiä, bcc32 HkKisaWin ja
+ViestiWin OK ilman varoituksia uusista tiedostoista. Ajotesti HkKisaWinillä
+(`RESTAPI=1`, testikilpailu ilman kilpailijoita): `status` vastasi 200 0,6 s käynnistyksestä,
+ja ohjelma sulkeutui siististi (taustasäie pysähtyi). Lukumallia kilpailijoiden kanssa ei ole
+ajettu ohjelmassa, koska mikään päätepiste ei vielä lue sitä. Konsoliohjelmia ei käännetty
+uudelleen: erä 3 ei muuttanut niiden käyttämiä tiedostoja.
+
+Käännöksessä IDE kirjoitti `.cbproj`-tiedostot uudelleen (ProjectVersion 20.3 ym.). Tarkoitetut
+muutokset palautettiin tallennetuista kopioista ja muut projektitiedostot gitistä.
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa:**
+
+45. **Tasatuloksen järjestys** on numeron mukaan. Ohjelma käyttää toissijaisena avaimena
+    esim. lähtöaikaa (HK:n maali), mutta sijat ovat samat. Erän 4 V-TST-3-vertailu tarkistaa sijat,
+    ei tasatulosten keskinäistä järjestystä.
+46. **Kierroskilpailu (`alalaji` D)**, jossa HK järjestää pisteiden mukaan, ja HK:n
+    yhteistulospiste (`valuku+1`) eivät ole vielä lukumallissa.
+47. **Viestin rinnakkaisosuus** (nosuus > 1): rivillä on osuuden ensimmäinen juoksija, sija on
+    joukkueen (`jtulos`). Juoksijakohtaiset rivit tulevat tarvittaessa erässä 4.
+48. **Odotus toisen rakennuksen valmistumiseen** on enintään 5 s, minkä jälkeen pyyntö saa sen,
+    mitä slotissa on (myös tyhjän).
+49. **Vaiheen vaihto** tyhjentää kaikki mallit (`dropAll`) ja jäsenyydet. Rajapinta vastaa 503,
+    kunnes uusi läpikäynti on valmis.

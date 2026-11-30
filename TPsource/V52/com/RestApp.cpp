@@ -225,4 +225,12 @@ int restApiEventsBufferSize(void)
 	return service ? service->config().eventsBufferSize : 5000;
 }
 
+CacheConfig restApiCacheConfig(void)
+{
+	if (service)
+		return service->config().cache;
+	RestConfig defaults;
+	return defaults.cache;
+}
+
 } // namespace rest
