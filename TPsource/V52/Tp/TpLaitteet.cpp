@@ -1870,6 +1870,14 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 		// (SITulkinta.cpp, yksikkotestattu).
 		siLukuAloita(&luku, SItype, SIext, &SIskip);
 		for(;;) {
+			// Puskurin ylitys: jokainen kierros lisaa enintaan yhden tavun, joten
+			// taydesta puskurista lopetetaan (rikkinainen/kohiseva asema ei saa
+			// kirjoittaa SIbuf:n yli).
+			if (SIbp - SIbuf >= (int) sizeof(SIbuf)) {
+				if (loki)
+					kirjloki("SI luenta keskeytyi: puskuri tayttyi");
+				break;
+				}
 			nq = 0;
 			if (!read_ch_x(cn, &chin, &nq)) {
 				bytecount = (bytecount + 1) % bytecountmax;
