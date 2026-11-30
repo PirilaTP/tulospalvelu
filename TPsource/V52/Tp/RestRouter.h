@@ -48,6 +48,14 @@ enum RouteId {
 	R_V1_CONTROLS,
 	R_V1_STATUS,
 	R_V1_STATUS_CONNECTIONS,
+	R_V1_CLASS_STANDINGS,       // phase 2 (V-SRJ-1..6)
+	R_V1_CLASS_LEG_STANDINGS,
+	R_V1_CONTROL_PASSINGS,      // V-PST-1..5
+	R_V1_COMPETITORS,           // V-KLP-3
+	R_V1_COMPETITOR,            // V-KLP-1
+	R_V1_TEAM,                  // V-KLP-1, V-API-11
+	R_V1_TEAM_LEG,
+	R_V1_STATUS_API,            // V-STA-5, V-VM-10
 	R_ROUTE_COUNT
 };
 
@@ -59,7 +67,8 @@ enum RouteAccess {
 // Domain restriction of an operation (V-API-11).
 enum RouteDomain {
 	DOMAIN_ANY,
-	DOMAIN_RELAY_ONLY
+	DOMAIN_RELAY_ONLY,
+	DOMAIN_INDIVIDUAL_ONLY
 };
 
 #pragma pack(push, 8)

@@ -90,8 +90,6 @@ struct AuthResult {
 	const char *errorCode() const;
 };
 
-#pragma pack(pop)
-
 // Extracts the key from "Authorization: Bearer <key>" or "X-Api-Key"
 // (V-AUT-2); with allowQueryKey also from "?key=" (WebSocket only).
 // Returns false if no key was given.
@@ -128,6 +126,8 @@ private:
 	unsigned int limit_;
 	std::map<std::string, Window> windows_;
 };
+
+#pragma pack(pop)
 
 } // namespace rest
 

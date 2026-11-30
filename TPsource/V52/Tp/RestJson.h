@@ -54,6 +54,8 @@ void appendJsonString(std::string &out, const std::string &utf8);
 // value without a key inside an object, unbalanced end calls) is a
 // programming error: ok() then returns false and the output must not be
 // sent.
+#pragma pack(push, 8)
+
 class JsonWriter {
 public:
 	JsonWriter();
@@ -101,6 +103,8 @@ private:
 	bool error_;
 	bool rootDone_;
 };
+
+#pragma pack(pop)
 
 } // namespace rest
 

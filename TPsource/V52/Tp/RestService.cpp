@@ -30,7 +30,7 @@ RestService::RestService(const RestConfig &cfg, const AppInfo &app, const ApiDes
 	DataProvider *data)
 	: cfg_(cfg), auth_(cfg.authSettings()), app_(app), docs_(docs), data_(data),
 	  limiter_((unsigned int)cfg.rateLimitPerMinPerKey), authFailures_(AUTH_FAILURES_PER_MIN),
-	  lastPruneMs_(0)
+	  lastPruneMs_(0), cache_((size_t)(cfg.cache.maxBytes > 0 ? cfg.cache.maxBytes : 0))
 {
 }
 
@@ -39,6 +39,9 @@ void RestService::setConfig(const RestConfig &cfg)
 	cfg_ = cfg;
 	auth_ = cfg.authSettings();
 	limiter_.setLimit((unsigned int)cfg.rateLimitPerMinPerKey);
+	// Visibility and roles may have changed: cached answers are stale.
+	cache_.setMaxBytes((size_t)(cfg.cache.maxBytes > 0 ? cfg.cache.maxBytes : 0));
+	cache_.clear();
 }
 
 std::string RestService::isoTime(long long ms, int utcOffsetMin)
@@ -348,7 +351,14 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 				sendError(res, &req, 403, "forbidden", "The key's roles do not allow this operation.");
 		}
 		else if (r.domain == DOMAIN_RELAY_ONLY && !app_.relay) {
-			sendError(res, &req, 400, "leg_not_applicable", "Legs exist only in relay competitions.");
+			if (std::string(r.pattern).find("/legs/") != std::string::npos)
+				sendError(res, &req, 400, "leg_not_applicable", "Legs exist only in relay competitions.");
+			else
+				sendError(res, &req, 400, "relay_only", "Teams exist only in relay competitions.");
+		}
+		else if (r.domain == DOMAIN_INDIVIDUAL_ONLY && app_.relay) {
+			sendError(res, &req, 400, "individual_only",
+				"In a relay the competitors are teams: use /api/v1/teams/{bib}.");
 		}
 		else {
 			switch (r.id) {
@@ -406,11 +416,70 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 						sendDocument(res, req, *body, type);
 					break;
 				}
+				case R_V1_STATUS_API: {
+					// Diagnostics of the API itself (V-STA-5, V-VM-10); answered
+					// also before the data are loaded.
+					JsonWriter w;
+					CacheStats cs = cache_.stats();
+					w.beginObject()
+						.field("generated", isoTime(nowMs, utcOffsetMin))
+						.field("uptime_s", (long long)((nowMs - app_.startedAtMs) / 1000))
+						.field("ready", data_ && data_->ready());
+					w.key("response_cache").beginObject()
+						.field("hits", (long long)cs.hits)
+						.field("misses", (long long)cs.misses)
+						.field("stores", (long long)cs.stores)
+						.field("evictions", (long long)cs.evictions)
+						.field("rejected", (long long)cs.rejected)
+						.field("entries", (long long)cs.entries)
+						.field("bytes", (long long)cs.bytes)
+						.field("max_bytes", (long long)cache_.maxBytes())
+						.endObject();
+					if (data_)
+						data_->writeApiStats(w);
+					w.endObject();
+					sendJson(res, req, w.str());
+					break;
+				}
 				default: {
 					if (!data_ || !data_->ready()) {
 						sendError(res, &req, 503, "not_ready", "Competition data is not loaded yet.");
 						res.response.setHeader("Retry-After", "5");
 						break;
+					}
+					PrepareResult pr = data_->prepare(r.id, m, req, a.roles);
+					if (pr.result.status != 200) {
+						data_->done();
+						sendError(res, &req, pr.result.status, pr.result.error, pr.result.message);
+						break;
+					}
+					long long version = pr.dataVersion >= 0 ? pr.dataVersion : data_->dataVersion();
+					// ETag and cache (V-VM-7, V-VM-8, V-PAIV-1): answered from the
+					// key and the model version, without writing anything.
+					std::string key, etag;
+					if (pr.cacheable) {
+						ParamList params;
+						for (size_t i = 0; i < req.query.size(); i++)
+							params.push_back(std::make_pair(req.query[i].name, req.query[i].value));
+						key = cacheKey(req.path, params, ParamList(), formatRoles(a.roles));
+						etag = makeEtag(version, key, pr.clockDependent ? nowMs / 1000 : -1);
+						const std::string *inm = req.header("If-None-Match");
+						if (inm && etagMatches(*inm, etag)) {
+							data_->done();
+							res.response = HttpResponse();
+							res.response.status = 304;
+							baseHeaders(res.response, &req);
+							res.response.setHeader("ETag", etag);
+							res.response.setHeader("Cache-Control", "no-cache");
+							break;
+						}
+						CachedResponse cached;
+						if (cache_.get(key, cached) && cached.etag == etag) {
+							data_->done();
+							sendJson(res, req, cached.body);
+							res.response.setHeader("ETag", etag);
+							break;
+						}
 					}
 					// Envelope (V-API-10), then the handler's payload.
 					SourceInfo src = data_->source();
@@ -418,7 +487,7 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 					w.beginObject()
 						.field("generated", isoTime(nowMs, utcOffsetMin))
 						.field("stage", data_->stage())
-						.field("data_version", data_->dataVersion());
+						.field("data_version", version);
 					w.key("source").beginObject().field("mode", src.mode);
 					if (src.lastUpdateMs) {
 						w.field("last_update", isoTime(src.lastUpdateMs, utcOffsetMin));
@@ -430,6 +499,7 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 					}
 					w.endObject();
 					HandlerResult hr = data_->handle(r.id, m, req, a.roles, w);
+					data_->done();
 					if (hr.status != 200) {
 						sendError(res, &req, hr.status, hr.error, hr.message);
 						break;
@@ -441,6 +511,14 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 						break;
 					}
 					sendJson(res, req, w.str());
+					if (pr.cacheable) {
+						res.response.setHeader("ETag", etag);
+						CachedResponse c;
+						c.etag = etag;
+						c.body = w.str();
+						c.version = version;
+						cache_.put(key, c);
+					}
 				}
 			}
 		}

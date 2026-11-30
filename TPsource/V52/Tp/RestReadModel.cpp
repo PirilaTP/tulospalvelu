@@ -182,7 +182,7 @@ SnapshotRef ModelStore::build(Slot &s, int classIdx, int leg, ClassSource &src, 
 		m->leg = leg;
 		long long lockMs = 0;
 		long long t0 = clock_();
-		bool ok = src.copyRows(classIdx, leg, recs, m->rows, m->pointCount, lockMs);
+		bool ok = src.copyClass(classIdx, leg, recs, *m, lockMs);
 		long long t1 = clock_();
 		if (!ok) {
 			m->release();

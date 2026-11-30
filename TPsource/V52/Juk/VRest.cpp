@@ -28,6 +28,9 @@
 #include "RestChanges.h"
 #include "RestModel.h"
 #include "RestReadModel.h"
+#include "RestStandings.h"
+#include "RestCompetitors.h"
+#include "RestPassings.h"
 #include "VSeuranta.h"
 
 using namespace rest;
@@ -164,17 +167,41 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 // Reads the team records for the store and the loader under
 // tall_CriticalSection and kilpdat_CriticalSection (the program's lock
 // order). A model slot is a class and a leg (yosuus, 0-based).
+bool competitionDate(int &y, int &m, int &d);
+
 class VSource : public ClassSource, public RecordProbe {
 public:
-	bool copyRows(int classIdx, int leg, const std::vector<int> &records,
-		std::vector<ModelRow> &rows, int &pointCount, long long &lockMs)
+	bool copyClass(int classIdx, int leg, const std::vector<int> &records, ClassModel &m,
+		long long &lockMs)
 	{
+		std::vector<ModelRow> &rows = m.rows;
+		int &pointCount = m.pointCount;
 		rows.reserve(records.size());
 		kilptietue k;
+		wchar_t b[LPSARJA + 41];
 		EnterCriticalSection(&tall_CriticalSection);
 		long long t = restNowMs();
-		EnterCriticalSection(&kilpdat_CriticalSection);
+		if (classIdx >= sarjaluku) {
+			LeaveCriticalSection(&tall_CriticalSection);
+			return false;
+		}
 		pointCount = vSeurantaPisteet(classIdx, leg);
+		sarjatietue &s = Sarjat[classIdx];
+		m.className = utf8FromWide(s.Sarjanimi(b, false));
+		competitionDate(m.year, m.month, m.day);
+		int laika = (int)kilpparam.laika;
+		m.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
+		if (pointCount > 0) {
+			m.distance = utf8FromWide(s.Matka(leg, b));
+			for (int i = 0; i < pointCount - 1; i++) {
+				SplitDef d;
+				d.code = s.va_koodi[leg][i];
+				d.name = utf8FromWide(s.vaMatka(leg, i, b));
+				d.visibility = s.va_piilota[leg][i];
+				m.splitDefs.push_back(d);
+			}
+		}
+		EnterCriticalSection(&kilpdat_CriticalSection);
 		int n = (int)datf2.numrec;
 		for (size_t i = 0; pointCount > 0 && i < records.size(); i++) {
 			int d = records[i];
@@ -375,7 +402,7 @@ void copyClasses(std::vector<ClassSnap> &out, std::vector<ClassCombination> &com
 
 class VData : public DataProvider {
 public:
-	VData() : commentatorMinLevel(1), started(false) {}
+	VData() : commentatorMinLevel(1), started(false), modelRow(-1) {}
 	// After the initial load of the read models (V-VM-15, V-VKA-2).
 	bool ready() { return started && vLoader && vLoader->ready(); }
 	int stage() { return 1; }
@@ -393,10 +420,162 @@ public:
 	}
 	HandlerResult handle(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles,
 		JsonWriter &out);
+	PrepareResult prepare(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles);
+	void done() { model = SnapshotRef(); }
+	void writeApiStats(JsonWriter &out);
 
 	int commentatorMinLevel;
 	volatile bool started;
+	SnapshotRef model;   // between prepare() and done(); requests are serialised
+	int modelRow;
 };
+
+// Leg number from the path: digits only, at most three ("1abc", "+1" or ""
+// is not a leg). 0 if invalid.
+int parseLeg(const std::string *l)
+{
+	int leg = 0;
+	if (!l || l->empty() || l->size() > 3)
+		return 0;
+	for (size_t k = 0; k < l->size(); k++) {
+		char ch = (*l)[k];
+		if (ch < '0' || ch > '9')
+			return 0;
+		leg = leg * 10 + (ch - '0');
+	}
+	return leg;
+}
+
+// Team record and class of a bib from the path; d = 0 if unknown.
+void findTeam(const std::string *b, int &d, int &srj, int &legs)
+{
+	d = 0;
+	srj = -1;
+	legs = 0;
+	if (!b || b->empty() || b->size() > 5)
+		return;
+	int bib = 0;
+	for (size_t k = 0; k < b->size(); k++) {
+		if ((*b)[k] < '0' || (*b)[k] > '9')
+			return;
+		bib = bib * 10 + ((*b)[k] - '0');
+	}
+	kilptietue k;
+	EnterCriticalSection(&tall_CriticalSection);
+	if (bib >= minkilpno && bib <= maxkilpno)
+		d = getpos(bib);
+	if (d > 0 && d < (int)datf2.numrec) {
+		EnterCriticalSection(&kilpdat_CriticalSection);
+		GETREC(&k, d);
+		LeaveCriticalSection(&kilpdat_CriticalSection);
+		srj = vSeurantaSarja(k);
+		if (srj >= 0)
+			legs = Sarjat[srj].ntosuus;
+	}
+	LeaveCriticalSection(&tall_CriticalSection);
+	if (srj < 0)
+		d = 0;
+	if (legs > MAXOSUUSLUKU)
+		legs = MAXOSUUSLUKU;
+}
+
+// Read model and event statistics for GET /api/v1/status/api (V-VM-10).
+void VData::writeApiStats(JsonWriter &out)
+{
+	ChangeTracker *ch = vChanges;
+	if (vStore) {
+		StoreStats st = vStore->stats();
+		out.key("read_models").beginObject()
+			.field("builds", st.builds)
+			.field("failures", st.failures)
+			.field("stale_answers", st.staleAnswers)
+			.field("waits", st.waits)
+			.field("build_ms_avg", st.builds ? st.totalBuildMs / st.builds : 0LL)
+			.field("build_ms_max", st.maxBuildMs)
+			.field("lock_ms_avg", st.builds ? st.totalLockMs / st.builds : 0LL)
+			.field("lock_ms_max", st.maxLockMs)
+			.field("data_version", ch ? (long long)ch->version() : 0LL)
+			.field("full_loads", vLoader ? vLoader->fullScans() : 0LL)
+			.endObject();
+	}
+	EventLog *log = vEventLog;
+	if (log)
+		out.key("events").beginObject()
+			.field("last_seq", log->lastSeq())
+			.field("capacity", (long long)log->capacity())
+			.endObject();
+}
+
+// Takes the read model of the class and leg for the standings (V-VM-4).
+// The class path without a leg is the last leg (the team result).
+PrepareResult VData::prepare(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles)
+{
+	(void)req;
+	(void)roles;
+	PrepareResult p;
+	model = SnapshotRef();
+	modelRow = -1;
+	if (id == R_V1_TEAM_LEG) {
+		int d, srj, legs;
+		findTeam(m.param("bib"), d, srj, legs);
+		if (d == 0) {
+			p.result = HandlerResult::fail(404, "team_not_found", "Unknown team.");
+			return p;
+		}
+		int leg = parseLeg(m.param("leg"));
+		if (leg < 1 || leg > legs) {
+			p.result = HandlerResult::fail(404, "leg_not_found", "Unknown leg.");
+			return p;
+		}
+		if (vStore && vSource)
+			model = vStore->get(srj, leg - 1, *vSource);
+		if (!model.empty())
+			modelRow = findRow(*model.as<ClassModel>(), d);
+		if (modelRow < 0) {
+			model = SnapshotRef();
+			p.result = HandlerResult::fail(503, "not_ready", "The team is not in the read model yet.");
+			return p;
+		}
+		p.dataVersion = model.get()->version();
+		p.cacheable = true;
+		p.clockDependent = true;   // running time (V-VM-8)
+		return p;
+	}
+	if (id != R_V1_CLASS_STANDINGS && id != R_V1_CLASS_LEG_STANDINGS)
+		return p;
+	wchar_t b[LPSARJA + 41];
+	std::vector<std::string> names;
+	std::vector<int> legs;
+	EnterCriticalSection(&tall_CriticalSection);
+	for (int srj = 0; srj < sarjaluku; srj++) {
+		names.push_back(utf8FromWide(Sarjat[srj].Sarjanimi(b, false)));
+		legs.push_back(Sarjat[srj].ntosuus);
+	}
+	LeaveCriticalSection(&tall_CriticalSection);
+	const std::string *key = m.param("class");
+	int i = key ? findClass(names, *key) : -1;
+	if (i < 0) {
+		p.result = HandlerResult::fail(404, "class_not_found", "Unknown class.");
+		return p;
+	}
+	int leg = legs[i];
+	if (id == R_V1_CLASS_LEG_STANDINGS)
+		leg = parseLeg(m.param("leg"));
+	if (leg < 1 || leg > legs[i] || leg > MAXOSUUSLUKU) {
+		p.result = HandlerResult::fail(404, "leg_not_found", "Unknown leg.");
+		return p;
+	}
+	if (vStore && vSource)
+		model = vStore->get(i, leg - 1, *vSource);
+	if (model.empty()) {
+		p.result = HandlerResult::fail(503, "not_ready", "The class could not be read now.");
+		return p;
+	}
+	p.dataVersion = model.get()->version();
+	p.cacheable = true;
+	p.clockDependent = true;   // result_age_s (V-VM-8)
+	return p;
+}
 
 HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles,
 	JsonWriter &out)
@@ -407,6 +586,163 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
 	}
 	int utcOff = restUtcOffsetMinutes();
+
+	if (id == R_V1_CLASS_STANDINGS || id == R_V1_CLASS_LEG_STANDINGS) {
+		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+		StandingsQuery q;
+		std::string msg;
+		if (!parseStandingsQuery(req, q, msg))
+			return HandlerResult::fail(400, "invalid_parameter", msg);
+		if (model.empty())
+			return HandlerResult::fail(503, "not_ready", "The class could not be read now.");
+		StandingsContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.visibilityLimit = limit;
+		c.relay = true;
+		std::string code;
+		int st = writeStandings(out, *model.as<ClassModel>(), q, c, code, msg);
+		if (st != 200)
+			return HandlerResult::fail(st, code.c_str(), msg);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_TEAM_LEG) {
+		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+		if (model.empty() || modelRow < 0)
+			return HandlerResult::fail(503, "not_ready", "The team could not be read now.");
+		CompetitorContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.visibilityLimit = limit;
+		c.relay = true;
+		c.showIds = (roles & ROLE_COMMENTATOR) != 0;
+		writeCompetitorDetail(out, *model.as<ClassModel>(), modelRow, c);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_TEAM) {
+		int d, srj, legs;
+		findTeam(m.param("bib"), d, srj, legs);
+		if (d == 0)
+			return HandlerResult::fail(404, "team_not_found", "Unknown team.");
+		CompetitorContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.relay = true;
+		c.showIds = (roles & ROLE_COMMENTATOR) != 0;
+		bool head = false;
+		for (int leg = 0; leg < legs && vStore && vSource; leg++) {
+			SnapshotRef r = vStore->get(srj, leg, *vSource);
+			if (r.empty())
+				return HandlerResult::fail(503, "not_ready", "The team could not be read now.");
+			const ClassModel &cm = *r.as<ClassModel>();
+			int row = findRow(cm, d);
+			if (row < 0)
+				return HandlerResult::fail(503, "not_ready", "The team is not in the read model yet.");
+			const ModelRow &mr = cm.rows[row];
+			if (!head) {
+				out.key("class").beginObject().field("id", srj + 1).field("name", cm.className)
+					.endObject();
+				out.field("bib", mr.bib);
+				out.key("team").beginObject();
+				if (mr.teamName.empty())
+					out.fieldNull("name");
+				else
+					out.field("name", mr.teamName);
+				out.field("number", mr.teamNo).endObject();
+				if (mr.club.empty())
+					out.fieldNull("club");
+				else
+					out.field("club", mr.club);
+				if (mr.country.empty())
+					out.fieldNull("country");
+				else
+					out.field("country", mr.country);
+				out.key("legs").beginArray();
+				head = true;
+			}
+			out.beginObject();
+			writeTeamLeg(out, cm, row, c);
+			out.endObject();
+		}
+		if (!head)
+			return HandlerResult::fail(503, "not_ready", "The team could not be read now.");
+		out.endArray();
+		return HandlerResult();
+	}
+
+	if (id == R_V1_COMPETITORS) {
+		CompetitorSearch q;
+		std::string msg;
+		if (!parseCompetitorSearch(req, q, msg))
+			return HandlerResult::fail(400, "invalid_parameter", msg);
+		std::vector<int> legCount;
+		EnterCriticalSection(&tall_CriticalSection);
+		for (int srj = 0; srj < sarjaluku; srj++)
+			legCount.push_back(Sarjat[srj].ntosuus > MAXOSUUSLUKU ? MAXOSUUSLUKU : Sarjat[srj].ntosuus);
+		LeaveCriticalSection(&tall_CriticalSection);
+		CompetitorContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.relay = true;
+		c.showIds = true;   // commentator route
+		const int MAX_HITS = 100;
+		int count = 0;
+		bool more = false;
+		out.key("competitors").beginArray();
+		for (int srj = 0; srj < (int)legCount.size() && !more && vStore && vSource; srj++) {
+			for (int leg = 0; leg < legCount[srj] && !more; leg++) {
+				SnapshotRef r = vStore->get(srj, leg, *vSource);
+				if (r.empty())
+					continue;
+				const ClassModel &cm = *r.as<ClassModel>();
+				for (size_t i = 0; i < cm.rows.size(); i++) {
+					if (!searchMatches(cm.rows[i], q))
+						continue;
+					if (count == MAX_HITS) {
+						more = true;
+						break;
+					}
+					out.beginObject();
+					writeSearchHit(out, cm, (int)i, c);
+					out.endObject();
+					count++;
+				}
+			}
+		}
+		out.endArray();
+		out.field("count", count);
+		out.field("more", more);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_CONTROL_PASSINGS) {
+		PassingsContext c;
+		wchar_t b[LPSARJA + 41];
+		EnterCriticalSection(&tall_CriticalSection);
+		for (int srj = 0; srj < sarjaluku; srj++)
+			c.classNames.push_back(utf8FromWide(Sarjat[srj].Sarjanimi(b, false)));
+		competitionDate(c.year, c.month, c.day);
+		int laika = (int)kilpparam.laika;
+		c.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
+		LeaveCriticalSection(&tall_CriticalSection);
+		c.utcOffsetMin = utcOff;
+		c.relay = true;
+		const std::string *code = m.param("code");
+		EventQuery q;
+		int st;
+		std::string ecode, msg;
+		if (!parsePassingsQuery(code ? *code : std::string(), req, c.classNames, q, st, ecode, msg))
+			return HandlerResult::fail(st, ecode.c_str(), msg);
+		EventLog *log = vEventLog;
+		if (!log)
+			return HandlerResult::fail(503, "not_ready", "The event log is not running.");
+		writePassings(out, *code, log->query(q), c);
+		return HandlerResult();
+	}
 
 	if (id == R_V1_COMPETITION) {
 		CompetitionInfo c;
@@ -459,18 +795,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 			return HandlerResult::fail(404, "class_not_found", "Unknown class.");
 		int leg = 1;
 		if (id == R_V1_CLASS_LEG_SPLITS) {
-			const std::string *l = m.param("leg");
-			// Digits only, at most three: "1abc", "+1" or "" is not a leg.
-			leg = 0;
-			if (l && !l->empty() && l->size() <= 3)
-				for (size_t k = 0; k < l->size(); k++) {
-					char ch = (*l)[k];
-					if (ch < '0' || ch > '9') {
-						leg = 0;
-						break;
-					}
-					leg = leg * 10 + (ch - '0');
-				}
+			leg = parseLeg(m.param("leg"));
 			if (leg < 1 || leg > (int)cls[i].legs.size())
 				return HandlerResult::fail(404, "leg_not_found", "Unknown leg.");
 		}

@@ -28,6 +28,7 @@
 #include <vector>
 #include "RestAtomic.h"
 #include "RestChanges.h"
+#include "RestModel.h"
 #include "RestSnapshot.h"
 
 namespace rest {
@@ -50,9 +51,14 @@ struct ModelRow {
 	int runner;           // relay runner index (ostiet), -1 = individual
 	char status;          // status letter (tark)
 	bool counted;         // counted in the stage (absent competitors are not)
-	std::string name;     // UTF-8
-	std::string club;
+	std::string name;     // UTF-8, as the program shows it (search, events)
+	std::string firstName;
+	std::string lastName;
+	std::string club;     // relay: the team's club
+	std::string clubShort;
 	std::string country;
+	std::string teamName; // relay: club and team number as shown; else empty
+	int teamNo;           // relay: team number within the club; else 0
 	std::string textId;   // wrkoodi (V-KLP-2)
 	long long iofId;      // 0 = none
 	long long nationalId; // 0 = none
@@ -61,16 +67,26 @@ struct ModelRow {
 	// Filled by computeStandings, one entry per point.
 	std::vector<int> rank;          // 0 = none
 	std::vector<long long> gapMs;   // -1 = none
-	ModelRow() : record(0), bib(0), leg(0), runner(-1), status('-'), counted(true), iofId(0),
-		nationalId(0), startClockMs(-1) {}
+	ModelRow() : record(0), bib(0), leg(0), runner(-1), status('-'), counted(true), teamNo(0),
+		iofId(0), nationalId(0), startClockMs(-1) {}
 };
 
 class ClassModel : public Snapshot {
 public:
-	ClassModel() : classIdx(-1), leg(0), pointCount(0), copyMs(0), lockMs(0) {}
+	ClassModel() : classIdx(-1), leg(0), pointCount(0), year(0), month(0), day(0),
+		timeDecimals(0), copyMs(0), lockMs(0) {}
 	int classIdx;
 	int leg;              // 0-based leg slot (always 0 in HK)
 	int pointCount;       // 1 + number of splits
+	// Class data copied in the same lock (V-VM-2), so that a request needs
+	// no second lock: the split points (RestModel.h buildSplits), the date
+	// of the stage for clock times and the display precision of times.
+	std::string className;
+	std::string distance;
+	std::vector<SplitDef> splitDefs;
+	std::vector<CourseDef> courses;
+	int year, month, day;
+	int timeDecimals;     // 0..3 (kilpparam.laika)
 	std::vector<ModelRow> rows;
 	// Per point: indexes of the ranked rows, best first (ties by bib).
 	std::vector<std::vector<int> > order;
@@ -90,13 +106,13 @@ void computeStandings(ClassModel &m);
 class ClassSource {
 public:
 	virtual ~ClassSource() {}
-	// Copies the rows of class classIdx (leg slot leg) for the given
-	// records under the program's lock; records that are no longer in the
-	// class are skipped. pointCount = 1 + splits of the class (leg).
-	// Returns false if the data cannot be read now (stage change); lockMs
-	// = time the lock was held.
-	virtual bool copyRows(int classIdx, int leg, const std::vector<int> &records,
-		std::vector<ModelRow> &rows, int &pointCount, long long &lockMs) = 0;
+	// Fills m (rows, pointCount = 1 + splits of the class (leg), and the
+	// class data) for the given records under the program's lock; records
+	// that are no longer in the class are skipped. Returns false if the
+	// data cannot be read now (stage change); lockMs = time the lock was
+	// held.
+	virtual bool copyClass(int classIdx, int leg, const std::vector<int> &records,
+		ClassModel &m, long long &lockMs) = 0;
 };
 
 struct StoreConfig {

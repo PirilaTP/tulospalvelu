@@ -615,6 +615,15 @@
         <CppCompile Include="..\Juk\VSeuranta.cpp">
             <BuildOrder>167</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestStandings.cpp">
+            <BuildOrder>168</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestPassings.cpp">
+            <BuildOrder>169</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestCompetitors.cpp">
+            <BuildOrder>170</BuildOrder>
+        </CppCompile>
         <None Include="..\INCLUDE\tputil.h">
             <BuildOrder>14</BuildOrder>
         </None>

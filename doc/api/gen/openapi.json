@@ -3,7 +3,7 @@
   "info": {
     "title": "tulospalvelu REST API",
     "version": "1.0.0",
-    "description": "Read interface of HkKisaWin (individual competition) and ViestiWin\n(relay) for the commentator information system (CIS), the safety\nsituation picture and other clients. Requirements:\ndoc/rest-api-vaatimukset.md. This file is the single source of the\ndescription (V-SPEC-2); the JSON form is generated from it.\n\nPhase 1 covers the foundation: version, health, descriptions,\ncompetition, classes, split points, controls and status.\n\nClients must ignore unknown fields (V-VER-2). Fields that are not\navailable are null (V-MAL-3). Times are milliseconds and display\nstrings; clock times are ISO 8601 local time with offset (V-API-5).\n",
+    "description": "Read interface of HkKisaWin (individual competition) and ViestiWin\n(relay) for the commentator information system (CIS), the safety\nsituation picture and other clients. Requirements:\ndoc/rest-api-vaatimukset.md. This file is the single source of the\ndescription (V-SPEC-2); the JSON form is generated from it.\n\nPhase 1 covers the foundation: version, health, descriptions,\ncompetition, classes, split points, controls and status. Phase 2 adds\nstandings, passings, competitors and teams from the\nread models and the event log.\n\nClients must ignore unknown fields (V-VER-2). Fields that are not\navailable are null (V-MAL-3). Times are milliseconds and display\nstrings; clock times are ISO 8601 local time with offset (V-API-5).\n",
     "license": {
       "name": "GPL-3.0-or-later",
       "identifier": "GPL-3.0-or-later"
@@ -28,6 +28,10 @@
     {
       "name": "status",
       "description": "Counts and connections (Seuranta / Status form)."
+    },
+    {
+      "name": "results",
+      "description": "Standings and results built from the read models (phase 2)."
     }
   ],
   "security": [
@@ -651,6 +655,474 @@
           }
         }
       }
+    },
+    "/api/v1/classes/{class}/standings": {
+      "get": {
+        "tags": [
+          "results"
+        ],
+        "operationId": "getClassStandings",
+        "summary": "Standings of a class at a point (V-SRJ-1..6).",
+        "description": "Rows in the order of the chosen point, with the same rank rule as the\nprogram (equal times share a rank). Built from a read model that is\nrebuilt when the class changes (V-VM-4); data_version is the version\nof that model. The answer has an ETag, and If-None-Match gives 304\n(V-PAIV-1). Because result_age_s changes with the clock, the ETag\nchanges every second (V-VM-8). In a relay this is the last leg.\n",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Class"
+          },
+          {
+            "$ref": "#/components/parameters/Point"
+          },
+          {
+            "$ref": "#/components/parameters/Upcoming"
+          },
+          {
+            "$ref": "#/components/parameters/Include"
+          },
+          {
+            "$ref": "#/components/parameters/Splits"
+          },
+          {
+            "$ref": "#/components/parameters/SplitMode"
+          },
+          {
+            "$ref": "#/components/parameters/MinLevel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Standings.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Standings"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/classes/{class}/legs/{leg}/standings": {
+      "get": {
+        "tags": [
+          "results"
+        ],
+        "operationId": "getClassLegStandings",
+        "summary": "Standings of one relay leg (V-SRJ-1..6, V-API-11). Relay only; 400 in an individual competition.",
+        "description": "Rows are teams; time_ms is the team's time from the start at the\npoint of this leg. For a parallel leg the row shows the leg's first\nrunner and the team's rank.\n",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Class"
+          },
+          {
+            "$ref": "#/components/parameters/Leg"
+          },
+          {
+            "$ref": "#/components/parameters/Point"
+          },
+          {
+            "$ref": "#/components/parameters/Upcoming"
+          },
+          {
+            "$ref": "#/components/parameters/Include"
+          },
+          {
+            "$ref": "#/components/parameters/Splits"
+          },
+          {
+            "$ref": "#/components/parameters/SplitMode"
+          },
+          {
+            "$ref": "#/components/parameters/MinLevel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Standings.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Standings"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/controls/{code}/passings": {
+      "get": {
+        "tags": [
+          "results"
+        ],
+        "operationId": "getControlPassings",
+        "summary": "Passings of a control, newest first (V-PST-1..5).",
+        "description": "From the event log, which is written when a time is saved (V-VM-17);\nnot cached (V-VM-12). Poll with since = last_seq of the previous answer.\ngap is true when events after since were already overwritten (the\nbuffer holds events.buffer_size events). A cleared time is a\ncorrection with time_ms null and cleared true (V-PST-9).\n",
+        "x-roles": [
+          "commentator"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Code"
+          },
+          {
+            "$ref": "#/components/parameters/Classes"
+          },
+          {
+            "$ref": "#/components/parameters/Since"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Types"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Passings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/competitors": {
+      "get": {
+        "tags": [
+          "results"
+        ],
+        "operationId": "searchCompetitors",
+        "summary": "Find competitors by id or name (V-KLP-3).",
+        "description": "All given criteria must match. In a relay the hits are runners, with\ntheir team and leg. At most 100 hits.\n",
+        "x-roles": [
+          "commentator"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IofId"
+          },
+          {
+            "$ref": "#/components/parameters/NationalId"
+          },
+          {
+            "$ref": "#/components/parameters/TextId"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitorSearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/competitors/{bib}": {
+      "get": {
+        "tags": [
+          "results"
+        ],
+        "operationId": "getCompetitor",
+        "summary": "One competitor with every split, the result and the running state (V-KLP-1, V-KLP-2). Individual competition only.",
+        "description": "ids are given to the commentator role and higher, and only the ids\nthat exist (V-KLP-2).\n",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Bib"
+          },
+          {
+            "$ref": "#/components/parameters/MinLevel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitorDetail"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{bib}": {
+      "get": {
+        "tags": [
+          "results"
+        ],
+        "operationId": "getTeam",
+        "summary": "A relay team with the result of every leg (V-KLP-1, V-API-11). Relay only.",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Bib"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{bib}/legs/{leg}": {
+      "get": {
+        "tags": [
+          "results"
+        ],
+        "operationId": "getTeamLeg",
+        "summary": "One leg of a relay team with its splits (V-KLP-1, V-API-11). Relay only.",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Bib"
+          },
+          {
+            "$ref": "#/components/parameters/Leg"
+          },
+          {
+            "$ref": "#/components/parameters/MinLevel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitorDetail"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/status/api": {
+      "get": {
+        "tags": [
+          "status"
+        ],
+        "operationId": "getStatusApi",
+        "summary": "State of the API itself: response cache, read models, events (V-STA-5, V-VM-10).",
+        "x-roles": [
+          "operations"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -696,9 +1168,181 @@
           "minimum": 0,
           "maximum": 10
         }
+      },
+      "Point": {
+        "name": "point",
+        "in": "query",
+        "required": false,
+        "description": "Point of the standings (V-API-4): finish, start, dnf (dsq and dnf\nrows), or a split point id \"{code}\" / \"{code}.{n}\" as listed by the\nsplits operation. Default finish.\n",
+        "schema": {
+          "type": "string",
+          "default": "finish"
+        }
+      },
+      "Upcoming": {
+        "name": "upcoming",
+        "in": "query",
+        "required": false,
+        "description": "With point=start, only those who have not started yet, in start order (V-SRJ-6). Default false.",
+        "schema": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "Include": {
+        "name": "include",
+        "in": "query",
+        "required": false,
+        "description": "Comma list of dnf, dsq, dns; such rows are added after the ranked ones (V-SRJ-3). Default none.",
+        "schema": {
+          "type": "string",
+          "examples": [
+            "dnf,dsq,dns"
+          ]
+        }
+      },
+      "Splits": {
+        "name": "splits",
+        "in": "query",
+        "required": false,
+        "description": "all, or a comma list of point ids; adds those split times to every row (V-SRJ-4). Default none.",
+        "schema": {
+          "type": "string",
+          "examples": [
+            "all",
+            "31,finish"
+          ]
+        }
+      },
+      "SplitMode": {
+        "name": "split_mode",
+        "in": "query",
+        "required": false,
+        "description": "cumulative (time from the start) or leg (time from the previous visible point, ranked among the ranked rows). Default cumulative.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "cumulative",
+            "leg"
+          ],
+          "default": "cumulative"
+        }
+      },
+      "Code": {
+        "name": "code",
+        "in": "path",
+        "required": true,
+        "description": "Control code, finish, or all (V-PST-2).",
+        "schema": {
+          "type": "string",
+          "examples": [
+            "31",
+            "finish",
+            "all"
+          ]
+        }
+      },
+      "Classes": {
+        "name": "classes",
+        "in": "query",
+        "required": false,
+        "description": "Comma list of class names or ids. Default all classes.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Since": {
+        "name": "since",
+        "in": "query",
+        "required": false,
+        "description": "Only events with seq greater than this (V-PST-3). Default 0.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "At most this many events (the newest). Default 50.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 50
+        }
+      },
+      "Types": {
+        "name": "types",
+        "in": "query",
+        "required": false,
+        "description": "Comma list of event types (V-PST-5). Default passing,correction.",
+        "schema": {
+          "type": "string",
+          "examples": [
+            "passing,correction,status"
+          ]
+        }
+      },
+      "Bib": {
+        "name": "bib",
+        "in": "path",
+        "required": true,
+        "description": "Competitor or team number.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "IofId": {
+        "name": "iof_id",
+        "in": "query",
+        "required": false,
+        "description": "IOF id (lisno[1]).",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "NationalId": {
+        "name": "national_id",
+        "in": "query",
+        "required": false,
+        "description": "National licence id (lisno[0]; relay runner lisno).",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "TextId": {
+        "name": "text_id",
+        "in": "query",
+        "required": false,
+        "description": "Text id (wrkoodi).",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Name": {
+        "name": "name",
+        "in": "query",
+        "required": false,
+        "description": "Part of the name, at least 2 characters; ASCII letters ignore case.",
+        "schema": {
+          "type": "string",
+          "minLength": 2
+        }
       }
     },
     "headers": {
+      "ETag": {
+        "description": "Version of the read model and a hash of the request (V-VM-7); for If-None-Match.",
+        "schema": {
+          "type": "string"
+        }
+      },
       "XApiVersion": {
         "description": "API version of the answering instance (V-VER-3).",
         "schema": {
@@ -1591,6 +2235,953 @@
             }
           }
         ]
+      },
+      "StandingsPoint": {
+        "type": "object",
+        "required": [
+          "point",
+          "index",
+          "name"
+        ],
+        "properties": {
+          "point": {
+            "type": "string",
+            "description": "finish, start, dnf or a split point id."
+          },
+          "index": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Split index 1..n+1 (finish last); null for start and dnf."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PassedPoint": {
+        "type": "object",
+        "required": [
+          "point",
+          "index",
+          "time_ms",
+          "time",
+          "rank"
+        ],
+        "properties": {
+          "point": {
+            "type": "string"
+          },
+          "index": {
+            "type": "integer"
+          },
+          "time_ms": {
+            "type": "integer"
+          },
+          "time": {
+            "type": "string"
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "SplitTime": {
+        "type": "object",
+        "required": [
+          "point",
+          "index",
+          "time_ms",
+          "time",
+          "rank",
+          "behind_ms"
+        ],
+        "properties": {
+          "point": {
+            "type": "string"
+          },
+          "index": {
+            "type": "integer"
+          },
+          "time_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "time": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "behind_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "Team": {
+        "type": "object",
+        "required": [
+          "name",
+          "number"
+        ],
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Club and team number as the program shows them."
+          },
+          "number": {
+            "type": "integer"
+          }
+        }
+      },
+      "StandingsRow": {
+        "type": "object",
+        "required": [
+          "rank",
+          "bib",
+          "name",
+          "start_time",
+          "time_ms",
+          "time",
+          "behind_ms",
+          "behind",
+          "status",
+          "status_code",
+          "result_age_s",
+          "last_passed"
+        ],
+        "properties": {
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Null for rows that are not ranked at the point."
+          },
+          "bib": {
+            "type": "integer"
+          },
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Full name as the program shows it."
+          },
+          "club": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "club_short": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "team": {
+            "$ref": "#/components/schemas/Team"
+          },
+          "start_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "time_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "1:02:03",
+              "40:00.5"
+            ]
+          },
+          "behind_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "behind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "+1:40"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "IOF 3.0 ResultStatus as the program writes it to IOF XML (V-API-6).",
+            "enum": [
+              "OK",
+              "Finished",
+              "Active",
+              "Disqualified",
+              "DidNotFinish",
+              "DidNotStart",
+              "DidNotEnter",
+              "MissingPunch",
+              "OverTime",
+              "NotCompeting"
+            ]
+          },
+          "status_code": {
+            "type": "string",
+            "description": "The program's status letter (-TIHKOEVPXMB)."
+          },
+          "result_age_s": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Seconds since the time at the point was made (V-SRJ-2)."
+          },
+          "last_passed": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PassedPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "splits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitTime"
+            }
+          }
+        }
+      },
+      "Standings": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "class",
+              "point",
+              "count",
+              "rows"
+            ],
+            "properties": {
+              "class": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              },
+              "leg": {
+                "type": "integer",
+                "description": "Relay only."
+              },
+              "point": {
+                "$ref": "#/components/schemas/StandingsPoint"
+              },
+              "count": {
+                "type": "integer"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StandingsRow"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Passing": {
+        "type": "object",
+        "required": [
+          "seq",
+          "type",
+          "recorded_at",
+          "bib",
+          "name",
+          "point",
+          "time_ms",
+          "status",
+          "cleared"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "passing",
+              "status",
+              "correction",
+              "start_change",
+              "punch",
+              "penalty",
+              "competitor_update"
+            ]
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the program saved it."
+          },
+          "class": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "leg": {
+            "type": "integer",
+            "description": "Relay only."
+          },
+          "bib": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "club": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "point": {
+            "type": "string",
+            "enum": [
+              "start",
+              "finish",
+              "split"
+            ]
+          },
+          "index": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Split index of the class (leg)."
+          },
+          "control_code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "time_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "time": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clock_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The program's rank at the point when saved (individual competition)."
+          },
+          "behind_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "status_code": {
+            "type": "string"
+          },
+          "cleared": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Passings": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "control",
+              "last_seq",
+              "gap",
+              "more",
+              "passings"
+            ],
+            "properties": {
+              "control": {
+                "type": "string"
+              },
+              "last_seq": {
+                "type": "integer"
+              },
+              "gap": {
+                "type": "boolean"
+              },
+              "more": {
+                "type": "boolean"
+              },
+              "passings": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Passing"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Ids": {
+        "type": "object",
+        "description": "Only the ids that exist; in a relay iof is always null (V-KLP-2, V-KLP-8).",
+        "properties": {
+          "iof": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "national": {
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "CompetitorIdentity": {
+        "type": "object",
+        "required": [
+          "class",
+          "bib",
+          "name",
+          "status",
+          "status_code"
+        ],
+        "properties": {
+          "class": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "leg": {
+            "type": "integer",
+            "description": "Relay only."
+          },
+          "bib": {
+            "type": "integer"
+          },
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "club": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "club_short": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "team": {
+            "$ref": "#/components/schemas/Team"
+          },
+          "ids": {
+            "$ref": "#/components/schemas/Ids"
+          },
+          "status": {
+            "type": "string"
+          },
+          "status_code": {
+            "type": "string"
+          }
+        }
+      },
+      "PointResult": {
+        "type": "object",
+        "required": [
+          "time_ms",
+          "time",
+          "rank",
+          "behind_ms",
+          "behind"
+        ],
+        "properties": {
+          "time_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "time": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "behind_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "behind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CompetitorSplit": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PointResult"
+          },
+          {
+            "type": "object",
+            "required": [
+              "point",
+              "index"
+            ],
+            "properties": {
+              "point": {
+                "type": "string"
+              },
+              "index": {
+                "type": "integer"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "clock_time": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      },
+      "Running": {
+        "type": "object",
+        "required": [
+          "elapsed_ms",
+          "elapsed",
+          "virtual_rank"
+        ],
+        "properties": {
+          "elapsed_ms": {
+            "type": "integer"
+          },
+          "elapsed": {
+            "type": "string"
+          },
+          "virtual_rank": {
+            "type": "integer",
+            "description": "Rank the running time would have among the finished."
+          }
+        }
+      },
+      "CompetitorDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "$ref": "#/components/schemas/CompetitorIdentity"
+          },
+          {
+            "type": "object",
+            "required": [
+              "splits",
+              "result",
+              "running"
+            ],
+            "properties": {
+              "start_time": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "splits": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CompetitorSplit"
+                }
+              },
+              "result": {
+                "$ref": "#/components/schemas/PointResult"
+              },
+              "running": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Running"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "CompetitorSearchResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "count",
+              "competitors"
+            ],
+            "properties": {
+              "count": {
+                "type": "integer"
+              },
+              "more": {
+                "type": "boolean",
+                "description": "More than 100 hits; refine the search."
+              },
+              "competitors": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CompetitorIdentity"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "TeamLeg": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PointResult"
+          },
+          {
+            "type": "object",
+            "required": [
+              "leg",
+              "runner",
+              "status",
+              "status_code"
+            ],
+            "properties": {
+              "leg": {
+                "type": "integer"
+              },
+              "runner": {
+                "type": "object",
+                "properties": {
+                  "first_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "last_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "ids": {
+                    "$ref": "#/components/schemas/Ids"
+                  }
+                }
+              },
+              "status": {
+                "type": "string"
+              },
+              "status_code": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "TeamDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "class",
+              "bib",
+              "team",
+              "legs"
+            ],
+            "properties": {
+              "class": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              },
+              "bib": {
+                "type": "integer"
+              },
+              "team": {
+                "$ref": "#/components/schemas/Team"
+              },
+              "club": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "country": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "legs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TeamLeg"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ApiStatus": {
+        "type": "object",
+        "required": [
+          "generated",
+          "uptime_s",
+          "ready",
+          "response_cache"
+        ],
+        "properties": {
+          "generated": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uptime_s": {
+            "type": "integer"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "response_cache": {
+            "type": "object",
+            "properties": {
+              "hits": {
+                "type": "integer"
+              },
+              "misses": {
+                "type": "integer"
+              },
+              "stores": {
+                "type": "integer"
+              },
+              "evictions": {
+                "type": "integer"
+              },
+              "rejected": {
+                "type": "integer"
+              },
+              "entries": {
+                "type": "integer"
+              },
+              "bytes": {
+                "type": "integer"
+              },
+              "max_bytes": {
+                "type": "integer"
+              }
+            }
+          },
+          "read_models": {
+            "type": "object",
+            "description": "Builds of the class read models (V-VM-10).",
+            "properties": {
+              "builds": {
+                "type": "integer"
+              },
+              "failures": {
+                "type": "integer"
+              },
+              "stale_answers": {
+                "type": "integer"
+              },
+              "waits": {
+                "type": "integer"
+              },
+              "build_ms_avg": {
+                "type": "number"
+              },
+              "build_ms_max": {
+                "type": "integer"
+              },
+              "lock_ms_avg": {
+                "type": "number"
+              },
+              "lock_ms_max": {
+                "type": "integer"
+              },
+              "data_version": {
+                "type": "integer"
+              },
+              "full_loads": {
+                "type": "integer"
+              }
+            }
+          },
+          "events": {
+            "type": "object",
+            "properties": {
+              "last_seq": {
+                "type": "integer"
+              },
+              "capacity": {
+                "type": "integer"
+              }
+            }
+          }
+        }
       }
     }
   }

@@ -68,8 +68,6 @@ struct HttpRequest {
 	bool keepAlive() const;
 };
 
-#pragma pack(pop)
-
 enum HttpParseStatus {
 	HTTP_NEED_MORE = 0,  // incomplete; feed more bytes
 	HTTP_COMPLETE = 1,   // a whole request is available
@@ -142,6 +140,8 @@ std::string redactTarget(const std::string &target);
 // trustedProxies; then the right-most address not in the list is taken.
 std::string clientAddress(const std::string &peer, const HttpRequest &req,
 	const std::vector<std::string> &trustedProxies);
+
+#pragma pack(pop)
 
 } // namespace rest
 

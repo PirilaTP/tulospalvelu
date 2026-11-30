@@ -26,6 +26,9 @@
 #include "RestChanges.h"
 #include "RestModel.h"
 #include "RestReadModel.h"
+#include "RestStandings.h"
+#include "RestCompetitors.h"
+#include "RestPassings.h"
 
 using namespace rest;
 
@@ -140,12 +143,16 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 // Reads the records for the store and the loader. Lock order as in the
 // program: tall_CriticalSection, then kilpdat_CriticalSection; the record
 // is read in place in kilparr, without a copy of the whole record.
+void classDefs(int srj, int pv, std::vector<SplitDef> &defs, std::vector<CourseDef> &courses);
+void stageDate(int pv, int &y, int &m, int &d);
+
 class HkSource : public ClassSource, public RecordProbe {
 public:
-	bool copyRows(int classIdx, int leg, const std::vector<int> &records,
-		std::vector<ModelRow> &rows, int &pointCount, long long &lockMs)
+	bool copyClass(int classIdx, int leg, const std::vector<int> &records, ClassModel &m,
+		long long &lockMs)
 	{
 		(void)leg;
+		std::vector<ModelRow> &rows = m.rows;
 		rows.reserve(records.size());
 		EnterCriticalSection(&tall_CriticalSection);
 		if (vaiheenvaihto) {
@@ -153,8 +160,19 @@ public:
 			return false;
 		}
 		long long t = restNowMs();
+		if (classIdx >= sarjaluku) {
+			LeaveCriticalSection(&tall_CriticalSection);
+			return false;
+		}
+		m.pointCount = hkSeurantaPisteet(classIdx);
+		m.className = utf8FromWide(Sarjat[classIdx].sarjanimi);
+		m.distance = utf8FromWide(Sarjat[classIdx].matka[k_pv]);
+		classDefs(classIdx, k_pv, m.splitDefs, m.courses);
+		m.splitDefs.resize(m.pointCount - 1);
+		stageDate(k_pv, m.year, m.month, m.day);
+		int laika = (int)pvparam[k_pv].laika;
+		m.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
 		EnterCriticalSection(&kilpdat_CriticalSection);
-		pointCount = hkSeurantaPisteet(classIdx);
 		for (size_t i = 0; i < records.size(); i++) {
 			int d = records[i];
 			if (d < 1 || d >= nrec)
@@ -263,6 +281,45 @@ LocalTime clockTime(int pv, long t)
 	return LocalTime::at(y, m, d, ms);
 }
 
+// Split points (va_koodi, va_matka, va_piilota) and courses of class srj
+// in stage pv. Caller holds tall_CriticalSection.
+void classDefs(int srj, int pv, std::vector<SplitDef> &defs, std::vector<CourseDef> &courses)
+{
+	sarjatietue &s = Sarjat[srj];
+	int nva = s.valuku[pv];
+	if (nva < 0)
+		nva = 0;
+	if (nva > VALUKU)
+		nva = VALUKU;
+	for (int i = 0; i < nva; i++) {
+		SplitDef d;
+		d.code = s.va_koodi[pv][i];
+		d.name = utf8FromWide(s.va_matka[pv][i]);
+		d.visibility = s.va_piilota[pv][i];
+		defs.push_back(d);
+	}
+	if (rata && nrata > 0 && srj < sarjaluku) {
+		ratatp *rt = haerata_sarja(srj, pv);
+		if (rt) {
+			CourseDef cd;
+			for (int k = 0; k < rt->rastiluku && k < MAXNRASTI; k++) {
+				cd.codes.push_back(rt->rastikoodi[k]);
+				cd.distancesM.push_back(rt->matka[k]);
+			}
+			// Course length (ratapit). viitmatka is only the last leg
+			// to the finish; use it to complete the length when the
+			// course has no ratapit (as UnitRadat.cpp does).
+			if (rt->ratapit > 0)
+				cd.finishM = rt->ratapit;
+			else if (rt->rastiluku <= 0)
+				cd.finishM = rt->viitmatka;
+			else if (rt->rastiluku <= MAXNRASTI && rt->matka[rt->rastiluku - 1] > 0)
+				cd.finishM = rt->matka[rt->rastiluku - 1] + rt->viitmatka;
+			courses.push_back(cd);
+		}
+	}
+}
+
 struct ClassSnap {
 	ClassInfo info;
 	std::vector<SplitDef> defs;
@@ -292,38 +349,7 @@ void copyClasses(std::vector<ClassSnap> &out, std::vector<ClassCombination> &com
 			c.info.startType = "interval";
 		c.info.hiddenResults = s.piilotatulos;
 		c.info.entries = nilm[srj];
-		int nva = s.valuku[pv];
-		if (nva < 0)
-			nva = 0;
-		if (nva > VALUKU)
-			nva = VALUKU;
-		for (int i = 0; i < nva; i++) {
-			SplitDef d;
-			d.code = s.va_koodi[pv][i];
-			d.name = utf8FromWide(s.va_matka[pv][i]);
-			d.visibility = s.va_piilota[pv][i];
-			c.defs.push_back(d);
-		}
-		if (rata && nrata > 0 && srj < sarjaluku) {
-			ratatp *rt = haerata_sarja(srj, pv);
-			if (rt) {
-				CourseDef cd;
-				for (int k = 0; k < rt->rastiluku && k < MAXNRASTI; k++) {
-					cd.codes.push_back(rt->rastikoodi[k]);
-					cd.distancesM.push_back(rt->matka[k]);
-				}
-				// Course length (ratapit). viitmatka is only the last leg
-				// to the finish; use it to complete the length when the
-				// course has no ratapit (as UnitRadat.cpp does).
-				if (rt->ratapit > 0)
-					cd.finishM = rt->ratapit;
-				else if (rt->rastiluku <= 0)
-					cd.finishM = rt->viitmatka;
-				else if (rt->rastiluku <= MAXNRASTI && rt->matka[rt->rastiluku - 1] > 0)
-					cd.finishM = rt->matka[rt->rastiluku - 1] + rt->viitmatka;
-				c.courses.push_back(cd);
-			}
-		}
+		classDefs(srj, pv, c.defs, c.courses);
 	}
 	combos.clear();
 	for (int i = 0; i < nsarjayhd; i++) {
@@ -339,7 +365,7 @@ void copyClasses(std::vector<ClassSnap> &out, std::vector<ClassCombination> &com
 
 class HkData : public DataProvider {
 public:
-	HkData() : commentatorMinLevel(1), started(false) {}
+	HkData() : commentatorMinLevel(1), started(false), modelRow(-1) {}
 	// After the initial load of the read models (V-VM-15, V-VKA-2).
 	bool ready() { return started && hkLoader && hkLoader->ready() && !vaiheenvaihto; }
 	int stage() { return k_pv + 1; }
@@ -360,10 +386,111 @@ public:
 	}
 	HandlerResult handle(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles,
 		JsonWriter &out);
+	PrepareResult prepare(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles);
+	void done() { model = SnapshotRef(); }
+	void writeApiStats(JsonWriter &out);
 
 	int commentatorMinLevel;
 	volatile bool started;
+	SnapshotRef model;   // between prepare() and done(); requests are serialised
+	int modelRow;
 };
+
+// Read model and event statistics for GET /api/v1/status/api (V-VM-10).
+void HkData::writeApiStats(JsonWriter &out)
+{
+	ChangeTracker *ch = hkChanges;
+	if (hkStore) {
+		StoreStats st = hkStore->stats();
+		out.key("read_models").beginObject()
+			.field("builds", st.builds)
+			.field("failures", st.failures)
+			.field("stale_answers", st.staleAnswers)
+			.field("waits", st.waits)
+			.field("build_ms_avg", st.builds ? st.totalBuildMs / st.builds : 0LL)
+			.field("build_ms_max", st.maxBuildMs)
+			.field("lock_ms_avg", st.builds ? st.totalLockMs / st.builds : 0LL)
+			.field("lock_ms_max", st.maxLockMs)
+			.field("data_version", ch ? (long long)ch->version() : 0LL)
+			.field("full_loads", hkLoader ? hkLoader->fullScans() : 0LL)
+			.endObject();
+	}
+	EventLog *log = hkEventLog;
+	if (log)
+		out.key("events").beginObject()
+			.field("last_seq", log->lastSeq())
+			.field("capacity", (long long)log->capacity())
+			.endObject();
+}
+
+// Takes the read model of the class for the standings (V-VM-4).
+PrepareResult HkData::prepare(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles)
+{
+	(void)req;
+	(void)roles;
+	PrepareResult p;
+	model = SnapshotRef();
+	modelRow = -1;
+	if (id == R_V1_COMPETITOR) {
+		// bib -> record -> class, under the lock (V-KLP-1).
+		long long bib = 0;
+		const std::string *b = m.param("bib");
+		if (!b || b->empty() || b->size() > 6)
+			bib = -1;
+		for (size_t k = 0; bib >= 0 && k < b->size(); k++)
+			bib = ((*b)[k] >= '0' && (*b)[k] <= '9') ? bib * 10 + ((*b)[k] - '0') : -1000000;
+		int d = 0, srj = -1;
+		EnterCriticalSection(&tall_CriticalSection);
+		if (bib >= minkilpno && bib <= maxkilpno && !vaiheenvaihto)
+			d = getpos((int)bib);
+		if (d > 0 && d < nrec) {
+			EnterCriticalSection(&kilpdat_CriticalSection);
+			srj = hkSeurantaSarja(kilparr[d]);
+			LeaveCriticalSection(&kilpdat_CriticalSection);
+		}
+		LeaveCriticalSection(&tall_CriticalSection);
+		if (srj < 0) {
+			p.result = HandlerResult::fail(404, "competitor_not_found", "Unknown competitor.");
+			return p;
+		}
+		if (hkStore && hkSource)
+			model = hkStore->get(srj, 0, *hkSource);
+		if (!model.empty())
+			modelRow = findRow(*model.as<ClassModel>(), d);
+		if (modelRow < 0) {
+			model = SnapshotRef();
+			p.result = HandlerResult::fail(503, "not_ready", "The competitor is not in the read model yet.");
+			return p;
+		}
+		p.dataVersion = model.get()->version();
+		p.cacheable = true;
+		p.clockDependent = true;   // running time (V-VM-8)
+		return p;
+	}
+	if (id != R_V1_CLASS_STANDINGS)
+		return p;
+	std::vector<std::string> names;
+	EnterCriticalSection(&tall_CriticalSection);
+	for (int srj = 0; srj < sarjaluku; srj++)
+		names.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
+	LeaveCriticalSection(&tall_CriticalSection);
+	const std::string *key = m.param("class");
+	int i = key ? findClass(names, *key) : -1;
+	if (i < 0) {
+		p.result = HandlerResult::fail(404, "class_not_found", "Unknown class.");
+		return p;
+	}
+	if (hkStore && hkSource)
+		model = hkStore->get(i, 0, *hkSource);
+	if (model.empty()) {
+		p.result = HandlerResult::fail(503, "not_ready", "The class could not be read now.");
+		return p;
+	}
+	p.dataVersion = model.get()->version();
+	p.cacheable = true;
+	p.clockDependent = true;   // result_age_s (V-VM-8)
+	return p;
+}
 
 HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles,
 	JsonWriter &out)
@@ -374,6 +501,104 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
 	}
 	int utcOff = restUtcOffsetMinutes();
+
+	if (id == R_V1_CLASS_STANDINGS) {
+		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+		StandingsQuery q;
+		std::string msg;
+		if (!parseStandingsQuery(req, q, msg))
+			return HandlerResult::fail(400, "invalid_parameter", msg);
+		if (model.empty())
+			return HandlerResult::fail(503, "not_ready", "The class could not be read now.");
+		StandingsContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.visibilityLimit = limit;
+		std::string code;
+		int st = writeStandings(out, *model.as<ClassModel>(), q, c, code, msg);
+		if (st != 200)
+			return HandlerResult::fail(st, code.c_str(), msg);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_COMPETITOR) {
+		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+		if (model.empty() || modelRow < 0)
+			return HandlerResult::fail(503, "not_ready", "The competitor could not be read now.");
+		CompetitorContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.visibilityLimit = limit;
+		c.showIds = (roles & ROLE_COMMENTATOR) != 0;
+		writeCompetitorDetail(out, *model.as<ClassModel>(), modelRow, c);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_COMPETITORS) {
+		CompetitorSearch q;
+		std::string msg;
+		if (!parseCompetitorSearch(req, q, msg))
+			return HandlerResult::fail(400, "invalid_parameter", msg);
+		int n;
+		EnterCriticalSection(&tall_CriticalSection);
+		n = sarjaluku;
+		LeaveCriticalSection(&tall_CriticalSection);
+		CompetitorContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.showIds = true;   // commentator route
+		const int MAX_HITS = 100;
+		int count = 0;
+		bool more = false;
+		out.key("competitors").beginArray();
+		for (int srj = 0; srj < n && !more && hkStore && hkSource; srj++) {
+			SnapshotRef r = hkStore->get(srj, 0, *hkSource);
+			if (r.empty())
+				continue;
+			const ClassModel &cm = *r.as<ClassModel>();
+			for (size_t i = 0; i < cm.rows.size(); i++) {
+				if (!searchMatches(cm.rows[i], q))
+					continue;
+				if (count == MAX_HITS) {
+					more = true;
+					break;
+				}
+				out.beginObject();
+				writeSearchHit(out, cm, (int)i, c);
+				out.endObject();
+				count++;
+			}
+		}
+		out.endArray();
+		out.field("count", count);
+		out.field("more", more);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_CONTROL_PASSINGS) {
+		PassingsContext c;
+		EnterCriticalSection(&tall_CriticalSection);
+		for (int srj = 0; srj < sarjaluku; srj++)
+			c.classNames.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
+		stageDate(k_pv, c.year, c.month, c.day);
+		int laika = (int)pvparam[k_pv].laika;
+		c.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
+		LeaveCriticalSection(&tall_CriticalSection);
+		c.utcOffsetMin = utcOff;
+		const std::string *code = m.param("code");
+		EventQuery q;
+		int st;
+		std::string ecode, msg;
+		if (!parsePassingsQuery(code ? *code : std::string(), req, c.classNames, q, st, ecode, msg))
+			return HandlerResult::fail(st, ecode.c_str(), msg);
+		EventLog *log = hkEventLog;
+		if (!log)
+			return HandlerResult::fail(503, "not_ready", "The event log is not running.");
+		writePassings(out, *code, log->query(q), c);
+		return HandlerResult();
+	}
 
 	if (id == R_V1_COMPETITION) {
 		CompetitionInfo c;

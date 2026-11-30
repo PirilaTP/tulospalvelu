@@ -15,7 +15,7 @@
 | 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). REST-testit on kytketty CI:hin (luku 6.4); vanhan `Tests/run.sh`:n korjaus on yhä tekemättä. |
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
-| 2. CIS | **Erät 1–3 valmiit 2026-11-30.** Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä; päätepisteet eivät vielä lue mallia. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erät 4–6 tekemättä (luku 9.2). |
+| 2. CIS | **Erät 1–4 valmiit 2026-12-01** (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erät 5–6 tekemättä (luku 9.2). |
 | 3–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -799,3 +799,123 @@ muutokset palautettiin tallennetuista kopioista ja muut projektitiedostot gitist
     mitä slotissa on (myös tyhjän).
 49. **Vaiheen vaihto** tyhjentää kaikki mallit (`dropAll`) ja jäsenyydet. Rajapinta vastaa 503,
     kunnes uusi läpikäynti on valmis.
+
+### 9.8 Erä 4: päätepisteet (tehty 2026-11-30–12-01)
+
+Luku kuvaa koodia erän 4 jälkeen (laji A).
+
+**Uudet päätepisteet** (OpenAPI-kuvaus päivitetty, reittitaulukko ja kuvaus vertaillaan
+testissä V-TST-6):
+
+| Päätepiste | Roolit | Lähde | Välimuisti |
+|---|---|---|---|
+| `GET /api/v1/classes/{class}/standings` | public | sarjan lukumalli (viestissä viimeinen osuus) | ETag, 304, vastausvälimuisti; ETag vaihtuu sekunneittain (`result_age_s`, V-VM-8) |
+| `GET /api/v1/classes/{class}/legs/{leg}/standings` | public | osuuden lukumalli, vain viesti | sama |
+| `GET /api/v1/controls/{code}/passings` | commentator | tapahtumaloki (erä 2) | ei (V-VM-12) |
+| `GET /api/v1/competitors?iof_id=&national_id=&text_id=&name=` | commentator | kaikkien sarjojen (viestissä osuuksien) lukumallit | ei |
+| `GET /api/v1/competitors/{bib}` | public (tunnisteet commentator) | sarjan lukumalli, vain HK | ETag, 304 |
+| `GET /api/v1/teams/{bib}` | public | kaikkien osuuksien mallit, vain viesti | ei |
+| `GET /api/v1/teams/{bib}/legs/{leg}` | public | osuuden malli, vain viesti | ETag, 304 |
+| `GET /api/v1/status/api` | operations | palvelun ja sovittimen tilastot (V-VM-10) | ei; vastaa myös ennen latausta |
+
+`standings`-parametrit: `point` (`finish`, `start`, `dnf` tai väliaikapisteen tunniste),
+`upcoming`, `include=dnf,dsq,dns`, `splits=all|{id},…`, `split_mode=cumulative|leg` ja
+`min_level`.
+
+**Uudet puhtaat yksiköt:** `Tp/RestStandings` (tilakoodit V-API-6, aikojen esitys V-API-5,
+pistetunnisteet V-API-4, kyselyparametrit, JSON), `Tp/RestPassings` (tapahtumakysely ja JSON) ja
+`Tp/RestCompetitors` (kilpailijan tiedot, matkalla olevan juoksuaika ja virtuaalinen sija,
+tunnisteet V-KLP-2/8, haku V-KLP-3). Lukumalliin (`ClassModel`) kopioidaan nyt samassa
+lukossa myös sarjan nimi, väliaikapisteet, radat, päivämäärä ja ajan tarkkuus. Rivillä on nimi
+osina (V-API-9) ja viestissä joukkueen nimi ja numero.
+
+**Palvelukerros:** `DataProvider` sai kaksivaiheisen kutsun `prepare` → `handle` → `done`.
+Sovitin varaa lukumallin `prepare`ssa, ja sen versio menee kuoren `data_version`-kenttään
+(V-VM-4). Palvelu laskee ETagin avaimesta (polku, parametrit, roolit) ja mallin versiosta,
+vastaa `If-None-Match`-pyyntöön 304:llä mitään rakentamatta ja tallentaa valmiin vastauksen
+`ResponseCache`en (`cache.max_bytes`). Pyynnöt käsitellään yksi kerrallaan
+(`RestServer`in `serviceLock`), joten sovitin voi pitää mallia jäsenmuuttujassa `done`en asti.
+
+**Löydetty ja korjattu virhe (V-ARK-9).** Ensimmäinen ajotesti HkKisaWinillä antoi roskaa
+`data_version`-kenttään, jätti ETagin pois ja antoi tuntemattomasta sarjasta 500. Syy oli
+uusi `PrepareResult`-rakenne (siinä `long long`), joka oli `RestService.h`:ssa
+`#pragma pack`-parin ulkopuolella. bcc32 kääntää sovittimet 1 tavun pakkauksella (`tputil.h`),
+mutta `RestService.cpp`:n oletuspakkauksella, joten kentät olivat eri kohdissa. g++- ja
+MSVC-testit eivät huomanneet virhettä. Korjaus: pack-alue kattaa nyt koko tiedoston
+`RestService.h`, `RestHttp.h`, `RestAuth.h` ja `RestSnapshot.h` (niissä oli vaiheesta 1 ja
+erästä 1 viisi samanlaista rakennetta, jotka eivät vielä olleet aiheuttaneet virhettä) ja
+`RestJson.h`:n `JsonWriter`. Uusi testi `Tests/rest/RestLayoutTest.cpp` kääntää kaikki
+REST-otsikot sekä 1 tavun että oletuspakkauksella ja vertaa jokaisen rakenteen kokoa.
+Tarkistettu, että testi löytää alkuperäisen virheen. Varmuuden vuoksi REST-yksiköiden
+bcc32-objektit poistettiin ennen käännöstä.
+
+**V-TST-3 (HK).** Uusi ydintesti `hk-rest-ranks` (`Tests/core/HkRestRankTests.cpp`, TpCoreHk):
+yhdeksän kilpailijaa tuotannon tiedostoon, ohjelma järjestää ne (`teejarj`) ja laskee sijat
+`haesija`lla, kuten `tallenna`. Lukumallin sijat (`HkSeuranta` + `computeStandings`) ovat
+samat maalissa ja molemmilla väliajoilla. Mukana on tasatulos eri lähtöajoilla, 0,2 sekunnin
+ero (pyöristys tekee siitä tasatuloksen molemmissa), hylätty ajan kanssa, keskeyttänyt,
+matkalla oleva ja lähtemätön. Havainto (laji A): `merk_sijat` (`Hk/HkTls.cpp`) tallentaa
+väliajan sijan vain, jos kilpailijalla on aika myös seuraavassa pisteessä
+(ehto `tulos2(piste + 1)`), joten matkalla olevan viimeisen väliajan `p_sija` jää 0:ksi, kunnes
+`tallenna` laskee sen. Lukumalli antaa sijan aina. Havaintoa ei ole kirjattu rekisteriin.
+
+**V-TST-3 (viesti).** Ydintesti `juk-rest-ranks` (`Tests/core/VRestRankTests.cpp`, TpCoreJuk,
+aineisto `Tests/data/juk/vtst3_kilpsrj.xml`: yksi sarja, kolme osuutta, kaksi väliaikaa
+osuudella): kuusi joukkuetta tuotannon tiedostoon, ohjelma järjestää ne (`teejarj`) ja
+laskee sijat `merk_sijat`illa (`Juk/vApu.cpp`), joka käy järjestetyn listan läpi ja antaa
+saman joukkueajan samalle sijalle. Lukumallin sijat (`VSeuranta` + `computeStandings`) ovat
+samat kaikissa 54 vertailussa: osuuden maali ja molemmat väliajat kolmella osuudella. Mukana
+on tasatulos osuuden maalissa ja loppumaalissa, 0,2 sekunnin ero (viestin järjestys erottaa
+sen), hylätty osuus aikoineen (seuraavat osuudet ilman sijaa), keskeyttänyt ja matkalla oleva
+joukkue. Viestin `haesija` (`Juk/VIx.cpp`) ei sovi vertailukohdaksi, koska se laskee
+väliajankin sijan osuuden maaliavaimella (`jtulos(kilp, osuus, 0)`); `tallenna` ei kutsu sitä.
+
+**Testit 2026-11-30:**
+
+| Ajo | Tulos |
+|---|---|
+| g++ kolmella CI-asetuksella | kaikki läpi |
+| MSVC `RestTest` | 167/167 |
+| ThreadSanitizer | 3 ajoa, ei löydöksiä |
+| Ydintestit | 22 PASS (uudet `hk-rest-ranks` ja `juk-rest-ranks` mukana), 19 XFAIL; 8 FAIL ovat ASan- ja Debug-ohjelmia, joita ei käännetty |
+| bcc32 | HkKisaWin ja ViestiWin OK, ei varoituksia uusista tiedostoista |
+| Ajotesti HkKisaWin (testikilpailu ilman kilpailijoita) | `standings` 200 + ETag, `If-None-Match` 304, tuntematon sarja ja piste 404, osuuspolku 400, `passings` 200, haku 200, tuntematon kilpailija 404, `teams` 400 `relay_only`, `status/api` ilman avainta 401 |
+
+ViestiWiniä ei ole ajettu, eikä kumpaakaan ohjelmaa ole ajettu kilpailijoiden kanssa.
+
+**Tekemättä:**
+
+- Sarjayhdistelmät (V-API-8) `standings`-päätepisteessä: nyt 404 `class_not_found`.
+- `passings` ei rajaa piilotettuja väliaikapisteitä (`va_piilota`); siksi päätepiste on
+  commentator-roolille.
+- Välimuistin avain ei täydennä oletusarvoja (`?point=finish` ja ilman parametria ovat eri
+  avaimia; molemmat oikein, vain välimuistin osumat vähenevät).
+- Kilpailijahaku rakentaa tarvittaessa kaikkien sarjojen mallit. Koko kilpailun malli (V-VM-5)
+  kuuluu vaiheeseen 3.
+- Lukumallin rakennus tapahtuu pyyntölukon (`serviceLock`) sisällä, joten rakennuksen ajan
+  muut pyynnöt odottavat. Kuormitustesti (erä 6) näyttää, riittääkö tämä.
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa:**
+
+50. **IOF-tila** kuten ohjelman oma IOF XML (`IOFStatus`): T = OK, - ja I = Finished,
+    P/V = DidNotEnter. Ohjelma jättää M, O ja X tilaan Active, rajapinta antaa niille
+    MissingPunch, OverTime ja NotCompeting. Lisäksi `status_code` on ohjelman tilakirjain.
+51. **Aikojen esitys:** `M:SS` alle tunnin, muuten `H:MM:SS`, desimaalit pisteen jälkeen
+    katkaistuna; desimaalien määrä `laika`-asetuksesta (`laika` − 9, enintään 3).
+52. **Viestin `standings` ilman osuutta** on viimeinen osuus (joukkueen tulos).
+53. **`point=start`** listaa kaikki lähtöajalliset lähtöjärjestyksessä; `upcoming=true` vain ne,
+    joilla ei ole aikoja eikä lopputilaa ja joiden lähtöaika ei ole vielä mennyt.
+54. **`include`-rivit** tulevat sijoitettujen jälkeen numerojärjestyksessä; `point=dnf` listaa
+    hylätyt ja keskeyttäneet numerojärjestyksessä.
+55. **`split_mode=leg`:** aika edellisestä *näkyvästä* pisteestä; sija niiden kesken, joilla on
+    sija pisteessä.
+56. **Ero kärkeen** lasketaan näytetystä ajasta, ei järjestysavaimesta.
+57. **`passings`** on commentator-roolille, oletustyypit `passing` ja `correction`, `limit`
+    1–500. Tapahtuman sija on ohjelman sija tallennushetkellä (HK), ero on aina null.
+58. **Haku** palauttaa enintään 100 osumaa (`more`), nimi täsmää osana ilman kirjainkokoa
+    (vain ASCII-kirjaimet); kaikkien annettujen ehtojen pitää täsmätä. Haku on
+    commentator-roolille.
+59. **Tunnisteet** (`ids`) näytetään commentator-roolille ja sitä ylemmille, vain olemassa olevat;
+    viestissä `iof` on aina null.
+60. **Matkalla oleva** (`running`): lähtenyt, ei maaliaikaa eikä lopputilaa. Virtuaalinen sija
+    lasketaan maaliin tulleiden aikoihin.

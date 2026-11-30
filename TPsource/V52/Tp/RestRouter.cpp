@@ -21,7 +21,7 @@ namespace rest {
 static const RoleSet READ = ROLE_PUBLIC;
 static const RoleSet STATUS_ROLES = ROLE_COMMENTATOR | ROLE_OPERATIONS;  // V-STA-1
 
-// Phase 1 operations (requirements chapter 11). Keep in step with
+// Operations of phases 1 and 2 (requirements chapter 11). Keep in step with
 // doc/api/openapi.yaml; Tests/rest/RestSpecTest.cpp checks it.
 static const RouteDef ROUTES[] = {
 	{ R_API_ROOT,            "GET", "/api",                           "getApiRoot",          ACCESS_OPEN,  0, DOMAIN_ANY },
@@ -40,7 +40,16 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_CLASS_LEG_SPLITS, "GET", "/api/v1/classes/{class}/legs/{leg}/splits", "getClassLegSplits", ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
 	{ R_V1_CONTROLS,         "GET", "/api/v1/controls",               "getControls",         ACCESS_ROLES, READ, DOMAIN_ANY },
 	{ R_V1_STATUS,           "GET", "/api/v1/status",                 "getStatus",           ACCESS_ROLES, STATUS_ROLES, DOMAIN_ANY },
-	{ R_V1_STATUS_CONNECTIONS, "GET", "/api/v1/status/connections",   "getStatusConnections", ACCESS_ROLES, ROLE_OPERATIONS, DOMAIN_ANY }
+	{ R_V1_STATUS_CONNECTIONS, "GET", "/api/v1/status/connections",   "getStatusConnections", ACCESS_ROLES, ROLE_OPERATIONS, DOMAIN_ANY },
+	// Phase 2 (requirements chapter 11, CIS).
+	{ R_V1_CLASS_STANDINGS,  "GET", "/api/v1/classes/{class}/standings", "getClassStandings", ACCESS_ROLES, READ, DOMAIN_ANY },
+	{ R_V1_CLASS_LEG_STANDINGS, "GET", "/api/v1/classes/{class}/legs/{leg}/standings", "getClassLegStandings", ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
+	{ R_V1_CONTROL_PASSINGS, "GET", "/api/v1/controls/{code}/passings", "getControlPassings", ACCESS_ROLES, ROLE_COMMENTATOR, DOMAIN_ANY },
+	{ R_V1_COMPETITORS,      "GET", "/api/v1/competitors",            "searchCompetitors",   ACCESS_ROLES, ROLE_COMMENTATOR, DOMAIN_ANY },
+	{ R_V1_COMPETITOR,       "GET", "/api/v1/competitors/{bib}",      "getCompetitor",       ACCESS_ROLES, READ, DOMAIN_INDIVIDUAL_ONLY },
+	{ R_V1_TEAM,             "GET", "/api/v1/teams/{bib}",            "getTeam",             ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
+	{ R_V1_TEAM_LEG,         "GET", "/api/v1/teams/{bib}/legs/{leg}", "getTeamLeg",          ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
+	{ R_V1_STATUS_API,       "GET", "/api/v1/status/api",             "getStatusApi",        ACCESS_ROLES, ROLE_OPERATIONS, DOMAIN_ANY }
 };
 
 typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];

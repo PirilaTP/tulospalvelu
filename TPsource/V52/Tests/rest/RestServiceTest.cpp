@@ -320,3 +320,119 @@ TEST_CASE("forwarded client address used for key IP checks (V-SEC-5)") {
 	CHECK(s.handle(req, "127.0.0.1", NOW, 0).response.status == 200);
 	CHECK(s.handle(req, "10.9.9.9", NOW, 0).response.status == 403);  // untrusted peer
 }
+
+namespace {
+
+// A provider whose class splits come from a read model of version 7.
+struct ModelData : public FakeData {
+	ModelData() : prepares(0), dones(0), modelVersion(7), clock(false), fail(false) {}
+	PrepareResult prepare(RouteId, const RouteMatch &, const HttpRequest &, RoleSet)
+	{
+		prepares++;
+		PrepareResult p;
+		if (fail) {
+			p.result = HandlerResult::fail(404, "class_not_found", "Unknown class.");
+			return p;
+		}
+		p.dataVersion = modelVersion;
+		p.cacheable = true;
+		p.clockDependent = clock;
+		return p;
+	}
+	void done() { dones++; }
+	int prepares, dones;
+	long long modelVersion;
+	bool clock, fail;
+};
+
+} // namespace
+
+TEST_CASE("model operations: version in the envelope, ETag, 304 and cache (V-VM-4, V-VM-7, V-PAIV-1)") {
+	ModelData d;
+	RestService s(config(), app(), docs(), &d);
+	ServiceResult r = s.handle(get("/api/v1/classes/H21/splits"), "10.0.0.1", NOW, 180);
+	REQUIRE(r.response.status == 200);
+	CHECK(r.response.body.find("\"data_version\":7,") != std::string::npos);
+	REQUIRE(hdr(r.response, "ETag"));
+	std::string etag = *hdr(r.response, "ETag");
+	CHECK(etag.find("\"v7-") == 0);
+	CHECK(d.calls == 1);
+	CHECK(d.dones == 1);
+
+	// Same version: from the cache, the handler is not called.
+	r = s.handle(get("/api/v1/classes/H21/splits"), "10.0.0.1", NOW + 5000, 180);
+	CHECK(r.response.status == 200);
+	CHECK(d.calls == 1);
+	CHECK(d.dones == 2);
+	CHECK(s.cacheStats().hits == 1);
+
+	// If-None-Match: 304 without a body.
+	HttpRequest req = get("/api/v1/classes/H21/splits");
+	HttpHeader h;
+	h.name = "If-None-Match";
+	h.value = etag;
+	req.headers.push_back(h);
+	r = s.handle(req, "10.0.0.1", NOW, 180);
+	CHECK(r.response.status == 304);
+	CHECK(r.response.body.empty());
+	CHECK(d.calls == 1);
+
+	// A new version: new ETag, built again.
+	d.modelVersion = 8;
+	r = s.handle(req, "10.0.0.1", NOW, 180);
+	CHECK(r.response.status == 200);
+	CHECK(*hdr(r.response, "ETag") != etag);
+	CHECK(d.calls == 2);
+
+	// Another parameter or role is another key.
+	r = s.handle(get("/api/v1/classes/H21/splits?min_level=5"), "10.0.0.1", NOW, 180);
+	CHECK(d.calls == 3);
+	r = s.handle(get("/api/v1/classes/H21/splits", "cis-key"), "10.0.0.1", NOW, 180);
+	CHECK(d.calls == 4);
+
+	// Clock-dependent answers change ETag every second (V-VM-8).
+	d.clock = true;
+	r = s.handle(get("/api/v1/classes/H21/splits"), "10.0.0.1", NOW, 180);
+	std::string e1 = *hdr(r.response, "ETag");
+	r = s.handle(get("/api/v1/classes/H21/splits"), "10.0.0.1", NOW + 1000, 180);
+	CHECK(*hdr(r.response, "ETag") != e1);
+
+	// A failed prepare is answered as an error, and done() still runs.
+	d.fail = true;
+	int dones = d.dones;
+	r = s.handle(get("/api/v1/classes/H21/splits"), "10.0.0.1", NOW, 180);
+	CHECK(r.response.status == 404);
+	CHECK(d.dones == dones + 1);
+
+	// status/api: operations only, with the cache statistics (V-STA-5, V-VM-10).
+	CHECK(s.handle(get("/api/v1/status/api"), "10.0.0.1", NOW, 180).response.status == 401);
+	CHECK(s.handle(get("/api/v1/status/api", "cis-key"), "10.0.0.1", NOW, 180).response.status == 403);
+	r = s.handle(get("/api/v1/status/api", "ops-key"), "10.0.0.1", NOW, 180);
+	REQUIRE(r.response.status == 200);
+	CHECK(r.response.body.find("\"uptime_s\":3600,\"ready\":true,\"response_cache\":{\"hits\":") !=
+		std::string::npos);
+	CHECK(r.response.body.find("\"max_bytes\":67108864") != std::string::npos);
+	d.isReady = false;
+	r = s.handle(get("/api/v1/status/api", "ops-key"), "10.0.0.1", NOW, 180);
+	CHECK(r.response.status == 200);   // answered also before the data are loaded
+	CHECK(r.response.body.find("\"ready\":false") != std::string::npos);
+}
+
+TEST_CASE("domain restrictions of the phase 2 operations (V-API-11)") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	ServiceResult r = s.handle(get("/api/v1/teams/5"), "10.0.0.1", NOW, 180);
+	CHECK(r.response.status == 400);
+	CHECK(r.response.body.find("relay_only") != std::string::npos);
+	r = s.handle(get("/api/v1/classes/H21/legs/1/standings"), "10.0.0.1", NOW, 180);
+	CHECK(r.response.body.find("leg_not_applicable") != std::string::npos);
+	AppInfo relay = app();
+	relay.relay = true;
+	RestService v(config(), relay, docs(), &d);
+	r = v.handle(get("/api/v1/competitors/5"), "10.0.0.1", NOW, 180);
+	CHECK(r.response.status == 400);
+	CHECK(r.response.body.find("individual_only") != std::string::npos);
+	// The commentator operations need that role.
+	CHECK(s.handle(get("/api/v1/controls/31/passings"), "10.0.0.1", NOW, 180).response.status == 401);
+	CHECK(s.handle(get("/api/v1/controls/31/passings", "cis-key"), "10.0.0.1", NOW, 180).response.status == 200);
+}

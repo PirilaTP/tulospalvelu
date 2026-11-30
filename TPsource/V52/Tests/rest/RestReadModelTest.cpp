@@ -49,14 +49,15 @@ struct FakeData : public ClassSource, public RecordProbe {
 	bool isBusy;
 	FakeData() : copies(0), fail(false), isBusy(false) {}
 
-	bool copyRows(int classIdx, int leg, const std::vector<int> &records,
-		std::vector<ModelRow> &rows, int &pointCount, long long &lockMs)
+	bool copyClass(int classIdx, int leg, const std::vector<int> &records,
+		ClassModel &m, long long &lockMs)
 	{
 		(void)leg;
 		copies++;
 		if (fail)
 			return false;
-		pointCount = 2;
+		std::vector<ModelRow> &rows = m.rows;
+		m.pointCount = 2;
 		lockMs = 1;
 		for (size_t i = 0; i < records.size(); i++) {
 			int d = records[i];
@@ -308,9 +309,10 @@ struct SlowData : public ClassSource {
 	std::atomic<bool> inCopy;
 	std::atomic<bool> release;
 	SlowData() : copies(0), inCopy(false), release(false) {}
-	bool copyRows(int, int, const std::vector<int> &, std::vector<ModelRow> &rows,
-		int &pointCount, long long &lockMs)
+	bool copyClass(int, int, const std::vector<int> &, ClassModel &m, long long &lockMs)
 	{
+		std::vector<ModelRow> &rows = m.rows;
+		int &pointCount = m.pointCount;
 		copies++;
 		inCopy = true;
 		while (!release)

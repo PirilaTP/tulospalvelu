@@ -31,6 +31,7 @@
 
 #include <string>
 #include <vector>
+#include "RestCache.h"
 #include "RestConfig.h"
 #include "RestHttp.h"
 #include "RestJson.h"
@@ -75,8 +76,6 @@ struct SourceInfo {
 	SourceInfo() : mode("network-client"), lastUpdateMs(0) {}
 };
 
-#pragma pack(pop)
-
 // Result of a data handler.
 struct HandlerResult {
 	int status;                // 200, or an error status
@@ -91,6 +90,18 @@ struct HandlerResult {
 		r.message = msg;
 		return r;
 	}
+};
+
+// What a data operation will be built from, decided before the envelope
+// is written (V-VM-4, V-VM-7, V-VM-8).
+struct PrepareResult {
+	HandlerResult result;       // status != 200: answered with this error
+	long long dataVersion;      // version of the read model; -1 = the
+	                            // competition counter (dataVersion())
+	bool cacheable;             // ETag, If-None-Match and the response cache
+	bool clockDependent;        // fields change with the clock: the second
+	                            // is part of the ETag (V-VM-8)
+	PrepareResult() : dataVersion(-1), cacheable(false), clockDependent(false) {}
 };
 
 // Competition data, implemented by the HK and relay adapters. Called with
@@ -110,6 +121,24 @@ public:
 	// service has already opened and filled with the envelope fields.
 	virtual HandlerResult handle(RouteId id, const RouteMatch &m, const HttpRequest &req,
 		RoleSet roles, JsonWriter &out) = 0;
+	// Optional first step of a data operation: takes the read model the
+	// answer will use, so that its version goes into the envelope and the
+	// ETag. Calls are serialised (one request at a time, see RestServer),
+	// so the adapter may keep the model until done().
+	virtual PrepareResult prepare(RouteId id, const RouteMatch &m, const HttpRequest &req,
+		RoleSet roles)
+	{
+		(void)id;
+		(void)m;
+		(void)req;
+		(void)roles;
+		return PrepareResult();
+	}
+	// Called after every prepare(), whatever the outcome.
+	virtual void done() {}
+	// Fields of GET /api/v1/status/api from the adapter: read models,
+	// events (V-VM-10, V-STA-5). Written into an open object.
+	virtual void writeApiStats(JsonWriter &out) { (void)out; }
 };
 
 // One handled request.
@@ -136,6 +165,11 @@ public:
 	// local time zone offset for the ISO 8601 times (V-API-5).
 	ServiceResult handle(const HttpRequest &req, const std::string &peer, long long nowMs,
 		int utcOffsetMin);
+
+	// Response cache statistics (V-VM-10).
+	CacheStats cacheStats() const { return cache_.stats(); }
+	// Drops every cached response (stage change, V-VM-16).
+	void clearCache() { cache_.clear(); }
 
 	// Response for a request the parser rejected (400, 413, 431, ...).
 	ServiceResult parseError(int status, const char *code, const std::string &peer);
@@ -167,7 +201,12 @@ private:
 	RateLimiter limiter_;
 	RateLimiter authFailures_;  // per client address, AUTH_FAILURES_PER_MIN
 	long long lastPruneMs_;
+	ResponseCache cache_;       // cache.max_bytes (V-VM-7, V-VM-9)
 };
+
+// Every structure here is shared between the service and the adapters,
+// which bcc32 compiles with 1-byte packing (V-ARK-9).
+#pragma pack(pop)
 
 } // namespace rest
 

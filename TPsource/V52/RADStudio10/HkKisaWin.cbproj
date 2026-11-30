@@ -1028,6 +1028,15 @@
         <CppCompile Include="..\Hk\HkSeuranta.cpp">
             <BuildOrder>169</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestStandings.cpp">
+            <BuildOrder>170</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestPassings.cpp">
+            <BuildOrder>171</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestCompetitors.cpp">
+            <BuildOrder>172</BuildOrder>
+        </CppCompile>
         <None Include="..\Hk\BuildNo.h">
             <BuildOrder>103</BuildOrder>
         </None>

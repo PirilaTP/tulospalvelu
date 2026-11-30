@@ -124,8 +124,6 @@ private:
 	Snapshot *cur_;
 };
 
-#pragma pack(pop)
-
 // What a request does with a read model (V-VM-4).
 enum BuildDecision {
 	BUILD_USE_CURRENT,  // the model is up to date
@@ -153,6 +151,8 @@ struct BuildState {
 // builds or waits.
 BuildDecision decideBuild(const BuildState &s, long long nowMs, long long minIntervalMs,
 	long long staleMaxMs);
+
+#pragma pack(pop)
 
 } // namespace rest
 
