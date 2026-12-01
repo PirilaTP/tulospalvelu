@@ -27,7 +27,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). REST-testit on kytketty CI:hin (luku 6.4); vanhan `Tests/run.sh`:n korjaus on yhä tekemättä. |
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
-| 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
+| 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -1224,3 +1224,34 @@ tarkkuudella. Rinnakkaista lähetystä usealta koneelta ei ole, koska saapuvien 
     `kilpparam`-tiedot luetaan ilman lukkoa kuten viestissä (ratkaisu 69). Aktiivinen vaihe
     (`k_pv`) luetaan lukon alla; jos se on laskennan jälkeen eri tai vaiheen vaihto on käynnissä,
     rakennus hylätään ja tehdään uudelleen seuraavalla pyynnöllä.
+
+### 9.13 Kilpailun toisto (tehty 2026-12-01)
+
+Luku kuvaa tehtyä ja ajettua (laji A). Työkalu toistaa oikean, päättyneen HK-kilpailun tulokset
+HkKisaWiniin valitulla nopeudella, jotta kisan etenemistä voi seurata rajapinnan ja sen
+sovellusten (CIS, mobiilitila) kautta. Se on kokeilu- ja esittelytyökalu, ei mittaus; mittaukset
+ovat luvuissa 9.10–9.12.
+
+| Tiedosto (`Tests/load/`) | Sisältö |
+|---|---|
+| `replay-results.py` | `prepare`: kilpailukansion kopio ilman tuloksia (ajat, sijat ja tilat T/K/H nollattu; muut tilat, kuten E, säilyvät), `laskenta.cfg` (`RESTAPI=1`, `YHTEYS1=UDPI:15901:AUTO`), `restapi.xml` ja `Init.cfg`. `send`: alkuperäiset väli- ja maaliajat sekä tilat `VAIN_TULOST`-sanomina kisan aikajärjestyksessä, tiivistettynä annettuun aikaan; tila T 60 s, H 120 s ja K 300 s kisa-aikaa kilpailijan viimeisen ajan jälkeen. `check`: ohjelman `KILP.DAT` vastaa lähdettä. Python 3.8+, ei paketteja. |
+| `run-replay.ps1` | Koko ajo: alkutila, ohjelma, valinnaisesti Caddy (`-Proxy`), toisto ja tarkistus. Ohjelma jää käyntiin katselua varten (`-Close` sulkee). |
+
+Käyttöohje: `Tests/load/README.md`, luku "Replay of a competition".
+
+**Ajot 2026-12-01** (commit 9869c7d:n binäärit): yösuunnistus, 159 kilpailijaa, 36 sarjaa ja 490
+tallennusta. 10 minuutin toisto (18-kertainen nopeus) ja 1 minuutin toisto Caddyn kautta
+(180-kertainen, noin 8 tallennusta sekunnissa). Lopputila vastasi lähdettä kaikilla
+kilpailijoilla. Rajapinnan `status`-näkymän luvut vastasivat lähteen tiloja (140 tulosta, 5
+keskeyttänyttä, 1 hylätty).
+
+**Havainto:** 10 minuutin ajossa ohjelma ei kuitannut yhtä tallennusta (457/490) kahden sekunnin
+odotusajassa eikä uuden ALKUT-kättelyn jälkeen. Ohjelma ja rajapinta toimivat koko ajan, eikä
+ohjelmassa ollut avoinna ilmoitusikkunaa. Kun samaa tallennusta yritettiin hetken kuluttua
+uudelleen, se meni läpi. Myös loput tallennukset menivät läpi. Syytä ei selvitetty. Työkalun
+oletusodotusaika on siksi 10 s, ja keskeytynyt toisto jatkuu `--skip`-parametrilla. Ensimmäisessä
+yrityksessä HkKisaWin sulkeutui hallitusti (REST-loki `stopped`). Samaan aikaan työkalun
+ensimmäinen versio lähetti liian pitkiä sanomia (ALKUT 9 tavua, `VAIN_TULOST` 26 tavua).
+Yhteyttä sulkeutumiseen ei todettu, koska sulkeutuminen saattoi johtua myös ikkunasta tehdystä
+sulkemisesta. Kumpikin on syytä selvittää, ennen kuin vastaanoton toimintavarmuudesta tehdään
+päätelmiä.

@@ -12,6 +12,8 @@ the program itself gets no new dependencies.
 | `LoadTest.java` | The clients and the measurements; writes a Markdown report. |
 | `ResultStream.java` | Result stream (V-KUO-2): a timing station that sends split and finish times, corrections and status changes to the program over its own UDP workstation protocol. |
 | `run-load.ps1` | One run: data, program, optional Caddy, optional result stream, load, report, clean shutdown. |
+| `replay-results.py` | Replay of a finished HK competition (section below): start state without results, the original results sent over UDP in race order, comparison with the original. Python 3.8+, no packages. |
+| `run-replay.ps1` | One replay: start state, program, optional Caddy, replay, check; leaves the program running for viewing. |
 | `results/` | Local reports, named `<label>-<domain>-<variant>-<profile>[-same][-stream].md`; the stream adds `…-results.md`. Not in version control: the tracked values (requirement V-KUO-9) and the findings of each run are written into `doc/rest-api-toteutus.md`. |
 
 ## Run
@@ -73,6 +75,67 @@ The program accepts one packet at a time: the receive thread answers NAK while t
 inbound slot is taken, and `tarkcom` empties the slot after a pause when it finds it empty
 (HK 50 ms, relay 15 ms). The achieved rate is therefore limited by the program, not by the
 tool; the reports show it.
+
+## Replay of a competition (`run-replay.ps1`)
+
+Plays the results of a real, finished HK competition again into HkKisaWin, so that the race
+can be followed through the REST API and its applications (CIS, mobile status) at a chosen
+speed: for trying out the applications, demonstrations and manual testing of the API with
+real names, classes and time distributions. It is not a measurement; the load test above is.
+
+```powershell
+cd TPsource\V52\Tests\load
+.\run-replay.ps1 -Source C:\data\my-race -Minutes 10                      # API on 8080
+.\run-replay.ps1 -Source C:\data\my-race -Minutes 10 -Proxy -Caddy C:\tools\caddy.exe
+.\run-replay.ps1 -Source C:\data\my-race -Minutes 1 -Quiet -Close        # quick check
+```
+
+`-Source` is the folder of the finished competition: `KILP.DAT` and `KilpSrj.xml` are needed,
+other `*.xml` files (courses) are copied too. The source folder is only read. Needs the GUI
+programs built, the C++Builder runtime (`-RuntimePath`), Python 3.8+ (`-Python`, `TP_PYTHON` or
+the `py` launcher) and for `-Proxy` Caddy 2. Ports 8080, 15901 (`-UdpPort`) and with `-Proxy`
+8090 must be free.
+
+The run:
+
+1. `replay-results.py prepare` writes the start state into `-Folder` (default
+   `%LOCALAPPDATA%\tulospalvelu-dev\replay`, recreated on every run): `KILP.DAT` with every split
+   and finish time and place cleared, and the status marks T (accepted), K (did not finish) and
+   H (disqualified) set back to `-`. Other marks, such as E (did not start), are kept because
+   they are not race events. Entries, classes, start times and cards stay as they are.
+   `laskenta.cfg` gets `RESTAPI=1` and `YHTEYS1=UDPI:15901:AUTO` (receive only), `restapi.xml`
+   allows `public` and `commentator` without a key, and `Init.cfg` opens the competition.
+2. HkKisaWin starts in that folder. With `-Proxy` the proxy package runs in Caddy on
+   `127.0.0.1:8090`: CIS at `/app/cis/`, mobile status at `/app/mobile-status/`, portal at
+   `/portal/`. The API is also on `http://127.0.0.1:8080/api/v1/`.
+3. `replay-results.py send` sends the results of `-Source` as `VAIN_TULOST` packets, as a
+   finish-line machine would (same protocol as `ResultStream.java`): split and finish times at
+   race time start + result, and T 60 s, H 120 s and K 300 s of race time after the
+   competitor's last time. The race is compressed into `-Minutes`; the log shows each save
+   with its race clock (t0 = 12 h, `--t0`).
+4. `replay-results.py check` compares the times and status marks of the program's `KILP.DAT`
+   with `-Source`; the exit code is 0 when they are equal.
+
+The program and Caddy are left running for viewing; close HkKisaWin from its window (or give
+`-Close`). `-Stage` selects the stage of a multi-stage competition (the program must have the
+same stage active).
+
+The steps can also be run separately, for example to replay into a program started by hand:
+
+```powershell
+python replay-results.py prepare --src C:\data\my-race --out C:\temp\replay
+# start HkKisaWin in C:\temp\replay (Init.cfg opens the competition)
+python replay-results.py send --src C:\data\my-race --minutes 10
+python replay-results.py check --src C:\data\my-race --out C:\temp\replay
+```
+
+If the program does not acknowledge a save within `--limit` seconds (default 10), `send`
+starts a new connection (ALKUT) and sends it again; if that fails too, it stops and prints
+the `--skip` value that continues from that save. Only HK data are supported (a relay
+`KilpSrj.xml` is rejected), and emit card readings (`EMIT.DAT`) are not replayed, so the
+emit views of the program stay empty. Times on the API use the competition date; estimates
+that compare with the computer clock (running time of competitors on the course) therefore
+do not match the replayed race clock.
 
 ## Acceptance (V-KUO-5)
 
