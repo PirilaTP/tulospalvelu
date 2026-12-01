@@ -54,6 +54,25 @@ wchar_t *ISOdatetime(int des, bool zone)
    return(ln);
 }
 
+// Monennenko päivän (-1, 0 tai 1) puolella kilpailun alkupäivästä aika on. alku ja aika ovat
+// ohjelman sisäisiä aikoja (ms, nollahetki tt0 tuntia); alku on kilpailun (vaiheen) ensimmäinen
+// lähtö kilpailupäivänä. Aika tulkitaan välille 2 h ennen ... 22 h jälkeen alun: hieman
+// ensimmäistä lähtöä aiemmat lähdöt pysyvät samassa päivässä, ja puolenyön jälkeiset lähdöt,
+// maaliintulot ja yön yli kestävät viestit siirtyvät seuraavaan päivään. IOF XML 3.0 -vienti.
+int IOFpaivaSiirto(int alku, int aika, int tt0)
+{
+   const long TUNTI_MS = 3600000L;
+   long kello, ero;
+
+   kello = (alku + (tt0 + 48) * TUNTI_MS) % (24 * TUNTI_MS);	// alun kellonaika 0 ... 24 h
+   ero = ((aika - alku) % (24 * TUNTI_MS) + 26 * TUNTI_MS) % (24 * TUNTI_MS) - 2 * TUNTI_MS;
+   if (kello + ero >= 24 * TUNTI_MS)
+	   return(1);
+   if (kello + ero < 0)
+	   return(-1);
+   return(0);
+}
+
 // Aikavyöhykkeen siirtymä annetulle paikalliselle päivälle ja kellonajalle, esim. L"+03:00".
 // Kesäaika määräytyy annetun päivän mukaan (ei nykyhetken), joten syyskuun kilpailu saa
 // kesäajan siirtymän, vaikka tiedosto kirjoitettaisiin talvella.

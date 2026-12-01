@@ -616,9 +616,12 @@ void __fastcall TTulosteForm::ButtonTulostaClick(TObject *Sender)
 				if (PisteLista[0] == 0)
 					break;
 				}
+			// Tulokset ja emit-väliajat: HTML 1. vaiheessa (kuten ennen), IOF XML 3.0 (X)
+			// kaikissa vaiheissa, koska vienti käyttää vain kyseisen vaiheen emit-tietoja
 			if (tulostettava[CBSisalto->ItemIndex] == L'F' &&
 				(kohde[KohdeIndex] != L'I' ||
-				 (tiedTyyppi != L'H' && tiedTyyppi != L'M' && wcswcind(tiedTyyppi, L"VXWY") < 0))) {
+				 (tiedTyyppi != L'H' && tiedTyyppi != L'M' && tiedTyyppi != L'X') ||
+				 (k_pv > 0 && tiedTyyppi != L'X'))) {
 				Application->MessageBoxW(L"Pyydetty tulosteyhdistelmä ei käytettävissä tähän tulosteeseen",
 					L"Rajoitus", MB_OK);
 				break;

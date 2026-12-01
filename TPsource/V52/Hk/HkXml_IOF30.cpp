@@ -966,6 +966,7 @@ void kirjIOF30VainRadatXml(wchar_t *outfname, IOFCourseData *CseData)
 static void put_wxml_iofdatetime(TextFl *tul_tied, wchar_t *tag, int Date, INT32 value, int level, int len = 8, wchar_t dcep = L'.');
 static void put_wxml_ioftime(TextFl *tul_tied, wchar_t *tag, int Date, INT32 value, int level);
 static INT32 IOF30vaiheenAlku(int i_pv);
+static int IOF30pvmAjalle(int i_pv, INT32 t);
 
 int xmlIOF30ots(tulostusparamtp *tulprm)
    {
@@ -1108,9 +1109,9 @@ void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
    tul_tied->put_wtagparams(XMLhae_tagName(TAGResult, IOF3Tags, nIOF3Tags), ln, false, level++);
    tul_tied->put_wxml_d(XMLhae_tagName(TAGBibNumber, IOF3Tags, nIOF3Tags), kilp.id(), level);
    if (kilp.TLahto() != TMAALI0)
-		put_wxml_iofdatetime(tul_tied, XMLhae_tagName(TAGStartTime, IOF3Tags, nIOF3Tags), pvparam[k_pv].Date, kilp.TLahto(), level);
+		put_wxml_iofdatetime(tul_tied, XMLhae_tagName(TAGStartTime, IOF3Tags, nIOF3Tags), IOF30pvmAjalle(k_pv, kilp.TLahto()), kilp.TLahto(), level);
    if (kilp.maali(0) != TMAALI0)
-		put_wxml_iofdatetime(tul_tied, XMLhae_tagName(TAGFinishTime, IOF3Tags, nIOF3Tags), pvparam[k_pv].Date + (kilp.maali(0) < kilp.TLahto() ? 1 : 0),
+		put_wxml_iofdatetime(tul_tied, XMLhae_tagName(TAGFinishTime, IOF3Tags, nIOF3Tags), IOF30pvmAjalle(k_pv, kilp.maali(0)),
 			kilp.maali(0), level, pvparam[k_pv].laika, L'.');
    if (kilp.hyv() && kilp.tulos2(0)) {
 	   tul_tied->put_wxml_s(XMLhae_tagName(TAGTime, IOF3Tags, nIOF3Tags), sekTulos(NULL, kilp.tulos2(0), pvparam[k_pv].pyor[3]), level);
@@ -1187,6 +1188,20 @@ static INT32 IOF30vaiheenAlku(int i_pv)
 		   alku = t;
 	   }
    return(alku);
+   }
+
+// Ajan t päivämäärä (päivänumero): vaiheen päivä, tai seuraava päivä, kun aika on vaiheen
+// alun (IOF30vaiheenAlku) jälkeen puolenyön toisella puolella. Aika tulkitaan välille
+// 2 h ennen ... 22 h jälkeen vaiheen alun, jotta hieman ensimmäistä sarjalähtöä aiemmat
+// lähdöt pysyvät samassa päivässä ja yön yli kestävät ajat siirtyvät seuraavaan.
+static int IOF30pvmAjalle(int i_pv, INT32 t)
+   {
+   int pvm = pvparam[i_pv].Date;
+   INT32 alku = IOF30vaiheenAlku(i_pv);
+
+   if (pvm <= 0 || alku == TMAALI0 || t == TMAALI0)
+	   return(pvm);
+   return(pvm + IOFpaivaSiirto(alku, t, t0));
    }
 
 // Kirjoittaa kellonaikaelementin aikavyöhykkeen siirtymän kanssa (esim. 10:00:00+03:00).
@@ -1356,7 +1371,7 @@ void xmlIOF30Lahto(kilptietue& kilp, int i_pv, tulostusparamtp *tulprm)
    swprintf(ln, L"raceNumber=\"%d\"", i_pv+1);
    outfl->put_wtagparams(XMLhae_tagName(TAGStart, IOF3Tags, nIOF3Tags), ln, false, level++);
    outfl->put_wxml_d(XMLhae_tagName(TAGBibNumber, IOF3Tags, nIOF3Tags), kilp.id(i_pv), level);
-   put_wxml_iofdatetime(outfl, XMLhae_tagName(TAGStartTime, IOF3Tags, nIOF3Tags), pvparam[i_pv].Date, kilp.TLahto(i_pv, false, 0), level);
+   put_wxml_iofdatetime(outfl, XMLhae_tagName(TAGStartTime, IOF3Tags, nIOF3Tags), IOF30pvmAjalle(i_pv, kilp.TLahto(i_pv, false, 0)), kilp.TLahto(i_pv, false, 0), level);
    if (kilp.pv[i_pv].badge[0])
 	   outfl->put_wxml_d(XMLhae_tagName(TAGControlCard, IOF3Tags, nIOF3Tags), kilp.pv[i_pv].badge[0], level);
    outfl->put_wantitag(XMLhae_tagName(TAGStart, IOF3Tags, nIOF3Tags), --level);

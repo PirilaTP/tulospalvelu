@@ -64,3 +64,38 @@ TEST_CASE("ISOzoneLocal: siirtyma maaraytyy annetun paivan mukaan, ei nykyhetken
 	else
 		CHECK(wcscmp(kesa, talvi) == 0);
 }
+
+int IOFpaivaSiirto(int alku, int aika, int tt0);
+
+// Sisainen aika kellonajasta: ms nollahetkesta tt0 (tuntia), kuten ohjelmassa
+static int sis(int h, int min, int tt0)
+{
+	return(((h - tt0) * 60 + min) * 60000);
+}
+
+TEST_CASE("IOFpaivaSiirto: puolenyon jalkeiset ajat seuraavalle paivalle")
+{
+	for (int tt0 = 0; tt0 <= 12; tt0 += 12) {
+		int alku = sis(23, 30, tt0);
+		// Ensimmainen lahto 23:30: 23:30 ja 23:50 samana paivana, 00:10 ja 00:50 seuraavana
+		CHECK(IOFpaivaSiirto(alku, sis(23, 30, tt0), tt0) == 0);
+		CHECK(IOFpaivaSiirto(alku, sis(23, 50, tt0), tt0) == 0);
+		CHECK(IOFpaivaSiirto(alku, sis(0, 10, tt0), tt0) == 1);
+		CHECK(IOFpaivaSiirto(alku, sis(24, 10, tt0), tt0) == 1);
+		CHECK(IOFpaivaSiirto(alku, sis(0, 50, tt0), tt0) == 1);
+		// Hieman ensimmaista sarjalahtoa aiempi lahto pysyy samassa paivassa
+		CHECK(IOFpaivaSiirto(alku, sis(22, 0, tt0), tt0) == 0);
+		}
+}
+
+TEST_CASE("IOFpaivaSiirto: paivakilpailu ja yon yli kestava viesti")
+{
+	for (int tt0 = 0; tt0 <= 12; tt0 += 12) {
+		CHECK(IOFpaivaSiirto(sis(10, 0, tt0), sis(9, 30, tt0), tt0) == 0);
+		CHECK(IOFpaivaSiirto(sis(10, 0, tt0), sis(21, 0, tt0), tt0) == 0);
+		// Viesti alkaa 23:00 ja viimeiset tulevat maaliin seuraavana aamuna klo 10
+		CHECK(IOFpaivaSiirto(sis(23, 0, tt0), sis(10, 0, tt0), tt0) == 1);
+		// Alku juuri puolenyon jalkeen: edellisen illan lahto (23:50) edelliselle paivalle
+		CHECK(IOFpaivaSiirto(sis(0, 10, tt0), sis(23, 50, tt0), tt0) == -1);
+		}
+}

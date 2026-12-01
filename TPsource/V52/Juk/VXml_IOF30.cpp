@@ -38,6 +38,7 @@
 #pragma hdrstop
 #include <sys/stat.h>
 #include "VDeclare.h"
+#include "VRinnakkaisOsuus.h"
 
 extern INT tarkkuusparam;
 extern bool kirjXMLkaikki;
@@ -955,6 +956,17 @@ static INT32 IOF30kilpailunAlku(void)
    return(alku);
 }
 
+// Joukkueen yhteisaika osuusryhm‰n tosuus loppuun: 0, jos ryhm‰ on kesken. Rinnakkaisosuuksilla
+// tTulos ilman tlslisaa palauttaa kesken olevalle ryhm‰lle maaliintulleiden lukum‰‰r‰n
+// (SEK*n), ei aikaa; kesken oleva ryhm‰ tunnistetaan tlslisasta (kuten VIx.cpp).
+static INT32 IOF30yhtTulos(kilptietue& kilp, int tosuus)
+{
+   __int64 lisa = 0;
+   INT32 t = kilp.tTulos(tosuus, 0, &lisa);
+
+   return(lisa == 0 ? t : 0);
+}
+
 int xmlIOF30ots(tulostusparamtp *tulprm)
    {
    wchar_t ln[602], level = 0;
@@ -1087,7 +1099,7 @@ int xmlIOF30srjots(int sarja, tulostusparamtp *tulprm)
             s_legTimes[os][s_legCount[os]++] = t;
          }
       for (int os = 0; os < ntosuus; os++) {
-         INT32 t = k.tTulos(os, 0);
+         INT32 t = IOF30yhtTulos(k, os);
          if (t > 0 && (s_cumFastest[os] == 0 || t < s_cumFastest[os]))
             s_cumFastest[os] = t;
          }
@@ -1118,21 +1130,50 @@ static wchar_t *ISOtimeLocal(wchar_t *datestr, int time)
    return buf;
 }
 
-// Ajan p‰iv‰m‰‰r‰: kilpailun p‰iv‰, tai seuraava p‰iv‰, jos aika on ennen
-// sarjan (tai joukkueen) l‰htˆaikaa eli puolenyˆn j‰lkeen.
+// Ajan p‰iv‰m‰‰r‰: kilpailun p‰iv‰, tai seuraava p‰iv‰, kun aika on kilpailun alun
+// (IOF30kilpailunAlku, aikaisin sarjan l‰htˆ) j‰lkeen puolenyˆn toisella puolella.
+// Aika tulkitaan v‰lille 2 h ennen ... 22 h j‰lkeen kilpailun alun, joten myˆs
+// myˆhemmin yˆll‰ l‰htev‰n sarjan ajat ja yˆn yli kest‰v‰t viestit saavat oikean p‰iv‰n.
 static wchar_t *IOF30aikaPvm(kilptietue& kilp, INT32 t)
 {
    static wchar_t pvm[20];
-   INT32 alku = Sarjat[kilp.sarja].lahto;
+   INT32 alku = IOF30kilpailunAlku();
+   int dd = DateNoTarkka(kilpparam.Date);
 
-   if (alku == TMAALI0)
-      alku = kilp.Lahto(0);
-   if (alku != TMAALI0 && t < alku) {
-      int dd = DateNoTarkka(kilpparam.Date);
-      if (dd > 0)
-         return(stDateNo(pvm, dd + 1));
+   if (dd <= 0 || alku == TMAALI0 || t == TMAALI0)
+      return(kilpparam.Date);
+   return(stDateNo(pvm, dd + IOFpaivaSiirto(alku, t, t0)));
+}
+
+// Onko osuuden l‰htˆaika tiedossa? Rinnakkaisosuuksien sarjoissa (maxnosuus > 1) Lahto()
+// normalisoi tuntemattoman l‰hdˆn (TMAALI0) nollahetkeksi, joten paluuarvosta ei n‰e,
+// puuttuuko l‰htˆ. Tarkistus seuraa Lahto():n p‰‰ttely‰ (vkilp.cpp).
+static bool IOF30lahtoTiedossa(kilptietue& kilp, int os)
+{
+   sarjatietue *S = &Sarjat[kilp.sarja];
+   int yos;
+
+   if (S->maxnosuus == 1)
+      return(kilp.Lahto(os) != TMAALI0);
+   yos = kilp.yOsuus(os);
+   if (S->aosuus[yos] < 0 || kilp.ostiet[os].ylahto != TMAALI0)
+      return(true);
+#ifdef SKMKV
+   return(kilp.tTulos(yos-1, 0) != 0);
+#else
+   if (LahtoEdellisenTuloksesta(S->nosuus[yos], S->nosuus[yos-1], S->lahtoEdEkaMaalista[yos])) {
+      __int64 lisa = 0;
+      if (S->lahtoEdEkaMaalista[yos] && S->nosuus[yos-1] > 1 && !S->ekaMaaliRatkaisee[yos-1])
+         return(kilp.ekaMaaliTulos(yos-1, 0) != 0);
+      return(kilp.tTulos(yos-1, 0, &lisa) != 0 && lisa == 0);
       }
-   return(kilpparam.Date);
+   // Kukin paikka l‰htee edellisen osuuden saman j‰rjestysnumeron maaliintulosta
+   int os1 = os - S->aosuus[yos] - 1, n = 0;
+   for (int osp = S->aosuus[yos-1] + 1; osp <= S->aosuus[yos]; osp++)
+      if (kilp.Maali(osp, 0) != TMAALI0)
+         n++;
+   return(n > os1);
+#endif
 }
 
 void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
@@ -1173,10 +1214,15 @@ void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 	   tul_tied->put_wantitag(XMLhae_tagName(TAGPerson, IOF3Tags, nIOF3Tags), --level);
 
 	   tul_tied->put_wtag(XMLhae_tagName(TAGResult, IOF3Tags, nIOF3Tags), level++);
-	   tul_tied->put_wxml_d(XMLhae_tagName(TAGLeg, IOF3Tags, nIOF3Tags), os+1, level);
-	   tul_tied->put_wxml_d(XMLhae_tagName(TAGLegOrder, IOF3Tags, nIOF3Tags), 1, level);
+	   // Rinnakkaisosuuksilla (nosuus > 1) yhteinen Leg ja LegOrder 1..n
+	   {
+	   int yos = kilp.yOsuus(os);
+	   tul_tied->put_wxml_d(XMLhae_tagName(TAGLeg, IOF3Tags, nIOF3Tags), yos+1, level);
+	   if (Sarjat[kilp.sarja].nosuus[yos] > 1)
+		   tul_tied->put_wxml_d(XMLhae_tagName(TAGLegOrder, IOF3Tags, nIOF3Tags), os - Sarjat[kilp.sarja].aosuus[yos], level);
+	   }
 	   tul_tied->put_wxml_d(XMLhae_tagName(TAGBibNumber, IOF3Tags, nIOF3Tags), kilp.kilpno, level);
-	   if (kilp.Lahto(os) != TMAALI0)
+	   if (IOF30lahtoTiedossa(kilp, os))
 			tul_tied->put_wxml_s(XMLhae_tagName(TAGStartTime, IOF3Tags, nIOF3Tags), ISOtimeLocal(IOF30aikaPvm(kilp, kilp.Lahto(os)), kilp.Lahto(os)), level);
 	   if (kilp.Maali(os, 0) != TMAALI0)
 			tul_tied->put_wxml_s(XMLhae_tagName(TAGFinishTime, IOF3Tags, nIOF3Tags), ISOtimeLocal(IOF30aikaPvm(kilp, kilp.Maali(os, 0)), kilp.Maali(os, 0)), level);
@@ -1195,7 +1241,7 @@ void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 			   }
 		   }
 	   tul_tied->put_wxml_s(XMLhae_tagName(TAGStatus, IOF3Tags, nIOF3Tags), IOFStatus(&kilp, os), level);
-	   tl_cum = kilp.tTulos(Sarjat[kilp.sarja].yosuus[os], 0);
+	   tl_cum = IOF30yhtTulos(kilp, Sarjat[kilp.sarja].yosuus[os]);
 	   tul_tied->put_wtag(XMLhae_tagName(TAGOverallResult, IOF3Tags, nIOF3Tags), level++);
 	   if (tl_cum != 0) {
 		   int yos = Sarjat[kilp.sarja].yosuus[os];
