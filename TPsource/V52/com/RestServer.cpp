@@ -15,6 +15,7 @@
 #include <exception>
 #include <vector>
 #include "RestServer.h"
+#include "RestWebSocket.h"
 
 // Older SDK headers (classic bcc32) may lack these.
 #ifndef SO_EXCLUSIVEADDRUSE
@@ -207,6 +208,168 @@ static bool sendResult(RestServer::Impl *srv, RestConn *c, ServiceResult &res)
 	return !close;
 }
 
+// ------------------------------------------------------------ WebSocket
+//
+// After an accepted upgrade the connection thread stays in wsLoop (V-WS-1):
+// it reads frames in 100 ms slices, answers client messages, pings and
+// closes through the service under serviceLock (short calls only), and
+// between the slices asks the service for new events. The event log has
+// its own lock, so the save path never waits for a WebSocket client; a
+// slow client blocks only its own thread and is closed when it falls
+// websocket.max_queue events behind (V-WS-7). Proposal 1 of
+// doc/rest-api-toteutus.md 10.4: events are polled every 100 ms (V-WS-5).
+
+enum WsCall { WS_CALL_OPEN, WS_CALL_TEXT, WS_CALL_POLL };
+
+static bool wsService(RestServer::Impl *srv, WsSession &s, WsCall call, const std::string &text,
+	std::vector<std::string> &out)
+{
+	bool ok = true;
+	std::string what;
+	out.clear();
+	EnterCriticalSection(&srv->serviceLock);
+	try {
+		if (call == WS_CALL_OPEN)
+			out = srv->service->wsOpen(s, nowMs(), utcOffsetMinutes());
+		else if (call == WS_CALL_TEXT)
+			out = srv->service->wsText(s, text, nowMs(), utcOffsetMinutes());
+		else
+			out = srv->service->wsPoll(s, nowMs(), utcOffsetMinutes());
+	}
+	catch (std::exception &e) {
+		ok = false;
+		what = e.what();
+	}
+	catch (...) {
+		ok = false;
+		what = "unknown exception";
+	}
+	LeaveCriticalSection(&srv->serviceLock);
+	if (!ok) {
+		srv->log("error ws_exception " + s.client + " " + what);
+		s.closeCode = WS_CLOSE_INTERNAL;
+		s.closeReason = "internal error";
+	}
+	return ok;
+}
+
+static bool wsSendTexts(SOCKET sock, const std::vector<std::string> &msgs)
+{
+	for (size_t i = 0; i < msgs.size(); i++)
+		if (!sendAll(sock, wsFrame(WS_OP_TEXT, msgs[i])))
+			return false;
+	return true;
+}
+
+// Returns the log word of the reason the connection ended.
+static std::string wsLoop(RestServer::Impl *srv, RestConn *c, WsSession &s, const std::string &early)
+{
+	int pingMs, maxMessage;
+	EnterCriticalSection(&srv->serviceLock);
+	pingMs = srv->service->config().websocket.pingIntervalS * 1000;
+	maxMessage = srv->service->config().server.maxRequestBytes;
+	LeaveCriticalSection(&srv->serviceLock);
+	if (pingMs <= 0)
+		pingMs = 30000;
+	WsFrameParser frames(maxMessage > 0 ? (size_t)maxMessage : 16384);
+
+	std::vector<std::string> out;
+	wsService(srv, s, WS_CALL_OPEN, std::string(), out);
+	if (!wsSendTexts(c->sock, out))
+		return "send_failed";
+	if (!early.empty())
+		frames.feed(early.data(), early.size());
+
+	DWORD lastPing = GetTickCount();
+	bool pongPending = false;
+	char buf[4096];
+	for (;;) {
+		WsMessage m;
+		WsParseStatus st;
+		while ((st = frames.next(m)) == WS_MESSAGE) {
+			if (m.opcode == WS_OP_TEXT) {
+				wsService(srv, s, WS_CALL_TEXT, m.payload, out);
+				if (!wsSendTexts(c->sock, out))
+					return "send_failed";
+			}
+			else if (m.opcode == WS_OP_PING) {
+				if (!sendAll(c->sock, wsFrame(WS_OP_PONG, m.payload)))
+					return "send_failed";
+			}
+			else if (m.opcode == WS_OP_PONG) {
+				pongPending = false;
+			}
+			else if (m.opcode == WS_OP_CLOSE) {
+				int code = m.closeCode == WS_CLOSE_NO_STATUS ? WS_CLOSE_NORMAL : m.closeCode;
+				sendAll(c->sock, wsCloseFrame(code, std::string()));
+				return "client_close";
+			}
+			if (s.closeCode)
+				break;
+		}
+		if (st == WS_ERROR) {
+			sendAll(c->sock, wsCloseFrame(frames.errorCode(), frames.errorReason()));
+			return "protocol_error " + frames.errorReason();
+		}
+		if (srv->isStopping()) {
+			sendAll(c->sock, wsCloseFrame(WS_CLOSE_GOING_AWAY, "server stopping"));
+			return "server_stop";
+		}
+
+		if (!s.closeCode) {
+			wsService(srv, s, WS_CALL_POLL, std::string(), out);
+			if (!wsSendTexts(c->sock, out))
+				return "send_failed";
+		}
+		if (s.closeCode) {
+			sendAll(c->sock, wsCloseFrame(s.closeCode, s.closeReason));
+			return "closed " + s.closeReason;
+		}
+
+		if ((int)(GetTickCount() - lastPing) >= pingMs) {
+			if (pongPending) {
+				sendAll(c->sock, wsCloseFrame(WS_CLOSE_GOING_AWAY, "no pong"));
+				return "no_pong";
+			}
+			if (!sendAll(c->sock, wsFrame(WS_OP_PING, std::string())))
+				return "send_failed";
+			pongPending = true;
+			lastPing = GetTickCount();
+		}
+
+		int w = waitReadable(srv, c->sock, 100);
+		if (w < 0 && !srv->isStopping())
+			return "socket_error";
+		if (w <= 0)
+			continue;   // stopping is answered at the top of the loop
+		int n = recv(c->sock, buf, sizeof(buf), 0);
+		if (n <= 0)
+			return "peer_closed";
+		frames.feed(buf, (size_t)n);
+	}
+}
+
+static void wsRun(RestServer::Impl *srv, RestConn *c, ServiceResult &res, HttpRequestParser &parser)
+{
+	srv->logAll(res.log);
+	parser.consume();
+	std::string early = parser.remaining();
+	std::string reason;
+	if (!sendAll(c->sock, res.wsHead))
+		reason = "send_failed";
+	else {
+		srv->log("ws_open " + res.ws.client +
+			(res.ws.clientId.empty() ? std::string() : " client=" + res.ws.clientId));
+		reason = wsLoop(srv, c, res.ws, early);
+	}
+	EnterCriticalSection(&srv->serviceLock);
+	srv->service->wsClosed(res.ws, reason);
+	LeaveCriticalSection(&srv->serviceLock);
+	char n[24];
+	sprintf(n, "%ld", (long)res.ws.messages);
+	srv->log("ws_close " + res.ws.client + " " + reason + " messages=" + n);
+}
+
 static unsigned __stdcall connThread(void *arg)
 {
 	RestConn *c = (RestConn *)arg;
@@ -229,6 +392,11 @@ static unsigned __stdcall connThread(void *arg)
 	for (;;) {
 		while (st == HTTP_COMPLETE) {
 			ServiceResult res = callService(srv, &parser.request(), 0, 0, c->peer);
+			if (res.webSocket) {
+				// The connection is a WebSocket from here on (V-WS-1).
+				wsRun(srv, c, res, parser);
+				goto done;
+			}
 			if (!sendResult(srv, c, res))
 				goto done;
 			started = false;
@@ -486,12 +654,16 @@ void RestServer::stop()
 	CloseHandle(p->acceptThread);
 	p->acceptThread = 0;
 
-	// Unblocks recv() in the connection threads; each thread closes its
-	// own socket after removing itself from the list.
-	EnterCriticalSection(&p->connLock);
-	for (size_t i = 0; i < p->conns.size(); i++)
-		shutdown(p->conns[i]->sock, SD_BOTH);
-	LeaveCriticalSection(&p->connLock);
+	// The connection threads see the stop flag within one 100 ms slice; a
+	// WebSocket thread then sends its close frame (1001). Whatever is still
+	// open after that is unblocked here; each thread closes its own socket
+	// after removing itself from the list.
+	if (WaitForSingleObject(p->allClosed, 500) != WAIT_OBJECT_0) {
+		EnterCriticalSection(&p->connLock);
+		for (size_t i = 0; i < p->conns.size(); i++)
+			shutdown(p->conns[i]->sock, SD_BOTH);
+		LeaveCriticalSection(&p->connLock);
+	}
 
 	if (WaitForSingleObject(p->allClosed, 10000) != WAIT_OBJECT_0) {
 		p->log("stop waiting for connections");

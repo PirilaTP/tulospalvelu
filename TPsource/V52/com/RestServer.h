@@ -28,6 +28,13 @@
 // The log function is called from the server threads without the lock
 // and must itself be thread safe.
 //
+// WebSocket (phase 3, V-WS-1..7): an accepted upgrade of GET /api/v1/ws
+// keeps its connection thread; the thread reads frames in 100 ms slices
+// and asks the service for new events between them (RestService::ws*,
+// under the same lock, short calls only). WebSocket connections count
+// towards server.max_connections and websocket.max_clients. stop() gives
+// them half a second to send their close frame (1001).
+//
 // Failure to bind (port in use) is returned from start() and does not
 // affect the rest of the program (V-LUO-2). Exceptions from the service
 // are caught and answered with 500 (V-LUO-1).

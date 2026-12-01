@@ -9,7 +9,7 @@ namespace rest {
 
 // Compile-time layout checks (V-ARK-9): the same on bcc32, MSVC and g++.
 // A negative array size fails the build.
-typedef char RestEventSizeCheck[sizeof(Event) == 192 ? 1 : -1];
+typedef char RestEventSizeCheck[sizeof(Event) == 200 ? 1 : -1];
 typedef char RestEventNameOffsetCheck[offsetof(Event, name) == 74 ? 1 : -1];
 typedef char RestEventCountryOffsetCheck[offsetof(Event, country) == 186 ? 1 : -1];
 

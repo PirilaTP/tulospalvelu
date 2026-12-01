@@ -95,6 +95,9 @@ public:
 	// value means a request has started (the socket layer uses it to tell
 	// an idle keep-alive connection from a slow request).
 	size_t buffered() const { return buf_.size() - consumed_; }
+	// The buffered bytes themselves, e.g. WebSocket frames that arrived
+	// right after an upgrade request (call consume() first).
+	std::string remaining() const { return buf_.substr(consumed_); }
 
 private:
 	HttpParseStatus fail(int status, const char *code);

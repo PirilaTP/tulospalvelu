@@ -16,6 +16,7 @@
 
 #include "RestService.h"
 #include "RestHash.h"
+#include "RestWebSocket.h"
 #include <stdio.h>
 
 namespace rest {
@@ -30,7 +31,8 @@ RestService::RestService(const RestConfig &cfg, const AppInfo &app, const ApiDes
 	DataProvider *data)
 	: cfg_(cfg), auth_(cfg.authSettings()), app_(app), docs_(docs), data_(data),
 	  limiter_((unsigned int)cfg.rateLimitPerMinPerKey), authFailures_(AUTH_FAILURES_PER_MIN),
-	  lastPruneMs_(0), cache_((size_t)(cfg.cache.maxBytes > 0 ? cfg.cache.maxBytes : 0))
+	  lastPruneMs_(0), cache_((size_t)(cfg.cache.maxBytes > 0 ? cfg.cache.maxBytes : 0)),
+	  wsOpen_(0), wsOpened_(0), wsDropped_(0), wsMessages_(0)
 {
 }
 
@@ -176,7 +178,7 @@ void RestService::writeVersion(JsonWriter &w, RoleSet roles, long long nowMs, in
 	// Features of this build and configuration (V-VER-4). Phase 1 has no
 	// WebSocket, safety picture or documents yet.
 	w.key("features").beginObject()
-		.field("websocket", false)
+		.field("websocket", cfg_.websocket.maxClients > 0)
 		.field("entry", cfg_.entry.enabled)
 		.key("documents").beginObject()
 			.field("html", false).field("json", false).field("pdf", false).field("iof_xml", false)
@@ -310,7 +312,8 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 	}
 	else {
 		const RouteDef &r = *m.route;
-		AuthResult a = authenticate(auth_, req, false, client, nowMs / 1000);
+		// The browser WebSocket cannot set headers: ?key= only there (V-WS-2).
+		AuthResult a = authenticate(auth_, req, r.id == R_V1_WS, client, nowMs / 1000);
 		bool openDoc = r.access == ACCESS_OPEN && (cfg_.docs.isPublic || r.id == R_API_HEALTH);
 		std::string limiterKey = a.clientId.empty() ? "ip:" + client : a.clientId;
 		int retryAfter = 0;
@@ -435,10 +438,52 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 						.field("bytes", (long long)cs.bytes)
 						.field("max_bytes", (long long)cache_.maxBytes())
 						.endObject();
+					w.key("websocket").beginObject()
+						.field("clients", wsOpen_)
+						.field("max_clients", cfg_.websocket.maxClients)
+						.field("opened", wsOpened_)
+						.field("dropped_slow", wsDropped_)
+						.field("messages", wsMessages_)
+						.endObject();
 					if (data_)
 						data_->writeApiStats(w);
 					w.endObject();
 					sendJson(res, req, w.str());
+					break;
+				}
+				case R_V1_WS: {
+					// Upgrade to a WebSocket connection (V-WS-1, V-WS-2, V-VER-5);
+					// the socket layer continues with res.ws.
+					if (!data_ || !data_->ready()) {
+						sendError(res, &req, 503, "not_ready", "Competition data is not loaded yet.");
+						res.response.setHeader("Retry-After", "5");
+						break;
+					}
+					WsHandshake h;
+					if (!wsCheckUpgrade(req, REST_WS_PROTOCOL, h)) {
+						sendError(res, &req, h.status, h.errorCode, h.message);
+						if (h.status == 426) {
+							res.response.setHeader("Upgrade", "websocket");
+							res.response.setHeader("Sec-WebSocket-Version", "13");
+						}
+						break;
+					}
+					if (cfg_.websocket.maxClients <= 0 || wsOpen_ >= cfg_.websocket.maxClients) {
+						sendError(res, &req, 503, "too_many_clients",
+							cfg_.websocket.maxClients <= 0 ? "WebSocket connections are switched off."
+							: "WebSocket connection limit reached.");
+						res.response.setHeader("Retry-After", "5");
+						break;
+					}
+					wsOpen_++;
+					wsOpened_++;
+					res.webSocket = true;
+					res.wsHead = wsAcceptResponse(h);
+					res.response.status = 101;
+					res.closeConnection = false;
+					res.ws.roles = a.roles;
+					res.ws.clientId = a.clientId;
+					res.ws.client = client;
 					break;
 				}
 				default: {
@@ -529,6 +574,150 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 	sprintf(st, "%d", res.response.status);
 	res.log.push_back(client + " " + req.method + " " + redactTarget(req.target) + " " + st);
 	return res;
+}
+
+// ------------------------------------------------------------ WebSocket
+
+static const size_t WS_POLL_LIMIT = 200;        // event messages per poll
+static const long long WS_CONTEXT_MS = 10000;   // class names etc. refreshed
+
+void RestService::wsRefreshContext(WsSession &s, long long nowMs, int utcOffsetMin)
+{
+	s.ctx = PassingsContext();
+	if (data_)
+		data_->eventContext(s.ctx);
+	s.ctx.utcOffsetMin = utcOffsetMin;
+	s.ctx.showCard = (s.roles & ROLE_SAFETY) != 0;   // V-WS-6, V-MAL-5
+	s.ctxAtMs = nowMs;
+}
+
+std::vector<std::string> RestService::wsOpen(WsSession &s, long long nowMs, int utcOffsetMin)
+{
+	std::vector<std::string> out;
+	wsRefreshContext(s, nowMs, utcOffsetMin);
+	EventQuery q;
+	q.limit = 1;
+	EventQueryResult r;
+	if (data_)
+		data_->queryEvents(q, r);
+	s.cursor = r.lastSeq;
+	out.push_back(wsHelloMessage(app_, data_ ? data_->stage() : 0, r.lastSeq, nowMs, utcOffsetMin));
+	return out;
+}
+
+// Buffered events after since (V-WS-4); a gap when they are no longer
+// held or when there are more than websocket.max_queue of them.
+void RestService::wsResume(WsSession &s, long long since, std::vector<std::string> &out)
+{
+	size_t maxQueue = cfg_.websocket.maxQueue > 0 ? (size_t)cfg_.websocket.maxQueue : 1000;
+	EventQueryResult r;
+	if (!data_ || !data_->queryEvents(wsResumeQuery(s.sub, since, maxQueue), r))
+		return;
+	if (r.gap || r.more || r.lastSeq - since > (long long)maxQueue) {
+		EventQuery all;
+		all.since = since;
+		all.limit = 1;
+		all.newestFirst = false;
+		EventQueryResult o;
+		data_->queryEvents(all, o);
+		long long oldest = o.events.empty() ? r.lastSeq : o.events[0].seq;
+		out.push_back(wsGapMessage(since, oldest, r.lastSeq));
+		s.cursor = r.lastSeq;
+		return;
+	}
+	for (size_t i = 0; i < r.events.size(); i++) {
+		if (wsMatches(s.sub, r.events[i])) {
+			out.push_back(wsEventMessage(r.events[i], s.ctx));
+			s.messages++;
+			wsMessages_++;
+		}
+	}
+	s.cursor = r.lastSeq;
+}
+
+std::vector<std::string> RestService::wsText(WsSession &s, const std::string &text, long long nowMs,
+	int utcOffsetMin)
+{
+	std::vector<std::string> out;
+	if (nowMs - s.ctxAtMs > WS_CONTEXT_MS)
+		wsRefreshContext(s, nowMs, utcOffsetMin);
+	WsClientMessage m;
+	std::string code, message;
+	if (!parseWsClientMessage(text, s.ctx.classNames, m, code, message)) {
+		// The connection stays open (decision 77).
+		out.push_back(wsErrorMessage(code, message, m.id));
+		return out;
+	}
+	if (m.op == WS_CLIENT_PING) {
+		out.push_back(wsPongMessage(m.id, nowMs, utcOffsetMin));
+		return out;
+	}
+	if (m.op == WS_CLIENT_SUBSCRIBE)
+		wsRefreshContext(s, nowMs, utcOffsetMin);
+	applyWsMessage(s.sub, m);
+	EventQuery q;
+	q.limit = 1;
+	EventQueryResult r;
+	if (data_)
+		data_->queryEvents(q, r);
+	out.push_back(wsSubscribedMessage(s.sub, m, s.ctx.classNames, r.lastSeq));
+	if (m.op == WS_CLIENT_SUBSCRIBE && m.hasSince && m.since < s.cursor)
+		wsResume(s, m.since, out);
+	return out;
+}
+
+std::vector<std::string> RestService::wsPoll(WsSession &s, long long nowMs, int utcOffsetMin)
+{
+	std::vector<std::string> out;
+	if (!data_)
+		return out;
+	if (!s.sub.active) {
+		// Nothing is sent before the first subscribe (decision 75).
+		EventQuery q;
+		q.limit = 1;
+		EventQueryResult r;
+		if (data_->queryEvents(q, r))
+			s.cursor = r.lastSeq;
+		return out;
+	}
+	EventQueryResult r;
+	if (!data_->queryEvents(wsResumeQuery(s.sub, s.cursor, WS_POLL_LIMIT), r))
+		return out;
+	if (r.lastSeq <= s.cursor && r.events.empty())
+		return out;
+	if (r.gap) {
+		out.push_back(wsGapMessage(s.cursor, r.events.empty() ? r.lastSeq : r.events[0].seq,
+			r.lastSeq));
+		s.cursor = r.lastSeq;
+		return out;
+	}
+	long long maxQueue = cfg_.websocket.maxQueue > 0 ? cfg_.websocket.maxQueue : 1000;
+	if (r.more && r.lastSeq - s.cursor > maxQueue) {
+		// The client reads slower than events arrive (V-WS-7).
+		s.closeCode = WS_CLOSE_POLICY;
+		s.closeReason = "client too slow";
+		wsDropped_++;
+		return out;
+	}
+	if (nowMs - s.ctxAtMs > WS_CONTEXT_MS)
+		wsRefreshContext(s, nowMs, utcOffsetMin);
+	for (size_t i = 0; i < r.events.size(); i++) {
+		if (wsMatches(s.sub, r.events[i])) {
+			out.push_back(wsEventMessage(r.events[i], s.ctx));
+			s.messages++;
+			wsMessages_++;
+		}
+	}
+	s.cursor = r.more && !r.events.empty() ? r.events.back().seq : r.lastSeq;
+	return out;
+}
+
+void RestService::wsClosed(const WsSession &s, const std::string &reason)
+{
+	(void)s;
+	(void)reason;
+	if (wsOpen_ > 0)
+		wsOpen_--;
 }
 
 } // namespace rest

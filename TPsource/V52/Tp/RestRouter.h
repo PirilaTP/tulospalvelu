@@ -56,6 +56,7 @@ enum RouteId {
 	R_V1_TEAM,                  // V-KLP-1, V-API-11
 	R_V1_TEAM_LEG,
 	R_V1_STATUS_API,            // V-STA-5, V-VM-10
+	R_V1_WS,                    // phase 3: WebSocket upgrade (V-WS-1, V-WS-2)
 	R_ROUTE_COUNT
 };
 

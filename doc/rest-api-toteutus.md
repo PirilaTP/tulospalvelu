@@ -28,7 +28,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
-| 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erä 1 valmis: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit. |
+| 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–2 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). |
 | 4–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -1299,10 +1299,12 @@ ellei sovellus tarvitse niitä.
 | Yhteyden säie | `com/RestServer.cpp`: yksi säie yhteyttä kohden, enintään `server.max_connections`. WebSocket-yhteys jää omaan säikeeseensä päivityksen jälkeen. |
 | Palvelun lukko | Palvelin sarjallistaa `RestService`-kutsut omalla lukollaan. WebSocket-säie ei saa pitää sitä odottaessaan, joten tapahtumat luetaan suoraan `EventLog`ista, jolla on oma spin-lukko. |
 | Tapahtumat | `EventLog::append` tallennuspolulla (`Hk/HkRest.cpp`, `Juk/VRest.cpp`), luku `EventLog::query`. |
-| Ohituskerta | `Event::occurrence` lisättiin erässä 1 tietueen täytetavuun (koko pysyy 192 tavuna); sovittimet täyttävät sen erässä 2 samasta pistetaulukosta kuin `standings`-pistetunnisteet. |
+| Ohituskerta | `Event::occurrence` lisättiin erässä 1 tietueen täytetavuun (koko pysyi 192 tavuna; erän 2 `badge` kasvatti sen 200 tavuun); sovittimet täyttävät sen erässä 2 samasta pistetaulukosta kuin `standings`-pistetunnisteet. |
 | Päivityspyyntö | `RestService`: reitti ja todennus kuten muissa pyynnöissä; vastaus 101 tehdään palvelimessa (`wsAcceptResponse`). |
 
 ### 10.4 Päätettävää ennen erää 2
+
+**Päätetty 2026-12-02:** kohdat 1–5 ehdotusten mukaan (luku 10.6).
 
 1. **Uusien tapahtumien herätys.** Ehdotus: WebSocket-säie tarkistaa `EventLog`in `lastSeq`-arvon
    100 ms välein odottaessaan asiakkaan dataa (`select`-aikakatkaisu). Tallennuspolkuun ei tule
@@ -1350,3 +1352,47 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
 77. **Virheellinen asiakasviesti ei katkaise yhteyttä**: palvelin vastaa `error`-viestillä.
     Protokollavirhe (esim. maskaamaton kehys, binääridata) katkaisee yhteyden RFC 6455:n
     sulkukoodilla.
+
+### 10.6 Erä 2: WebSocket palvelimessa (tehty 2026-12-02)
+
+Luku kuvaa tehtyä koodia (laji A). Luvun 10.4 ehdotukset 1–5 hyväksyttiin 2026-12-02
+sellaisinaan.
+
+| Kohta | Toteutus |
+|---|---|
+| Reitti | `GET /api/v1/ws` (`R_V1_WS`, `openWebSocket`), rooli `commentator` (myös `safety`). Avain otsakkeessa tai `?key=`-parametrissa vain tällä reitillä (V-WS-2); lokissa avain peitetään kuten ennen (V-PRX-12). |
+| Päivitys | `RestService::handle`: `wsCheckUpgrade`, 426 (`Upgrade`- ja `Sec-WebSocket-Version`-otsakkeet), 403 tuntemattomalle aliprotokollalle, 503 `not_ready` ennen alkulatausta, 503 `too_many_clients`, kun `websocket.max_clients` täyttyy (0 = pois päältä). Hyväksytty päivitys palauttaa 101-otsakkeet ja yhteyden tilan (`WsSession`). `features.websocket` on `true`, kun `max_clients` > 0. |
+| Yhteyden logiikka | `RestService::wsOpen` (`hello`), `wsText` (tilaukset, `pong`, `error`, jatko `since`-arvosta), `wsPoll` (uudet tapahtumat kursorista, enintään 200 kerralla), `wsClosed`. Puskurista jatketaan vain, jos tapahtumat ovat yhä tallessa ja niitä on enintään `websocket.max_queue`; muuten lähetetään `gap`. Jos asiakas on jäänyt yli `max_queue` tapahtumaa jälkeen, yhteys suljetaan koodilla 1008. Kortin numero (`card`) näytetään vain `safety`-roolille (V-WS-6). |
+| Palvelin | `com/RestServer.cpp`: päivityksen jälkeen yhteyden säie jää `wsLoop`-silmukkaan: kehykset 100 ms:n jaksoissa, palvelun kutsut lukon alla, ping `websocket.ping_interval_s` välein ja sulku, jos pongia ei tule seuraavaan pingiin mennessä. Protokollavirhe suljetaan RFC 6455:n koodilla. Päivityspyynnön perässä samassa paketissa tulleet kehykset käsitellään (`HttpRequestParser::remaining`). `stop()` antaa WebSocket-säikeille 500 ms aikaa lähettää sulkukehys (1001). Lokiin kirjoitetaan `ws_open` ja `ws_close <syy> messages=<n>`. |
+| Sovittimet | Tapahtumaan merkitään rastin ohituskerta (`occurrence`, sama laskutapa kuin `standings`-pistetunnisteissa) ja kortin numero (`badge`). Väliaikapisteen tallennettu aika, jolla on rastikoodi, julkaistaan ensin `punch`- ja sitten `passing`- tai `correction`-tapahtumana (V-WS-6, V-WS-6a). Tyhjennys ei tuota `punch`-tapahtumaa. `queryEvents` ja `eventContext` palvelulle; `passings` käyttää samaa `eventContext`ia. |
+| Tapahtuma | `Event::badge` lisättiin, joten tapahtuman koko on nyt 200 tavua (192 aiemmin). Puskuri, jossa on 5000 tapahtumaa, vie noin 1 MB. |
+| Kuvaukset | OpenAPI: `/api/v1/ws` (101, 400, 401, 403, 426, 429, 503), tunniste `events`, `Passing.card` ja `ApiStatus.websocket`. AsyncAPI valmiiksi (V-SPEC-8): yhteys, aliprotokolla, avaimen välitystavat, asiakasviestit (`subscribe`, `unsubscribe`, `ping`), palvelimen viestit (`hello`, `subscribed`, `unsubscribed`, `pong`, `gap`, `error`) ja kaikki seitsemän tapahtumatyyppiä yhteisellä skeemalla. `kuvaukset.py tarkista` hyväksyy molemmat. |
+| `status/api` | `websocket`: `clients`, `max_clients`, `opened`, `dropped_slow`, `messages`. |
+| GUI-projektit | `RestJsonReader`, `RestWebSocket` ja `RestSubscribe` HkKisaWiniin ja ViestiWiniin. |
+
+**Testit:**
+- Uusi `Tests/rest/RestWsServiceTest.cpp`: päivitys, roolit, avain kyselyssä, rajat, `hello`, tilaukset, `punch` ennen `passing`ia, kortti vain `safety`-roolille, jatko puskurista, `gap` puskurin kierryttyä ja liian monesta tapahtumasta sekä hitaan asiakkaan sulku (1008).
+- `RestServerTest.cpp` (MSVC, oikeat soketit): päivitys, jonka kanssa samassa paketissa tulee tilaus; tapahtuma alle 500 ms:ssa (V-WS-5); ping ja pong; sulkukättely; `max_clients`; maskaamaton kehys (1002); 426; pysäytys (1001).
+- g++ (WSL, kolme tapaa): 179 testitapausta läpi. MSVC Release ja Debug: 191 läpi, ei varoituksia testiohjelman ulkopuolella. Palvelintestit 10 kertaa peräkkäin: kaikki läpi. GUI-ohjelmat kääntyvät bcc32:lla (`build-gui.ps1`).
+
+**Ajot 2026-12-02:**
+- HkKisaWin, kilpailun toisto (luku 9.13, 2 min) ja kaksi WebSocket-asiakasta, toinen Caddyn kautta (V-PRX-7) ja toinen suoraan. Molemmat tilasivat `since: 0`:sta.
+  - Caddyn kautta: 199 `punch`-, 344 `passing`- ja 6 `status`-tapahtumaa. Jokainen `punch` tuli juuri ennen saman tallennuksen väliaikaohitusta.
+  - Suoraan (maali, `passing` ja `status`): 145 maaliohitusta ja 6 tilamuutosta, kuten lähteessä.
+  - Lopputila vastasi lähdettä (`check`).
+- ViestiWin, kuormitustestin viestiaineisto, tulosvirta 45 s ja WebSocket-asiakas: 852 `punch`-tapahtumaa, ja jokaista 831 väliaikaohitusta edelsi oma `punch`. Ajon lopussa palvelin sulki yhteyden koodilla 1001. Kuormitustestin rajat täyttyivät (`standings` 95 % 8 ms, lukko enintään 1 ms), ja kaikki tallennukset tulivat näkyviin.
+
+**Jäljellä vaiheen 3 WebSocket-osasta:** V-WS-6c (`status/api` kertoo oman leimalähteen ja lokiin
+varoitus `SIGPRS`-asetuksesta) ja V-WS-6b (S, saman leimauksen julkaisu vain kerran). Ne tehdään
+erässä 4 tilannekuvan päätepisteiden yhteydessä. Varsinainen viivemittaus kuormassa tehdään
+erässä 6.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+78. **Puskurista jatketaan vain, jos jatkettavia tapahtumia on enintään `websocket.max_queue`**;
+    muuten asiakas saa `gap`-viestin ja hakee tilanteen REST-rajapinnasta. Näin uudelleen
+    yhdistävä asiakas ei joudu heti hitaan asiakkaan sulkuun.
+79. **`punch` julkaistaan myös korjauksesta** (aika muuttuu), ei tyhjennyksestä. V-WS-6 sanoo
+    "asetetaan tai muuttuu".
+80. **`Event::badge`** kasvatti tapahtuman 200 tavuun. Vaihtoehto olisi ollut kortin haku
+    tietueesta lähetyshetkellä, mutta silloin kortti voisi olla jo vaihtunut.

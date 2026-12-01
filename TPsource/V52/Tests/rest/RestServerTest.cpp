@@ -17,7 +17,9 @@
 #include <string>
 #include <vector>
 #include "doctest.h"
+#include "RestChanges.h"
 #include "RestServer.h"
+#include "RestWebSocket.h"
 
 using namespace rest;
 
@@ -35,7 +37,29 @@ long long realNowMs()
 
 class Provider : public DataProvider {
 public:
-	Provider() : throwNext(false) {}
+	Provider() : throwNext(false), events(100) {}
+	bool queryEvents(const EventQuery &q, EventQueryResult &out)
+	{
+		out = events.query(q);
+		return true;
+	}
+	void eventContext(PassingsContext &c)
+	{
+		c.classNames.clear();
+		c.classNames.push_back("H21");
+	}
+	long long addPassing(int bib)
+	{
+		Event e;
+		clearEvent(e);
+		e.type = EVENT_PASSING;
+		e.classId = 1;
+		e.point = EVENT_POINT_FINISH;
+		e.bib = bib;
+		e.timeMs = 1234000;
+		setEventText(e.name, sizeof(e.name), "Testi");
+		return events.publish(e);
+	}
 	bool ready() { return true; }
 	int stage() { return 1; }
 	long long dataVersion() { return 7; }
@@ -50,6 +74,7 @@ public:
 		return HandlerResult();
 	}
 	volatile bool throwNext;
+	EventLog events;
 };
 
 struct LogSink {
@@ -195,7 +220,168 @@ bool waitFor(RestServer &srv, int connections)
 
 const char *GET_VERSION = "GET /api/version HTTP/1.1\r\nHost: t\r\n\r\n";
 
+const char *WS_UPGRADE = "GET /api/v1/ws HTTP/1.1\r\nHost: t\r\nUpgrade: websocket\r\n"
+	"Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
+	"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Protocol: tulospalvelu.v1\r\n\r\n";
+
+RestConfig wsConfig()
+{
+	RestConfig c = testConfig();
+	c.auth.anonymousRoles = ROLE_PUBLIC | ROLE_COMMENTATOR;
+	c.websocket.maxClients = 2;
+	c.websocket.pingIntervalS = 5;
+	return c;
+}
+
+// A masked client frame.
+std::string clientFrame(int opcode, const std::string &payload)
+{
+	const char mask[4] = { 0x11, 0x22, 0x33, 0x44 };
+	std::string f;
+	f += (char)(0x80 | opcode);
+	if (payload.size() < 126)
+		f += (char)(0x80 | payload.size());
+	else {
+		f += (char)(0x80 | 126);
+		f += (char)(payload.size() >> 8);
+		f += (char)(payload.size() & 0xFF);
+	}
+	f.append(mask, 4);
+	for (size_t i = 0; i < payload.size(); i++)
+		f += (char)(payload[i] ^ mask[i & 3]);
+	return f;
+}
+
+// Reads one server frame (unmasked); opcode -1 on timeout or close.
+struct Frame {
+	int opcode;
+	std::string payload;
+	Frame() : opcode(-1) {}
+};
+
+Frame readFrame(SOCKET s, std::string &buf)
+{
+	char tmp[4096];
+	for (;;) {
+		if (buf.size() >= 2) {
+			size_t len = (unsigned char)buf[1] & 0x7F, head = 2;
+			if (len == 126 && buf.size() >= 4) {
+				len = ((size_t)(unsigned char)buf[2] << 8) | (unsigned char)buf[3];
+				head = 4;
+			}
+			if (len < 126 || head == 4) {
+				if (buf.size() >= head + len) {
+					Frame f;
+					f.opcode = buf[0] & 0x0F;
+					f.payload = buf.substr(head, len);
+					buf.erase(0, head + len);
+					return f;
+				}
+			}
+		}
+		int n = recv(s, tmp, sizeof(tmp), 0);
+		if (n <= 0)
+			return Frame();
+		buf.append(tmp, (size_t)n);
+	}
+}
+
+// Text frame that contains part, skipping pings.
+Frame readText(SOCKET s, std::string &buf)
+{
+	for (;;) {
+		Frame f = readFrame(s, buf);
+		if (f.opcode != WS_OP_PING)
+			return f;
+	}
+}
+
 } // namespace
+
+TEST_CASE("server: WebSocket upgrade, hello, subscribe and events (V-WS-1..5)") {
+	Fixture f(wsConfig());
+	SOCKET s = connectTo(f.server.port());
+	std::string buf;
+	// the subscribe frame comes in the same packet as the upgrade request
+	sendText(s, std::string(WS_UPGRADE) + clientFrame(WS_OP_TEXT,
+		"{\"op\":\"subscribe\",\"controls\":[\"finish\"],\"id\":1}"));
+	Response r = readResponse(s, buf, true);
+	REQUIRE(r.status == 101);
+	CHECK(r.has("Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n"));
+	CHECK(r.has("Sec-WebSocket-Protocol: tulospalvelu.v1\r\n"));
+	Frame hello = readText(s, buf);
+	REQUIRE(hello.opcode == WS_OP_TEXT);
+	CHECK(hello.payload.find("\"type\":\"hello\"") != std::string::npos);
+	Frame sub = readText(s, buf);
+	CHECK(sub.payload.find("\"type\":\"subscribed\"") != std::string::npos);
+
+	DWORD t0 = GetTickCount();
+	f.data.addPassing(42);
+	Frame ev = readText(s, buf);
+	DWORD ms = GetTickCount() - t0;
+	CHECK(ev.payload.find("\"type\":\"passing\"") != std::string::npos);
+	CHECK(ev.payload.find("\"bib\":42") != std::string::npos);
+	CHECK(ms < 500);   // V-WS-5
+
+	// WebSocket ping is answered with pong
+	sendText(s, clientFrame(WS_OP_PING, "p1"));
+	Frame pong = readFrame(s, buf);
+	CHECK(pong.opcode == WS_OP_PONG);
+	CHECK(pong.payload == "p1");
+
+	// close handshake
+	sendText(s, clientFrame(WS_OP_CLOSE, std::string("\x03\xe8", 2)));
+	Frame cl = readFrame(s, buf);
+	CHECK(cl.opcode == WS_OP_CLOSE);
+	CHECK(closedByServer(s));
+	closesocket(s);
+	CHECK(waitFor(f.server, 0));
+	CHECK(f.log.contains("GET /api/v1/ws 101"));
+	CHECK(f.log.contains("ws_close 127.0.0.1 client_close messages=1"));
+}
+
+TEST_CASE("server: WebSocket limits, protocol errors and stop (V-WS-7)") {
+	Fixture f(wsConfig());
+	// max_clients = 2
+	SOCKET a = connectTo(f.server.port()), b = connectTo(f.server.port()), c = connectTo(f.server.port());
+	std::string ba, bb, bc;
+	sendText(a, WS_UPGRADE);
+	REQUIRE(readResponse(a, ba, true).status == 101);
+	sendText(b, WS_UPGRADE);
+	REQUIRE(readResponse(b, bb, true).status == 101);
+	sendText(c, WS_UPGRADE);
+	Response over = readResponse(c, bc);
+	CHECK(over.status == 503);
+	CHECK(over.body.find("too_many_clients") != std::string::npos);
+	closesocket(c);
+
+	// an unmasked frame is a protocol error: close 1002
+	readText(b, bb);   // hello
+	sendText(b, std::string("\x81\x02hi", 4));
+	Frame cl = readFrame(b, bb);
+	REQUIRE(cl.opcode == WS_OP_CLOSE);
+	CHECK((unsigned char)cl.payload[0] == 0x03);
+	CHECK((unsigned char)cl.payload[1] == 0xEA);
+	CHECK(closedByServer(b));
+	closesocket(b);
+
+	// a plain GET of the path is 426
+	SOCKET d = connectTo(f.server.port());
+	std::string bd;
+	sendText(d, "GET /api/v1/ws HTTP/1.1\r\nHost: t\r\n\r\n");
+	CHECK(readResponse(d, bd).status == 426);
+	closesocket(d);
+
+	// stop closes the open WebSocket with 1001
+	readText(a, ba);   // hello
+	REQUIRE(waitFor(f.server, 1));
+	f.server.stop();
+	Frame bye = readText(a, ba);
+	REQUIRE(bye.opcode == WS_OP_CLOSE);
+	CHECK((unsigned char)bye.payload[1] == 0xE9);
+	closesocket(a);
+	CHECK(f.log.contains("ws_close 127.0.0.1 server_stop"));
+}
 
 TEST_CASE("server: keep-alive, envelope and access log") {
 	Fixture f;

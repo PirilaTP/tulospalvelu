@@ -7,6 +7,7 @@
 
 #include "doctest.h"
 #include "RestJsonReader.h"
+#include "RestService.h"
 #include "RestSubscribe.h"
 #include <string>
 

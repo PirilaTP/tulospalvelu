@@ -27,7 +27,9 @@ struct PassingsContext {
 	int utcOffsetMin;
 	int timeDecimals;
 	bool relay;
-	PassingsContext() : year(0), month(0), day(0), utcOffsetMin(0), timeDecimals(0), relay(false) {}
+	bool showCard;                         // "card" field (safety role, V-WS-6)
+	PassingsContext() : year(0), month(0), day(0), utcOffsetMin(0), timeDecimals(0), relay(false),
+		showCard(false) {}
 };
 
 // Reads {code} ("all", "finish" or a control code) and the query

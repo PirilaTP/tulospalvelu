@@ -63,6 +63,19 @@ void fillCompetitor(Event &e, kilptietue &k, int d, long long now)
 	setEventTextW(e.name, sizeof(e.name), nb);
 	setEventTextW(e.club, sizeof(e.club), k.seura);
 	setEventTextW(e.country, sizeof(e.country), k.maa);
+	e.badge = (int)k.Badge(k_pv, 0);
+}
+
+// Pass of the code of split point piste (1-based) on the class's split
+// list, as in the point ids {code}.{n} (Tp/RestModel.cpp buildSplits).
+int occurrenceOf(int srj, int piste)
+{
+	int code = Sarjat[srj].va_koodi[k_pv][piste - 1];
+	int n = 1;
+	for (int j = 1; j < piste; j++)
+		if (Sarjat[srj].va_koodi[k_pv][j - 1] == code)
+			n++;
+	return n > 127 ? 0 : n;
 }
 
 // Events of one save, from the stored record o and the new record n
@@ -114,12 +127,21 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 		e.type = type;
 		e.point = piste;
 		e.controlCode = piste ? Sarjat[srj].va_koodi[k_pv][piste - 1] : 0;
+		if (piste && e.controlCode > 0)
+			e.occurrence = (char)occurrenceOf(srj, piste);
 		if (nt) {
 			e.timeMs = nt;
 			e.clockMs = clockOfDay(n.maali(piste));
 			e.rank = n.p_sija(piste);
 		}
 		e.cleared = c == TIME_CLEARED;
+		// A stored time at a split point with a code is also a punch,
+		// published first (V-WS-6, V-WS-6a; decision 4 of 10.4).
+		if (piste && e.controlCode > 0 && c != TIME_CLEARED) {
+			Event p = e;
+			p.type = EVENT_PUNCH;
+			log.publish(p);
+		}
 		log.publish(e);
 	}
 
@@ -420,12 +442,35 @@ public:
 	PrepareResult prepare(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles);
 	void done() { model = SnapshotRef(); }
 	void writeApiStats(JsonWriter &out);
+	bool queryEvents(const EventQuery &q, EventQueryResult &out)
+	{
+		EventLog *log = hkEventLog;
+		if (!log)
+			return false;
+		out = log->query(q);
+		return true;
+	}
+	void eventContext(PassingsContext &c);
 
 	int commentatorMinLevel;
 	volatile bool started;
 	SnapshotRef model;   // between prepare() and done(); requests are serialised
 	int modelRow;
 };
+
+// Class names, date and decimals of the events (passings, WebSocket).
+void HkData::eventContext(PassingsContext &c)
+{
+	EnterCriticalSection(&tall_CriticalSection);
+	c.classNames.clear();
+	for (int srj = 0; srj < sarjaluku; srj++)
+		c.classNames.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
+	stageDate(k_pv, c.year, c.month, c.day);
+	int laika = (int)pvparam[k_pv].laika;
+	c.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
+	LeaveCriticalSection(&tall_CriticalSection);
+	c.relay = false;
+}
 
 // Read model and event statistics for GET /api/v1/status/api (V-VM-10).
 void HkData::writeApiStats(JsonWriter &out)
@@ -610,13 +655,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 
 	if (id == R_V1_CONTROL_PASSINGS) {
 		PassingsContext c;
-		EnterCriticalSection(&tall_CriticalSection);
-		for (int srj = 0; srj < sarjaluku; srj++)
-			c.classNames.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
-		stageDate(k_pv, c.year, c.month, c.day);
-		int laika = (int)pvparam[k_pv].laika;
-		c.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
-		LeaveCriticalSection(&tall_CriticalSection);
+		eventContext(c);
 		c.utcOffsetMin = utcOff;
 		const std::string *code = m.param("code");
 		EventQuery q;

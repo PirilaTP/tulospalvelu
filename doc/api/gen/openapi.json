@@ -32,6 +32,10 @@
     {
       "name": "results",
       "description": "Standings and results built from the read models (phase 2)."
+    },
+    {
+      "name": "events",
+      "description": "Live events over a WebSocket (phase 3, AsyncAPI description)."
     }
   ],
   "security": [
@@ -1120,6 +1124,67 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/ws": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "operationId": "openWebSocket",
+        "summary": "WebSocket for live events (V-WS-1..8): upgrade, then the messages of the AsyncAPI description.",
+        "description": "RFC 6455 upgrade (Upgrade: websocket, Sec-WebSocket-Version: 13). Subprotocol\ntulospalvelu.v1 (V-VER-5): if the client offers subprotocols, this one must be among\nthem. The key goes in the Authorization header or, from a browser, in ?key= (V-WS-2).\nThe messages are described in /api/v1/asyncapi.json (V-WS-8).\n",
+        "x-roles": [
+          "commentator"
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": false,
+            "description": "API key for browsers, which cannot set headers on a WebSocket (V-WS-2).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "Switching Protocols; the connection is a WebSocket from here on."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The key's roles do not allow this, or the offered subprotocols are not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Not a WebSocket upgrade, or a WebSocket version other than 13.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
           }
         }
       }
@@ -2674,6 +2739,13 @@
           },
           "cleared": {
             "type": "boolean"
+          },
+          "card": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Card number; WebSocket messages to the safety role only (V-WS-6, V-MAL-5)."
           }
         }
       },
@@ -3130,6 +3202,27 @@
                 "type": "integer"
               },
               "max_bytes": {
+                "type": "integer"
+              }
+            }
+          },
+          "websocket": {
+            "type": "object",
+            "description": "WebSocket connections (V-WS-7).",
+            "properties": {
+              "clients": {
+                "type": "integer"
+              },
+              "max_clients": {
+                "type": "integer"
+              },
+              "opened": {
+                "type": "integer"
+              },
+              "dropped_slow": {
+                "type": "integer"
+              },
+              "messages": {
                 "type": "integer"
               }
             }

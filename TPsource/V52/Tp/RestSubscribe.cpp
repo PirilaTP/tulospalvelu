@@ -20,6 +20,7 @@
 #include "RestJson.h"
 #include "RestJsonReader.h"
 #include "RestModel.h"
+#include "RestService.h"
 
 namespace rest {
 

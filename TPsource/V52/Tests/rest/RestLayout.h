@@ -32,7 +32,7 @@
 	X(ServerConfig) X(ServiceResult) X(Snapshot) X(SnapshotRef) X(SnapshotSlot) X(SourceInfo) \
 	X(SpinGuard) X(SpinLock) X(SplitDef) X(SplitPoint) X(StandingsContext) X(StandingsQuery) \
 	X(StatusCounts) X(StoreConfig) X(StoreStats) X(VisibilityConfig) X(WebSocketConfig) \
-	X(WsClientMessage) X(WsFrameParser) X(WsHandshake) X(WsMessage) X(WsPoint) X(WsSubscription)
+	X(WsClientMessage) X(WsFrameParser) X(WsHandshake) X(WsMessage) X(WsPoint) X(WsSession) X(WsSubscription)
 
 struct RestLayoutEntry {
 	const char *name;

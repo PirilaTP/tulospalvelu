@@ -1037,6 +1037,15 @@
         <CppCompile Include="..\Tp\RestCompetitors.cpp">
             <BuildOrder>172</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestJsonReader.cpp">
+            <BuildOrder>173</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestWebSocket.cpp">
+            <BuildOrder>174</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestSubscribe.cpp">
+            <BuildOrder>175</BuildOrder>
+        </CppCompile>
         <None Include="..\Hk\BuildNo.h">
             <BuildOrder>103</BuildOrder>
         </None>

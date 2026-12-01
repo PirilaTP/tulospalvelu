@@ -39,9 +39,10 @@
 #include <vector>
 #include "RestEvents.h"
 #include "RestPassings.h"
-#include "RestService.h"
 
 namespace rest {
+
+struct AppInfo;   // RestService.h, which includes this header
 
 // Fixed layout for all structures here: tputil.h sets 1-byte packing for
 // bcc32 in the adapters that include this header (V-ARK-9).

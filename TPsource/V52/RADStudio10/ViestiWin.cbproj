@@ -624,6 +624,15 @@
         <CppCompile Include="..\Tp\RestCompetitors.cpp">
             <BuildOrder>170</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestJsonReader.cpp">
+            <BuildOrder>171</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestWebSocket.cpp">
+            <BuildOrder>172</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestSubscribe.cpp">
+            <BuildOrder>173</BuildOrder>
+        </CppCompile>
         <None Include="..\INCLUDE\tputil.h">
             <BuildOrder>14</BuildOrder>
         </None>

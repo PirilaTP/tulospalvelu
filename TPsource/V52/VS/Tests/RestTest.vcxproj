@@ -117,6 +117,7 @@
     <ClCompile Include="..\..\Tests\rest\RestJsonReaderTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestWebSocketTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestSubscribeTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestWsServiceTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestLayoutTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestLayoutPack1.cpp" />
     <ClCompile Include="..\..\Tp\RestHash.cpp" />

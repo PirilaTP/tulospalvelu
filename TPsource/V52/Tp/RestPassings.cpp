@@ -190,6 +190,12 @@ void writeEventFields(JsonWriter &w, const Event &e, const PassingsContext &c)
 	w.field("status", iofStatus(st, e.point == EVENT_POINT_FINISH && e.timeMs >= 0));
 	w.field("status_code", std::string(1, st));
 	w.field("cleared", e.cleared != 0);
+	if (c.showCard) {
+		if (e.badge > 0)
+			w.field("card", e.badge);
+		else
+			w.fieldNull("card");
+	}
 }
 
 } // namespace rest

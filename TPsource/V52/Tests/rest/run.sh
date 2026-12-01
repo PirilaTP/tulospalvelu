@@ -40,6 +40,7 @@ $CXX -std=c++11 -Wall -Wextra -pthread -o "$OUT" -I Tp -I Tests \
 	Tests/rest/RestJsonReaderTest.cpp \
 	Tests/rest/RestWebSocketTest.cpp \
 	Tests/rest/RestSubscribeTest.cpp \
+	Tests/rest/RestWsServiceTest.cpp \
 	Tests/rest/RestLayoutTest.cpp \
 	Tests/rest/RestLayoutPack1.cpp \
 	$UNITS

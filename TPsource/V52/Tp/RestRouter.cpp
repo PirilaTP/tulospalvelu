@@ -21,7 +21,7 @@ namespace rest {
 static const RoleSet READ = ROLE_PUBLIC;
 static const RoleSet STATUS_ROLES = ROLE_COMMENTATOR | ROLE_OPERATIONS;  // V-STA-1
 
-// Operations of phases 1 and 2 (requirements chapter 11). Keep in step with
+// Operations of phases 1 to 3 (requirements chapter 11). Keep in step with
 // doc/api/openapi.yaml; Tests/rest/RestSpecTest.cpp checks it.
 static const RouteDef ROUTES[] = {
 	{ R_API_ROOT,            "GET", "/api",                           "getApiRoot",          ACCESS_OPEN,  0, DOMAIN_ANY },
@@ -49,7 +49,8 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_COMPETITOR,       "GET", "/api/v1/competitors/{bib}",      "getCompetitor",       ACCESS_ROLES, READ, DOMAIN_INDIVIDUAL_ONLY },
 	{ R_V1_TEAM,             "GET", "/api/v1/teams/{bib}",            "getTeam",             ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
 	{ R_V1_TEAM_LEG,         "GET", "/api/v1/teams/{bib}/legs/{leg}", "getTeamLeg",          ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
-	{ R_V1_STATUS_API,       "GET", "/api/v1/status/api",             "getStatusApi",        ACCESS_ROLES, ROLE_OPERATIONS, DOMAIN_ANY }
+	{ R_V1_STATUS_API,       "GET", "/api/v1/status/api",             "getStatusApi",        ACCESS_ROLES, ROLE_OPERATIONS, DOMAIN_ANY },
+	{ R_V1_WS,               "GET", "/api/v1/ws",                     "openWebSocket",       ACCESS_ROLES, ROLE_COMMENTATOR, DOMAIN_ANY }
 };
 
 typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];

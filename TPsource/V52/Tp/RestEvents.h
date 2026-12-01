@@ -90,6 +90,8 @@ struct Event {
 	char country[REST_EVENT_COUNTRY_BYTES];
 	char occurrence;            // pass of controlCode on the course, 1..; 0 = unknown
 	                            // (point ids {code} and {code}.{n}, V-API-4)
+	int badge;                  // card number at the time of the event; 0 = none
+	                            // (V-MAL-5; shown to the safety role only)
 };
 
 

@@ -36,6 +36,7 @@
 #include "RestHttp.h"
 #include "RestJson.h"
 #include "RestRouter.h"
+#include "RestSubscribe.h"
 
 #define REST_SERVICE_NAME "tulospalvelu-rest"
 #define REST_API_VERSION "1.0.0"
@@ -139,6 +140,34 @@ public:
 	// Fields of GET /api/v1/status/api from the adapter: read models,
 	// events (V-VM-10, V-STA-5). Written into an open object.
 	virtual void writeApiStats(JsonWriter &out) { (void)out; }
+	// WebSocket (V-WS-4): events of the event log. False if there is no
+	// event log (the upgrade is then answered 503 not_ready).
+	virtual bool queryEvents(const EventQuery &q, EventQueryResult &out)
+	{
+		(void)q;
+		(void)out;
+		return false;
+	}
+	// What writing the events needs: class names (index = classId - 1),
+	// stage date, decimals and relay. showCard and utcOffsetMin are set by
+	// the service.
+	virtual void eventContext(PassingsContext &c) { (void)c; }
+};
+
+// State of one WebSocket connection, kept by the socket layer and changed
+// only through RestService::ws* (V-WS-1..7).
+struct WsSession {
+	WsSubscription sub;
+	long long cursor;           // events up to this seq have been handled
+	RoleSet roles;
+	std::string clientId;       // key's client_id; empty for anonymous
+	std::string client;         // client address (V-SEC-5)
+	PassingsContext ctx;        // refreshed on open, subscribe and every 10 s
+	long long ctxAtMs;
+	long long messages;         // event messages sent
+	int closeCode;              // != 0: close the connection with this code
+	std::string closeReason;
+	WsSession() : cursor(0), roles(0), ctxAtMs(0), messages(0), closeCode(0) {}
 };
 
 // One handled request.
@@ -147,7 +176,12 @@ struct ServiceResult {
 	std::vector<std::string> log;   // access and security log lines (V-SEC-4, V-PRX-12)
 	bool closeConnection;
 	bool headOnly;                  // HEAD: send with response.serialize(true)
-	ServiceResult() : closeConnection(false), headOnly(false) {}
+	// Accepted WebSocket upgrade (V-WS-1): send wsHead instead of the
+	// response and continue with the session.
+	bool webSocket;
+	std::string wsHead;
+	WsSession ws;
+	ServiceResult() : closeConnection(false), headOnly(false), webSocket(false) {}
 };
 
 class RestService {
@@ -173,6 +207,24 @@ public:
 
 	// Response for a request the parser rejected (400, 413, 431, ...).
 	ServiceResult parseError(int status, const char *code, const std::string &peer);
+
+	// WebSocket connection after an accepted upgrade (V-WS-1..7). Each call
+	// returns the text messages to send, in order; after a call the socket
+	// layer closes the connection if s.closeCode is set.
+	// wsOpen: the hello message (V-VER-5). Counts the connection.
+	std::vector<std::string> wsOpen(WsSession &s, long long nowMs, int utcOffsetMin);
+	// wsText: a text message from the client (V-WS-3): subscribed, pong or
+	// error; with "since" also the buffered events or a gap (V-WS-4).
+	std::vector<std::string> wsText(WsSession &s, const std::string &text, long long nowMs,
+		int utcOffsetMin);
+	// wsPoll: events after the cursor that match the subscription, at most
+	// a few hundred per call. A client more than websocket.max_queue events
+	// behind is closed with 1008 (V-WS-7).
+	std::vector<std::string> wsPoll(WsSession &s, long long nowMs, int utcOffsetMin);
+	// wsClosed: the connection ended; reason is a short log word.
+	void wsClosed(const WsSession &s, const std::string &reason);
+	// Open WebSocket connections (for websocket.max_clients).
+	int wsClients() const { return wsOpen_; }
 
 	// "2026-06-14T14:32:05+03:00" for ms since 1970 UTC.
 	static std::string isoTime(long long ms, int utcOffsetMin);
@@ -202,6 +254,13 @@ private:
 	RateLimiter authFailures_;  // per client address, AUTH_FAILURES_PER_MIN
 	long long lastPruneMs_;
 	ResponseCache cache_;       // cache.max_bytes (V-VM-7, V-VM-9)
+
+	void wsRefreshContext(WsSession &s, long long nowMs, int utcOffsetMin);
+	void wsResume(WsSession &s, long long since, std::vector<std::string> &out);
+	int wsOpen_;                // open connections
+	long long wsOpened_;        // since start
+	long long wsDropped_;       // closed as too slow (V-WS-7)
+	long long wsMessages_;      // event messages sent
 };
 
 // Every structure here is shared between the service and the adapters,
