@@ -54,6 +54,7 @@ public class LoadTest {
     String base = "http://127.0.0.1:8080", opsKey = "", label = "", report = "", profile = "direct";
     int duration = 120, warmup = 10, standings = 50, passings = 5, competitors = 5, search = 1;
     boolean sameClass = false;
+    String stream = "";   // report of ResultStream.java running at the same time
     long pid = 0;
 
     // ------------------------------------------------------------ state
@@ -97,6 +98,7 @@ public class LoadTest {
                 case "--competitors" -> { competitors = Integer.parseInt(v); i++; }
                 case "--search" -> { search = Integer.parseInt(v); i++; }
                 case "--same-class" -> sameClass = true;
+                case "--stream" -> { stream = v; i++; }
                 case "--ops-key" -> { opsKey = v; i++; }
                 case "--pid" -> { pid = Long.parseLong(v); i++; }
                 case "--label" -> { label = v; i++; }
@@ -363,8 +365,13 @@ public class LoadTest {
             ok &= a3;
             r.append("| lock held in a build <= 20 ms | ").append(lockMax).append(" ms | ").append(a3 ? "ok" : "FAIL").append(" |\n");
         }
-        r.append("\nNot measured in phase 2: safety, WebSocket and documents (later phases), and the result\n")
-                .append("stream through the timing connection (V-KUO-2), so the data do not change during the run.\n");
+        if (stream.isEmpty())
+            r.append("\nNot measured in phase 2: safety, WebSocket and documents (later phases), and the result\n")
+                    .append("stream through the timing connection (V-KUO-2), so the data do not change during the run.\n");
+        else
+            r.append("\nResults were sent through the timing connection during the run (V-KUO-2): `")
+                    .append(stream).append("`.\n")
+                    .append("Not measured in phase 2: safety, WebSocket and documents (later phases).\n");
 
         System.out.print(r);
         if (!report.isEmpty()) {

@@ -3,6 +3,7 @@
 #
 #   .\run-load.ps1 -Domain hk -Variant many -Profile direct
 #   .\run-load.ps1 -Domain relay -Variant single -Profile proxy -SameClass
+#   .\run-load.ps1 -Domain hk -Variant single -Profile direct -SameClass -Stream
 #
 # 1. GenerateLoadData.java writes a fresh competition folder
 #    (%LOCALAPPDATA%\tulospalvelu-dev\load\<domain>-<variant> by default).
@@ -10,7 +11,12 @@
 # 3. Profile proxy: the proxy package (proxy/tools/paketoi.py) runs in Caddy
 #    on 127.0.0.1:8090 in front of the program.
 # 4. LoadTest.java simulates the end users and writes the report to
-#    Tests/load/results/<label>-<domain>-<variant>-<profile>[-same].md.
+#    Tests/load/results/<label>-<domain>-<variant>-<profile>[-same][-stream].md.
+#    -Stream: ResultStream.java sends results to the program over its UDP
+#    workstation connection at the same time (V-KUO-2: steady -StreamRate,
+#    a -BurstRate burst for -BurstLength s) and writes <name>-results.md.
+#    -NoApi: baseline for the stream, without RESTAPI and without clients
+#    (report <label>-<domain>-<variant>-noapi-results.md).
 # 5. The program is closed through its own exit dialog.
 #
 # Needs: JBang (jbang on PATH or -JBang), the GUI programs built
@@ -24,6 +30,12 @@ param(
 	[int]$Duration = 120,
 	[int]$Warmup = 10,
 	[switch]$SameClass,
+	[switch]$Stream,
+	[switch]$NoApi,
+	[double]$StreamRate = 20,
+	[double]$BurstRate = 100,
+	[int]$BurstLength = 60,
+	[int]$UdpPort = 15901,
 	[string]$Label = '',
 	[string]$DataRoot = "$env:LOCALAPPDATA\tulospalvelu-dev\load",
 	[string]$JBang = '',
@@ -101,22 +113,41 @@ function Wait-Url($url, $seconds) {
 
 # 1. Data
 $data = Join-Path $DataRoot "$Domain-$Variant"
-$rc = Invoke-Native $JBang @((Join-Path $here 'GenerateLoadData.java'), '--domain', $Domain, '--variant', $Variant, '--out', $data)
+$gargs = @((Join-Path $here 'GenerateLoadData.java'), '--domain', $Domain, '--variant', $Variant, '--out', $data)
+if ($NoApi) { $Stream = $true; $gargs += '--no-api' }
+if ($Stream) { $gargs += @('--udp-port', $UdpPort) }
+$rc = Invoke-Native $JBang $gargs
 if ($rc -ne 0) { throw "GenerateLoadData failed" }
+if ($Stream) {
+	# Compile now and run the jar with JBang's JDK: two jbang.cmd started in
+	# the same second share a temporary file (%RANDOM%) and one of them fails.
+	$rc = Invoke-Native $JBang @('build', (Join-Path $here 'ResultStream.java'))
+	if ($rc -ne 0) { throw "ResultStream build failed" }
+	$old = $ErrorActionPreference
+	$ErrorActionPreference = 'Continue'
+	$info = (& $JBang info tools (Join-Path $here 'ResultStream.java') 2>$null) -join "`n" | ConvertFrom-Json
+	$ErrorActionPreference = $old
+	$streamJava = Join-Path $info.availableJdkPath 'bin\java.exe'
+	if (-not (Test-Path $streamJava) -or -not (Test-Path $info.applicationJar)) { throw "ResultStream jar or JDK not found" }
+}
 
 $program = $null
 $caddyProc = $null
+$streamProc = $null
 try {
 	# 2. Program
 	$env:PATH = "$RuntimePath;$env:PATH"
 	$program = Start-Process -FilePath $exe -WorkingDirectory $data -PassThru
 	$t = Get-Date
-	if (-not (Wait-Url 'http://127.0.0.1:8080/api/v1/status' 120)) { throw "the API did not become ready" }
+	if ($NoApi) {
+		# No API to wait for: the stream repeats its ALKUT until the program answers.
+		Start-Sleep -Seconds 3
+	} elseif (-not (Wait-Url 'http://127.0.0.1:8080/api/v1/status' 120)) { throw "the API did not become ready" }
 	Write-Host ("program ready after {0:N0} s (pid {1})" -f ((Get-Date) - $t).TotalSeconds, $program.Id)
 
 	# 3. Proxy
 	$base = 'http://127.0.0.1:8080'
-	if ($Profile -eq 'proxy') {
+	if ($Profile -eq 'proxy' -and -not $NoApi) {
 		if (-not $Caddy) { $c = Get-Command caddy -ErrorAction SilentlyContinue; if ($c) { $Caddy = $c.Source } }
 		if (-not $Caddy -or -not (Test-Path $Caddy)) { throw "Caddy not found: give -Caddy" }
 		if (-not $Python) { $Python = 'python' }
@@ -136,14 +167,42 @@ try {
 	}
 
 	# 4. Load
-	$name = "$Label-$Domain-$Variant-$Profile" + $(if ($SameClass) { '-same' } else { '' })
+	$name = if ($NoApi) { "$Label-$Domain-$Variant-noapi" } else {
+		"$Label-$Domain-$Variant-$Profile" + $(if ($SameClass) { '-same' } else { '' }) + $(if ($Stream) { '-stream' } else { '' }) }
 	$report = Join-Path $here "results\$name.md"
-	$jargs = @((Join-Path $here 'LoadTest.java'), '--base', $base, '--duration', $Duration, '--warmup', $Warmup,
-		'--ops-key', $opsKey, '--pid', $program.Id, '--label', $name, '--profile', $Profile, '--report', $report)
-	if ($SameClass) { $jargs += '--same-class' }
-	$rc = Invoke-Native $JBang $jargs
+	if ($Stream) {
+		# The stream reads the state from KILP.DAT and measures visibility on
+		# the program's own port (not through the proxy). The burst starts
+		# 30 s into the measurement.
+		$sbase = if ($NoApi) { 'none' } else { 'http://127.0.0.1:8080' }
+		$sargs = @('-cp', $info.applicationJar, $info.mainClass, '--domain', $Domain, '--data', $data,
+			'--port', $UdpPort, '--base', $sbase, '--rate', $StreamRate,
+			'--burst-rate', $BurstRate, '--burst-start', ($Warmup + 30), '--burst-length', $BurstLength,
+			'--duration', ($Warmup + $Duration), '--label', "$name-results",
+			'--report', (Join-Path $here "results\$name-results.md"))
+		$quoted = $sargs | ForEach-Object { '"' + $_ + '"' }
+		$streamLog = Join-Path $DataRoot "$name-results.log"
+		$streamProc = Start-Process -FilePath $streamJava -ArgumentList $quoted -PassThru -WindowStyle Hidden `
+			-RedirectStandardOutput $streamLog -RedirectStandardError "$streamLog.err"
+		$null = $streamProc.Handle   # keeps the handle so that ExitCode is available later
+	}
+	$rc = 0
+	if (-not $NoApi) {
+		$jargs = @((Join-Path $here 'LoadTest.java'), '--base', $base, '--duration', $Duration, '--warmup', $Warmup,
+			'--ops-key', $opsKey, '--pid', $program.Id, '--label', $name, '--profile', $Profile, '--report', $report)
+		if ($SameClass) { $jargs += '--same-class' }
+		if ($Stream) { $jargs += @('--stream', "results/$name-results.md") }
+		$rc = Invoke-Native $JBang $jargs
+	}
+	if ($streamProc) {
+		$wait = if ($NoApi) { ($Warmup + $Duration + 60) * 1000 } else { 60000 }
+		if (-not $streamProc.WaitForExit($wait)) { Write-Warning "result stream did not end"; $rc = 1 }
+		Get-Content $streamLog, "$streamLog.err" | Out-Host
+		if ($streamProc.ExitCode -ne 0) { Write-Warning "result stream failed ($($streamProc.ExitCode))"; if ($rc -eq 0) { $rc = 1 } }
+	}
 }
 finally {
+	if ($streamProc -and -not $streamProc.HasExited) { Stop-Process -Id $streamProc.Id -Force }
 	if ($caddyProc -and -not $caddyProc.HasExited) { Stop-Process -Id $caddyProc.Id -Force }
 	if ($program) { Stop-Program $program }
 }

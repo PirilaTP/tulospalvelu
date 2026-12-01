@@ -15,7 +15,7 @@
 | 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). REST-testit on kytketty CI:hin (luku 6.4); vanhan `Tests/run.sh`:n korjaus on yhä tekemättä. |
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
-| 2. CIS | **Erät 1–5 ja 6a valmiit 2026-12-01.** Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä, kaikki rajat täyttyvät; tulosvirta (6b) tekemättä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
+| 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -541,7 +541,7 @@ Jokainen erä kääntyy ja testataan erikseen. Puhtaat yksiköt ensin, kuten vai
 | 3. Poimintamoduulit ja lukumalli | `Hk/HkSeuranta.cpp`, `Juk/VSeuranta.cpp` (VCL-riippumattomat, palauttavat rivejä); sarjan lukumallin rakentaja (lukko vain kopioinnin ajan); alkulataus taustasäikeessä ja 503 `not_ready`. | V-ARK-1, V-VM-2, V-VM-4, V-VM-15, V-SUO-1 |
 | 4. Päätepisteet | `standings` (HK ja viestin osuudet), `controls/{code}/passings`, `competitors` ja `teams` tunnisteineen ja hakuineen; `data_version` lukumallista (luku 4, kohta 9); `status/api` välimuistin luvuilla; OpenAPI-päivitys ja V-TST-6. Sijavertailu `sijat2`/`merk_sijat`-tulokseen molemmissa domaineissa. | V-SRJ-1–6, V-PST-1–5, V-PST-9, V-KLP-1–3, V-KLP-8, V-PAIV-1, V-VM-10, V-TST-3 |
 | 5. CIS-selainsovellus | `proxy/app/cis/`, versio- ja ominaisuustarkistus, avain istuntomuistissa, päästä päähän -testi Caddyn kautta (`proxy/tools/e2e.py`). | V-PRX-10–15, V-PRX-18 |
-| 6. Kuormitustesti | Aineistogeneraattori ja kuormitustyökalu `Tests/load/`, ajo suoraan ja Caddyn kautta, raportti `Tests/load/results/`. | V-KUO-1–7, V-PRX-9, V-SUO-2 |
+| 6. Kuormitustesti | Aineistogeneraattori ja kuormitustyökalu `Tests/load/`, ajo suoraan ja Caddyn kautta. Raportti jää paikalliseksi (`Tests/load/results/`, ei versionhallintaan); seurattavat arvot ja havainnot kirjataan tähän dokumenttiin (V-KUO-9). | V-KUO-1–7, V-PRX-9, V-SUO-2 |
 
 S-prioriteetin kohdat (V-SRJ-7–13, V-PST-6–8, V-KLP-4–7) jätetään erän 4 jälkeen, ellei
 CIS-sovellus tarvitse niitä.
@@ -988,7 +988,7 @@ JBang-Javalla, koska testi kohdistuu REST-rajapintaan ja simuloi loppukäyttäji
 | `GenerateLoadData.java` | Kilpailuhakemisto: 3000 kilpailijaa (HK) tai 3000 joukkuetta kolmella osuudella (viesti), 10 väliaikapistettä, 100 sarjaa tai yksi sarja (V-KUO-1). `KILP.DAT` kirjoitetaan ohjelman omassa tietuemuodossa (HK `Hk/HkDat.cpp`:n kenttätaulukot, viesti `Juk/vdat.cpp`:n `pack`). Kilpailu on puolivälissä: noin 60 % maalissa, 25 % matkalla, 10 % lähtemättä, 3 % keskeyttänyt ja 2 % hylätty. |
 | `LoadTest.java` | Asiakkaat virtuaalisäikeinä ja mittaukset, Markdown-raportti. Ei riippuvuuksia JDK:n ulkopuolelta. |
 | `run-load.ps1` | Yksi ajo: aineisto, ohjelma, valinnaisesti Caddy, kuorma, raportti ja siisti sulkeminen. |
-| `results/` | Raportit (V-KUO-6). |
+| `results/` | Paikalliset raportit; eivät ole versionhallinnassa (V-KUO-6). Seurattavat arvot (V-KUO-9) on kirjattu tähän lukuun. |
 
 Asiakkaat ovat vaiheen 2 osa V-KUO-3:sta:
 - 50 tilanteen pollaajaa kerran sekunnissa, kukin eri sarjaa (viestissä osuutta); joka kolmas
@@ -1000,7 +1000,7 @@ Asiakkaat ovat vaiheen 2 osa V-KUO-3:sta:
 Pahimmassa tapauksessa kaikki 50 tilanteen pollaajaa kyselevät samaa 3000 kilpailijan sarjaa.
 
 **Tulokset 2026-12-01** (120 s mittaus 10 s lämmittelyn jälkeen, sama kone, Windows 11;
-`Tests/load/results/2026-12-01-*.md`). Tilanteen sarakkeessa on tilanteen 95. persentiili,
+ajotunnus `2026-12-01`). Tilanteen sarakkeessa on tilanteen 95. persentiili,
 suurempi kahdesta (ilman väliaikoja / väliajoin).
 
 | Ajo | Tilanne 95 % | Ohitukset 95 % | Virheet | Lukko rakennuksessa, enintään | CPU yhdestä ytimestä | Muisti |
@@ -1044,11 +1044,7 @@ Kaikki ajot täyttävät V-KUO-5:n rajat (tilanne alle 200 ms, ei virheitä, luk
   nyt.
 
 **Ei tehty (erä 6b ja myöhemmin):**
-- Tulosvirta nykyisen tiedonsiirron kautta (V-KUO-2: 20 tallennusta sekunnissa, 100/s
-  purske). Ilman sitä data ei muutu ajon aikana, joten mittaus ei kata rakennuksia muutosten
-  aikana eikä tallennusviivettä. Lähettäjä toteutetaan UDP-protokollalla (kuori
-  `STX|portti|kone`, kehys `SOH|id|255-id|luokka|pituus|summa`, ALKUT-kättely, kuittaus
-  paketti kerrallaan; `doc/arkkitehtuuri/tiedonsiirto.md`).
+- Tulosvirta nykyisen tiedonsiirron kautta (V-KUO-2): tehty erässä 6b (luku 9.12).
 - Turvallisuus, WebSocket ja dokumentit (vaiheet 3 ja 4).
 - GitHub Actionsin `workflow_dispatch`-työnkulku itse ylläpidetylle ajokoneelle (V-KUO-6).
 - Vertailumittaus nykyisellä toteutustavalla (V-KUO-8).
@@ -1075,7 +1071,7 @@ vapauttamisen jälkeen (V-SUO-1). Laskenta lukee tietueen lisäksi vain `Sarjat`
 | suoraan | 10 ms | 1 ms | 14 ms | 70,5 / 64,2 ms |
 | Caddyn kautta | 20 ms | 2 ms | 12 ms | 74,8 / 79,8 ms |
 
-Raportit: `Tests/load/results/2026-12-01b-relay-single-*.md`. Sisältö tarkistettiin ajetusta
+Ajotunnus `2026-12-01b`. Sisältö tarkistettiin ajetusta
 ViestiWinistä (osuuden 3 tilanne: 636 maaliin tullutta kuten statuksessa, nimet ja joukkueet
 oikein). Vastausaikoihin korjaus ei juuri vaikuta, koska ne määräytyvät suuren vastauksen
 kirjoituksesta (havainto 3).
@@ -1086,3 +1082,112 @@ kirjoituksesta (havainto 3).
     muuttuvat vain, kun käyttäjä muokkaa sarjoja; silloin yksittäinen rakennus voi käyttää osin
     vanhaa määrittelyä, ja seuraava rakennus korjaa sen (sarjojen tallennus kasvattaa versiota,
     luku 9.6).
+
+### 9.12 Erä 6b: tulosvirta tiedonsiirron kautta (tehty 2026-12-01)
+
+Luku kuvaa tehtyä ja mitattua (laji A). Kuormitustestiin on lisätty tulosvirta (V-KUO-2).
+Omistajan päätös 2026-12-01: kuormitusraportteja ei tallenneta versionhallintaan. Seurattavat
+arvot on määritelty vaatimuksessa V-KUO-9, ja ne sekä havainnot kirjataan tähän dokumenttiin.
+Erän 6a raportit poistettiin versionhallinnasta, ja `Tests/.gitignore` jättää
+`load/results/`-hakemiston pois.
+`Tests/load/ResultStream.java` toimii maalikoneena. Se lähettää ohjelmalle väli- ja maaliaikoja,
+korjauksia ja tilamuutoksia ohjelman omalla UDP-tiedonsiirrolla, kuten toinen työasema
+(`doc/arkkitehtuuri/tiedonsiirto.md`). Ohjelma tallentaa paketit tavallista vastaanottopolkuaan
+(`tarkcom` → `tallenna`), joten muutoskoukut, tapahtumapuskuri ja lukumallit näkevät oikeita
+tallennuksia. Ohjelmaan ei tarvittu muutoksia lähettäjää varten.
+
+**Toteutus (`Tests/load/`, ohje `README.md`):**
+
+| Osa | Sisältö |
+|---|---|
+| `ResultStream.java` | Lukee kilpailun tilan `KILP.DAT`ista ja lähettää tallennukset UDP-yhteydelle. Kuori `STX`, vastausportti ja konetunnus; kehys `SOH`, id, 255−id, luokka, pituus ja 16-bittinen tarkistussumma; aluksi ALKUT; yksi kuittaamaton paketti kerrallaan, NAKin jälkeen uusinta 5 ms:n tauon jälkeen. HK: `VAIN_TULOST` (aika ja tila). Viesti: `VAIN_TULOST` (aika) ja `TARKT` (tila). Noin 90 % uusia väli- tai maaliaikoja, 5 % aiemman ajan korjauksia, 5 % keskeytyksiä. |
+| `GenerateLoadData.java` | `--udp-port` lisää `laskenta.cfg`:hen vastaanottavan yhteyden `YHTEYS1=UDPI:15901:AUTO`; `--no-api` jättää `RESTAPI`-rivin pois. Edellisen ajon `COMFILE.DAT` poistetaan. |
+| `run-load.ps1` | `-Stream` ajaa tulosvirran kuormituksen aikana. Tasainen virta 20/s koko ajon ajan, purske 100/s 60 s:n ajan alkaen 30 s mittauksen alusta. `-NoApi` ajaa saman virran ilman rajapintaa ja asiakkaita vertailuksi (V-KUO-4). |
+| `LoadTest.java` | Raportti viittaa tulosvirran raporttiin. |
+
+Tulosvirran raportti (`…-results.md`) kertoo vaiheittain toteutuneen tahdin, jäljessäolon,
+kuittausviiveen (lähetyksestä ACKiin, NAK-uusinnat mukana) ja näkyvyysviiveen (lähetyksestä
+siihen, että ohitus näkyy `controls/all/passings`-vastauksessa, kysely 50 ms:n välein). Ajo
+epäonnistuu, jos jokin aikatallennus ei tule näkyviin.
+
+**Tulokset 2026-12-01** (120 s mittaus 10 s lämmittelyn jälkeen, sama kone;
+ajotunnus `2026-12-01c`, ohjelmat erän 6b koodista). Kuormitusasiakkaat ovat samat kuin luvussa 9.10.
+
+| Ajo | Tilanne 95 % | Virheet | Lukko enintään | Rakennuksia | CPU | Tahti tasainen / purske | ACK 95 % tasainen / purske | Näkyvyys 50 % / 95 % |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| HK, 100 sarjaa, suoraan | 5,4 ms | 0 | 2 ms | 1416 | 13 % | 16,1 / 16,1 /s | 66 / 67 ms | 148 / 173 ms |
+| HK, 1 sarja, kaikki samaan, suoraan | 106,6 ms | 0 | 14 ms | 485 | 54 % | 16,2 / 16,1 /s | 66 / 66 ms | 151 / 217 ms |
+| HK, 1 sarja, kaikki samaan, Caddy | 101,5 ms | 0 | 13 ms | 486 | 53 % | 16,1 / 16,1 /s | 66 / 66 ms | 153 / 207 ms |
+| HK, 1 sarja, ilman rajapintaa | – | – | – | – | – | 15,9 / 15,9 /s | 67 / 67 ms | – |
+| Viesti, 100 sarjaa, suoraan | 6,6 ms | 0 | 1 ms | 1507 | 14 % | 20,0 / 32,6 /s | 0 / 35 ms | 38 / 64 ms |
+| Viesti, 1 sarja, kaikki samaan, suoraan | 108,9 ms | 0 | 3 ms | 1201 | 72 % | 20,0 / 32,3 /s | 0 / 38 ms | 47 / 118 ms |
+| Viesti, 1 sarja, kaikki samaan, Caddy | 161,6 ms | 0 | 4 ms | 1209 | 77 % | 20,0 / 31,3 /s | 0 / 40 ms | 50 / 127 ms |
+| Viesti, 1 sarja, ilman rajapintaa | – | – | – | – | – | 20,0 / 32,2 /s | 0 / 36 ms | – |
+
+Näkyvyysviive on tasaisen vaiheen arvo. Muut V-KUO-9:n arvot:
+
+| Ajo | Tilanne 99 % / suurin | Rakennus keskim. / suurin | Lukko keskim. | Vanhentuneet vastaukset | Osumat / ohitukset | Muistin kasvu | Jäljessä purskeen lopussa | Näkymättömät / jumit |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| HK, 100 sarjaa, suoraan | 7,5 / 34 ms | 0 / 16 ms | 0 ms | 1 | 6459 / 358 | 5 MB | 52 s | 0 / 0 |
+| HK, 1 sarja, suoraan | 135 / 210 ms | 16 / 35 ms | 9 ms | 6053 | 6515 / 310 | 10 MB | 52 s | 0 / 0 |
+| HK, 1 sarja, Caddy | 129 / 164 ms | 16 / 44 ms | 9 ms | 6042 | 6515 / 310 | 10 MB | 52 s | 0 / 0 |
+| Viesti, 100 sarjaa, suoraan | 16 / 25 ms | 0 / 14 ms | 0 ms | 0 | 6459 / 366 | 8 MB | 40 s | 0 / 0 |
+| Viesti, 1 sarja, suoraan | 134 / 200 ms | 16 / 60 ms | 0 ms | 3456 | 6506 / 319 | 16 MB | 41 s | 0 / 0 |
+| Viesti, 1 sarja, Caddy | 201 / 578 ms | 17 / 73 ms | 0 ms | 3716 | 6504 / 319 | 16 MB | 41 s | 0 / 0 |
+
+Tilanteen sarakkeissa on suurempi kahdesta (ilman väliaikoja / väliajoin). Jäljessäolo on se,
+kuinka paljon purskeen aikataulusta jäi lähettämättä purskeen loppuun mennessä (purskeen
+pituus 60 s). Kaikki ajot täyttävät V-KUO-5:n rajat: tilanne alle
+200 ms, ei virheitä, lukko enintään 20 ms. Jokainen aika ja korjaus tuli näkyviin ohitusvirtaan.
+Kuittausviive on rajapinnan kanssa sama kuin ilman sitä: HK:ssa 95. persentiili 66 / 67 ms,
+viestin purskeessa 38 / 36 ms. Tallennusviiveen raja (kasvu enintään 50 ms) täyttyy siis tällä
+mittarilla (oma ratkaisu 72).
+
+**Havainnot:**
+
+1. **Ohjelman vastaanotto rajoittaa tahtia, ei rajapinta.** Vastaanottosäie kuittaa paketin,
+   kun se mahtuu saapuvien jonoon, mutta muilla kuin RS-yhteyksillä jonossa on yksi paikka
+   (`addseur`, `Tp/TpComY.cpp`). `tarkcom` tyhjentää paikan ja nukkuu sitten, kun paikka on
+   tyhjä: HK 50 ms (`Hk/HkCom32.cpp`) ja viesti 15 ms (`Juk/VCom.cpp`). Siksi HK ottaa vastaan
+   noin 16 tallennusta sekunnissa eikä saavuta edes tasaista 20/s:a. Viesti saavuttaa 20/s:n,
+   mutta purskeessa vain noin 32/s:n. Tahti on sama ilman rajapintaa. V-KUO-2:n 100/s:n purske
+   ei toteudu yhden yhteyden kautta kummassakaan ohjelmassa. Useampi yhteys ei auta, koska paikka
+   on yhteinen koko ohjelmalle (laji A, mitattu; lähdekohta `tiedonsiirto.md`, luku "Kehys ja
+   kuittaus"). Tahdin nostaminen vaatisi muutoksen tiedonsiirtoon (oma ratkaisu 71).
+2. **Viestin lukko nousi tulosvirran aikana 44 ms:iin** (koeajo). Syy oli kopiopuskurin
+   varaus (`raw.resize`, noin 2,3 MB 3000 joukkueella) lukon sisällä: kun HTTP-säikeet varaavat
+   samalla muistia, varaus ja sivujen nollaus venyvät. Puskuri varataan nyt ennen lukkoja
+   (`Juk/VRest.cpp`, `kilprecsize` on kiinteä käynnistyksen jälkeen). Korjauksen jälkeen lukko on
+   enintään 4 ms.
+3. **HK:n lukko on 3000 kilpailijan sarjassa tulosvirran aikana 9–14 ms** (100 sarjaa: 2 ms),
+   kun se ilman muutoksia oli 1–4 ms. HK laskee
+   rivit (`hkSeurantaRivi`) lukon sisällä; kuorman aikana muistinvaraukset ja suoritin kilpailevat
+   HTTP-säikeiden kanssa. Raja (20 ms) täyttyy, mutta marginaali on pieni. Viestin tapaan voisi
+   kopioida tietueet ensin ja laskea rivit lukon ulkopuolella; HK:n tietue on olio, jossa on
+   kekovarattu vaihetaulukko, joten kopio vaatisi `pack`-sarjallistuksen. Tämä on syytä tehdä
+   ennen vaihetta 3, jos rakennuksia tulee lisää.
+4. **Vanhentuneita vastauksia** (`stale_answers`) on 1 sarjan ajoissa 3000–6000: pollaaja saa
+   edellisen mallin, kun uusi rakennus on kesken (V-VM-5). Viesti-Caddy-ajossa tilanteen
+   99. persentiili oli 200 ms ja suurin 578 ms. Prosessori oli 77 % yhdestä ytimestä
+   (pahin tapaus).
+5. **Pakettinumeroiden kierto toimii:** yksi ajo lähetti 2000–3700 pakettia, eli numerot
+   kiersivät 255:n yli useasti, ilman jumeja.
+
+**Ei tehty:** tilamuutokset eivät näy ohitusvirrassa, joten niiden näkyvyyttä ei mitata.
+Tallennusviivettä ei mitata ohjelman sisältä: ohitusten `recorded_at` on sekunnin
+tarkkuudella. Rinnakkaista lähetystä usealta koneelta ei ole, koska saapuvien paikka on yhteinen.
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa:**
+
+70. **Tulosvirran sekoitus ja tahti:** 90 % uusia aikoja, 5 % korjauksia, 5 % keskeytyksiä.
+    Purske alkaa 30 s mittauksen alusta. Jäljelle jäänyt jono puretaan purskeen jälkeen, ja ajo
+    pysähtyy kellon mukaan.
+71. **Ohjelman vastaanottotahtia ei muuteta tässä erässä.** V-KUO-2:n 100/s:n purske jää
+    toteutumatta nykyisellä tiedonsiirrolla (havainto 1). Tahdin nosto (esimerkiksi `tarkcom`in
+    odotus vain tyhjällä jonolla, tai useampi saapuvien paikka) on tiedonsiirron muutos, joka
+    kuuluu tiedonsiirron korjauskokonaisuuksiin eikä REST-työhön.
+72. **Tallennusviiveen vertailu tehdään kuittausviiveellä.** Seuraavan paketin kuittaus odottaa,
+    että `tarkcom` on käsitellyt edellisen (tallennus, muutoskoukut), joten kuittausviive kasvaa,
+    jos rajapinta hidastaa tallennusta. Vertailuajo on sama virta ilman `RESTAPI`a.
+73. **Näkyvyys mitataan ohjelman omasta portista** myös Caddy-profiilissa, jotta välityspalvelimen
+    välimuisti ei vaikuta mittaukseen.

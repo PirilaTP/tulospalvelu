@@ -170,7 +170,10 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 // order). A model slot is a class and a leg (yosuus, 0-based).
 //
 // copyClass holds the locks only while it copies the packed records of the
-// class (kilparr, one memcpy each, V-SUO-1); unpacking and the fields and
+// class (kilparr, one memcpy each, V-SUO-1) into a buffer allocated before
+// the locks are taken (kilprecsize is fixed after start-up; an allocation
+// of megabytes under the lock took up to 44 ms with the result stream,
+// 9.12); unpacking and the fields and
 // ranking keys of VSeuranta are computed on the copy after the locks are
 // released. Those read the record, Sarjat and kilpparam only. The load test
 // measured 10-20 ms of lock time for 3000 teams when everything was done
@@ -186,7 +189,8 @@ public:
 		int &pointCount = m.pointCount;
 		rows.reserve(records.size());
 		wchar_t b[LPSARJA + 41];
-		std::vector<char> raw;
+		int size = kilpparam.kilprecsize;
+		std::vector<char> raw(size > 0 ? records.size() * (size_t)size : 0);
 		std::vector<int> recs;
 		recs.reserve(records.size());
 		EnterCriticalSection(&tall_CriticalSection);
@@ -211,9 +215,7 @@ public:
 				m.splitDefs.push_back(d);
 			}
 		}
-		int size = kilpparam.kilprecsize;
 		if (pointCount > 0 && size > 0) {
-			raw.resize(records.size() * (size_t)size);
 			EnterCriticalSection(&kilpdat_CriticalSection);
 			int n = (int)datf2.numrec;
 			for (size_t i = 0; i < records.size(); i++) {

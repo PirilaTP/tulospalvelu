@@ -20,6 +20,9 @@
  *   --splits 10             split points per class (per leg in the relay)
  *   --out <dir>             target folder (created; KILP.DAT is overwritten)
  *   --seed 1                random seed (the same seed gives the same file)
+ *   --udp-port 15901        add a receive-only UDP workstation connection on
+ *                           this port for ResultStream.java (0 = none)
+ *   --no-api                no RESTAPI line (baseline of the result stream)
  *
  * The race is "half way": about 60 % have finished, 25 % are on the course
  * with some splits, 10 % have not started, 3 % did not finish and 2 % are
@@ -58,8 +61,9 @@ public class GenerateLoadData {
             "Toivonen", "Virtanen", "Väisänen", "Öhman"};
 
     String domain = "hk", variant = "many";
-    int count = 3000, splits = 10;
+    int count = 3000, splits = 10, udpPort = 0;
     long seed = 1;
+    boolean api = true;
     Path out;
     Random rnd;
 
@@ -73,6 +77,8 @@ public class GenerateLoadData {
                 case "--count" -> { g.count = Integer.parseInt(v); i++; }
                 case "--splits" -> { g.splits = Integer.parseInt(v); i++; }
                 case "--seed" -> { g.seed = Long.parseLong(v); i++; }
+                case "--udp-port" -> { g.udpPort = Integer.parseInt(v); i++; }
+                case "--no-api" -> g.api = false;
                 case "--out" -> { g.out = Path.of(v); i++; }
                 default -> throw new IllegalArgumentException("unknown argument " + args[i]);
             }
@@ -122,7 +128,12 @@ public class GenerateLoadData {
     }
 
     void writeConfig() throws Exception {
-        Files.writeString(out.resolve("laskenta.cfg"), "RESTAPI=1\r\n", StandardCharsets.ISO_8859_1);
+        // YHTEYSn=UDPI:<port>:AUTO (Hk/HkInit.cpp, Juk/VInit.cpp getipparam):
+        // receive only, the reply address is learned from the datagrams.
+        String cfg = (api ? "RESTAPI=1\r\n" : "") + (udpPort > 0 ? "YHTEYS1=UDPI:" + udpPort + ":AUTO\r\n" : "");
+        Files.writeString(out.resolve("laskenta.cfg"), cfg, StandardCharsets.ISO_8859_1);
+        // Unacknowledged packets of an earlier run would make the program ask about them.
+        Files.deleteIfExists(out.resolve("COMFILE.DAT"));
         Files.writeString(out.resolve("Init.cfg"),
                 "TULOSP\r\nAVAA\r\nCFG=" + out.toAbsolutePath().resolve("laskenta.cfg") + "\r\n",
                 StandardCharsets.ISO_8859_1);

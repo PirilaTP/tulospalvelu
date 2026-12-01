@@ -10,8 +10,9 @@ the program itself gets no new dependencies.
 |---|---|
 | `GenerateLoadData.java` | Writes a competition folder: 3000 competitors (HK) or 3000 teams with 3 legs (relay), 10 split points, 100 classes or one class (V-KUO-1). `KILP.DAT` is written in the program's own record format. |
 | `LoadTest.java` | The clients and the measurements; writes a Markdown report. |
-| `run-load.ps1` | One run: data, program, optional Caddy, load, report, clean shutdown. |
-| `results/` | Reports, named `<label>-<domain>-<variant>-<profile>[-same].md`. |
+| `ResultStream.java` | Result stream (V-KUO-2): a timing station that sends split and finish times, corrections and status changes to the program over its own UDP workstation protocol. |
+| `run-load.ps1` | One run: data, program, optional Caddy, optional result stream, load, report, clean shutdown. |
+| `results/` | Local reports, named `<label>-<domain>-<variant>-<profile>[-same][-stream].md`; the stream adds `…-results.md`. Not in version control: the tracked values (requirement V-KUO-9) and the findings of each run are written into `doc/rest-api-toteutus.md`. |
 
 ## Run
 
@@ -24,6 +25,8 @@ cd TPsource\V52\Tests\load
 .\run-load.ps1 -Domain hk -Variant many -Profile direct
 .\run-load.ps1 -Domain hk -Variant single -Profile direct -SameClass   # worst case
 .\run-load.ps1 -Domain relay -Variant many -Profile proxy -Caddy C:\tools\caddy.exe
+.\run-load.ps1 -Domain hk -Variant single -Profile direct -SameClass -Stream   # with results
+.\run-load.ps1 -Domain hk -Variant single -NoApi                               # stream baseline
 ```
 
 `-Duration` (default 120 s) and `-Warmup` (10 s) set the length, `-Label` the report name
@@ -38,10 +41,38 @@ cd TPsource\V52\Tests\load
 | 5 | `competitors/{bib}` (relay `teams/{bib}/legs/{leg}`), `If-None-Match` | every 2 s |
 | 1 | `competitors?name=` | every 5 s |
 
-Not yet: safety (`safety/*`), WebSocket and documents come with phases 3 and 4. The result
-stream through the timing connection (V-KUO-2) is not implemented, so the data do not change
-during a run: the read models are built once, and the runs measure answering, JSON and the
-response cache, not rebuilding under changes.
+Not yet: safety (`safety/*`), WebSocket and documents come with phases 3 and 4. Without
+`-Stream` the data do not change during a run: the read models are built once, and the run
+measures answering, JSON and the response cache only.
+
+## Result stream (`-Stream`, V-KUO-2)
+
+`GenerateLoadData.java --udp-port 15901` adds `YHTEYS1=UDPI:15901:AUTO` to `laskenta.cfg`: a
+receive-only workstation connection. `ResultStream.java` reads the state of the race from
+`KILP.DAT` and acts as a finish-line machine on that connection (frame, checksum, ALKUT and
+stop-and-wait acknowledgement as in `doc/arkkitehtuuri/tiedonsiirto.md`). The program saves
+each packet through its normal receive path, so change hooks, event log and read models see
+real saves.
+
+| Schedule | Rate |
+|---|---|
+| steady | `-StreamRate` (20/s) for the whole run |
+| burst (mass finish) | `-BurstRate` (100/s) for `-BurstLength` (60) s, starting 30 s into the measurement |
+
+About 90 % of the saves are new split or finish times, 5 % corrections of an earlier time and
+5 % status changes (DNF). HK sends `VAIN_TULOST` packets; the relay sends `VAIN_TULOST` and
+`TARKT`. The stream report gives, per phase, the achieved rate, how far it fell behind the
+schedule, the acknowledgement delay (send to ACK, retries after NAK included) and the
+visibility delay (send until the passing is in `controls/all/passings`, polled every 50 ms).
+A run fails when a time save never becomes visible.
+
+`-NoApi` is the baseline: the same stream without `RESTAPI` and without clients, so that the
+acknowledgement delays with and without the API can be compared (V-KUO-4).
+
+The program accepts one packet at a time: the receive thread answers NAK while the single
+inbound slot is taken, and `tarkcom` empties the slot after a pause when it finds it empty
+(HK 50 ms, relay 15 ms). The achieved rate is therefore limited by the program, not by the
+tool; the reports show it.
 
 ## Acceptance (V-KUO-5)
 
