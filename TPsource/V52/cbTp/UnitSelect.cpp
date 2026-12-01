@@ -94,3 +94,11 @@ void __fastcall TValitse::FormShow(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
+// Issue #106: Win_wselectopt waits until a letter has been chosen, so the
+// prompt must not close without one (for example with Alt+F4).
+void __fastcall TValitse::FormCloseQuery(TObject *Sender, bool &CanClose)
+{
+	CanClose = (selected != 0);
+}
+//---------------------------------------------------------------------------
+
