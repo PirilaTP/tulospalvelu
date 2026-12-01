@@ -3,6 +3,7 @@
 Muutoshistoria pääkehityshaaraan (main) tehdyistä committeista, uusin ensin.
 
 | Pvm | # | Muutos |
+| 2026-12-01 | #112 | REST-rajapinta, vaihe 2 (CIS, kokeellinen): tallennusten muutosseuranta, sarjakohtaiset lukumallit, välimuisti ja ETag; päätepisteet standings, passings, competitors, teams ja status/api; CIS-selainsovellus Caddyn kautta (proxy/app/cis/); kuormitustesti tulosvirralla (Tests/load/), lukkoajat lyhennetty HK:ssa ja viestissä |
 | 2026-12-01 | #111 | REST-rajapinta, vaihe 1 (kokeellinen, oletuksena pois päältä): HkKisaWiniin ja ViestiWiniin HTTP/JSON-palvelin (käynnistysparametri RESTAPI, asetukset restapi.xml), API-avaimet ja roolit, päätepisteet version, health, competition, classes, splits, controls ja status; OpenAPI- ja AsyncAPI-kuvaukset sulautettu ohjelmaan ja tarkistetaan käännöksessä; REST-testit CI:ssä; Caddy-edustapalvelinpaketti (proxy/) |
 | 2026-11-20 | #88 | emiTag-aseman koodi asetetaan automaattisesti käynnistyksessä (cfg SETECUCODE, SETECUCODEy) ja samalla asemalle asetetaan tietokoneen kellonaika; tulos pääikkunan viestikentässä |
 | 2026-10-02 | #82 | Osanottajat: valinnaiset Ennätys- ja Tavoite-sarakkeet (Kentät-valikko), vaihekohtaiset, oletuksena piilossa; muokattavissa F9-tilassa; lajittelu ennätyksen tai tavoitteen mukaan (puuttuvat viimeisiksi) |
