@@ -1046,6 +1046,9 @@
         <CppCompile Include="..\Tp\RestSubscribe.cpp">
             <BuildOrder>175</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestRoster.cpp">
+            <BuildOrder>176</BuildOrder>
+        </CppCompile>
         <None Include="..\Hk\BuildNo.h">
             <BuildOrder>103</BuildOrder>
         </None>

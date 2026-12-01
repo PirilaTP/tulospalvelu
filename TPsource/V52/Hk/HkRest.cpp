@@ -271,6 +271,125 @@ ModelLoader *hkLoader = 0;
 HANDLE hkLoaderThread = 0;
 volatile long hkLoaderStop = 0;
 
+// ---------------------------------------------------------------------
+// Read model of the whole competition (phase 3, batch 3; V-VM-5).
+
+SnapshotSlot *hkRoster = 0;        // created with the tracker, never deleted
+SpinLock hkRosterLock;             // guards hkRosterStats
+RosterStats hkRosterStats;
+long long hkRosterIntervalMs = 1000;   // cache.snapshot_interval_ms at start
+long long hkRosterVersion = -1;    // loader thread only
+long long hkRosterStartMs = 0;     // loader thread only
+
+void rosterFailed()
+{
+	SpinGuard g(hkRosterLock);
+	hkRosterStats.failures++;
+}
+
+// Copies every record under the program's locks into copies constructed
+// before (kilptietue::operator=, as copyClass), with the card-read flag of
+// the emit index; the rows and the class entries are built after the locks
+// are released. Sarjat, pvparam and the courses are read without the lock
+// as in the class models (decision 74). A stage change during the build
+// discards it.
+bool buildRoster(long long version)
+{
+	long long t0 = restNowMs();
+	EnterCriticalSection(&tall_CriticalSection);
+	int n = nrec;
+	LeaveCriticalSection(&tall_CriticalSection);
+	if (n < 1)
+		n = 1;
+	RecordCopies copies((size_t)n);
+	std::vector<int> recs;
+	std::vector<char> cardRead;
+	recs.reserve(n);
+	cardRead.reserve(n);
+
+	EnterCriticalSection(&tall_CriticalSection);
+	if (vaiheenvaihto) {
+		LeaveCriticalSection(&tall_CriticalSection);
+		return false;
+	}
+	long long t = restNowMs();
+	int stage = k_pv;
+	EnterCriticalSection(&kilpdat_CriticalSection);
+	int lim = nrec < n ? nrec : n;
+	for (int d = 1; d < lim; d++) {
+		if (hkSeurantaSarja(kilparr[d]) < 0)
+			continue;
+		copies.k[recs.size()] = kilparr[d];
+		cardRead.push_back(emitjarr[0] && emitjarr[0][d] >= 0 ? 1 : 0);
+		recs.push_back(d);
+	}
+	LeaveCriticalSection(&kilpdat_CriticalSection);
+	long long lockMs = restNowMs() - t;
+	LeaveCriticalSection(&tall_CriticalSection);
+
+	RosterModel *m = new RosterModel;
+	m->relay = false;
+	m->stage = stage + 1;
+	stageDate(stage, m->year, m->month, m->day);
+	int laika = (int)pvparam[stage].laika;
+	m->timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
+	for (int srj = 0; srj < sarjaluku; srj++) {
+		m->classes.push_back(RosterClass());
+		RosterClass &c = m->classes.back();
+		hkTilanneSarja(srj, c);
+		classDefs(srj, stage, c.splitDefs, c.courses);
+		if ((int)c.splitDefs.size() > c.splits)
+			c.splitDefs.resize(c.splits);
+	}
+	m->rows.resize(recs.size());
+	for (size_t i = 0; i < recs.size(); i++)
+		hkTilanneRivi(copies.k[i], recs[i], cardRead[i] != 0, m->rows[i]);
+	finishRoster(*m);
+	if (vaiheenvaihto || k_pv != stage) {
+		m->release();
+		return false;
+	}
+	long long now = restNowMs();
+	m->version = version;
+	m->builtAtMs = now;
+	m->buildMs = now - t0;
+	m->lockMs = lockMs;
+	m->setBuilt(version, now);
+	long long rows = (long long)m->rows.size();
+	hkRoster->publish(m);
+
+	SpinGuard g(hkRosterLock);
+	RosterStats &s = hkRosterStats;
+	s.builds++;
+	s.rows = rows;
+	s.version = version;
+	s.lastBuildMs = now - t0;
+	if (s.lastBuildMs > s.maxBuildMs)
+		s.maxBuildMs = s.lastBuildMs;
+	s.lastLockMs = lockMs;
+	if (lockMs > s.maxLockMs)
+		s.maxLockMs = lockMs;
+	return true;
+}
+
+// After each loader round: a new model when the competition has changed,
+// at most once per cache.snapshot_interval_ms (V-VM-5), and only after the
+// initial load.
+void maybeBuildRoster()
+{
+	ChangeTracker *ch = hkChanges;
+	if (!hkRoster || !ch || !hkLoader || !hkLoader->ready() || vaiheenvaihto)
+		return;
+	long long v = ch->version(), now = restNowMs();
+	if (!rosterDue(v, hkRosterVersion, now, hkRosterStartMs, hkRosterIntervalMs))
+		return;
+	hkRosterStartMs = now;
+	if (buildRoster(v))
+		hkRosterVersion = v;
+	else
+		rosterFailed();
+}
+
 // Background thread of the loader (V-VM-15): initial load, the changed
 // records every 50 ms, and a full scan after a stage change.
 unsigned __stdcall loaderThread(void *)
@@ -278,6 +397,7 @@ unsigned __stdcall loaderThread(void *)
 	while (!atomicLoad(&hkLoaderStop)) {
 		try {
 			hkLoader->runOnce(*hkSource);
+			maybeBuildRoster();
 		} catch (...) {
 			// Out of memory or similar: try again on the next round.
 		}
@@ -497,6 +617,14 @@ void HkData::writeApiStats(JsonWriter &out)
 			.field("last_seq", log->lastSeq())
 			.field("capacity", (long long)log->capacity())
 			.endObject();
+	if (hkRoster) {
+		RosterStats rs;
+		{
+			SpinGuard g(hkRosterLock);
+			rs = hkRosterStats;
+		}
+		writeRosterStats(out, rs);
+	}
 }
 
 // Takes the read model of the class for the standings (V-VM-4).
@@ -817,6 +945,8 @@ void hkRestStart(void)
 		hkSource = new HkSource;
 		hkStore = new ModelStore(*ch, MAXSARJALUKU, 1, maxrec + 1, sc, storeClock);
 		hkLoader = new ModelLoader(*hkStore, *ch);
+		hkRoster = new SnapshotSlot;
+		hkRosterIntervalMs = cc.snapshotIntervalMs > 0 ? cc.snapshotIntervalMs : 1000;
 		hkChanges = ch;
 	}
 	if (!hkLoaderThread) {

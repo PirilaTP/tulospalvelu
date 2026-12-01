@@ -300,12 +300,144 @@ ModelLoader *vLoader = 0;
 HANDLE vLoaderThread = 0;
 volatile long vLoaderStop = 0;
 
+// ---------------------------------------------------------------------
+// Read model of the whole competition (phase 3, batch 3; V-VM-5).
+
+SnapshotSlot *vRoster = 0;         // created with the tracker, never deleted
+SpinLock vRosterLock;              // guards vRosterStats
+RosterStats vRosterStats;
+long long vRosterIntervalMs = 1000;    // cache.snapshot_interval_ms at start
+long long vRosterVersion = -1;     // loader thread only
+long long vRosterStartMs = 0;      // loader thread only
+
+void rosterFailed()
+{
+	SpinGuard g(vRosterLock);
+	vRosterStats.failures++;
+}
+
+// Class entry of class srj, leg yos, with its split points (as copyClass).
+void rosterLeg(int srj, int yos, RosterClass &c)
+{
+	wchar_t b[LPSARJA + 41];
+	sarjatietue &s = Sarjat[srj];
+	vTilanneSarja(srj, yos, c);
+	c.distance = utf8FromWide(s.Matka(yos, b));
+	for (int i = 0; i < c.splits; i++) {
+		SplitDef d;
+		d.code = s.va_koodi[yos][i];
+		d.name = utf8FromWide(s.vaMatka(yos, i, b));
+		d.visibility = s.va_piilota[yos][i];
+		c.splitDefs.push_back(d);
+	}
+}
+
+// Copies the packed team records under the program's locks into a buffer
+// allocated before (one memcpy, as copyClass), with the card-read flags of
+// the runners (emit index, one bit per runner); unpacks and builds the rows
+// of every runner after the locks are released.
+bool buildRoster(long long version)
+{
+	long long t0 = restNowMs();
+	int size = kilpparam.kilprecsize;
+	EnterCriticalSection(&tall_CriticalSection);
+	int n = (int)datf2.numrec;
+	LeaveCriticalSection(&tall_CriticalSection);
+	if (size <= 0 || n < 1)
+		return false;
+	std::vector<char> raw((size_t)n * (size_t)size);
+	std::vector<unsigned long> cardRead((size_t)n, 0);
+
+	EnterCriticalSection(&tall_CriticalSection);
+	long long t = restNowMs();
+	EnterCriticalSection(&kilpdat_CriticalSection);
+	int lim = (int)datf2.numrec < n ? (int)datf2.numrec : n;
+	if (lim > 1)
+		memcpy(&raw[(size_t)size], kilparr + (size_t)size, (size_t)(lim - 1) * (size_t)size);
+	for (int d = 1; d < lim; d++) {
+		unsigned long bits = 0;
+		for (int os = 0; os < MAXOSUUSLUKU && os < 32; os++)
+			if (emitjarr[os] && emitjarr[os][d] >= 0)
+				bits |= 1UL << os;
+		cardRead[d] = bits;
+	}
+	LeaveCriticalSection(&kilpdat_CriticalSection);
+	long long lockMs = restNowMs() - t;
+	LeaveCriticalSection(&tall_CriticalSection);
+
+	RosterModel *m = new RosterModel;
+	m->relay = true;
+	m->stage = 1;
+	competitionDate(m->year, m->month, m->day);
+	int laika = (int)kilpparam.laika;
+	m->timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
+	for (int srj = 0; srj < sarjaluku; srj++) {
+		for (int yos = 0; yos < Sarjat[srj].ntosuus && yos < MAXOSUUSLUKU; yos++) {
+			m->classes.push_back(RosterClass());
+			rosterLeg(srj, yos, m->classes.back());
+		}
+	}
+	kilptietue k;
+	for (int d = 1; d < lim; d++) {
+		k.unpack(&raw[(size_t)d * (size_t)size]);
+		int srj = vSeurantaSarja(k);
+		if (srj < 0)
+			continue;
+		int nos = Sarjat[srj].osuusluku;
+		for (int os = 0; os < nos && os < MAXOSUUSLUKU; os++) {
+			m->rows.push_back(RosterRow());
+			bool read = os < 32 && (cardRead[d] & (1UL << os)) != 0;
+			if (!vTilanneRivi(k, d, os, read, m->rows.back()))
+				m->rows.pop_back();
+		}
+	}
+	finishRoster(*m);
+	long long now = restNowMs();
+	m->version = version;
+	m->builtAtMs = now;
+	m->buildMs = now - t0;
+	m->lockMs = lockMs;
+	m->setBuilt(version, now);
+	long long rows = (long long)m->rows.size();
+	vRoster->publish(m);
+
+	SpinGuard g(vRosterLock);
+	RosterStats &s = vRosterStats;
+	s.builds++;
+	s.rows = rows;
+	s.version = version;
+	s.lastBuildMs = now - t0;
+	if (s.lastBuildMs > s.maxBuildMs)
+		s.maxBuildMs = s.lastBuildMs;
+	s.lastLockMs = lockMs;
+	if (lockMs > s.maxLockMs)
+		s.maxLockMs = lockMs;
+	return true;
+}
+
+// After each loader round (V-VM-5), only after the initial load.
+void maybeBuildRoster()
+{
+	ChangeTracker *ch = vChanges;
+	if (!vRoster || !ch || !vLoader || !vLoader->ready())
+		return;
+	long long v = ch->version(), now = restNowMs();
+	if (!rosterDue(v, vRosterVersion, now, vRosterStartMs, vRosterIntervalMs))
+		return;
+	vRosterStartMs = now;
+	if (buildRoster(v))
+		vRosterVersion = v;
+	else
+		rosterFailed();
+}
+
 // Background thread of the loader (V-VM-15).
 unsigned __stdcall loaderThread(void *)
 {
 	while (!atomicLoad(&vLoaderStop)) {
 		try {
 			vLoader->runOnce(*vSource);
+			maybeBuildRoster();
 		} catch (...) {
 		}
 		sleepMs(50);
@@ -572,6 +704,14 @@ void VData::writeApiStats(JsonWriter &out)
 			.field("last_seq", log->lastSeq())
 			.field("capacity", (long long)log->capacity())
 			.endObject();
+	if (vRoster) {
+		RosterStats rs;
+		{
+			SpinGuard g(vRosterLock);
+			rs = vRosterStats;
+		}
+		writeRosterStats(out, rs);
+	}
 }
 
 // Takes the read model of the class and leg for the standings (V-VM-4).
@@ -957,6 +1097,8 @@ void vRestStart(void)
 		vSource = new VSource;
 		vStore = new ModelStore(*ch, MAXSARJALUKU, MAXOSUUSLUKU, maxrec + 1, sc, storeClock);
 		vLoader = new ModelLoader(*vStore, *ch);
+		vRoster = new SnapshotSlot;
+		vRosterIntervalMs = cc.snapshotIntervalMs > 0 ? cc.snapshotIntervalMs : 1000;
 		vChanges = ch;
 	}
 	if (!vLoaderThread) {

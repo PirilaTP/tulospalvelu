@@ -28,7 +28,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
-| 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–2 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). |
+| 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–3 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). |
 | 4–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -1396,3 +1396,36 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
     "asetetaan tai muuttuu".
 80. **`Event::badge`** kasvatti tapahtuman 200 tavuun. Vaihtoehto olisi ollut kortin haku
     tietueesta lähetyshetkellä, mutta silloin kortti voisi olla jo vaihtunut.
+
+### 10.7 Erä 3: koko kilpailun lukumalli (tehty 2026-12-02)
+
+Luku kuvaa tehtyä koodia (laji A).
+
+| Kohta | Toteutus |
+|---|---|
+| Malli | `Tp/RestRoster` (puhdas yksikkö). `RosterModel` sisältää rivin jokaisesta kilpailijasta (viestissä jokaisesta juoksijasta, myös rinnakkaisosuuksista) ja sarjakohtaiset tiedot (viestissä sarja ja osuus). Rivillä: numero, nimi, seura, maa, sarja ja osuus, tila, mukana-tieto, rata, lähtöpaikka, lähtöaika (oma tai sarjan ensimmäinen lähtö, merkitty), maaliaika ja tulos, väliaikojen määrä, viimeisin väliaikapiste (indeksi, rastikoodi, kellonaika), kortti ja kortin luenta. Viestissä lisäksi osuuden yhteislähtö (`ylahto`) ja edellisen osuuden joukkuetila (`tTark(yosuus-1)`, V-TUR-12). Sarjasta: nimi, matka, väliaikapisteet ja radat (kuten luokan mallissa), aikaraja (`tul_raja`, HK), sarjan lähtö, lähtö- ja maalipaikka (`lno`, `mno`), `piilotatulos` sekä kärjen tulos ja rivimäärä (`finishRoster`). Mallissa on vain kellonajat; juoksuajat ja myöhässä-tiedot lasketaan vastausta kirjoitettaessa (V-VM-8). |
+| Poiminta | `hkTilanneSarja`/`hkTilanneRivi` (`Hk/HkSeuranta.cpp`) ja `vTilanneSarja`/`vTilanneRivi` (`Juk/VSeuranta.cpp`) Maastossa-ikkunoiden sääntöjen mukaan (`cbHk/UnitMaastossa.cpp`, `ViestiWin/UnitMaastossa.cpp`): lähtöpaikka on sarjan `lno` ja radan lähtö, lähtöaika on oma tai sarjan ensimmäinen lähtö, viimeisin havainto on suurin väliaikapiste, jolla on aika. Kortin luenta tulee emit-hakemistosta (`emitjarr`). |
+| Rakennus | Sovittimen lataussäie (`maybeBuildRoster` jokaisen kierroksen jälkeen) rakentaa mallin, kun kilpailun muutoslaskuri on muuttunut, kuitenkin enintään kerran `cache.snapshot_interval_ms` aikana (oletus 1000 ms) ja vasta alkulatauksen jälkeen. HK kopioi tietueet lukon alla sijoituksella valmiiksi rakennettuihin kopioihin, kuten luokan malli. Viesti kopioi pakatut tietueet yhdellä muistikopiolla etukäteen varattuun puskuriin. Rivit ja sarjat muodostetaan lukkojen jälkeen; `Sarjat`, `pvparam` ja radat luetaan ilman lukkoa (ratkaisu 74). Vaiheen vaihto rakennuksen aikana hylkää mallin. Valmis malli julkaistaan kerralla (`SnapshotSlot`, V-VM-6). |
+| `status/api` | `competition_model`: `builds`, `failures`, `rows`, `version`, `build_ms_last`/`_max`, `lock_ms_last`/`_max`. |
+
+**Testit:** `Tests/rest/RestRosterTest.cpp`: paikat, rivimäärät, kärki (vain mukana olevat ja tilaltaan juoksevat, ei hylättyjä), viestin luokka- ja osuuspaikat, rakennuksen ajoitus ja tilasto-olio. g++ (WSL, kolme tapaa): 183 testitapausta läpi. MSVC: 195 läpi. GUI-ohjelmat kääntyvät bcc32:lla.
+
+**Ajot 2026-12-02** (kuormitustesti 100 sarjaa, tulosvirta, 60 s; `status/api` luettu sekunnin välein):
+
+| Ohjelma | Rivejä | Rakennuksia | Rakennus keskim. / enintään | Lukko keskim. / enintään | `standings` 95 % |
+|---|--:|--:|--:|--:|--:|
+| HkKisaWin | 3000 | 66, ei epäonnistuneita | 10 / 26 ms | 1 / 2 ms | 6,7 ms |
+| ViestiWin | 9000 (3000 joukkuetta × 3) | 66, ei epäonnistuneita | 29 / 47 ms | 1 / 2 ms | 7,0 ms |
+
+Kuormitustestin rajat täyttyivät, ja kaikki tulosvirran tallennukset tulivat näkyviin. Mallin
+sisältöä ei vielä lueta rajapinnasta, joten poiminnan oikeellisuus tarkistetaan erässä 4
+tilannekuvan päätepisteiden kautta (vertailu Maastossa-ikkunaan).
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+81. **Malli rakennetaan lataussäikeessä**, ei omassa säikeessään. Rakennus (enintään 50 ms)
+    viivästyttää muuttuneiden tietueiden käsittelyä enintään saman verran.
+82. **Kortin luenta luetaan `emitjarr`-hakemistosta ilman emit-lukkoa**, ohjelman lukkojen
+    alla. Pahimmillaan tieto on yhden rakennuksen verran myöhässä.
+83. **Viestin rivejä on yksi juoksijaa kohden** (`osuusluku`, myös rinnakkaisosuudet).
+    Sarjatiedot ovat osuuksittain (`ntosuus`).

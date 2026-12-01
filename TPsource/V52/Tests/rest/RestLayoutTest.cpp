@@ -27,6 +27,7 @@
 #include "RestPassings.h"
 #include "RestRank.h"
 #include "RestReadModel.h"
+#include "RestRoster.h"
 #include "RestRouter.h"
 #include "RestService.h"
 #include "RestSnapshot.h"

@@ -15,6 +15,7 @@
 #define VSEURANTA_DEFINED
 
 #include "RestReadModel.h"
+#include "RestRoster.h"
 
 class kilptietue;
 
@@ -31,5 +32,15 @@ int vSeurantaPisteet(int srj, int yos);
 // of the program's ordering, Juk/VIx.cpp addjarjarr) when the program
 // ranks the team at the point, else -1.
 bool vSeurantaRivi(kilptietue &kilp, int d, int yos, rest::ModelRow &row);
+
+// Whole competition (V-VM-5, phase 3). The class entry of srj at leg yos
+// without the split points and courses (the adapter adds those).
+void vTilanneSarja(int srj, int yos, rest::RosterClass &c);
+
+// The row of runner os (ostiet index) of team record d for the competition
+// model, with the rules of the Maastossa form (ViestiWin/UnitMaastossa.cpp).
+// False if the class has no such runner. cardRead comes from the emit
+// index (read under the caller's lock).
+bool vTilanneRivi(kilptietue &kilp, int d, int os, bool cardRead, rest::RosterRow &row);
 
 #endif

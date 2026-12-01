@@ -18,6 +18,7 @@
 #define HKSEURANTA_DEFINED
 
 #include "RestReadModel.h"
+#include "RestRoster.h"
 
 class kilptietue;
 
@@ -37,5 +38,16 @@ int hkSeurantaPisteet(int srj);
 // tulos2 (the key of the program's own ordering, Hk/HkIx.cpp) for
 // accepted and counted competitors with a result at the point, else -1.
 void hkSeurantaRivi(kilptietue &kilp, int d, rest::ModelRow &row);
+
+// Whole competition (V-VM-5, phase 3). The class entry of srj without the
+// split points and courses (the adapter adds those).
+void hkTilanneSarja(int srj, rest::RosterClass &c);
+
+// The row of record d for the competition model, with the rules of the
+// Maastossa form (cbHk/UnitMaastossa.cpp): start place = class start (lno)
+// and the course's start, start time = own start or the class's first
+// start, the last split with a time. cardRead comes from the emit index
+// (read under the caller's lock).
+void hkTilanneRivi(kilptietue &kilp, int d, bool cardRead, rest::RosterRow &row);
 
 #endif

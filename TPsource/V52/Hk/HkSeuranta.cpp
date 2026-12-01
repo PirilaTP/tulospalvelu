@@ -109,3 +109,76 @@ void hkSeurantaRivi(kilptietue &kilp, int d, ModelRow &row)
 		}
 	}
 }
+
+void hkTilanneSarja(int srj, rest::RosterClass &c)
+{
+	c.classIdx = srj;
+	c.leg = 0;
+	c.name = utf8(Sarjat[srj].sarjanimi);
+	c.distance = utf8(Sarjat[srj].matka[k_pv]);
+	c.splits = hkSeurantaPisteet(srj) - 1;
+	c.timeLimitMs = Sarjat[srj].tul_raja[k_pv] > 0 ? (long long)Sarjat[srj].tul_raja[k_pv] * SEK : -1;
+	c.classStartClockMs = clockOfDay(Sarjat[srj].enslahto[k_pv]);
+	c.startArea = Sarjat[srj].lno[k_pv] > 0 ? Sarjat[srj].lno[k_pv] : 0;
+	c.finishArea = Sarjat[srj].mno[k_pv] > 0 ? Sarjat[srj].mno[k_pv] : 0;
+	c.hidden = Sarjat[srj].piilotatulos;
+}
+
+void hkTilanneRivi(kilptietue &kilp, int d, bool cardRead, rest::RosterRow &row)
+{
+	wchar_t nb[LSNIMI + LENIMI + 4];
+	int srj = kilp.Sarja();
+
+	row.record = d;
+	row.bib = kilp.id();
+	row.classIdx = srj;
+	row.leg = 0;
+	row.runner = -1;
+	row.status = (char)kilp.tark();
+	row.counted = hkSeurantaMukana(kilp, k_pv);
+	kilp.nimi(nb, LSNIMI + LENIMI + 2, false);
+	row.name = utf8(nb);
+	row.club = utf8(kilp.seura);
+	row.country = utf8(kilp.maa);
+
+	ratatp *rt = haerata(&kilp);
+	row.course = rt ? utf8(rt->tunnus) : std::string();
+	wchar_t lp[32];
+	lp[0] = 0;
+	if (srj >= 0 && srj < sarjaluku && Sarjat[srj].lno[k_pv] > 0)
+		swprintf(lp, 32, L"%d", Sarjat[srj].lno[k_pv]);
+	if (rt && rt->lahto[0]) {
+		if (lp[0])
+			wcscat(lp, L" ");
+		wcsncat(lp, rt->lahto, 6);
+	}
+	row.startPlace = utf8(lp);
+
+	INT32 tl = kilp.TLahto(k_pv);
+	row.startFromClass = false;
+	if (tl == TMAALI0 && srj >= 0 && srj < sarjaluku) {
+		tl = Sarjat[srj].enslahto[k_pv];
+		row.startFromClass = true;
+	}
+	row.startClockMs = clockOfDay(tl);
+
+	long f = kilp.p_aika(0);
+	row.resultMs = f ? f : -1;
+	row.finishClockMs = f ? clockOfDay(kilp.maali(0)) : -1;
+
+	int nva = hkSeurantaPisteet(srj) - 1;
+	row.splitsDone = 0;
+	row.lastSplit = 0;
+	row.lastCode = 0;
+	row.lastClockMs = -1;
+	for (int i = 1; i <= nva; i++) {
+		if (!kilp.p_aika(i))
+			continue;
+		row.splitsDone++;
+		row.lastSplit = i;
+		row.lastCode = Sarjat[srj].va_koodi[k_pv][i - 1];
+		row.lastClockMs = clockOfDay(kilp.maali(i));
+	}
+	row.card = (int)kilp.Badge(k_pv, 0);
+	row.cardRead = cardRead;
+}
