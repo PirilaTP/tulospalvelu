@@ -1,3 +1,5 @@
 # Core test runner output (run_core_tests.py)
 results/
+# Load test reports are kept (requirement V-KUO-6)
+!load/results/
 __pycache__/

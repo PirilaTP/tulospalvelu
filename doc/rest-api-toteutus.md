@@ -1019,7 +1019,7 @@ Kaikki ajot täyttävät V-KUO-5:n rajat (tilanne alle 200 ms, ei virheitä, luk
 
 **Havainnot:**
 
-1. **Viestin lukko on rajalla.** Yhden 3000 joukkueen osuuden rakennus piti lukkoa 10–20 ms.
+1. **Viestin lukko oli rajalla** (korjattu, luku 9.11). Yhden 3000 joukkueen osuuden rakennus piti lukkoa 10–20 ms.
    HK:ssa vastaava oli 1–4 ms. Ero syntyy siitä, että `VSeuranta` purkaa jokaisen joukkueen
    `GETREC`illä ja laskee `jtulos`-avaimet lukon sisällä, kun HK lukee tietueen paikallaan.
    Avainten laskennan voi siirtää lukon ulkopuolelle kopioimalla tarvittavat ajat ensin.
@@ -1060,3 +1060,29 @@ Kaikki ajot täyttävät V-KUO-5:n rajat (tilanne alle 200 ms, ei virheitä, luk
 67. **Ajojen järjestys ja kesto:** 120 s mittaus 10 s lämmittelyn jälkeen, kahdeksan ajoa
     (kaksi domainia, kaksi muunnelmaa, suoraan ja Caddyn kautta).
 68. **Hyväksyntä** tarkistetaan työkalussa (paluukoodi), muisti ja prosessori vain raportoidaan.
+
+### 9.11 Viestin lukkoajan korjaus (tehty 2026-12-01)
+
+Omistajan päätös 2026-12-01: korjaus tehdään ennen tulosvirtaa (6b). `VSource::copyClass`
+(`Juk/VRest.cpp`) kopioi nyt lukkojen (`tall_CriticalSection`, `kilpdat_CriticalSection`) aikana
+vain sarjan jäsenten pakatut tietueet `kilparr`ista (yksi `memcpy` tietuetta kohden). Purku
+(`unpack`), sarjan tarkistus ja `VSeuranta`n kentät ja `jtulos`-avaimet lasketaan kopiosta lukkojen
+vapauttamisen jälkeen (V-SUO-1). Laskenta lukee tietueen lisäksi vain `Sarjat`- ja
+`kilpparam`-tietoja, kuten HK:n lukumallikin lukee ne.
+
+| Viesti, 1 sarja, kaikki samaan | Lukko ennen | Lukko jälkeen | Rakennus jälkeen | Tilanne 95 % ennen / jälkeen |
+|---|--:|--:|--:|--:|
+| suoraan | 10 ms | 1 ms | 14 ms | 70,5 / 64,2 ms |
+| Caddyn kautta | 20 ms | 2 ms | 12 ms | 74,8 / 79,8 ms |
+
+Raportit: `Tests/load/results/2026-12-01b-relay-single-*.md`. Sisältö tarkistettiin ajetusta
+ViestiWinistä (osuuden 3 tilanne: 636 maaliin tullutta kuten statuksessa, nimet ja joukkueet
+oikein). Vastausaikoihin korjaus ei juuri vaikuta, koska ne määräytyvät suuren vastauksen
+kirjoituksesta (havainto 3).
+
+**Oma ratkaisu, jonka omistajan pitää vahvistaa:**
+
+69. **Sarjamäärittelyt (`Sarjat`) luetaan viestin rivejä laskettaessa ilman lukkoa.** Ne
+    muuttuvat vain, kun käyttäjä muokkaa sarjoja; silloin yksittäinen rakennus voi käyttää osin
+    vanhaa määrittelyä, ja seuraava rakennus korjaa sen (sarjojen tallennus kasvattaa versiota,
+    luku 9.6).

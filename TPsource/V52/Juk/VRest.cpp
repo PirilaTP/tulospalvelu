@@ -19,6 +19,7 @@
 #endif
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <string>
 #include <vector>
 #include "VDeclare.h"
@@ -167,6 +168,13 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 // Reads the team records for the store and the loader under
 // tall_CriticalSection and kilpdat_CriticalSection (the program's lock
 // order). A model slot is a class and a leg (yosuus, 0-based).
+//
+// copyClass holds the locks only while it copies the packed records of the
+// class (kilparr, one memcpy each, V-SUO-1); unpacking and the fields and
+// ranking keys of VSeuranta are computed on the copy after the locks are
+// released. Those read the record, Sarjat and kilpparam only. The load test
+// measured 10-20 ms of lock time for 3000 teams when everything was done
+// under the lock (doc/rest-api-toteutus.md 9.10, 9.11).
 bool competitionDate(int &y, int &m, int &d);
 
 class VSource : public ClassSource, public RecordProbe {
@@ -177,8 +185,10 @@ public:
 		std::vector<ModelRow> &rows = m.rows;
 		int &pointCount = m.pointCount;
 		rows.reserve(records.size());
-		kilptietue k;
 		wchar_t b[LPSARJA + 41];
+		std::vector<char> raw;
+		std::vector<int> recs;
+		recs.reserve(records.size());
 		EnterCriticalSection(&tall_CriticalSection);
 		long long t = restNowMs();
 		if (classIdx >= sarjaluku) {
@@ -201,22 +211,33 @@ public:
 				m.splitDefs.push_back(d);
 			}
 		}
-		EnterCriticalSection(&kilpdat_CriticalSection);
-		int n = (int)datf2.numrec;
-		for (size_t i = 0; pointCount > 0 && i < records.size(); i++) {
-			int d = records[i];
-			if (d < 1 || d >= n)
-				continue;
-			GETREC(&k, d);
+		int size = kilpparam.kilprecsize;
+		if (pointCount > 0 && size > 0) {
+			raw.resize(records.size() * (size_t)size);
+			EnterCriticalSection(&kilpdat_CriticalSection);
+			int n = (int)datf2.numrec;
+			for (size_t i = 0; i < records.size(); i++) {
+				int d = records[i];
+				if (d < 1 || d >= n)
+					continue;
+				memcpy(&raw[recs.size() * (size_t)size], kilparr + (size_t)d * size, size);
+				recs.push_back(d);
+			}
+			LeaveCriticalSection(&kilpdat_CriticalSection);
+		}
+		lockMs = restNowMs() - t;
+		LeaveCriticalSection(&tall_CriticalSection);
+
+		// Outside the locks: unpack the copies and build the rows.
+		kilptietue k;
+		for (size_t i = 0; i < recs.size(); i++) {
+			k.unpack(&raw[i * (size_t)size]);
 			if (vSeurantaSarja(k) != classIdx)
 				continue;
 			rows.push_back(ModelRow());
-			if (!vSeurantaRivi(k, d, leg, rows.back()))
+			if (!vSeurantaRivi(k, recs[i], leg, rows.back()))
 				rows.pop_back();
 		}
-		LeaveCriticalSection(&kilpdat_CriticalSection);
-		lockMs = restNowMs() - t;
-		LeaveCriticalSection(&tall_CriticalSection);
 		if (pointCount <= 0)
 			pointCount = 1;   // no such leg: an empty model
 		return true;
