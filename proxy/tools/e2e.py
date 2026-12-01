@@ -21,6 +21,14 @@ package's Caddyfile, and checks:
   - CIS (requirement V-PRX-18): standings, passings, search and competitor
     views show the test data, the key form appears on 401, and every path
     and query parameter the application requested is in openapi.json;
+  - CIS over WebSocket (phase 3): the passings view subscribes through
+    Caddy and shows a passing that arrives as an event;
+  - the Competition Status Dashboard (V-PRX-16..18): summary, in-forest,
+    last-seen and, in a relay, changeover views, the key form for the safety
+    role, the live indicator after its WebSocket subscription; the optional
+    IP restriction of the Caddyfile is valid when switched on;
+  - every WebSocket message the applications sent is a client message of
+    asyncapi.json with documented fields only (V-PRX-18);
   - application files are revalidated (no-cache) and hashed names are
     cached for a year (V-PRX-15).
 
@@ -29,12 +37,16 @@ Usage: python -I proxy/tools/e2e.py [--caddy <caddy.exe>] [--browser <exe>]
 """
 
 import argparse
+import base64
+import hashlib
 import http.server
 import json
 import os
 import re
+import select
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -49,6 +61,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 GEN = os.path.join(ROOT, 'doc', 'api', 'gen')
 KEY = 'test-commentator-key'
+SAFETY_KEY = 'test-safety-key'
 
 COMPETITION = {"name": "E2E-kisa Äänekoski", "date": "2026-11-29", "sport": "orienteering",
                "sub_sport": None, "kind": "individual", "stages": 1, "active_stage": 1,
@@ -106,6 +119,47 @@ def passing(seq, bib, last, t, rank):
 
 
 PASSINGS = [passing(2, 3, "Kivi", 610000, 3), passing(1, 2, "Berg", 590000, 1)]
+
+
+# Safety picture (phase 3), shaped as the program answers.
+def safety_counts(**k):
+    c = {"registered": 0, "start_passed": 0, "dns": 0, "in_forest": 0, "finished": 0, "dnf": 0, "dsq": 0,
+         "uncertain": 0, "overdue": 0}
+    c.update(k)
+    return c
+
+
+LIMITS = {"max_time_min": 240, "leader_factor": 2.0, "start_grace_min": 10}
+SAFETY_SUMMARY = {"stale": False, "limits": LIMITS,
+                  "totals": safety_counts(registered=30, start_passed=27, dns=3, in_forest=3, finished=21,
+                                          dnf=2, dsq=1, uncertain=1, overdue=1),
+                  "by_class": [dict(safety_counts(registered=20, in_forest=2, overdue=1, finished=15), **{"class": "H21"}),
+                               dict(safety_counts(registered=10, in_forest=1, uncertain=1, finished=6), **{"class": "D21"})],
+                  "by_course": [dict(safety_counts(registered=30, in_forest=3), course="A")],
+                  "by_start": [dict(safety_counts(registered=30, in_forest=3), start="1")],
+                  "by_last_seen": [{"code": "31", "count": 2}, {"code": "start", "count": 1}]}
+
+
+def in_forest(bib, name, cls, overdue=False, uncertain=None, seen=True):
+    return {"bib": bib, "name": name, "club": "OK Testi", "class": cls, "course": "A", "start_place": "1",
+            "start_time": "2026-11-29T10:00:00+02:00", "running_ms": 7200000 if overdue else 3000000,
+            "running_time": "2:00:00" if overdue else "50:00",
+            "last_seen": {"control_code": 31, "index": 1, "time": "2026-11-29T10:20:00+02:00", "distance_m": 2100}
+            if seen else None,
+            "expected_finish": "2026-11-29T10:45:00+02:00", "card": 123456, "overdue": overdue,
+            "limit_ms": 5400000, "limit_source": "leader", "uncertain": uncertain is not None,
+            "uncertain_reason": uncertain, "status_code": "-"}
+
+
+IN_FOREST = [in_forest(11, "Metsä Matti", "H21", overdue=True), in_forest(12, "Polku Pia", "H21"),
+             in_forest(21, "Suo Sanna", "D21", uncertain="no_observation", seen=False)]
+CHANGEOVER = {"stale": False, "limits": LIMITS,
+              "total": {"waiting_before_start": 0, "waiting_for_handover": 7, "finished_unchecked": 2, "total": 9},
+              "by_class": [{"class": "H21", "phase": "after_start", "waiting_before_start": 0,
+                            "waiting_for_handover": 7, "finished_unchecked": 2, "total": 9}],
+              "by_leg": [{"class": "H21", "leg": 2, "waiting_before_start": 0, "waiting_for_handover": 4, "finished_unchecked": 2},
+                         {"class": "H21", "leg": 3, "waiting_before_start": 0, "waiting_for_handover": 3, "finished_unchecked": 0}]}
+WS_PASSING = dict(passing(3, 1, "Aalto", 600000, 2), recorded_at="2026-11-29T10:13:00+02:00")
 IDENTITY = {"class": {"id": 1, "name": "H21"}, "bib": 1, "first_name": "Anna", "last_name": "Aalto",
             "name": "Aalto Anna", "club": "OK Testi", "club_short": None, "country": "FIN",
             "ids": {"iof": 12345, "national": 777}, "status": "Finished", "status_code": "-"}
@@ -124,7 +178,11 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
     seen_keys = []
     forwarded = None
     anonymous_commentator = True   # auth.anonymous_roles default: public, commentator
+    anonymous_safety = False       # the test lets anonymous users read the safety picture
+    relay = False                  # domain relay (changeover)
     requests = []                  # every /api request target, for V-PRX-18
+    ws_messages = []               # every WebSocket text message from a client
+    ws_upgrades = 0
 
     def log_message(self, *a):
         pass
@@ -146,6 +204,92 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
         e.update(payload)
         return e
 
+    # Minimal WebSocket server (RFC 6455) for the applications: hello, then
+    # subscribed and one event for each subscribe; the connection stays open
+    # until the client closes it or for 8 s.
+    def websocket(self):
+        key = self.headers.get('Sec-WebSocket-Key', '')
+        protos = [p.strip() for p in self.headers.get('Sec-WebSocket-Protocol', '').split(',') if p.strip()]
+        if protos and 'tulospalvelu.v1' not in protos:
+            return self.send_json(403, {"error": "unsupported_protocol", "message": "Unsupported subprotocol."})
+        FakeApi.ws_upgrades += 1
+        self.protocol_version = 'HTTP/1.1'   # 101 needs HTTP/1.1
+        accept = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
+        self.send_response(101)
+        self.send_header('Upgrade', 'websocket')
+        self.send_header('Connection', 'Upgrade')
+        self.send_header('Sec-WebSocket-Accept', accept)
+        if protos:
+            self.send_header('Sec-WebSocket-Protocol', 'tulospalvelu.v1')
+        self.end_headers()
+        self.close_connection = True
+
+        def send(obj):
+            data = json.dumps(obj).encode('utf-8')
+            head = bytes([0x81]) + (bytes([len(data)]) if len(data) < 126 else bytes([126]) + struct.pack('>H', len(data)))
+            self.wfile.write(head + data)
+            self.wfile.flush()
+
+        send({"type": "hello", "api_version": "1.0.0", "protocol": "tulospalvelu.v1", "service": "tulospalvelu-rest",
+              "application": "HkKisaWin", "domain": "relay" if FakeApi.relay else "individual", "app_version": "5.21",
+              "app_build": "test", "stage": 1, "last_seq": 2, "server_time": "2026-11-29T12:00:00+02:00"})
+        sock = self.connection
+        end = time.time() + 8
+        buf = b''
+        while time.time() < end:
+            r, _, _ = select.select([sock], [], [], 0.2)
+            if not r:
+                continue
+            chunk = sock.recv(4096)
+            if not chunk:
+                return
+            buf += chunk
+            while len(buf) >= 6:
+                n = buf[1] & 0x7F
+                h = 2
+                if n == 126:
+                    n = struct.unpack('>H', buf[2:4])[0]
+                    h = 4
+                if len(buf) < h + 4 + n:
+                    break
+                mask = buf[h:h + 4]
+                payload = bytes(b ^ mask[i % 4] for i, b in enumerate(buf[h + 4:h + 4 + n]))
+                op = buf[0] & 0x0F
+                buf = buf[h + 4 + n:]
+                if op == 8:
+                    self.wfile.write(bytes([0x88, 2, 3, 0xE8]))
+                    return
+                if op != 1:
+                    continue
+                m = json.loads(payload.decode('utf-8'))
+                FakeApi.ws_messages.append(m)
+                if m.get('op') == 'subscribe':
+                    send({"type": "subscribed", "id": m.get('id'), "controls": m.get('controls', []),
+                          "classes": m.get('classes', []), "types": m.get('types', []), "active": True, "last_seq": 2})
+                    send(WS_PASSING)
+
+    def safety(self, path):
+        auth = self.headers.get('Authorization', '')
+        if auth != 'Bearer ' + SAFETY_KEY and not FakeApi.anonymous_safety:
+            if auth:
+                return self.send_json(403, {"error": "forbidden", "message": "The key's roles do not allow this operation."})
+            return self.send_json(401, {"error": "key_required", "message": "An API key is required for this operation."},
+                                  {'WWW-Authenticate': 'Bearer'})
+        if path == '/api/v1/safety/summary':
+            body = dict(SAFETY_SUMMARY)
+            if FakeApi.relay:
+                body["totals"] = dict(body["totals"], teams_in_forest=2)
+            return self.send_json(200, self.envelope(body))
+        if path == '/api/v1/safety/in-forest':
+            return self.send_json(200, self.envelope({"stale": False, "limits": LIMITS, "competitors": IN_FOREST,
+                                                      "count": len(IN_FOREST)}))
+        if path == '/api/v1/safety/last-seen':
+            return self.send_json(200, self.envelope({"stale": False, "limits": LIMITS, "in_forest": 3,
+                                                      "by_last_seen": SAFETY_SUMMARY["by_last_seen"]}))
+        if path == '/api/v1/safety/changeover' and FakeApi.relay:
+            return self.send_json(200, self.envelope(CHANGEOVER))
+        return self.send_json(404, {"error": "not_found", "message": "Unknown path."})
+
     def do_GET(self):
         path = self.path.split('?')[0]
         query = urllib.parse.parse_qs(self.path.split('?', 1)[1]) if '?' in self.path else {}
@@ -162,8 +306,12 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
                                   {'WWW-Authenticate': 'Bearer'})
         if path == '/api/version':
             return self.send_json(200, {"service": "tulospalvelu-rest", "application": "HkKisaWin",
-                                        "domain": "individual", "app_version": "5.21", "api_version": "1.0.0",
-                                        "features": {"websocket": False}})
+                                        "domain": "relay" if FakeApi.relay else "individual", "app_version": "5.21",
+                                        "api_version": "1.0.0", "features": {"websocket": True, "safety": True}})
+        if path == '/api/v1/ws' and self.headers.get('Upgrade', '').lower() == 'websocket':
+            return self.websocket()
+        if path.startswith('/api/v1/safety/'):
+            return self.safety(path)
         if path in ('/api/v1/openapi.json', '/api/v1/asyncapi.json'):
             with open(os.path.join(GEN, path.rsplit('/', 1)[1]), 'rb') as f:
                 return self.send_json(200, json.loads(f.read()))
@@ -234,6 +382,33 @@ def spec_violations(requests):
         unknown = set(urllib.parse.parse_qs(q)) - found[0]
         if unknown:
             bad.append('%s (undocumented: %s)' % (target, ', '.join(sorted(unknown))))
+    return bad
+
+
+def ws_violations(messages):
+    """Client WebSocket messages that are not client messages of
+    asyncapi.json, or use fields or event types it does not document
+    (V-PRX-18)."""
+    with open(os.path.join(GEN, 'asyncapi.json'), encoding='utf-8') as f:
+        spec = json.load(f)
+    by_op = {}
+    for name, msg in spec['components']['messages'].items():
+        props = msg.get('payload', {}).get('properties', {})
+        op = props.get('op', {}).get('const')
+        if op:
+            by_op[op] = props
+    bad = []
+    for m in messages:
+        props = by_op.get(m.get('op'))
+        if props is None:
+            bad.append('unknown op %r' % m.get('op'))
+            continue
+        extra = set(m) - set(props)
+        if extra:
+            bad.append('%s: undocumented %s' % (m.get('op'), ', '.join(sorted(extra))))
+        enum = props.get('types', {}).get('items', {}).get('enum')
+        if enum and any(t not in enum for t in m.get('types', [])):
+            bad.append('%s: undocumented type in %s' % (m.get('op'), m.get('types')))
     return bad
 
 
@@ -344,6 +519,18 @@ def main():
         caddy = subprocess.Popen([a.caddy, 'run', '--config', 'Caddyfile.e2e', '--adapter', 'caddyfile'],
                                  cwd=pkg, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         base = 'http://127.0.0.1:%d' % web_port
+
+        # The optional IP restriction of the dashboard (V-PRX-16), switched on,
+        # is a valid configuration.
+        on = re.sub(r'(?m)^(\t\t)# ?(@dashboard_outside \{|\tpath /app/dashboard/\*|\tnot remote_ip [^\n]+|\}|respond @dashboard_outside[^\n]+)$',
+                    r'\1\2', cf)
+        switched = on.count('@dashboard_outside') == 2 and '# respond @dashboard_outside' not in on
+        with open(os.path.join(pkg, 'Caddyfile.ip'), 'w', encoding='utf-8') as f:
+            f.write(on)
+        ad = subprocess.run([a.caddy, 'adapt', '--config', 'Caddyfile.ip', '--adapter', 'caddyfile'], cwd=pkg,
+                            capture_output=True, env=env)
+        check('Caddyfile: the dashboard IP restriction is valid when switched on (V-PRX-16)',
+              switched and ad.returncode == 0 and b'remote_ip' in ad.stdout, ad.stderr.decode('utf-8', 'replace')[-300:])
         for _ in range(50):
             try:
                 if get(base + '/api/health')[0] == 200:
@@ -443,7 +630,8 @@ def main():
                   and '2.1 km (31)' in dom)
             dom = dump_dom(browser, cis + '#view=passings&control=31', prof)
             names = re.findall(r'<td>(\w+ Anna)</td>', dom)
-            check('browser: cis passings newest first', names == ['Kivi Anna', 'Berg Anna'], str(names))
+            # REST list newest first; a live event (Aalto) may come on top of it.
+            check('browser: cis passings newest first', names[-2:] == ['Kivi Anna', 'Berg Anna'], str(names))
             dom = dump_dom(browser, cis + '#view=search&q=aal', prof)
             check('browser: cis search hit with ids', 'Aalto Anna' in dom and 'IOF 12345' in dom and 'lisenssi 777' in dom)
             dom = dump_dom(browser, cis + '#view=competitor&bib=1', prof)
@@ -455,17 +643,77 @@ def main():
             check('browser: cis asks for a key when passings need one',
                   form is not None and 'hidden' not in form.group(0) and 'API-avain' in dom)
             FakeApi.anonymous_commentator = True
+
+            # CIS over WebSocket: the passings view subscribes and shows the
+            # passing that arrives as an event (Aalto at control 31).
+            FakeApi.ws_messages = []
+            dom = dump_dom(browser, cis + '#view=passings&control=31', prof)
+            names = re.findall(r'<td>(\w+ Anna)</td>', dom)
+            check('browser: cis passings get a live event over WebSocket through Caddy',
+                  names[:1] == ['Aalto Anna'] and 'Kivi Anna' in names and FakeApi.ws_upgrades > 0, str(names))
+            check('browser: cis shows the live indicator', 'reaaliaikainen' in dom)
+            subs = [m for m in FakeApi.ws_messages if m.get('op') == 'subscribe']
+            check('browser: cis subscribes with since and the passing types',
+                  subs and subs[0].get('since') == 2 and subs[0].get('types') == ['passing', 'correction'], str(subs))
+
+            # Competition Status Dashboard (V-PRX-16..18).
+            dash = base + '/app/dashboard/'
+            st, hd, page = get(dash)
+            check('dashboard 200, HTML no-cache', st == 200 and hd.get('Cache-Control') == 'no-cache' and 'app.js' in page, str(st))
+            check('portal lists the dashboard', 'Competition Status Dashboard' in portal and '/app/dashboard/' in portal)
+            dom = dump_dom(browser, dash, prof)
+            form = re.search(r'<form id="keyform"[^>]*>', dom)
+            check('browser: dashboard asks for a safety key', form is not None and 'hidden' not in form.group(0)
+                  and 'safety' in dom)
+            FakeApi.anonymous_safety = True
+            FakeApi.ws_messages = []
+            dom = dump_dom(browser, dash + '#view=summary', prof)
+            cards = re.findall(r'<div class="card[^"]*"><div class="n">(\d+)</div><div class="t">([^<]+)</div>', dom)
+            check('browser: dashboard summary cards',
+                  ('3', 'maastossa') in cards and ('1', 'myöhässä') in cards and ('21', 'maalissa') in cards, str(cards))
+            check('browser: dashboard class table marks the overdue class',
+                  re.search(r'<tr class="overdue"><td>H21</td>', dom) is not None)
+            check('browser: dashboard live indicator after the WebSocket subscription', 'päivittyy heti' in dom)
+            dsubs = [m for m in FakeApi.ws_messages if m.get('op') == 'subscribe']
+            check('browser: dashboard subscribes to passing and status', dsubs and dsubs[0].get('types') == ['passing', 'status'],
+                  str(dsubs))
+            dom = dump_dom(browser, dash + '#view=forest', prof)
+            bibs = re.findall(r'<tr data-bib="(\d+)"', dom)
+            check('browser: dashboard in-forest list, overdue first', bibs == ['11', '21', '12'], str(bibs))
+            check('browser: dashboard shows overdue and uncertain', 'MYÖHÄSSÄ' in dom and 'ei havaintoa lähdön jälkeen' in dom
+                  and 'rasti 31' in dom and '(2.1 km)' in dom)
+            dom = dump_dom(browser, dash + '#view=forest&overdue=1', prof)
+            check('browser: dashboard overdue filter', re.findall(r'<tr data-bib="(\d+)"', dom) == ['11'])
+            dom = dump_dom(browser, dash + '#view=lastseen', prof)
+            check('browser: dashboard last seen', re.search(r'<td>31</td><td class="num">2</td>', dom) is not None
+                  and re.search(r'<td>lähtö</td><td class="num">1</td>', dom) is not None)
+            check('browser: dashboard hides the changeover tab in an individual competition',
+                  re.search(r'<a [^>]*id="tab-changeover"[^>]*hidden', dom) is not None)
+            FakeApi.relay = True
+            dom = dump_dom(browser, dash + '#view=changeover', prof)
+            cards = re.findall(r'<div class="card[^"]*"><div class="n">(\d+)</div><div class="t">([^<]+)</div>', dom)
+            check('browser: dashboard relay changeover', ('9', 'vaihtoalueella (arvio)') in cards and
+                  re.search(r'<td>H21</td><td class="num">2</td><td class="num">0</td><td class="num">4</td>', dom) is not None,
+                  str(cards))
+            FakeApi.relay = False
+            FakeApi.anonymous_safety = False
+            wbad = ws_violations(FakeApi.ws_messages + subs)
+            check('applications send only WebSocket messages of asyncapi.json (V-PRX-18)',
+                  (FakeApi.ws_messages or subs) and not wbad, '; '.join(wbad) or 'no messages')
+            probe = ws_violations([{"op": "listen"}, {"op": "subscribe", "colour": 1}, {"op": "subscribe", "types": ["x"]}])
+            check('asyncapi check rejects an unknown op, field and type', len(probe) == 3, str(probe))
             probe = spec_violations(['/api/v1/nothing', '/api/v1/classes/H21/standings?colour=red',
                                      '/api/v1/classes/H21/standings?point=31'])
             check('spec check rejects an unknown path and an undocumented parameter', len(probe) == 2, str(probe))
             bad = spec_violations(FakeApi.requests)
-            check('cis uses only paths and parameters of openapi.json (V-PRX-18)',
+            check('cis and dashboard use only paths and parameters of openapi.json (V-PRX-18)',
                   FakeApi.requests and not bad, '; '.join(bad) or 'no requests')
             if a.screenshots:
                 os.makedirs(a.screenshots, exist_ok=True)
                 for name, url, size in (('mobile-status.png', '/app/mobile-status/', '504,900'),
                                         ('cis-standings.png', '/app/cis/#view=standings&class=H21', '1100,700'),
                                         ('cis-passings.png', '/app/cis/#view=passings&control=31', '1100,700'),
+                                        ('dashboard.png', '/app/dashboard/#view=summary', '1100,900'),
                                         ('portal.png', '/portal/', '504,900'),
                                         ('developer.png', '/developer/', '1100,1600')):
                     screenshot(browser, base + url, prof, os.path.abspath(os.path.join(a.screenshots, name)), size)

@@ -28,7 +28,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
-| 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–4 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). |
+| 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–5 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). |
 | 4–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -1477,3 +1477,24 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
     kilpailussa luetaan kortteja, vaikka kilpailijalla ei olisi korttia.
 87. **Vaihtoalueen sääntö V-TUR-12 ei koske juoksijaa, jonka osuuden yhteislähtö on
     ohitettu** (V-TUR-14), vaikka edellisen osuuden tila olisi yhä avoin.
+
+### 10.9 Erä 5: sovellukset (tehty 2026-12-02)
+
+Luku kuvaa tehtyä koodia (laji A).
+
+| Kohta | Toteutus |
+|---|---|
+| Tilannekuva | Uusi sovellus `proxy/app/dashboard/` (`app.json`: rooli `safety`), suomenkielinen. Näkymät: Yhteenveto (luvut korteissa, sarjoittain ja lähtöpaikoittain, myöhässä ja epäselvät korostettuina, rajat tekstinä), Maastossa (lista: myöhässä ensin, sitten epäselvät, sitten pisimpään matkalla olleet; suodattimet sarja, vain myöhässä, vain epäselvät), Viimeksi nähty (määrät rasteittain palkkeina) ja viestissä Vaihtoalue. Näkymät pollaavat 10 s välein, koska tilannekuva riippuu kellosta. Jos palvelimella on WebSocket, sovellus tilaa `passing`- ja `status`-tapahtumat ja päivittää näkymän 1,5 s tallennuksen jälkeen. Katkennut yhteys avataan uudelleen viiveellä, joka kasvaa 30 sekuntiin asti (V-PRX-17). Tuoreus näkyy, ja `stale` tai yli 60 s vanha tieto korostetaan (V-TUR-9). Ennen käyttöä sovellus tarkistaa version ja `features.safety`-ominaisuuden (V-PRX-13). Avain pidetään `sessionStorage`ssa. |
+| CIS | Rasti-näkymä hakee ensin listan REST-rajapinnasta ja saa sen jälkeen uudet ohitukset WebSocketilla (`subscribe` tyypeillä `passing` ja `correction`, `since` = viimeisin `seq`). Rastia ei rajata tilauksessa vaan selaimessa, jotta toistuva rastikoodi näyttää kaikki ohitukset kuten REST-lista. `gap` lataa listan uudelleen. Katkoksen aikana näkymä pollaa 3 s välein ja avaa yhteyden uudelleen kasvavalla viiveellä. Tila näkyy alapalkissa (`reaaliaikainen` / `päivitys 3 s välein`). |
+| Caddyfile | Valinnainen IP-rajaus polulle `/app/dashboard/` valmiina kommentoituna (V-PRX-16). Varsinainen suojaus on rajapinnan `safety`-rooli. |
+| Päästä päähän -testi | `proxy/tools/e2e.py`: valerajapintaan tulivat tilannekuvan päätepisteet ja yksinkertainen WebSocket-palvelin (kättely, `hello`, `subscribed` ja yksi tapahtuma). Testi tarkistaa CIS:n reaaliaikaisen ohituksen Caddyn kautta. Tilannekuvasta se tarkistaa avainlomakkeen, yhteenvedon, maastossa-listan järjestyksen ja suodattimen, viimeksi nähdyt, viestin vaihtoalueen, WebSocket-tilauksen ja tilan näytön. Lisäksi tarkistetaan, että sovellukset lähettävät vain AsyncAPI:n asiakasviestejä dokumentoiduin kentin ja tyypein ja käyttävät vain OpenAPI:n polkuja ja parametreja (V-PRX-18), ja että IP-rajaus on päälle kytkettynä kelvollinen Caddy-asetus (`caddy adapt`). |
+
+**Testit:** `e2e.py` antoi 58/58 kahdessa peräkkäisessä ajossa (Edge headless, Caddy 2.11.9), ja `paketoi.py tarkista` hyväksyi paketin. Selaintarkistus oikeaa HkKisaWiniä vasten kilpailun toiston aikana Caddyn kautta: CIS:n Rasti-näkymä näytti REST-rajapinnasta 23 maaliintuloa, ja tilaksi tuli `reaaliaikainen`, eli WebSocket-tilaus onnistui. Ohjelman lokissa näkyivät `GET /api/v1/ws 101` ja `ws_open`. Itse tapahtumien kulku oikealta palvelimelta Caddyn kautta todettiin erässä 2 (luku 10.6).
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+88. **Tilannekuva pollaa 10 s välein**, ja WebSocket-tapahtuma vain aikaistaa seuraavaa
+    hakua. Luvut lasketaan palvelimella kellon mukaan, joten tapahtumista ei voi päivittää niitä
+    selaimessa.
+89. **CIS rajaa rastin selaimessa** eikä tilauksessa: tilauksen `{code}` tarkoittaa
+    ensimmäistä ohitusta (ratkaisu 76), mutta REST-listalla rasti kattaa kaikki ohitukset.

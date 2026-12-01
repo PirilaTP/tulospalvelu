@@ -52,6 +52,8 @@ td.out { color: var(--out); }
 .running { color: var(--accent); font-weight: 600; }
 footer { margin-top: 12px; }
 footer a, main a { color: var(--accent); }
+.live { margin-left: 8px; }
+.live.on { color: var(--lead); }
 @media (max-width: 700px) {
   .hide-narrow { display: none; }
 }

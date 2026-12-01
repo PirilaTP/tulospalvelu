@@ -2,11 +2,15 @@
 // V-PRX-17, V-PRX-18; doc/rest-api-toteutus.md 9.9). Plain JavaScript,
 // relative API paths only, the key only in sessionStorage (shared with the
 // other applications of this server), version check before anything else.
-// Phase 2 of the API has no WebSocket yet, so the views poll: standings and
-// competitor every 5 s (the answers carry an ETag, and fetch with
-// cache: 'no-cache' revalidates, so an unchanged class costs a 304), and
-// passings every 3 s with since = the last seq. The view is kept in the URL
-// fragment (#view=...&class=...), so a commentator can bookmark it.
+// Standings and competitor poll every 5 s (the answers carry an ETag, and
+// fetch with cache: 'no-cache' revalidates, so an unchanged class costs a
+// 304). Passings: the first list over REST, then, when the server has
+// WebSocket (features.websocket, phase 3), new passings arrive as events
+// (subscribe with since = the last seq, V-WS-3, V-WS-4); without it, or
+// while the connection is broken, the list polls every 3 s with since. A
+// broken connection is opened again with a growing delay (V-PRX-17). The
+// view is kept in the URL fragment (#view=...&class=...), so a commentator
+// can bookmark it.
 'use strict';
 
 const KEY = 'tulospalvelu.key';
@@ -18,7 +22,8 @@ const FRESH_S = 60;               // rows newer than this are highlighted
 const STALE_S = 60;               // data older than this are flagged (V-PRX-17)
 
 const $ = id => document.getElementById(id);
-const state = { relay: false, classes: [], controls: [], timer: null, lastSeq: 0, passings: [] };
+const state = { relay: false, classes: [], controls: [], timer: null, lastSeq: 0, passings: [],
+  websocket: false, ws: null, live: false, wsWanted: false, wsDelay: 1000, wsTimer: null };
 
 const STATUS_TEXT = {
   Disqualified: 'hyl.', DidNotFinish: 'kesk.', DidNotStart: 'ei läht.', DidNotEnter: 'poissa',
@@ -221,8 +226,93 @@ async function loadPassings() {
     renderPassings(state.lastSeq && state.passings.length > r.passings.length ? fresh : new Set());
     freshness(r);
     message('');
-    schedule(loadPassings, PASSINGS_POLL_MS);
+    if (!state.live) schedule(loadPassings, PASSINGS_POLL_MS);
+    openLive();
   } catch (e) { failed(e, loadPassings); }
+}
+
+// ------------------------------------------------------- live passings
+
+// True if an event belongs to the selected control: the subscription is
+// by class and type only, so that a repeated control code gives every pass
+// as the REST list does.
+function liveMatches(x) {
+  const c = $('p-control').value;
+  if (c === 'all') return true;
+  if (c === 'finish') return x.point === 'finish';
+  return x.point === 'split' && String(x.control_code) === c;
+}
+
+function setLive(on) {
+  state.live = on;
+  $('live').hidden = !state.wsWanted;
+  $('live').textContent = on ? '· reaaliaikainen' : '· päivitys 3 s välein';
+  $('live').classList.toggle('on', on);
+}
+
+function openLive() {
+  state.wsWanted = state.websocket;
+  if (!state.websocket || state.ws) return;
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const url = proto + '//' + location.host + '/api/v1/ws' + (key() ? '?key=' + encodeURIComponent(key()) : '');
+  let ws;
+  try { ws = new WebSocket(url, 'tulospalvelu.v1'); } catch (e) { return retryLive(); }
+  state.ws = ws;
+  ws.onopen = () => {
+    const m = { op: 'subscribe', types: ['passing', 'correction'], since: state.lastSeq };
+    const classes = $('p-classes').value.replace(/\s+/g, '');
+    if (classes) m.classes = classes.split(',');
+    ws.send(JSON.stringify(m));
+  };
+  ws.onmessage = ev => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.type === 'subscribed') {
+      state.wsDelay = 1000;
+      stop();   // no more polling while the events come
+      setLive(true);
+    } else if (m.type === 'passing' || m.type === 'correction') {
+      if (m.seq <= state.lastSeq) return;
+      state.lastSeq = m.seq;
+      if (!liveMatches(m)) return;
+      state.passings = [m].concat(state.passings).slice(0, PASSINGS_KEEP);
+      renderPassings(new Set([m.seq]));
+    } else if (m.type === 'gap') {
+      // Events after our seq are gone: reload the list over REST.
+      $('p-gap').hidden = false;
+      state.lastSeq = 0;
+      state.passings = [];
+      ws.close();
+    } else if (m.type === 'error') {
+      message(m.message);
+    }
+  };
+  ws.onclose = () => {
+    state.ws = null;
+    setLive(false);
+    if (!state.wsWanted) return;
+    schedule(loadPassings, PASSINGS_POLL_MS);
+    retryLive();
+  };
+}
+
+function retryLive() {
+  if (state.wsTimer) return;
+  state.wsTimer = setTimeout(() => { state.wsTimer = null; if (state.wsWanted && !state.ws) openLive(); }, state.wsDelay);
+  state.wsDelay = Math.min(state.wsDelay * 2, 30000);
+}
+
+function closeLive() {
+  state.wsWanted = false;
+  const ws = state.ws;
+  state.ws = null;
+  if (ws) {
+    // Detached first, so that a view opened right after gets its own connection.
+    ws.onclose = null;
+    ws.onmessage = null;
+    ws.close();
+  }
+  setLive(false);
 }
 
 function renderPassings(fresh) {
@@ -329,6 +419,7 @@ function renderCompetitor(c) {
 
 async function route() {
   stop();
+  closeLive();
   const p = params();
   const view = p.get('view') || 'standings';
   for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== view;
@@ -371,6 +462,7 @@ async function start() {
       return;
     }
     state.relay = v.domain === 'relay';
+    state.websocket = !!(v.features && v.features.websocket);
     const c = await api('/api/v1/competition');
     $('title').textContent = c.name || 'Kuuluttaja';
     document.title = (c.name ? c.name + ' – ' : '') + 'kuuluttaja';

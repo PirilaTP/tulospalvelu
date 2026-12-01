@@ -2,7 +2,7 @@
 # (requirements doc/rest-api-vaatimukset.md 9.6, V-PRX-8, V-PRX-19..26).
 #
 # Paths served:
-#   /api/*        HkKisaWin / ViestiWin REST API (and WebSocket later)
+#   /api/*        HkKisaWin / ViestiWin REST API and WebSocket (/api/v1/ws)
 #   /portal/      list of the installed web applications (template)
 #   /developer/   API guide for application developers
 #   /app/<name>/  web applications, one directory each (V-PRX-21)
@@ -109,6 +109,15 @@ http://USER_NETWORK_ADDRESS:80 {
 	# (app.3f2a9c1d.js) never change and are cached for a year. No directory
 	# listing.
 	handle /app/* {
+		# Optional: the Competition Status Dashboard only from the competition
+		# centre's network (V-PRX-16). The real protection is the safety role
+		# of the API (V-PRX-4); this only hides the page. Remove the # signs
+		# and set the address range:
+		# @dashboard_outside {
+		# 	path /app/dashboard/*
+		# 	not remote_ip 192.168.10.0/24
+		# }
+		# respond @dashboard_outside "Not available from this network." 403
 		@hashed path_regexp \.[0-9a-f]{8,}\.(js|css|svg|png|webp|woff2)$
 		header @hashed Cache-Control "public, max-age=31536000, immutable"
 		@plain not path_regexp \.[0-9a-f]{8,}\.(js|css|svg|png|webp|woff2)$
