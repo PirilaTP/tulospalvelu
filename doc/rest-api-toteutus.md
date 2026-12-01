@@ -1159,13 +1159,26 @@ mittarilla (oma ratkaisu 72).
    samalla muistia, varaus ja sivujen nollaus venyvät. Puskuri varataan nyt ennen lukkoja
    (`Juk/VRest.cpp`, `kilprecsize` on kiinteä käynnistyksen jälkeen). Korjauksen jälkeen lukko on
    enintään 4 ms.
-3. **HK:n lukko on 3000 kilpailijan sarjassa tulosvirran aikana 9–14 ms** (100 sarjaa: 2 ms),
-   kun se ilman muutoksia oli 1–4 ms. HK laskee
-   rivit (`hkSeurantaRivi`) lukon sisällä; kuorman aikana muistinvaraukset ja suoritin kilpailevat
-   HTTP-säikeiden kanssa. Raja (20 ms) täyttyy, mutta marginaali on pieni. Viestin tapaan voisi
-   kopioida tietueet ensin ja laskea rivit lukon ulkopuolella; HK:n tietue on olio, jossa on
-   kekovarattu vaihetaulukko, joten kopio vaatisi `pack`-sarjallistuksen. Tämä on syytä tehdä
-   ennen vaihetta 3, jos rakennuksia tulee lisää.
+3. **HK:n lukko oli 3000 kilpailijan sarjassa tulosvirran aikana 9–14 ms** (korjattu,
+   ajotunnus `2026-12-01d`). Ilman muutoksia se oli 1–4 ms, ja 100 sarjan ajossa 2 ms. HK laski
+   rivit (`hkSeurantaRivi`) lukon sisällä, ja kuorman aikana muistinvaraukset ja suoritin
+   kilpailivat HTTP-säikeiden kanssa. Nyt `HkSource::copyClass` (`Hk/HkRest.cpp`) varaa
+   kopio-oliot ennen lukkoja (konstruktorit varaavat vaihe- ja väliaikataulukot) ja kopioi lukon
+   alla vain sarjan tietueet `kilptietue::operator=`-sijoituksella. Sijoitus kopioi kentät
+   valmiisiin taulukoihin varaamatta muistia. Rivit lasketaan kopioista lukkojen vapauttamisen
+   jälkeen. Jos vaihe vaihtuu laskennan aikana, rakennus hylätään (oma ratkaisu 74). Sisältö
+   tarkistettiin ajetusta HkKisaWinistä: 3000 kilpailijan sarjan tilanteessa on 1775 sijoitettua
+   kuten statuksessa, järjestys on aikajärjestys, ja nimet ja väliajat ovat mukana.
+
+   | HK, tulosvirran kanssa | Lukko keskim. / enintään ennen | jälkeen | Rakennus keskim. / enintään jälkeen | Tilanne 95 % ennen / jälkeen |
+   |---|--:|--:|--:|--:|
+   | 100 sarjaa, suoraan | 0 / 2 ms | 0 / 2 ms | 0 / 16 ms | 5,4 / 5,8 ms |
+   | 1 sarja, kaikki samaan, suoraan | 9 / 14 ms | 0 / 2 ms | 17 / 35 ms | 106,6 / 102,6 ms |
+   | 1 sarja, kaikki samaan, Caddy | 9 / 13 ms | 0 / 2 ms | 17 / 39 ms | 101,5 / 103,9 ms |
+
+   Tulosvirta ei muuttunut: tahti 16,0/s, kuittausviiveen 95. persentiili 66–67 ms rajapinnan
+   kanssa ja 67 ms ilman, näkyvyysviiveen mediaani 148–159 ms. Kaikki tallennukset tulivat
+   näkyviin, eikä jumeja ollut. Muistin kasvu oli ennallaan (5 MB / 11 MB).
 4. **Vanhentuneita vastauksia** (`stale_answers`) on 1 sarjan ajoissa 3000–6000: pollaaja saa
    edellisen mallin, kun uusi rakennus on kesken (V-VM-5). Viesti-Caddy-ajossa tilanteen
    99. persentiili oli 200 ms ja suurin 578 ms. Prosessori oli 77 % yhdestä ytimestä
@@ -1191,3 +1204,7 @@ tarkkuudella. Rinnakkaista lähetystä usealta koneelta ei ole, koska saapuvien 
     jos rajapinta hidastaa tallennusta. Vertailuajo on sama virta ilman `RESTAPI`a.
 73. **Näkyvyys mitataan ohjelman omasta portista** myös Caddy-profiilissa, jotta välityspalvelimen
     välimuisti ei vaikuta mittaukseen.
+74. **HK:n rivit lasketaan lukon ulkopuolella** (havainto 3). `Sarjat`-, `pvparam`- ja
+    `kilpparam`-tiedot luetaan ilman lukkoa kuten viestissä (ratkaisu 69). Aktiivinen vaihe
+    (`k_pv`) luetaan lukon alla; jos se on laskennan jälkeen eri tai vaiheen vaihto on käynnissä,
+    rakennus hylätään ja tehdään uudelleen seuraavalla pyynnöllä.

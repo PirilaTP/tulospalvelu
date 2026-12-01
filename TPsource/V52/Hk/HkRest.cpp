@@ -141,10 +141,30 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 // Read models (phase 2, batch 3; V-VM-2, V-VM-4, V-VM-15, V-SUO-1).
 
 // Reads the records for the store and the loader. Lock order as in the
-// program: tall_CriticalSection, then kilpdat_CriticalSection; the record
-// is read in place in kilparr, without a copy of the whole record.
+// program: tall_CriticalSection, then kilpdat_CriticalSection.
+//
+// copyClass holds the locks only while it copies the records of the class
+// with kilptietue::operator= (field copies into arrays that already exist,
+// no allocation; V-SUO-1). The copies are constructed before the locks are
+// taken (the constructors allocate the stage and split arrays), and the
+// rows of HkSeuranta are computed on them after the locks are released.
+// Those read the record, Sarjat, pvparam, kilpparam and k_pv only; a stage
+// change during the computation discards the build. The load test measured
+// 9-14 ms of lock time for 3000 competitors with the result stream when the
+// rows were computed under the lock (doc/rest-api-toteutus.md 9.12).
 void classDefs(int srj, int pv, std::vector<SplitDef> &defs, std::vector<CourseDef> &courses);
 void stageDate(int pv, int &y, int &m, int &d);
+
+// Record copies for one build; several builds can run at the same time.
+class RecordCopies {
+public:
+	explicit RecordCopies(size_t n) : k(n ? new kilptietue[n] : 0) {}
+	~RecordCopies() { delete[] k; }
+	kilptietue *k;
+private:
+	RecordCopies(const RecordCopies &);
+	RecordCopies &operator=(const RecordCopies &);
+};
 
 class HkSource : public ClassSource, public RecordProbe {
 public:
@@ -154,6 +174,9 @@ public:
 		(void)leg;
 		std::vector<ModelRow> &rows = m.rows;
 		rows.reserve(records.size());
+		RecordCopies copies(records.size());
+		std::vector<int> recs;
+		recs.reserve(records.size());
 		EnterCriticalSection(&tall_CriticalSection);
 		if (vaiheenvaihto) {
 			LeaveCriticalSection(&tall_CriticalSection);
@@ -172,20 +195,28 @@ public:
 		stageDate(k_pv, m.year, m.month, m.day);
 		int laika = (int)pvparam[k_pv].laika;
 		m.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
+		int stage = k_pv;
 		EnterCriticalSection(&kilpdat_CriticalSection);
 		for (size_t i = 0; i < records.size(); i++) {
 			int d = records[i];
 			if (d < 1 || d >= nrec)
 				continue;
-			kilptietue &k = kilparr[d];
-			if (hkSeurantaSarja(k) != classIdx)
+			if (hkSeurantaSarja(kilparr[d]) != classIdx)
 				continue;
-			rows.push_back(ModelRow());
-			hkSeurantaRivi(k, d, rows.back());
+			copies.k[recs.size()] = kilparr[d];
+			recs.push_back(d);
 		}
 		LeaveCriticalSection(&kilpdat_CriticalSection);
 		lockMs = restNowMs() - t;
 		LeaveCriticalSection(&tall_CriticalSection);
+
+		// Outside the locks: the rows from the copies.
+		for (size_t i = 0; i < recs.size(); i++) {
+			rows.push_back(ModelRow());
+			hkSeurantaRivi(copies.k[i], recs[i], rows.back());
+		}
+		if (vaiheenvaihto || k_pv != stage)
+			return false;   // the rows may mix two stages
 		return true;
 	}
 	int recordCount()
