@@ -114,6 +114,9 @@
     <ClCompile Include="..\..\Tests\rest\RestReadModelTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestStandingsTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestPassingsTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestJsonReaderTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestWebSocketTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestSubscribeTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestLayoutTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestLayoutPack1.cpp" />
     <ClCompile Include="..\..\Tp\RestHash.cpp" />
@@ -134,6 +137,9 @@
     <ClCompile Include="..\..\Tp\RestStandings.cpp" />
     <ClCompile Include="..\..\Tp\RestPassings.cpp" />
     <ClCompile Include="..\..\Tp\RestCompetitors.cpp" />
+    <ClCompile Include="..\..\Tp\RestJsonReader.cpp" />
+    <ClCompile Include="..\..\Tp\RestWebSocket.cpp" />
+    <ClCompile Include="..\..\Tp\RestSubscribe.cpp" />
     <ClCompile Include="..\..\com\RestServer.cpp" />
   </ItemGroup>
   <ItemGroup>

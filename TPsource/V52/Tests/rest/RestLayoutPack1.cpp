@@ -24,6 +24,7 @@
 #include "RestEvents.h"
 #include "RestHttp.h"
 #include "RestJson.h"
+#include "RestJsonReader.h"
 #include "RestModel.h"
 #include "RestPassings.h"
 #include "RestRank.h"
@@ -32,6 +33,8 @@
 #include "RestService.h"
 #include "RestSnapshot.h"
 #include "RestStandings.h"
+#include "RestSubscribe.h"
+#include "RestWebSocket.h"
 #pragma pack(pop)
 
 using namespace rest;

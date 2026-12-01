@@ -1,7 +1,7 @@
 # REST-rajapinta: toteutuksen tila
 
-> Päivitetty 2026-12-01. Haarat `feature/rest-api` (vaihe 1) ja `feature/rest-api-phase2`
-> (vaihe 2). Vaatimukset: `doc/rest-api-vaatimukset.md` (luonnos 14). Työn seuranta:
+> Päivitetty 2026-12-02. Haarat `feature/rest-api` (vaihe 1), `feature/rest-api-phase2`
+> (vaihe 2) ja `feature/rest-api-phase3` (vaihe 3). Vaatimukset: `doc/rest-api-vaatimukset.md` (luonnos 14). Työn seuranta:
 > GitHub-issue [#97](https://github.com/PirilaTP/tulospalvelu/issues/97).
 >
 > Tämä tiedosto on jatko-ohje: mitä on tehty, miten se testataan ja mitä seuraavaksi tehdään.
@@ -28,7 +28,8 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
-| 3–5 | Aloittamatta. |
+| 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erä 1 valmis: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit. |
+| 4–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -1255,3 +1256,97 @@ ensimmäinen versio lähetti liian pitkiä sanomia (ALKUT 9 tavua, `VAIN_TULOST`
 Yhteyttä sulkeutumiseen ei todettu, koska sulkeutuminen saattoi johtua myös ikkunasta tehdystä
 sulkemisesta. Kumpikin on syytä selvittää, ennen kuin vastaanoton toimintavarmuudesta tehdään
 päätelmiä.
+
+## 10. Vaihe 3 (WebSocket ja tilannekuva): aloitus
+
+Kirjattu 2026-12-02. Luvut 10.1 ja 10.3 kuvaavat nykyistä koodia (laji A, luettu revisiosta
+5bd5e53), luvut 10.2 ja 10.4 suunniteltua työtä (laji E) ja luku 10.5 tehtyä erää (laji A).
+
+### 10.1 Lähtötilanne
+
+- Haara `feature/rest-api-phase3` tehtiin commitista 5bd5e53 (vaiheen 2 haaran kärki, pull
+  request #114). Vaiheen 3 pull request tehdään vasta, kun #113 ja #114 on käsitelty.
+- Valmiina vaiheesta 1: `websocketAccept` (`Tp/RestHash`), asetukset `websocket.max_clients`,
+  `ping_interval_s`, `max_queue` sekä `safety.*` ja `cache.snapshot_interval_ms`
+  (`Tp/RestConfig`), OpenAPI:n `features.websocket` ja `websocket_protocol`, AsyncAPI-luonnos
+  (117 riviä) ja Caddyfilen tyhjäkäyntiraja WebSocketille (V-PRX-7 a).
+- Valmiina vaiheesta 2: tapahtumapuskuri ja sen lukko (`Tp/RestEvents`, `EventLog` tiedostossa
+  `Tp/RestChanges`), tapahtumat tallennuspolulta molemmissa domaineissa, `passings`-muoto
+  (V-PST-1), luokkakohtaiset lukumallit ja vastausvälimuisti.
+- Puuttuu: WebSocket-yhteys palvelimessa, JSON-lukija (V-ARK-4), koko kilpailun lukumalli
+  (V-VM-5), `safety/*`, `expected`, johdetut tapahtumat, Tilannekuva-sovellus ja
+  WebSocket CIS-sovelluksessa. Sovittimet eivät tuota `punch`-tapahtumia (V-WS-6) eivätkä
+  merkitse tapahtumaan rastin ohituskertaa.
+
+### 10.2 Ehdotettu eräjako
+
+| Erä | Sisältö | Vaatimukset |
+|---|---|---|
+| 1. Puhtaat yksiköt | JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit ja palvelimen viestit (luku 10.5). | V-ARK-4, V-WS-1, V-WS-3, V-WS-4, V-VER-5, V-TST-5 |
+| 2. WebSocket palvelimessa | `GET /api/v1/ws` reittitaulukkoon ja kuvauksiin. Päivitys `RestServer`issa: todennus avaimella (`Authorization` tai `?key=`, vähimmäisrooli `commentator`), `hello`, tilaukset, puskurin tapahtumat `since`-arvosta tai `gap`, uudet tapahtumat, ping/pong ja sulku, `max_clients`, lähetysjonon raja ja hitaan asiakkaan katkaisu. Ohituskerta (`occurrence`) ja `punch`-tapahtuma sovittimiin. AsyncAPI valmiiksi. | V-WS-1–8, V-VER-5, V-SPEC-8, V-PRX-7 |
+| 3. Koko kilpailun lukumalli | Kevyt taulukko kaikista kilpailijoista (viestissä osuuksien juoksijoista): rata, lähtöpaikka, lähtöaika, viimeisin havainto, maaliaika, tila, kortti ja kortin luenta. Rakennetaan taustasäikeessä enintään kerran `cache.snapshot_interval_ms` välein. Poiminta `Hk/HkSeuranta.cpp`:hen ja `Juk/VSeuranta.cpp`:hen. | V-VM-5, V-VM-6, V-VM-8, V-ARK-1 |
+| 4. Tilannekuvan päätepisteet | `safety/summary`, `safety/in-forest`, `safety/last-seen`, viestin `safety/changeover`; myöhässä- ja epäselvä-säännöt puhtaana yksikkönä; `stale`. `controls/{code}/expected` ja johdettu `new_leader`, jos ne mahtuvat (S). | V-TUR-1–6, V-TUR-9–15, V-PST-6–7 (S), V-SRJ-8 (S) |
+| 5. Sovellukset | Tilannekuva `proxy/app/dashboard/` (rooli `safety`), WebSocket CIS-sovellukseen (uudelleenyhdistys ja `since`), valinnainen IP-rajaus Caddyfileen, päästä päähän -testit Caddyn kautta. | V-PRX-13, V-PRX-16–18 |
+| 6. Kuormitustesti | 10 WebSocket-asiakasta ja 5 tilannekuvan pollaajaa nykyisten asiakkaiden lisäksi, tulosvirran kanssa, suoraan ja Caddyn kautta. WebSocket-viive tallennuksesta viestiksi (alle 500 ms). | V-KUO-3, V-KUO-7, V-KUO-9, V-WS-5, V-PRX-9 |
+
+S-prioriteetin kohdat (V-TUR-7, V-TUR-8, V-TUR-16, V-WS-6b, V-WS-6d) jätetään vaiheen jälkeen,
+ellei sovellus tarvitse niitä.
+
+### 10.3 Kytkentäkohdat revisiossa 5bd5e53
+
+| Tarve | Kohta |
+|---|---|
+| Yhteyden säie | `com/RestServer.cpp`: yksi säie yhteyttä kohden, enintään `server.max_connections`. WebSocket-yhteys jää omaan säikeeseensä päivityksen jälkeen. |
+| Palvelun lukko | Palvelin sarjallistaa `RestService`-kutsut omalla lukollaan. WebSocket-säie ei saa pitää sitä odottaessaan, joten tapahtumat luetaan suoraan `EventLog`ista, jolla on oma spin-lukko. |
+| Tapahtumat | `EventLog::append` tallennuspolulla (`Hk/HkRest.cpp`, `Juk/VRest.cpp`), luku `EventLog::query`. |
+| Ohituskerta | `Event::occurrence` lisättiin erässä 1 tietueen täytetavuun (koko pysyy 192 tavuna); sovittimet täyttävät sen erässä 2 samasta pistetaulukosta kuin `standings`-pistetunnisteet. |
+| Päivityspyyntö | `RestService`: reitti ja todennus kuten muissa pyynnöissä; vastaus 101 tehdään palvelimessa (`wsAcceptResponse`). |
+
+### 10.4 Päätettävää ennen erää 2
+
+1. **Uusien tapahtumien herätys.** Ehdotus: WebSocket-säie tarkistaa `EventLog`in `lastSeq`-arvon
+   100 ms välein odottaessaan asiakkaan dataa (`select`-aikakatkaisu). Tallennuspolkuun ei tule
+   uutta kutsua, ja viive pysyy selvästi alle 500 ms:n (V-WS-5). Vaihtoehto on Windows-tapahtuma,
+   joka herätetään jokaisessa tallennuksessa.
+2. **Yhteyksien määrä.** WebSocket-yhteydet lasketaan sekä `server.max_connections`- että
+   `websocket.max_clients`-rajaan. Ylitys `max_clients`-rajassa: 503 ennen päivitystä.
+3. **Johdetut tapahtumat (V-PST-6, S).** Ehdotus: vain `new_leader` vaiheessa 3, koska
+   vaatimusten esimerkki (luku 12) käyttää sitä; `top_n` ja `vip_passing` myöhemmin.
+4. **`punch`-tapahtuma (V-WS-6, K28).** Ehdotus: oletus pysyy, eli vain tallennetut väliajat
+   (EXTRA-sanomaa ei käytetä). `punch` julkaistaan samalla tallennuksella ennen `passing`ia
+   (V-WS-6a).
+5. **Tilannekuva-sovelluksen polku.** Ehdotus: `proxy/app/dashboard/` kuten V-PRX-16. Nykyinen
+   `mobile-status` jää ennalleen.
+
+### 10.5 Erä 1: puhtaat yksiköt (tehty 2026-12-02)
+
+Luku kuvaa tehtyä koodia (laji A).
+
+| Yksikkö (`Tp/`) | Sisältö |
+|---|---|
+| `RestJsonReader` | Yleinen JSON-lukija (V-ARK-4): koko teksti yhtenä arvona, UTF-8-tarkistus, escapet UTF-8:ksi (yksinäinen korvausmerkki on virhe), toistuva avain on virhe, rajat koolle, syvyydelle ja arvojen määrälle. Solmut yhdessä vektorissa (C++03), `JsonRef`-kahva hakuihin. |
+| `RestWebSocket` | Kättelyn tarkistus (GET ja HTTP/1.1, `Upgrade`, `Connection`, versio 13 tai 426, avain 16 tavua Base64:nä) ja aliprotokolla (V-VER-5: tarjotuista oltava `tulospalvelu.v1`, muuten 403; ilman tarjousta oletus ilman otsaketta); 101-vastaus. Asiakkaan kehykset: maskaus pakollinen, varatut bitit, ohjauskehysten rajat, pirstotut tekstiviestit, ping ja pong välissä, pituuden lyhin muoto, UTF-8, viestin enimmäiskoko, sulkukoodit (RFC 6455 7.4). Palvelimen kehykset ja sulkukehys. |
+| `RestSubscribe` | Asiakasviestit `subscribe`, `unsubscribe` ja `ping` (V-WS-3), pistetunnisteet `start`, `finish`, `{code}` ja `{code}.{n}` (V-API-4), luokat nimellä tai tunnisteella (V-API-8), tyypit. Tilauksen tila ja suodatin: mitään ei lähetetä ennen ensimmäistä tilausta, tyhjä joukko tarkoittaa kaikkia, `unsubscribe` ilman listoja päättää tilauksen. Palvelimen viestit `hello` (V-VER-5), `subscribed`, tapahtuma (V-WS-4), `gap`, `pong` ja `error`. |
+
+Muut muutokset: `Event::occurrence` (`Tp/RestEvents.h`) ja `writeEventFields`
+(`Tp/RestPassings`), jonka `passings` ja WebSocket jakavat, jotta tapahtuman muoto on sama
+(V-WS-4).
+
+**Testit:** `Tests/rest/RestJsonReaderTest.cpp`, `RestWebSocketTest.cpp` (RFC 6455:n
+kättely- ja kehysesimerkit, 14 virhetapausta) ja `RestSubscribeTest.cpp`. g++ (WSL, kolme tapaa):
+174 testitapausta läpi. MSVC Release ja Debug: 184 läpi, ei varoituksia testiohjelman
+ulkopuolella. bcc32 (`-w`, erilliskäännös): uudet yksiköt kääntyvät. bcc32 löysi saman virheen
+kuin vaiheessa 1: nimettömän nimiavaruuden funktio ei näe `rest`-nimiavaruuden funktiota
+(E2268), joten kutsu on muodossa `rest::equalsIgnoreCase`. Yksiköitä ei ole vielä lisätty
+GUI-projekteihin; se tehdään erässä 2.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+75. **Tilauksen semantiikka.** Tilaukset kasautuvat, ja tyhjä joukko tarkoittaa kaikkia myös
+    silloin, kun sen viimeinen kohta on poistettu. Ennen ensimmäistä `subscribe`-viestiä ei
+    lähetetä tapahtumia.
+76. **`{code}` tarkoittaa koodin ensimmäistä ohitusta**, kuten `standings`-pistetunnisteissa.
+    Tapahtuma, jonka ohituskertaa ei tiedetä, vastaa koodin kaikkia ohituksia.
+77. **Virheellinen asiakasviesti ei katkaise yhteyttä**: palvelin vastaa `error`-viestillä.
+    Protokollavirhe (esim. maskaamaton kehys, binääridata) katkaisee yhteyden RFC 6455:n
+    sulkukoodilla.

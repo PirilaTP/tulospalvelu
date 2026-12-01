@@ -38,6 +38,10 @@ bool parsePassingsQuery(const std::string &code, const HttpRequest &req,
 	const std::vector<std::string> &classNames, EventQuery &q, int &status, std::string &errCode,
 	std::string &message);
 
+// The fields of one event (V-PST-1) inside an object that the caller opens;
+// shared by passings and the WebSocket (V-WS-4).
+void writeEventFields(JsonWriter &w, const Event &e, const PassingsContext &c);
+
 // Writes control, last_seq, gap, more and passings (newest first).
 void writePassings(JsonWriter &w, const std::string &code, const EventQueryResult &r,
 	const PassingsContext &c);

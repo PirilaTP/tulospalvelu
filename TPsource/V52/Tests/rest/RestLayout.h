@@ -26,12 +26,13 @@
 	X(ControlUse) X(CourseDef) X(DocsConfig) X(DocumentsConfig) X(EntryConfig) X(Estimate) \
 	X(Event) X(EventBuffer) X(EventLog) X(EventQuery) X(EventQueryResult) X(HandlerResult) \
 	X(HttpHeader) X(HttpLimits) X(HttpRequest) X(HttpRequestParser) X(HttpResponse) \
-	X(JsonWriter) X(LocalTime) X(ModelLoader) X(ModelPoint) X(ModelRow) X(ModelStore) \
+	X(JsonDocument) X(JsonReaderLimits) X(JsonRef) X(JsonWriter) X(LocalTime) X(ModelLoader) X(ModelPoint) X(ModelRow) X(ModelStore) \
 	X(PaceSample) X(PassingsContext) X(PathParam) X(PointRef) X(PrepareResult) X(QueryParam) X(RateLimiter) \
 	X(ResponseCache) X(RestConfig) X(RestService) X(RouteDef) X(RouteMatch) X(SafetyConfig) \
 	X(ServerConfig) X(ServiceResult) X(Snapshot) X(SnapshotRef) X(SnapshotSlot) X(SourceInfo) \
 	X(SpinGuard) X(SpinLock) X(SplitDef) X(SplitPoint) X(StandingsContext) X(StandingsQuery) \
-	X(StatusCounts) X(StoreConfig) X(StoreStats) X(VisibilityConfig) X(WebSocketConfig)
+	X(StatusCounts) X(StoreConfig) X(StoreStats) X(VisibilityConfig) X(WebSocketConfig) \
+	X(WsClientMessage) X(WsFrameParser) X(WsHandshake) X(WsMessage) X(WsPoint) X(WsSubscription)
 
 struct RestLayoutEntry {
 	const char *name;

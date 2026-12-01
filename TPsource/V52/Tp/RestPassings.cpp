@@ -124,68 +124,72 @@ void writePassings(JsonWriter &w, const std::string &code, const EventQueryResul
 	w.field("more", r.more);
 	w.key("passings").beginArray();
 	for (size_t i = 0; i < r.events.size(); i++) {
-		const Event &e = r.events[i];
 		w.beginObject();
-		w.field("seq", e.seq);
-		w.field("type", eventTypeName(e.type));
-		w.field("recorded_at", RestService::isoTime(e.recordedAtMs, c.utcOffsetMin));
-		if (e.classId >= 1 && e.classId <= (int)c.classNames.size())
-			w.field("class", c.classNames[e.classId - 1]);
-		else
-			w.fieldNull("class");
-		if (c.relay)
-			w.field("leg", e.leg);
-		w.field("bib", e.bib);
-		w.field("name", std::string(e.name));
-		if (e.club[0])
-			w.field("club", std::string(e.club));
-		else
-			w.fieldNull("club");
-		if (e.country[0])
-			w.field("country", std::string(e.country));
-		else
-			w.fieldNull("country");
-		if (e.point == EVENT_POINT_START)
-			w.field("point", "start");
-		else if (e.point == EVENT_POINT_FINISH)
-			w.field("point", "finish");
-		else
-			w.field("point", "split");
-		if (e.point > 0)
-			w.field("index", e.point);
-		else
-			w.fieldNull("index");
-		if (e.controlCode > 0)
-			w.field("control_code", e.controlCode);
-		else
-			w.fieldNull("control_code");
-		if (e.timeMs >= 0) {
-			w.field("time_ms", e.timeMs);
-			w.field("time", formatDuration(e.timeMs, c.timeDecimals, false));
-		} else {
-			w.fieldNull("time_ms");
-			w.fieldNull("time");
-		}
-		if (e.clockMs >= 0 && c.year > 0)
-			w.field("clock_time", isoLocalTime(LocalTime::at(c.year, c.month, c.day, e.clockMs),
-				c.utcOffsetMin));
-		else
-			w.fieldNull("clock_time");
-		if (e.rank > 0)
-			w.field("rank", e.rank);
-		else
-			w.fieldNull("rank");
-		if (e.gapMs >= 0)
-			w.field("behind_ms", e.gapMs);
-		else
-			w.fieldNull("behind_ms");
-		char st = e.status ? e.status : '-';
-		w.field("status", iofStatus(st, e.point == EVENT_POINT_FINISH && e.timeMs >= 0));
-		w.field("status_code", std::string(1, st));
-		w.field("cleared", e.cleared != 0);
+		writeEventFields(w, r.events[i], c);
 		w.endObject();
 	}
 	w.endArray();
+}
+
+void writeEventFields(JsonWriter &w, const Event &e, const PassingsContext &c)
+{
+	w.field("seq", e.seq);
+	w.field("type", eventTypeName(e.type));
+	w.field("recorded_at", RestService::isoTime(e.recordedAtMs, c.utcOffsetMin));
+	if (e.classId >= 1 && e.classId <= (int)c.classNames.size())
+		w.field("class", c.classNames[e.classId - 1]);
+	else
+		w.fieldNull("class");
+	if (c.relay)
+		w.field("leg", e.leg);
+	w.field("bib", e.bib);
+	w.field("name", std::string(e.name));
+	if (e.club[0])
+		w.field("club", std::string(e.club));
+	else
+		w.fieldNull("club");
+	if (e.country[0])
+		w.field("country", std::string(e.country));
+	else
+		w.fieldNull("country");
+	if (e.point == EVENT_POINT_START)
+		w.field("point", "start");
+	else if (e.point == EVENT_POINT_FINISH)
+		w.field("point", "finish");
+	else
+		w.field("point", "split");
+	if (e.point > 0)
+		w.field("index", e.point);
+	else
+		w.fieldNull("index");
+	if (e.controlCode > 0)
+		w.field("control_code", e.controlCode);
+	else
+		w.fieldNull("control_code");
+	if (e.timeMs >= 0) {
+		w.field("time_ms", e.timeMs);
+		w.field("time", formatDuration(e.timeMs, c.timeDecimals, false));
+	} else {
+		w.fieldNull("time_ms");
+		w.fieldNull("time");
+	}
+	if (e.clockMs >= 0 && c.year > 0)
+		w.field("clock_time", isoLocalTime(LocalTime::at(c.year, c.month, c.day, e.clockMs),
+			c.utcOffsetMin));
+	else
+		w.fieldNull("clock_time");
+	if (e.rank > 0)
+		w.field("rank", e.rank);
+	else
+		w.fieldNull("rank");
+	if (e.gapMs >= 0)
+		w.field("behind_ms", e.gapMs);
+	else
+		w.fieldNull("behind_ms");
+	char st = e.status ? e.status : '-';
+	w.field("status", iofStatus(st, e.point == EVENT_POINT_FINISH && e.timeMs >= 0));
+	w.field("status_code", std::string(1, st));
+	w.field("cleared", e.cleared != 0);
 }
 
 } // namespace rest

@@ -88,6 +88,8 @@ struct Event {
 	char name[REST_EVENT_NAME_BYTES];
 	char club[REST_EVENT_CLUB_BYTES];
 	char country[REST_EVENT_COUNTRY_BYTES];
+	char occurrence;            // pass of controlCode on the course, 1..; 0 = unknown
+	                            // (point ids {code} and {code}.{n}, V-API-4)
 };
 
 
