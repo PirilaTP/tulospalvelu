@@ -50,7 +50,11 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_TEAM,             "GET", "/api/v1/teams/{bib}",            "getTeam",             ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
 	{ R_V1_TEAM_LEG,         "GET", "/api/v1/teams/{bib}/legs/{leg}", "getTeamLeg",          ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
 	{ R_V1_STATUS_API,       "GET", "/api/v1/status/api",             "getStatusApi",        ACCESS_ROLES, ROLE_OPERATIONS, DOMAIN_ANY },
-	{ R_V1_WS,               "GET", "/api/v1/ws",                     "openWebSocket",       ACCESS_ROLES, ROLE_COMMENTATOR, DOMAIN_ANY }
+	{ R_V1_WS,               "GET", "/api/v1/ws",                     "openWebSocket",       ACCESS_ROLES, ROLE_COMMENTATOR, DOMAIN_ANY },
+	{ R_V1_SAFETY_SUMMARY,   "GET", "/api/v1/safety/summary",         "getSafetySummary",    ACCESS_ROLES, ROLE_SAFETY, DOMAIN_ANY },
+	{ R_V1_SAFETY_IN_FOREST, "GET", "/api/v1/safety/in-forest",       "getSafetyInForest",   ACCESS_ROLES, ROLE_SAFETY, DOMAIN_ANY },
+	{ R_V1_SAFETY_LAST_SEEN, "GET", "/api/v1/safety/last-seen",       "getSafetyLastSeen",   ACCESS_ROLES, ROLE_SAFETY, DOMAIN_ANY },
+	{ R_V1_SAFETY_CHANGEOVER, "GET", "/api/v1/safety/changeover",     "getSafetyChangeover", ACCESS_ROLES, ROLE_SAFETY, DOMAIN_RELAY_ONLY }
 };
 
 typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];

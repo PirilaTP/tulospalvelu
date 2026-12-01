@@ -183,7 +183,7 @@ void RestService::writeVersion(JsonWriter &w, RoleSet roles, long long nowMs, in
 		.key("documents").beginObject()
 			.field("html", false).field("json", false).field("pdf", false).field("iof_xml", false)
 		.endObject()
-		.field("safety", false)
+		.field("safety", true)
 		.field("sportident", app_.sportident)
 		.field("auth", cfg_.auth.enabled ? "on" : "off")
 		.endObject();
@@ -356,6 +356,8 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 		else if (r.domain == DOMAIN_RELAY_ONLY && !app_.relay) {
 			if (std::string(r.pattern).find("/legs/") != std::string::npos)
 				sendError(res, &req, 400, "leg_not_applicable", "Legs exist only in relay competitions.");
+			else if (r.id == R_V1_SAFETY_CHANGEOVER)
+				sendError(res, &req, 400, "relay_only", "The changeover area exists only in relays.");
 			else
 				sendError(res, &req, 400, "relay_only", "Teams exist only in relay competitions.");
 		}

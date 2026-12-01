@@ -10,7 +10,7 @@ set -e
 
 CXX=${CXX:-g++}
 OUT=${OUT:-./RestTest}
-UNITS="Tp/RestHash.cpp Tp/RestJson.cpp Tp/RestHttp.cpp Tp/RestAuth.cpp Tp/RestRouter.cpp Tp/RestConfig.cpp Tp/RestService.cpp Tp/RestModel.cpp Tp/RestAtomic.cpp Tp/RestRank.cpp Tp/RestEvents.cpp Tp/RestCache.cpp Tp/RestSnapshot.cpp Tp/RestChanges.cpp Tp/RestReadModel.cpp Tp/RestStandings.cpp Tp/RestPassings.cpp Tp/RestCompetitors.cpp Tp/RestJsonReader.cpp Tp/RestWebSocket.cpp Tp/RestSubscribe.cpp Tp/RestRoster.cpp"
+UNITS="Tp/RestHash.cpp Tp/RestJson.cpp Tp/RestHttp.cpp Tp/RestAuth.cpp Tp/RestRouter.cpp Tp/RestConfig.cpp Tp/RestService.cpp Tp/RestModel.cpp Tp/RestAtomic.cpp Tp/RestRank.cpp Tp/RestEvents.cpp Tp/RestCache.cpp Tp/RestSnapshot.cpp Tp/RestChanges.cpp Tp/RestReadModel.cpp Tp/RestStandings.cpp Tp/RestPassings.cpp Tp/RestCompetitors.cpp Tp/RestJsonReader.cpp Tp/RestWebSocket.cpp Tp/RestSubscribe.cpp Tp/RestRoster.cpp Tp/RestSafety.cpp"
 
 for u in $UNITS; do
 	$CXX -std=c++03 -pedantic -Wall -Wextra -Wno-long-long -Werror -fsyntax-only -I Tp "$u"
@@ -42,6 +42,7 @@ $CXX -std=c++11 -Wall -Wextra -pthread -o "$OUT" -I Tp -I Tests \
 	Tests/rest/RestSubscribeTest.cpp \
 	Tests/rest/RestWsServiceTest.cpp \
 	Tests/rest/RestRosterTest.cpp \
+	Tests/rest/RestSafetyTest.cpp \
 	Tests/rest/RestLayoutTest.cpp \
 	Tests/rest/RestLayoutPack1.cpp \
 	$UNITS

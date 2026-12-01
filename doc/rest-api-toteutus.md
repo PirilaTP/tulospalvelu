@@ -28,7 +28,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
-| 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–3 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). |
+| 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–4 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). |
 | 4–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -1429,3 +1429,51 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
     alla. Pahimmillaan tieto on yhden rakennuksen verran myöhässä.
 83. **Viestin rivejä on yksi juoksijaa kohden** (`osuusluku`, myös rinnakkaisosuudet).
     Sarjatiedot ovat osuuksittain (`ntosuus`).
+
+### 10.8 Erä 4: tilannekuvan päätepisteet (tehty 2026-12-02)
+
+Luku kuvaa tehtyä koodia (laji A).
+
+| Päätepiste | Rooli | Sisältö |
+|---|---|---|
+| `GET /api/v1/safety/summary` | safety | Luvut yhteensä sekä sarjoittain (viestissä sarja ja osuus), radoittain, lähtöpaikoittain ja viimeksi nähdyn rastin mukaan (V-TUR-1, V-TUR-6): ilmoittautuneet, lähtöaika ohitettu, ei lähteneet, maastossa, maalissa, keskeyttäneet, hylätyt, epäselvät ja myöhässä olevat. Viestissä lisäksi `teams_in_forest`. |
+| `GET /api/v1/safety/in-forest` | safety | Maastossa olevat (V-TUR-2): numero, nimi, seura, sarja, rata, lähtöpaikka, lähtöaika, juoksuaika, `last_seen` (rastikoodi, indeksi, kellonaika, etäisyys lähdöstä radan mukaan), `expected_finish` (lähtö + sarjan tulosten mediaani), kortti, `overdue` sekä käytetty raja ja sen lähde (V-TUR-3), `uncertain` ja syy (V-TUR-4). Suodattimet `class`, `course`, `start` ja `last_code` (`start` = ei vielä väliaikaa). |
+| `GET /api/v1/safety/last-seen` | safety | Maastossa olevien määrät viimeksi nähdyn rastin mukaan (V-TUR-6). |
+| `GET /api/v1/safety/changeover` | safety, vain viesti | Vaihtoaluearvio (V-TUR-10–15): `waiting_before_start`, `waiting_for_handover`, `finished_unchecked` ja `total`, yhteensä, sarjoittain (vaihe ennen lähtöä tai sen jälkeen) ja osuuksittain. Suodattimet `class` ja `leg`; `list=true` lisää juoksijat ja perusteen. |
+
+**Säännöt** (`Tp/RestSafety`, puhdas yksikkö; laskenta pyynnön hetkellä, V-VM-8):
+- *Maastossa* = lähtöaika ohitettu, ei maaliaikaa eikä tilaa K, H tai E. Tilat P ja V sekä vaiheessa mukana olemattomat jätetään pois laskuista, kuten Maastossa-ikkuna tekee.
+- Viestin juoksija, jolla ei ole omaa lähtöaikaa, on lähtenyt, kun osuuden yhteislähtö on ohitettu (V-TUR-14).
+- *Myöhässä*: juoksuaika ylittää pienimmän rajoista sarjan aikaraja, `safety.max_time_min` ja kärjen tulos × `safety.leader_factor`. Kärkeä käytetään vain, kun sarjassa on maalituloksia. Pyynnön `max_time_min` ja `leader_factor` korvaavat asetuksen sen pyynnön ajaksi (V-TUR-3). Käytetyt rajat ovat vastauksen `limits`-kentässä.
+- *Epäselvä*: (a) lähtöaika ohitettu yli `safety.start_grace_min`, eikä yhtään väliaikaa; (b) maaliaika on, mutta korttia ei ole luettu, kun kilpailussa luetaan kortteja (`badgelaji` E tai I) (V-TUR-4).
+- Vaihtoalue: säännön V-TUR-13 juoksija (maaliaika, tila yhä `-`) lasketaan aina. Ennen sarjan lähtöä odottavat kaikki avoimet juoksijat (V-TUR-11). Lähdön jälkeen odottavat osuuksien 2…n avoimet juoksijat, joiden joukkueen edellisellä osuudella ei ole tark-merkintää eikä oman osuuden yhteislähtö ole ohitettu (V-TUR-12, V-TUR-14). Kukin juoksija lasketaan yhteen sääntöön.
+- Kellonajat ovat vuorokauden millisekunteja; yli 12 tunnin ero taaksepäin tulkitaan seuraavaksi päiväksi, joten yön yli kestävä kisa toimii.
+- `stale` (V-TUR-9) on aina `false`, koska tiedot ovat ohjelman omia (`source.mode` `local`); verkkoasiakkaan tila tulee myöhemmin.
+- Tilannekuva ei noudata näkyvyystasoja eikä `piilotatulos`-asetusta (V-TUR-5). Reitit vaativat `safety`-roolin; muilla rooleilla vastaus on 401 tai 403.
+
+Muut muutokset: `features.safety` on `true`. OpenAPI:in tulivat neljä polkua, tunniste `safety` ja skeemat sekä `ApiStatus.competition_model`. `restApiSafetyConfig()` (`Tp/RestApp.h`). Molempien sovittimien `handle` kutsuu yhteistä `handleSafety`-funktiota koko kilpailun mallilla (503 `not_ready`, kunnes malli on rakennettu).
+
+**Testit:** `Tests/rest/RestSafetyTest.cpp`: kellonajat keskiyön yli, tilat, epäselvät (a ja b), myöhässä-rajan valinta, yhteenveto, viimeksi nähty, maastossa-lista suodattimineen ja etäisyyksineen, pyynnön ohitusarvot, vaihtoalueen säännöt ja luvut sekä reittikäsittelijä. Testit ajettiin g++:lla kolmella tavalla (190 läpi) ja MSVC:llä (202 läpi). GUI-ohjelmat kääntyvät bcc32:lla.
+
+**Ajot 2026-12-02:**
+- HkKisaWin, kilpailun toisto pysäytettynä puolivälissä (55 s kahden minuutin toistosta):
+  - `in-forest` antoi 70 kilpailijaa. Ohjelman `KILP.DAT`ista Maastossa-ikkunan säännöillä laskettu joukko oli sama: samat numerot ja sama viimeisin väliaikapiste kaikilla.
+  - `summary`: 154 ilmoittautunutta, 70 maastossa, 71 maalissa, 8 ei lähtenyttä, 4 keskeyttänyttä ja 1 hylätty.
+  - Epäselviä oli 114, koska toisto ei toista emit-luentaa (kortteja ei luettu). Rata (`course`) oli tyhjä, koska ohjelma ei löytänyt tälle aineistolle ratoja.
+- ViestiWin, kuormitustestin viestiaineisto (9000 juoksijaa):
+  - `summary`, `changeover` ja `last-seen` vastasivat johdonmukaisesti: 3556 maaliin tullutta ja tarkastamatonta (V-TUR-13). Koska tietokoneen kello oli ennen aineiston kisan lähtöä (klo 10), loput 5077 avointa juoksijaa olivat ennen lähtöä (V-TUR-11).
+  - Ilman avainta vastaus oli 401.
+  - Viestin maastossa-laskenta tarkistettiin vain yksikkötesteillä, koska aineiston kellonajat eivät osu tietokoneen kelloon.
+
+**Jäljellä vaiheesta 3:** V-PST-7 `controls/{code}/expected` ja V-PST-6 `new_leader` (molemmat S) sekä V-TUR-7, V-TUR-8 ja V-TUR-16 (S). V-WS-6c ei koske tätä haaraa: `SIGPRS`-asetus on vain SportIdent-haarassa, jota ei ole yhdistetty (poikkeama V-ARK-8). Tarkistus lisätään, kun haara yhdistetään.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+84. **`expected_finish` = lähtö + sarjan (osuuden) maalitulosten mediaani.** Rastikohtainen arvio
+    (V-ARV-1) tulee `expected`-päätepisteen yhteydessä.
+85. **Tilat P ja V eivät ole mukana luvuissa** (eivät edes ilmoittautuneina), kuten
+    Maastossa-ikkunassa.
+86. **Epäselvä (b) koskee kaikkia maaliin tulleita, joiden korttia ei ole luettu**, kun
+    kilpailussa luetaan kortteja, vaikka kilpailijalla ei olisi korttia.
+87. **Vaihtoalueen sääntö V-TUR-12 ei koske juoksijaa, jonka osuuden yhteislähtö on
+    ohitettu** (V-TUR-14), vaikka edellisen osuuden tila olisi yhä avoin.

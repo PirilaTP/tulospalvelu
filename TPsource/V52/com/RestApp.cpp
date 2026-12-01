@@ -233,4 +233,12 @@ CacheConfig restApiCacheConfig(void)
 	return defaults.cache;
 }
 
+SafetyConfig restApiSafetyConfig(void)
+{
+	if (service)
+		return service->config().safety;
+	RestConfig defaults;
+	return defaults.safety;
+}
+
 } // namespace rest

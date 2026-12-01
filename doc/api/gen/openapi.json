@@ -36,6 +36,10 @@
     {
       "name": "events",
       "description": "Live events over a WebSocket (phase 3, AsyncAPI description)."
+    },
+    {
+      "name": "safety",
+      "description": "Safety picture of the competitors in the forest (phase 3, role safety)."
     }
   ],
   "security": [
@@ -1188,6 +1192,245 @@
           }
         }
       }
+    },
+    "/api/v1/safety/summary": {
+      "get": {
+        "tags": [
+          "safety"
+        ],
+        "operationId": "getSafetySummary",
+        "summary": "Safety picture: counts in total, by class, course, start place and last control seen (V-TUR-1, V-TUR-6).",
+        "description": "Computed from the read model of the whole competition (V-VM-5) at the time of the\nrequest. In the forest = start passed, no finish, no status K, H or E. Ignores\nvisibility levels and hidden results (V-TUR-5).\n",
+        "x-roles": [
+          "safety"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/MaxTimeMin"
+          },
+          {
+            "$ref": "#/components/parameters/LeaderFactor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetySummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/safety/in-forest": {
+      "get": {
+        "tags": [
+          "safety"
+        ],
+        "operationId": "getSafetyInForest",
+        "summary": "Competitors (relay runners) in the forest, with last seen, overdue and uncertain (V-TUR-2..4).",
+        "x-roles": [
+          "safety"
+        ],
+        "parameters": [
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "description": "Class name or id (V-API-8).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "course",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "description": "Start place as in the answer (start_place).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "last_code",
+            "in": "query",
+            "required": false,
+            "description": "Control code of the last split seen; start = none yet.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/MaxTimeMin"
+          },
+          {
+            "$ref": "#/components/parameters/LeaderFactor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyInForest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/safety/last-seen": {
+      "get": {
+        "tags": [
+          "safety"
+        ],
+        "operationId": "getSafetyLastSeen",
+        "summary": "Number of competitors in the forest by the last control seen (V-TUR-6).",
+        "x-roles": [
+          "safety"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyLastSeen"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/safety/changeover": {
+      "get": {
+        "tags": [
+          "safety"
+        ],
+        "operationId": "getSafetyChangeover",
+        "summary": "Relay: estimate of runners in the changeover area (V-TUR-10..15).",
+        "x-roles": [
+          "safety"
+        ],
+        "parameters": [
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "leg",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "list",
+            "in": "query",
+            "required": false,
+            "description": "true adds the runners and the rule that counts them.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyChangeover"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1204,6 +1447,28 @@
       }
     },
     "parameters": {
+      "MaxTimeMin": {
+        "name": "max_time_min",
+        "in": "query",
+        "required": false,
+        "description": "Overrides safety.max_time_min for this request (V-TUR-3).",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        }
+      },
+      "LeaderFactor": {
+        "name": "leader_factor",
+        "in": "query",
+        "required": false,
+        "description": "Overrides safety.leader_factor for this request (V-TUR-3).",
+        "schema": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10
+        }
+      },
       "Class": {
         "name": "class",
         "in": "path",
@@ -3158,6 +3423,563 @@
           }
         ]
       },
+      "SafetyLimits": {
+        "type": "object",
+        "required": [
+          "max_time_min",
+          "leader_factor",
+          "start_grace_min"
+        ],
+        "properties": {
+          "max_time_min": {
+            "type": "integer"
+          },
+          "leader_factor": {
+            "type": "number"
+          },
+          "start_grace_min": {
+            "type": "integer"
+          }
+        }
+      },
+      "SafetyCounts": {
+        "type": "object",
+        "required": [
+          "registered",
+          "start_passed",
+          "dns",
+          "in_forest",
+          "finished",
+          "dnf",
+          "dsq",
+          "uncertain",
+          "overdue"
+        ],
+        "properties": {
+          "registered": {
+            "type": "integer"
+          },
+          "start_passed": {
+            "type": "integer"
+          },
+          "dns": {
+            "type": "integer"
+          },
+          "in_forest": {
+            "type": "integer"
+          },
+          "finished": {
+            "type": "integer"
+          },
+          "dnf": {
+            "type": "integer"
+          },
+          "dsq": {
+            "type": "integer"
+          },
+          "uncertain": {
+            "type": "integer",
+            "description": "V-TUR-4: no observation after the start grace, or finished without the card read."
+          },
+          "overdue": {
+            "type": "integer"
+          }
+        }
+      },
+      "LastSeenCount": {
+        "type": "object",
+        "required": [
+          "code",
+          "count"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Control code, va{index} for a point without a code, start = none yet."
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "SafetySummary": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "stale",
+              "limits",
+              "totals",
+              "by_class",
+              "by_course",
+              "by_start",
+              "by_last_seen"
+            ],
+            "properties": {
+              "stale": {
+                "type": "boolean"
+              },
+              "limits": {
+                "$ref": "#/components/schemas/SafetyLimits"
+              },
+              "totals": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SafetyCounts"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "teams_in_forest": {
+                        "type": "integer",
+                        "description": "Relay only."
+                      }
+                    }
+                  }
+                ]
+              },
+              "by_class": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SafetyCounts"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "class"
+                      ],
+                      "properties": {
+                        "class": {
+                          "type": "string"
+                        },
+                        "leg": {
+                          "type": "integer",
+                          "description": "Relay only."
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "by_course": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SafetyCounts"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "course": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "by_start": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SafetyCounts"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "by_last_seen": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LastSeenCount"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "InForestCompetitor": {
+        "type": "object",
+        "required": [
+          "bib",
+          "name",
+          "club",
+          "class",
+          "course",
+          "start_place",
+          "start_time",
+          "running_ms",
+          "running_time",
+          "last_seen",
+          "expected_finish",
+          "card",
+          "overdue",
+          "limit_ms",
+          "limit_source",
+          "uncertain",
+          "uncertain_reason",
+          "status_code"
+        ],
+        "properties": {
+          "bib": {
+            "type": "integer"
+          },
+          "leg": {
+            "type": "integer",
+            "description": "Relay only."
+          },
+          "name": {
+            "type": "string"
+          },
+          "club": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "course": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start_place": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "running_ms": {
+            "type": "integer"
+          },
+          "running_time": {
+            "type": "string"
+          },
+          "last_seen": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "control_code": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "index": {
+                "type": "integer"
+              },
+              "time": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "distance_m": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "From the start along the course."
+              }
+            }
+          },
+          "expected_finish": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Start + median result of the class (leg)."
+          },
+          "card": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "limit_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "limit_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "class_limit",
+              "max_time",
+              "leader",
+              null
+            ]
+          },
+          "uncertain": {
+            "type": "boolean"
+          },
+          "uncertain_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "no_observation",
+              "card_not_read",
+              null
+            ]
+          },
+          "status_code": {
+            "type": "string"
+          }
+        }
+      },
+      "SafetyInForest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "stale",
+              "limits",
+              "competitors",
+              "count"
+            ],
+            "properties": {
+              "stale": {
+                "type": "boolean"
+              },
+              "limits": {
+                "$ref": "#/components/schemas/SafetyLimits"
+              },
+              "competitors": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/InForestCompetitor"
+                }
+              },
+              "count": {
+                "type": "integer"
+              }
+            }
+          }
+        ]
+      },
+      "SafetyLastSeen": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "stale",
+              "limits",
+              "in_forest",
+              "by_last_seen"
+            ],
+            "properties": {
+              "stale": {
+                "type": "boolean"
+              },
+              "limits": {
+                "$ref": "#/components/schemas/SafetyLimits"
+              },
+              "in_forest": {
+                "type": "integer"
+              },
+              "by_last_seen": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LastSeenCount"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ChangeoverCounts": {
+        "type": "object",
+        "required": [
+          "waiting_before_start",
+          "waiting_for_handover",
+          "finished_unchecked"
+        ],
+        "properties": {
+          "waiting_before_start": {
+            "type": "integer",
+            "description": "V-TUR-11."
+          },
+          "waiting_for_handover": {
+            "type": "integer",
+            "description": "V-TUR-12."
+          },
+          "finished_unchecked": {
+            "type": "integer",
+            "description": "V-TUR-13."
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "SafetyChangeover": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "stale",
+              "limits",
+              "total",
+              "by_class",
+              "by_leg"
+            ],
+            "properties": {
+              "stale": {
+                "type": "boolean"
+              },
+              "limits": {
+                "$ref": "#/components/schemas/SafetyLimits"
+              },
+              "total": {
+                "$ref": "#/components/schemas/ChangeoverCounts"
+              },
+              "by_class": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ChangeoverCounts"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "class",
+                        "phase"
+                      ],
+                      "properties": {
+                        "class": {
+                          "type": "string"
+                        },
+                        "phase": {
+                          "type": "string",
+                          "enum": [
+                            "before_start",
+                            "after_start"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "by_leg": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ChangeoverCounts"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "class",
+                        "leg"
+                      ],
+                      "properties": {
+                        "class": {
+                          "type": "string"
+                        },
+                        "leg": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "runners": {
+                "type": "array",
+                "description": "With list=true.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "bib",
+                    "leg",
+                    "class",
+                    "name",
+                    "club",
+                    "reason"
+                  ],
+                  "properties": {
+                    "bib": {
+                      "type": "integer"
+                    },
+                    "leg": {
+                      "type": "integer"
+                    },
+                    "class": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "club": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "before_start",
+                        "waiting_for_handover",
+                        "finished_unchecked"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
       "ApiStatus": {
         "type": "object",
         "required": [
@@ -3223,6 +4045,36 @@
                 "type": "integer"
               },
               "messages": {
+                "type": "integer"
+              }
+            }
+          },
+          "competition_model": {
+            "type": "object",
+            "description": "Builds of the read model of the whole competition (V-VM-5).",
+            "properties": {
+              "builds": {
+                "type": "integer"
+              },
+              "failures": {
+                "type": "integer"
+              },
+              "rows": {
+                "type": "integer"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "build_ms_last": {
+                "type": "integer"
+              },
+              "build_ms_max": {
+                "type": "integer"
+              },
+              "lock_ms_last": {
+                "type": "integer"
+              },
+              "lock_ms_max": {
                 "type": "integer"
               }
             }

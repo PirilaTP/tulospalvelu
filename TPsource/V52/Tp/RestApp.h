@@ -53,6 +53,8 @@ int restApiCommentatorMinLevel(void);
 int restApiEventsBufferSize(void);
 // cache.* of the running configuration (defaults if not running).
 CacheConfig restApiCacheConfig(void);
+// safety.* of the running configuration (defaults if not running).
+SafetyConfig restApiSafetyConfig(void);
 
 // Appends a line to restapi.log (thread safe).
 void restApiLog(const std::string &line);

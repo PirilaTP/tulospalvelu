@@ -636,6 +636,9 @@
         <CppCompile Include="..\Tp\RestRoster.cpp">
             <BuildOrder>174</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestSafety.cpp">
+            <BuildOrder>175</BuildOrder>
+        </CppCompile>
         <None Include="..\INCLUDE\tputil.h">
             <BuildOrder>14</BuildOrder>
         </None>

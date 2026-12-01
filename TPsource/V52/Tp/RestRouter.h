@@ -57,6 +57,10 @@ enum RouteId {
 	R_V1_TEAM_LEG,
 	R_V1_STATUS_API,            // V-STA-5, V-VM-10
 	R_V1_WS,                    // phase 3: WebSocket upgrade (V-WS-1, V-WS-2)
+	R_V1_SAFETY_SUMMARY,        // V-TUR-1, V-TUR-6
+	R_V1_SAFETY_IN_FOREST,      // V-TUR-2..4
+	R_V1_SAFETY_LAST_SEEN,      // V-TUR-6
+	R_V1_SAFETY_CHANGEOVER,     // V-TUR-10..15 (relay)
 	R_ROUTE_COUNT
 };
 

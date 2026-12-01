@@ -28,7 +28,7 @@
 	X(HttpHeader) X(HttpLimits) X(HttpRequest) X(HttpRequestParser) X(HttpResponse) \
 	X(JsonDocument) X(JsonReaderLimits) X(JsonRef) X(JsonWriter) X(LocalTime) X(ModelLoader) X(ModelPoint) X(ModelRow) X(ModelStore) \
 	X(PaceSample) X(PassingsContext) X(PathParam) X(PointRef) X(PrepareResult) X(QueryParam) X(RateLimiter) \
-	X(ResponseCache) X(RosterClass) X(RosterModel) X(RosterRow) X(RosterStats) X(RestConfig) X(RestService) X(RouteDef) X(RouteMatch) X(SafetyConfig) \
+	X(ResponseCache) X(RosterClass) X(RosterModel) X(RosterRow) X(RosterStats) X(RowSafety) X(RestConfig) X(RestService) X(RouteDef) X(RouteMatch) X(SafetyConfig) X(SafetyContext) X(SafetyParams) \
 	X(ServerConfig) X(ServiceResult) X(Snapshot) X(SnapshotRef) X(SnapshotSlot) X(SourceInfo) \
 	X(SpinGuard) X(SpinLock) X(SplitDef) X(SplitPoint) X(StandingsContext) X(StandingsQuery) \
 	X(StatusCounts) X(StoreConfig) X(StoreStats) X(VisibilityConfig) X(WebSocketConfig) \

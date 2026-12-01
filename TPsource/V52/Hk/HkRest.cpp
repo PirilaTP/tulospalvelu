@@ -29,6 +29,7 @@
 #include "RestStandings.h"
 #include "RestCompetitors.h"
 #include "RestPassings.h"
+#include "RestSafety.h"
 
 using namespace rest;
 
@@ -705,6 +706,21 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
 	}
 	int utcOff = restUtcOffsetMinutes();
+
+	if (id == R_V1_SAFETY_SUMMARY || id == R_V1_SAFETY_IN_FOREST || id == R_V1_SAFETY_LAST_SEEN ||
+		id == R_V1_SAFETY_CHANGEOVER) {
+		// Safety picture from the competition model (V-TUR-*, V-VM-5).
+		SafetyContext sc;
+		sc.nowMs = restNowMs();
+		sc.utcOffsetMin = utcOff;
+		sc.stale = false;   // the data are this program's own (source.mode local)
+		std::string msg;
+		bool cards = kilpparam.badgelaji == L'E' || kilpparam.badgelaji == L'I';
+		if (!safetyParams(restApiSafetyConfig(), cards, req, sc.params, msg))
+			return HandlerResult::fail(400, "invalid_parameter", msg);
+		SnapshotRef r = hkRoster ? hkRoster->acquire() : SnapshotRef();
+		return handleSafety(id, req, r.empty() ? 0 : r.as<RosterModel>(), sc, out);
+	}
 
 	if (id == R_V1_CLASS_STANDINGS) {
 		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
