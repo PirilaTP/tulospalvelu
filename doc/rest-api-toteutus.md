@@ -1,7 +1,8 @@
 # REST-rajapinta: toteutuksen tila
 
-> Päivitetty 2026-11-30. Haara `feature/rest-api`. Vaatimukset: `doc/rest-api-vaatimukset.md`
-> (luonnos 14). Työn seuranta: GitHub-issue #97.
+> Päivitetty 2026-12-01. Haarat `feature/rest-api` (vaihe 1) ja `feature/rest-api-phase2`
+> (vaihe 2). Vaatimukset: `doc/rest-api-vaatimukset.md` (luonnos 14). Työn seuranta:
+> GitHub-issue [#97](https://github.com/PirilaTP/tulospalvelu/issues/97).
 >
 > Tämä tiedosto on jatko-ohje: mitä on tehty, miten se testataan ja mitä seuraavaksi tehdään.
 > Koodiviitteiden polut ovat suhteessa hakemistoon `TPsource/V52/`. Tiedon lajit (`AGENTS.md`):
@@ -9,6 +10,17 @@
 > (luettu revisiosta f7fe553, ei muuttunut d42aa5a:ssa), ja luvut 6–7 suunniteltua työtä.
 
 ## 1. Tilanne lyhyesti
+
+Vaiheet 1 ja 2 odottavat arviointia upstreamissa (PirilaTP/tulospalvelu), tilanne 2026-12-01:
+
+| Vaihe | Ali-issue | Pull request | Haara (fork `kiiski`) | CI |
+|---|---|---|---|---|
+| 1. Perusta | [#111](https://github.com/PirilaTP/tulospalvelu/issues/111) | [#113](https://github.com/PirilaTP/tulospalvelu/pull/113) | `feature/rest-api` | läpi; GUI-käännös ohitetaan forkin PR:ssä |
+| 2. CIS | [#112](https://github.com/PirilaTP/tulospalvelu/issues/112) | [#114](https://github.com/PirilaTP/tulospalvelu/pull/114) | `feature/rest-api-phase2` | läpi; GUI-käännös ohitetaan forkin PR:ssä |
+
+Pull request #114 sisältää vaiheen 1, joten se arvioidaan #113:n jälkeen. CI:n
+`build.yml` ajaa self-hosted-koneen GUI-käännöksen vain saman repon haaroista; GUI-ohjelmat on
+käännetty paikallisesti `build-gui.ps1`:llä.
 
 | Vaihe (vaatimukset luku 11) | Tila |
 |---|---|
@@ -575,8 +587,12 @@ Tarkistettu luvun 5 taulukosta. Ainoa siirtymä: upstreamin #78 muutti `Juk/vdat
 2. **Vaiheen 1 vienti upstreamiin.** Issuen #97 työnkulun mukaan jokainen vaihe viedään
    `main`iin omana pull requestinaan. Vaihe 1 on vain forkin haarassa. Viedäänkö vaihe 1 ensin,
    jotta vaiheen 2 pull request ei sisällä vaihetta 1?
+   **Tehty 2026-12-01:** vaihe 1 on pull requestissa #113 ja vaihe 2 pull requestissa #114,
+   joka arvioidaan #113:n jälkeen (luku 1).
 3. **Ali-issue ja haaran nimi.** Työnkulku edellyttää ali-issueta ja haaraa `<numero>-<slug>`.
    Ali-issueta vaiheelle 2 ei vielä ole. Haara `feature/rest-api-phase2` on väliaikainen nimi.
+   **Tehty 2026-12-01:** ali-issuet #111 (vaihe 1) ja #112 (vaihe 2). Pull requestit tehtiin
+   omistajan pyynnöstä nykyisistä haaroista; haaroja ei nimetty uudelleen.
 4. **Kuormitustyökalun kieli (V-KUO-6):** JBang-Java haaran `poc-…` tapaan vai oma C++-työkalu.
    **Päätetty 2026-12-01:** JBang-Java, koska testi kohdistuu REST-rajapintaan ja simuloi
    loppukäyttäjien liikennettä (luku 9.10).
