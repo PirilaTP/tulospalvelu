@@ -58,6 +58,39 @@ void operator delete[](void *p) noexcept
 	free(p);
 }
 
+// The whole family is replaced, so that memory from one form is never freed
+// by another (AddressSanitizer reports that: std::stable_sort takes its
+// temporary buffer with the nothrow form).
+void *operator new(std::size_t n, const std::nothrow_t &) noexcept
+{
+	try {
+		return operator new(n);
+	}
+	catch (...) {
+		return 0;
+	}
+}
+
+void *operator new[](std::size_t n, const std::nothrow_t &) noexcept
+{
+	try {
+		return operator new(n);
+	}
+	catch (...) {
+		return 0;
+	}
+}
+
+void operator delete(void *p, const std::nothrow_t &) noexcept
+{
+	free(p);
+}
+
+void operator delete[](void *p, const std::nothrow_t &) noexcept
+{
+	free(p);
+}
+
 namespace {
 
 // A lock that counts, to test the guard on every platform.
