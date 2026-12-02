@@ -97,7 +97,8 @@ function Stop-Program($p) {
 function Wait-Url($url, $seconds) {
 	$until = (Get-Date).AddSeconds($seconds)
 	while ((Get-Date) -lt $until) {
-		try { if ((Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200) { return $true } } catch {}
+		# status needs role commentator: the replay's CIS key (replay-results.py CIS_KEY)
+		try { if ((Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 5 -Headers @{ Authorization = 'Bearer replay-cis' }).StatusCode -eq 200) { return $true } } catch {}
 		Start-Sleep -Milliseconds 500
 	}
 	return $false
