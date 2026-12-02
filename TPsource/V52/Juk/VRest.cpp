@@ -25,6 +25,7 @@
 #include "VDeclare.h"
 #include "BuildNo.h"
 #include "RestApp.h"
+#include "RestLock.h"
 #include <process.h>
 #include "RestChanges.h"
 #include "RestModel.h"
@@ -193,10 +194,10 @@ public:
 		std::vector<char> raw(size > 0 ? records.size() * (size_t)size : 0);
 		std::vector<int> recs;
 		recs.reserve(records.size());
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk1(&tall_CriticalSection);
 		long long t = restNowMs();
 		if (classIdx >= sarjaluku) {
-			LeaveCriticalSection(&tall_CriticalSection);
+			lk1.release();
 			return false;
 		}
 		pointCount = vSeurantaPisteet(classIdx, leg);
@@ -216,7 +217,7 @@ public:
 			}
 		}
 		if (pointCount > 0 && size > 0) {
-			EnterCriticalSection(&kilpdat_CriticalSection);
+			rest::CsGuard lk2(&kilpdat_CriticalSection);
 			int n = (int)datf2.numrec;
 			for (size_t i = 0; i < records.size(); i++) {
 				int d = records[i];
@@ -225,10 +226,10 @@ public:
 				memcpy(&raw[recs.size() * (size_t)size], kilparr + (size_t)d * size, size);
 				recs.push_back(d);
 			}
-			LeaveCriticalSection(&kilpdat_CriticalSection);
+			lk2.release();
 		}
 		lockMs = restNowMs() - t;
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk1.release();
 
 		// Outside the locks: unpack the copies and build the rows.
 		kilptietue k;
@@ -246,23 +247,23 @@ public:
 	}
 	int recordCount()
 	{
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk3(&tall_CriticalSection);
 		int n = (int)datf2.numrec;
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk3.release();
 		return n;
 	}
 	// Loader thread only: probe_ is not shared.
 	int classOf(int d)
 	{
 		int srj = -1;
-		EnterCriticalSection(&tall_CriticalSection);
-		EnterCriticalSection(&kilpdat_CriticalSection);
+		rest::CsGuard lk4(&tall_CriticalSection);
+		rest::CsGuard lk5(&kilpdat_CriticalSection);
 		if (d >= 1 && d < (int)datf2.numrec) {
 			GETREC(&probe_, d);
 			srj = vSeurantaSarja(probe_);
 		}
-		LeaveCriticalSection(&kilpdat_CriticalSection);
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk5.release();
+		lk4.release();
 		return srj;
 	}
 	bool busy() { return false; }   // the relay has no stages
@@ -279,13 +280,30 @@ ModelLoader *vLoader = 0;
 HANDLE vLoaderThread = 0;
 volatile long vLoaderStop = 0;
 
+// A failed round of the loader (out of memory or similar) is logged, the
+// first time and then every 200th (about every 10 s), so that a repeating
+// failure does not fill the log (review of #113, finding 1).
+void loaderFailed(const char *what)
+{
+	static long failures = 0;
+	failures++;
+	if (failures == 1 || failures % 200 == 0) {
+		char n[32];
+		sprintf(n, "%ld", failures);
+		restApiLog(std::string("error loader exception ") + what + " failures=" + n);
+	}
+}
+
 // Background thread of the loader (V-VM-15).
 unsigned __stdcall loaderThread(void *)
 {
 	while (!atomicLoad(&vLoaderStop)) {
 		try {
 			vLoader->runOnce(*vSource);
+		} catch (std::exception &e) {
+			loaderFailed(e.what());   // try again on the next round
 		} catch (...) {
+			loaderFailed("unknown exception");
 		}
 		sleepMs(50);
 	}
@@ -484,18 +502,18 @@ void findTeam(const std::string *b, int &d, int &srj, int &legs)
 		bib = bib * 10 + ((*b)[k] - '0');
 	}
 	kilptietue k;
-	EnterCriticalSection(&tall_CriticalSection);
+	rest::CsGuard lk6(&tall_CriticalSection);
 	if (bib >= minkilpno && bib <= maxkilpno)
 		d = getpos(bib);
 	if (d > 0 && d < (int)datf2.numrec) {
-		EnterCriticalSection(&kilpdat_CriticalSection);
+		rest::CsGuard lk7(&kilpdat_CriticalSection);
 		GETREC(&k, d);
-		LeaveCriticalSection(&kilpdat_CriticalSection);
+		lk7.release();
 		srj = vSeurantaSarja(k);
 		if (srj >= 0)
 			legs = Sarjat[srj].ntosuus;
 	}
-	LeaveCriticalSection(&tall_CriticalSection);
+	lk6.release();
 	if (srj < 0)
 		d = 0;
 	if (legs > MAXOSUUSLUKU)
@@ -569,12 +587,12 @@ PrepareResult VData::prepare(RouteId id, const RouteMatch &m, const HttpRequest 
 	wchar_t b[LPSARJA + 41];
 	std::vector<std::string> names;
 	std::vector<int> legs;
-	EnterCriticalSection(&tall_CriticalSection);
+	rest::CsGuard lk8(&tall_CriticalSection);
 	for (int srj = 0; srj < sarjaluku; srj++) {
 		names.push_back(utf8FromWide(Sarjat[srj].Sarjanimi(b, false)));
 		legs.push_back(Sarjat[srj].ntosuus);
 	}
-	LeaveCriticalSection(&tall_CriticalSection);
+	lk8.release();
 	const std::string *key = m.param("class");
 	int i = key ? findClass(names, *key) : -1;
 	if (i < 0) {
@@ -703,10 +721,10 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		if (!parseCompetitorSearch(req, q, msg))
 			return HandlerResult::fail(400, "invalid_parameter", msg);
 		std::vector<int> legCount;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk9(&tall_CriticalSection);
 		for (int srj = 0; srj < sarjaluku; srj++)
 			legCount.push_back(Sarjat[srj].ntosuus > MAXOSUUSLUKU ? MAXOSUUSLUKU : Sarjat[srj].ntosuus);
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk9.release();
 		CompetitorContext c;
 		c.nowMs = restNowMs();
 		c.utcOffsetMin = utcOff;
@@ -745,13 +763,13 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 	if (id == R_V1_CONTROL_PASSINGS) {
 		PassingsContext c;
 		wchar_t b[LPSARJA + 41];
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk10(&tall_CriticalSection);
 		for (int srj = 0; srj < sarjaluku; srj++)
 			c.classNames.push_back(utf8FromWide(Sarjat[srj].Sarjanimi(b, false)));
 		competitionDate(c.year, c.month, c.day);
 		int laika = (int)kilpparam.laika;
 		c.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk10.release();
 		c.utcOffsetMin = utcOff;
 		c.relay = true;
 		const std::string *code = m.param("code");
@@ -770,7 +788,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 	if (id == R_V1_COMPETITION) {
 		CompetitionInfo c;
 		c.relay = true;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk11(&tall_CriticalSection);
 		c.name = utf8FromWide(kilpailu);
 		int y, mo, d;
 		if (competitionDate(y, mo, d)) {
@@ -779,7 +797,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 			c.date = b;
 		}
 		c.sport = sportName(kilpparam.kilplaji);
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk11.release();
 		writeCompetition(out, c, RestService::isoTime(restNowMs(), utcOff));
 		return HandlerResult();
 	}
@@ -788,9 +806,9 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		|| id == R_V1_CONTROLS) {
 		std::vector<ClassSnap> cls;
 		std::vector<ClassCombination> combos;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk12(&tall_CriticalSection);
 		copyClasses(cls, combos);
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk12.release();
 		std::vector<CourseDef> noCourses;
 
 		if (id == R_V1_CLASSES) {
@@ -837,7 +855,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		StatusCounts totals;
 		std::string cards;
 		wchar_t b[LPSARJA + 1];
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk13(&tall_CriticalSection);
 		if (kilpparam.badgelaji == L'E')
 			cards = "emit";
 		else if (kilpparam.badgelaji == L'I')
@@ -872,7 +890,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 			rows.push_back(team);
 			rows.insert(rows.end(), legs.begin(), legs.end());
 		}
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk13.release();
 		writeStatus(out, cards, totals, rows);
 		return HandlerResult();
 	}
@@ -934,14 +952,23 @@ void vRestStop(void)
 {
 	vChanges = 0;   // the hooks stop; memory stays (see vChanges)
 	vEventLog = 0;
+	// If the loader or the server threads do not end in time (they may wait
+	// for a lock of the program), the data provider stays in memory for them
+	// (review of #113, finding 3).
+	bool safe = true;
 	if (vLoaderThread) {
 		atomicExchange(&vLoaderStop, 1);
-		WaitForSingleObject(vLoaderThread, 5000);
+		if (WaitForSingleObject(vLoaderThread, 5000) != WAIT_OBJECT_0) {
+			restApiLog("error loader did not stop");
+			safe = false;
+		}
 		CloseHandle(vLoaderThread);
 		vLoaderThread = 0;
 	}
-	restApiStop();
-	delete vData;
+	if (!restApiStop())
+		safe = false;
+	if (safe)
+		delete vData;
 	vData = 0;
 }
 

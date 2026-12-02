@@ -29,13 +29,13 @@ namespace rest {
 RestConfig::RestConfig()
 {
 	server.port = 8080;
-	server.bindAddress = "0.0.0.0";
+	server.bindAddress = "127.0.0.1";   // K33: other machines only by choice
 	server.maxConnections = 64;
 	server.maxRequestBytes = 16384;
 	docs.isPublic = true;
 	docs.publicDetails = false;
 	auth.enabled = true;
-	auth.anonymousRoles = ROLE_PUBLIC | ROLE_COMMENTATOR;
+	auth.anonymousRoles = ROLE_PUBLIC;   // K33
 	auth.allowAnonymousPrivileged = false;
 	visibility.commentatorMinLevel = 1;
 	visibility.allowBirthYear = false;
@@ -57,7 +57,7 @@ RestConfig::RestConfig()
 	entry.retries = 3;
 	entry.ackTimeoutS = 10;
 	rateLimitPerMinPerKey = 600;
-	cache.maxBytes = 64L * 1024 * 1024;
+	cache.maxBytes = 16L * 1024 * 1024;   // review of #113, finding 6: 32-bit process; the load test used at most 4.4 MB
 	cache.rebuildMinIntervalMs = 250;
 	cache.staleMaxMs = 1000;
 	cache.snapshotIntervalMs = 1000;
@@ -74,6 +74,10 @@ RestConfig::RestConfig()
 	documents.prewarmMax = 50;
 	documents.cacheMaxBytes = 128L * 1024 * 1024;
 	documents.diskCache = false;
+	log.file = "restapi.log";
+	log.maxBytes = 10 * 1024 * 1024;
+	log.maxTarget = 200;
+	log.maxRejectLinesPerMin = 120;
 }
 
 AuthSettings RestConfig::authSettings() const
@@ -83,6 +87,25 @@ AuthSettings RestConfig::authSettings() const
 	s.anonymousRoles = auth.anonymousRoles;
 	s.keys = auth.keys;
 	return s;
+}
+
+bool isLoopbackAddress(const std::string &a)
+{
+	return a.compare(0, 4, "127.") == 0 || a == "localhost" || a == "::1";
+}
+
+std::string RestConfig::exposureWarning() const
+{
+	if (isLoopbackAddress(server.bindAddress))
+		return std::string();
+	if (auth.enabled && (auth.anonymousRoles & ~(RoleSet)ROLE_PUBLIC) == 0)
+		return std::string();
+	std::string w = "warning open_api listens on " + server.bindAddress + " and ";
+	w += auth.enabled ? "requests without a key get the roles " + formatRoles(auth.anonymousRoles)
+		: std::string("authentication is off (roles ") + formatRoles(auth.anonymousRoles) + ")";
+	w += ": any machine that reaches this port can read competition data. "
+		"Keep the API away from the timing network (V-SEC-6).";
+	return w;
 }
 
 static std::string joinList(const std::vector<std::string> &v)
@@ -171,6 +194,10 @@ std::vector<std::string> RestConfig::describe() const
 	o.push_back("documents.prewarm_max = " + num(documents.prewarmMax));
 	o.push_back("documents.cache_max_bytes = " + num(documents.cacheMaxBytes));
 	o.push_back("documents.disk_cache = " + yesNo(documents.diskCache));
+	o.push_back("log.file = " + log.file);
+	o.push_back("log.max_bytes = " + num(log.maxBytes));
+	o.push_back("log.max_target = " + num(log.maxTarget));
+	o.push_back("log.max_reject_lines_per_min = " + num(log.maxRejectLinesPerMin));
 	return o;
 }
 
@@ -643,6 +670,17 @@ void readSection(const XmlNode &n, RestConfig &cfg, std::vector<std::string> &er
 		s.integer("rebuild_min_interval_ms", cfg.cache.rebuildMinIntervalMs, 0, 600000);
 		s.integer("stale_max_ms", cfg.cache.staleMaxMs, 0, 600000);
 		s.integer("snapshot_interval_ms", cfg.cache.snapshotIntervalMs, 0, 600000);
+	}
+	else if (name == "log") {
+		s.str("file", cfg.log.file);
+		s.integer("max_bytes", cfg.log.maxBytes, 64 * 1024, 1000 * 1024 * 1024);
+		s.integer("max_target", cfg.log.maxTarget, 20, 2048);
+		s.integer("max_reject_lines_per_min", cfg.log.maxRejectLinesPerMin, 0, 1000000);
+		for (size_t i = 0; i < cfg.log.file.size(); i++)
+			if ((unsigned char)cfg.log.file[i] > 126 || (unsigned char)cfg.log.file[i] < 32) {
+				s.error(n.line, "log.file: the path must be ASCII");
+				break;
+			}
 	}
 	else if (name == "documents") {
 		s.str("html_format_file", cfg.documents.htmlFormatFile);

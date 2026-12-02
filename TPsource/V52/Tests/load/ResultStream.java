@@ -24,6 +24,10 @@
  *   --rate 20                steady saves per second
  *   --burst-rate 100 --burst-start 40 --burst-length 60   mass finish burst
  *   --duration 130           seconds
+ *   --stop-when-finished     end the stream when nobody is left on the course
+ *                            (a demonstration: the default keeps sending
+ *                            corrections and status changes until --duration,
+ *                            which suits measurements at a steady rate)
  *   --report <file.md> --label <text> --seed 2
  *
  * Wire format (Tp/TpComY.cpp, com/WinUDP.cpp; all integers little-endian):
@@ -93,6 +97,7 @@ public class ResultStream {
     int port = 15901, burstStart = 40, burstLength = 60, duration = 130;
     double rate = 20, burstRate = 100;
     long seed = 2;
+    boolean stopWhenFinished;
 
     int splits, numrec;
     Random rnd;
@@ -397,6 +402,7 @@ public class ResultStream {
                 case "--report" -> { s.report = Path.of(v); i++; }
                 case "--label" -> { s.label = v; i++; }
                 case "--seed" -> { s.seed = Long.parseLong(v); i++; }
+                case "--stop-when-finished" -> s.stopWhenFinished = true;
                 default -> throw new IllegalArgumentException("unknown argument " + args[i]);
             }
         }
@@ -433,6 +439,10 @@ public class ResultStream {
             Phase p = phases[0];
             for (Phase q : phases) if (due < q.to) { p = q; break; }
             due += 1.0 / p.rate;
+            if (stopWhenFinished && active.isEmpty()) {
+                System.out.println("all competitors have finished: the stream ends");
+                break;
+            }
             Save sv = nextSave();
             if (sv == null) continue;
             long sent = System.nanoTime();

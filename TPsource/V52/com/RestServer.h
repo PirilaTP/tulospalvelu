@@ -55,7 +55,8 @@ struct RestServerTimeouts {
 	int idleMs;      // keep-alive connection without a started request
 	int requestMs;   // from the first byte of a request to its end
 	int sendMs;      // one send() call
-	RestServerTimeouts() : idleMs(15000), requestMs(30000), sendMs(30000) {}
+	int stopWaitMs;  // longest wait for each thread group in stop() (review of #113, finding 3)
+	RestServerTimeouts() : idleMs(15000), requestMs(30000), sendMs(30000), stopWaitMs(5000) {}
 };
 
 #pragma pack(pop)
@@ -73,8 +74,14 @@ public:
 	bool start(std::string &error);
 
 	// Stops accepting, closes the open connections and waits for the
-	// connection threads to end. Safe to call more than once.
-	void stop();
+	// connection threads to end, at most timeouts.stopWaitMs for the accept
+	// thread and the same for the connection threads. Returns false if a
+	// thread was still running at the end (for example waiting for a lock
+	// of the program): the server then keeps its memory (abandoned()) and the
+	// caller must not free the service or the data provider. Safe to call
+	// more than once.
+	bool stop();
+	bool abandoned() const;
 
 	bool running() const;
 	// Bound port, 0 when not running.

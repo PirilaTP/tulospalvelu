@@ -21,6 +21,7 @@
 #include "HkDeclare.h"
 #include "BuildNo.h"
 #include "RestApp.h"
+#include "RestLock.h"
 #include <process.h>
 #include "HkSeuranta.h"
 #include "RestChanges.h"
@@ -177,14 +178,14 @@ public:
 		RecordCopies copies(records.size());
 		std::vector<int> recs;
 		recs.reserve(records.size());
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk1(&tall_CriticalSection);
 		if (vaiheenvaihto) {
-			LeaveCriticalSection(&tall_CriticalSection);
+			lk1.release();
 			return false;
 		}
 		long long t = restNowMs();
 		if (classIdx >= sarjaluku) {
-			LeaveCriticalSection(&tall_CriticalSection);
+			lk1.release();
 			return false;
 		}
 		m.pointCount = hkSeurantaPisteet(classIdx);
@@ -196,7 +197,7 @@ public:
 		int laika = (int)pvparam[k_pv].laika;
 		m.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
 		int stage = k_pv;
-		EnterCriticalSection(&kilpdat_CriticalSection);
+		rest::CsGuard lk2(&kilpdat_CriticalSection);
 		for (size_t i = 0; i < records.size(); i++) {
 			int d = records[i];
 			if (d < 1 || d >= nrec)
@@ -206,9 +207,9 @@ public:
 			copies.k[recs.size()] = kilparr[d];
 			recs.push_back(d);
 		}
-		LeaveCriticalSection(&kilpdat_CriticalSection);
+		lk2.release();
 		lockMs = restNowMs() - t;
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk1.release();
 
 		// Outside the locks: the rows from the copies.
 		for (size_t i = 0; i < recs.size(); i++) {
@@ -221,20 +222,20 @@ public:
 	}
 	int recordCount()
 	{
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk3(&tall_CriticalSection);
 		int n = nrec;
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk3.release();
 		return n;
 	}
 	int classOf(int d)
 	{
 		int srj = -1;
-		EnterCriticalSection(&tall_CriticalSection);
-		EnterCriticalSection(&kilpdat_CriticalSection);
+		rest::CsGuard lk4(&tall_CriticalSection);
+		rest::CsGuard lk5(&kilpdat_CriticalSection);
 		if (d >= 1 && d < nrec && !vaiheenvaihto)
 			srj = hkSeurantaSarja(kilparr[d]);
-		LeaveCriticalSection(&kilpdat_CriticalSection);
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk5.release();
+		lk4.release();
 		return srj;
 	}
 	bool busy() { return vaiheenvaihto; }
@@ -249,6 +250,20 @@ ModelLoader *hkLoader = 0;
 HANDLE hkLoaderThread = 0;
 volatile long hkLoaderStop = 0;
 
+// A failed round of the loader (out of memory or similar) is logged, the
+// first time and then every 200th (about every 10 s), so that a repeating
+// failure does not fill the log (review of #113, finding 1).
+void loaderFailed(const char *what)
+{
+	static long failures = 0;
+	failures++;
+	if (failures == 1 || failures % 200 == 0) {
+		char n[32];
+		sprintf(n, "%ld", failures);
+		restApiLog(std::string("error loader exception ") + what + " failures=" + n);
+	}
+}
+
 // Background thread of the loader (V-VM-15): initial load, the changed
 // records every 50 ms, and a full scan after a stage change.
 unsigned __stdcall loaderThread(void *)
@@ -256,8 +271,10 @@ unsigned __stdcall loaderThread(void *)
 	while (!atomicLoad(&hkLoaderStop)) {
 		try {
 			hkLoader->runOnce(*hkSource);
+		} catch (std::exception &e) {
+			loaderFailed(e.what());   // try again on the next round
 		} catch (...) {
-			// Out of memory or similar: try again on the next round.
+			loaderFailed("unknown exception");
 		}
 		sleepMs(50);
 	}
@@ -471,15 +488,15 @@ PrepareResult HkData::prepare(RouteId id, const RouteMatch &m, const HttpRequest
 		for (size_t k = 0; bib >= 0 && k < b->size(); k++)
 			bib = ((*b)[k] >= '0' && (*b)[k] <= '9') ? bib * 10 + ((*b)[k] - '0') : -1000000;
 		int d = 0, srj = -1;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk6(&tall_CriticalSection);
 		if (bib >= minkilpno && bib <= maxkilpno && !vaiheenvaihto)
 			d = getpos((int)bib);
 		if (d > 0 && d < nrec) {
-			EnterCriticalSection(&kilpdat_CriticalSection);
+			rest::CsGuard lk7(&kilpdat_CriticalSection);
 			srj = hkSeurantaSarja(kilparr[d]);
-			LeaveCriticalSection(&kilpdat_CriticalSection);
+			lk7.release();
 		}
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk6.release();
 		if (srj < 0) {
 			p.result = HandlerResult::fail(404, "competitor_not_found", "Unknown competitor.");
 			return p;
@@ -501,10 +518,10 @@ PrepareResult HkData::prepare(RouteId id, const RouteMatch &m, const HttpRequest
 	if (id != R_V1_CLASS_STANDINGS)
 		return p;
 	std::vector<std::string> names;
-	EnterCriticalSection(&tall_CriticalSection);
+	rest::CsGuard lk8(&tall_CriticalSection);
 	for (int srj = 0; srj < sarjaluku; srj++)
 		names.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
-	LeaveCriticalSection(&tall_CriticalSection);
+	lk8.release();
 	const std::string *key = m.param("class");
 	int i = key ? findClass(names, *key) : -1;
 	if (i < 0) {
@@ -573,9 +590,9 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 		if (!parseCompetitorSearch(req, q, msg))
 			return HandlerResult::fail(400, "invalid_parameter", msg);
 		int n;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk9(&tall_CriticalSection);
 		n = sarjaluku;
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk9.release();
 		CompetitorContext c;
 		c.nowMs = restNowMs();
 		c.utcOffsetMin = utcOff;
@@ -610,13 +627,13 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 
 	if (id == R_V1_CONTROL_PASSINGS) {
 		PassingsContext c;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk10(&tall_CriticalSection);
 		for (int srj = 0; srj < sarjaluku; srj++)
 			c.classNames.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
 		stageDate(k_pv, c.year, c.month, c.day);
 		int laika = (int)pvparam[k_pv].laika;
 		c.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk10.release();
 		c.utcOffsetMin = utcOff;
 		const std::string *code = m.param("code");
 		EventQuery q;
@@ -633,7 +650,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 
 	if (id == R_V1_COMPETITION) {
 		CompetitionInfo c;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk11(&tall_CriticalSection);
 		c.name = utf8FromWide(kilpailu);
 		int y, mo, d;
 		if (pvparam[k_pv].Date > 1 && pvparam[k_pv].Date < 73110) {
@@ -646,7 +663,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 		c.subSport = letterName(kilpparam.alalaji, SUB_LETTERS, SUB_NAMES);
 		c.stages = kilpparam.n_pv_akt > 0 ? kilpparam.n_pv_akt : 1;
 		c.activeStage = k_pv + 1;
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk11.release();
 		writeCompetition(out, c, RestService::isoTime(restNowMs(), utcOff));
 		return HandlerResult();
 	}
@@ -654,9 +671,9 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 	if (id == R_V1_CLASSES || id == R_V1_CLASS_SPLITS || id == R_V1_CONTROLS) {
 		std::vector<ClassSnap> cls;
 		std::vector<ClassCombination> combos;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk12(&tall_CriticalSection);
 		copyClasses(cls, combos);
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk12.release();
 
 		if (id == R_V1_CLASSES) {
 			std::vector<ClassInfo> info;
@@ -692,7 +709,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 		std::vector<std::string> names;
 		std::string cards;
 		int n, pv;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk13(&tall_CriticalSection);
 		n = nrec;
 		pv = k_pv;
 		for (int srj = 0; srj < sarjaluku; srj++)
@@ -701,14 +718,14 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 			cards = "emit";
 		else if (kilpparam.badgelaji == L'I')
 			cards = "sportident";
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk13.release();
 
 		std::vector<ClassStatusInfo> byClass(names.size());
 		for (size_t i = 0; i < names.size(); i++)
 			byClass[i].className = names[i];
 		kilptietue kilp;
 		for (int d = 1; d < n; d++) {
-			EnterCriticalSection(&tall_CriticalSection);
+			rest::CsGuard lk14(&tall_CriticalSection);
 			bool stageChanged = vaiheenvaihto || k_pv != pv;
 			int srj = -1;
 			wchar_t st = 0;
@@ -721,7 +738,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 					finish = kilp.p_aika(0, 1) != 0;
 				}
 			}
-			LeaveCriticalSection(&tall_CriticalSection);
+			lk14.release();
 			if (stageChanged)
 				return HandlerResult::fail(503, "not_ready", "Stage change in progress.");
 			if (srj >= 0 && srj < (int)byClass.size())
@@ -794,14 +811,23 @@ void hkRestStop(void)
 	// hkChanges).
 	hkChanges = 0;
 	hkEventLog = 0;
+	// If the loader or the server threads do not end in time (they may wait
+	// for a lock of the program), the data provider stays in memory for them
+	// (review of #113, finding 3).
+	bool safe = true;
 	if (hkLoaderThread) {
 		atomicExchange(&hkLoaderStop, 1);
-		WaitForSingleObject(hkLoaderThread, 5000);
+		if (WaitForSingleObject(hkLoaderThread, 5000) != WAIT_OBJECT_0) {
+			restApiLog("error loader did not stop");
+			safe = false;
+		}
 		CloseHandle(hkLoaderThread);
 		hkLoaderThread = 0;
 	}
-	restApiStop();
-	delete hkData;
+	if (!restApiStop())
+		safe = false;
+	if (safe)
+		delete hkData;
 	hkData = 0;
 }
 

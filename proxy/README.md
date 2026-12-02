@@ -40,6 +40,20 @@ the program restarts, `/api/...` answers `503` until the next successful check, 
 Keep the users' network separate from the timing network: only Caddy may be reachable from the
 users' network (requirement V-SEC-6).
 
+## Where the API runs and what to know
+
+- Run the API on its own computer, not on the main timing computer and not on a timing
+  workstation (requirement V-SEC-6, K2). Nothing in the program prevents starting it elsewhere:
+  the separation rests on this instruction and on the network setup.
+- Without a `<server>` setting the API listens on 127.0.0.1 only, and a request without a key
+  gets only the role `public` (K33). Opening it wider is a choice in `restapi.xml`; the program
+  then writes `warning open_api ...` to `restapi.log` at start-up.
+- In this version the API shows the program's own data: `source.mode` is always `local` and
+  `last_update` is always the current time. If the connection from the main computer is lost,
+  the answers do not show it (V-API-10). Check the connection in the program itself.
+- `restapi.log` is limited to 10 MB plus one backup (`restapi.log.1`); the size, the path and
+  the number of 4xx lines per minute are settings of `<log>` (`doc/api/deploy/restapi.xml`).
+
 ## Update
 
 Unpack the new package over the old directory. Your own `Caddyfile` changes must be made again

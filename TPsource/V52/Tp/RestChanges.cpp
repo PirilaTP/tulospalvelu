@@ -168,8 +168,16 @@ void ChangeTracker::recordChanged(int record, int classIdx, int leg, long long n
 	if (record < 0 || record >= records_)
 		allDirty_ = true;
 	else if (!dirtyMark_[record]) {
-		dirtyMark_[record] = 1;
-		dirty_.push_back(record);
+		// The mark is set only after the record is in the list: a failed
+		// push_back must not leave a mark without a list entry (review of
+		// #113, finding 4). If it fails, every record is read again.
+		try {
+			dirty_.push_back(record);
+			dirtyMark_[record] = 1;
+		}
+		catch (...) {
+			allDirty_ = true;
+		}
 	}
 	bumpClass(classIdx, leg, nowMs);
 	// Last, so that a reader who sees the new competition version also
