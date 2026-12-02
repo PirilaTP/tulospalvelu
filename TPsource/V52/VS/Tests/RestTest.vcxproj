@@ -122,6 +122,7 @@
     <ClCompile Include="..\..\Tests\rest\RestSafetyTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestLayoutTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestLayoutPack1.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestRobustTest.cpp" />
     <ClCompile Include="..\..\Tp\RestHash.cpp" />
     <ClCompile Include="..\..\Tp\RestJson.cpp" />
     <ClCompile Include="..\..\Tp\RestHttp.cpp" />
@@ -168,6 +169,8 @@
     <ClInclude Include="..\..\Tp\RestStandings.h" />
     <ClInclude Include="..\..\Tp\RestPassings.h" />
     <ClInclude Include="..\..\Tp\RestCompetitors.h" />
+    <ClInclude Include="..\..\Tp\RestLock.h" />
+    <ClInclude Include="..\..\Tp\RestLog.h" />
     <ClInclude Include="..\..\com\RestServer.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

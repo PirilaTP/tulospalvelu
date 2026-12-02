@@ -32,6 +32,7 @@ RestService::RestService(const RestConfig &cfg, const AppInfo &app, const ApiDes
 	: cfg_(cfg), auth_(cfg.authSettings()), app_(app), docs_(docs), data_(data),
 	  limiter_((unsigned int)cfg.rateLimitPerMinPerKey), authFailures_(AUTH_FAILURES_PER_MIN),
 	  lastPruneMs_(0), cache_((size_t)(cfg.cache.maxBytes > 0 ? cfg.cache.maxBytes : 0)),
+	  rejectLog_((unsigned int)cfg.log.maxRejectLinesPerMin),
 	  wsOpen_(0), wsOpened_(0), wsDropped_(0), wsMessages_(0)
 {
 }
@@ -44,6 +45,7 @@ void RestService::setConfig(const RestConfig &cfg)
 	// Visibility and roles may have changed: cached answers are stale.
 	cache_.setMaxBytes((size_t)(cfg.cache.maxBytes > 0 ? cfg.cache.maxBytes : 0));
 	cache_.clear();
+	rejectLog_.setLimit((unsigned int)cfg.log.maxRejectLinesPerMin);
 }
 
 std::string RestService::isoTime(long long ms, int utcOffsetMin)
@@ -258,12 +260,23 @@ std::string RestService::docsPage() const
 	return h;
 }
 
-ServiceResult RestService::parseError(int status, const char *code, const std::string &peer)
+void RestService::logRequest(ServiceResult &res, long long nowMs, int status, const std::string &line)
+{
+	std::string summary;
+	bool write = status < 400 || rejectLog_.allow(nowMs, summary);
+	if (!summary.empty())
+		res.log.push_back(summary);
+	if (write)
+		res.log.push_back(line);
+}
+
+ServiceResult RestService::parseError(int status, const char *code, const std::string &peer,
+	long long nowMs)
 {
 	ServiceResult res;
 	sendError(res, 0, status, code, "The request could not be read.");
 	res.closeConnection = true;
-	res.log.push_back("reject " + peer + " " + code);
+	logRequest(res, nowMs, status, "reject " + peer + " " + code);
 	return res;
 }
 
@@ -299,11 +312,22 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 			res.response.setHeader("Access-Control-Allow-Headers", "Authorization, X-Api-Key, If-None-Match");
 			res.response.setHeader("Access-Control-Max-Age", "600");
 		}
-		res.log.push_back(client + " OPTIONS " + redactTarget(req.target) + " 204");
+		logRequest(res, nowMs, 204, client + " OPTIONS " +
+			shortenTarget(redactTarget(req.target), (size_t)cfg_.log.maxTarget) + " 204");
 		return res;
 	}
 
-	if (m.status == MATCH_NOT_FOUND) {
+	// Requests that match no route are limited per client address as well
+	// (finding 5): they used to cost the server and the log without limit.
+	int unknownRetry = 0;
+	bool unknownLimited = (m.status == MATCH_NOT_FOUND || m.status == MATCH_METHOD_NOT_ALLOWED)
+		&& !limiter_.allow("unknown:" + client, nowMs, unknownRetry);
+
+	if (unknownLimited) {
+		sendError(res, &req, 429, "rate_limited", "Too many requests.");
+		res.response.setHeader("Retry-After", itos(unknownRetry));
+	}
+	else if (m.status == MATCH_NOT_FOUND) {
 		sendError(res, &req, 404, "not_found", "Unknown path.");
 	}
 	else if (m.status == MATCH_METHOD_NOT_ALLOWED) {
@@ -574,7 +598,8 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 	res.headOnly = head;
 	char st[8];
 	sprintf(st, "%d", res.response.status);
-	res.log.push_back(client + " " + req.method + " " + redactTarget(req.target) + " " + st);
+	logRequest(res, nowMs, res.response.status, client + " " + req.method + " " +
+		shortenTarget(redactTarget(req.target), (size_t)cfg_.log.maxTarget) + " " + st);
 	return res;
 }
 

@@ -12,6 +12,8 @@
 #include "RestApp.h"
 #include "RestModel.h"
 #include "RestServer.h"
+#include "RestLock.h"
+#include "RestLog.h"
 
 static std::wstring restParam;
 static bool restRequested = false;
@@ -37,7 +39,17 @@ static RestServer *server = 0;
 
 static CRITICAL_SECTION logLock;
 static bool logLockInit = false;
-static FILE *logFile = 0;
+static LogFile logFile;
+
+// Opens the log as configured (log.file empty = no log, finding 5).
+static void applyLogConfig(const LogConfig &lc)
+{
+	CsGuard guard(&logLock);
+	if (lc.file.empty())
+		logFile.close();
+	else
+		logFile.open(lc.file, (long)lc.maxBytes);
+}
 
 long long restNowMs(void)
 {
@@ -67,13 +79,14 @@ void restApiLog(const std::string &line)
 		return;
 	SYSTEMTIME st;
 	GetLocalTime(&st);
-	EnterCriticalSection(&logLock);
-	if (logFile) {
-		fprintf(logFile, "%04d-%02d-%02d %02d:%02d:%02d.%03d %s\n", st.wYear, st.wMonth, st.wDay,
-			st.wHour, st.wMinute, st.wSecond, st.wMilliseconds, line.c_str());
-		fflush(logFile);
-	}
-	LeaveCriticalSection(&logLock);
+	char stamp[48];
+	sprintf(stamp, "%04d-%02d-%02d %02d:%02d:%02d.%03d ", st.wYear, st.wMonth, st.wDay,
+		st.wHour, st.wMinute, st.wSecond, st.wMilliseconds);
+	// Cut one line to a sane length: the target is cut earlier in the
+	// service, this is the last guard for other texts.
+	std::string text = std::string(stamp) + shortenTarget(line, 1024);
+	rest::CsGuard guard(&logLock);
+	logFile.writeLine(text);
 }
 
 static void serverLog(void *, const char *line)
@@ -146,10 +159,11 @@ bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error)
 		InitializeCriticalSection(&logLock);
 		logLockInit = true;
 	}
-	EnterCriticalSection(&logLock);
-	if (!logFile)
-		logFile = _wfopen(L"restapi.log", L"a");
-	LeaveCriticalSection(&logLock);
+	{
+		CsGuard guard(&logLock);
+		if (!logFile.isOpen())
+			logFile.open("restapi.log", 10L * 1024 * 1024);   // until the configuration is read
+	}
 
 	restApiLog("start " + app.application + " " + app.appBuild + ", REST API " REST_API_VERSION);
 
@@ -171,8 +185,12 @@ bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error)
 		return false;
 	}
 	std::vector<std::string> lines = cfg.describe();
+	applyLogConfig(cfg.log);
 	for (size_t i = 0; i < lines.size(); i++)
 		restApiLog("config " + lines[i]);
+	std::string warning = cfg.exposureWarning();   // K33
+	if (!warning.empty())
+		restApiLog(warning);
 
 	service = new RestService(cfg, app, loadDescriptions(), data);
 	server = new RestServer(service, serverLog, 0);
@@ -189,25 +207,25 @@ bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error)
 	return true;
 }
 
-void restApiStop(void)
+bool restApiStop(void)
 {
+	bool clean = true;
 	if (server) {
-		server->stop();
-		delete server;
+		clean = server->stop();
+		if (!clean)
+			restApiLog("error api_not_stopped: the service and the data stay in memory");
+		delete server;   // an abandoned server keeps its memory for the running threads
 		server = 0;
 	}
-	if (service) {
+	if (service && clean) {
 		delete service;
 		service = 0;
 	}
-	if (logLockInit) {
-		EnterCriticalSection(&logLock);
-		if (logFile) {
-			fclose(logFile);
-			logFile = 0;
-		}
-		LeaveCriticalSection(&logLock);
+	if (logLockInit && clean) {
+		CsGuard guard(&logLock);
+		logFile.close();
 	}
+	return clean;
 }
 
 bool restApiRunning(void)

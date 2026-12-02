@@ -15,6 +15,7 @@
 #include <exception>
 #include <vector>
 #include "RestServer.h"
+#include "RestLock.h"
 #include "RestWebSocket.h"
 
 // Older SDK headers (classic bcc32) may lack these.
@@ -45,6 +46,7 @@ struct RestServer::Impl {
 	volatile LONG stopping;
 	bool running;
 	bool wsaStarted;
+	bool abandoned;                 // threads still running after stop()
 	int boundPort;
 
 	void log(const std::string &line)
@@ -149,7 +151,7 @@ static bool sendAll(SOCKET s, const std::string &data)
 
 void RestServer::Impl::removeConn(RestConn *c)
 {
-	EnterCriticalSection(&connLock);
+	rest::CsGuard lk1(&connLock);
 	for (size_t i = 0; i < conns.size(); i++) {
 		if (conns[i] == c) {
 			conns.erase(conns.begin() + i);
@@ -158,7 +160,7 @@ void RestServer::Impl::removeConn(RestConn *c)
 	}
 	if (conns.empty())
 		SetEvent(allClosed);
-	LeaveCriticalSection(&connLock);
+	lk1.release();
 }
 
 // Calls the service under the lock; exceptions become 500 (V-LUO-1).
@@ -168,12 +170,12 @@ static ServiceResult callService(RestServer::Impl *srv, const HttpRequest *req, 
 	ServiceResult res;
 	bool failed = false;
 	std::string what;
-	EnterCriticalSection(&srv->serviceLock);
+	rest::CsGuard lk2(&srv->serviceLock);
 	try {
 		if (req)
 			res = srv->service->handle(*req, peer, nowMs(), utcOffsetMinutes());
 		else
-			res = srv->service->parseError(parseStatus, parseCode, peer);
+			res = srv->service->parseError(parseStatus, parseCode, peer, nowMs());
 	}
 	catch (std::exception &e) {
 		failed = true;
@@ -183,7 +185,7 @@ static ServiceResult callService(RestServer::Impl *srv, const HttpRequest *req, 
 		failed = true;
 		what = "unknown exception";
 	}
-	LeaveCriticalSection(&srv->serviceLock);
+	lk2.release();
 	if (failed) {
 		res = ServiceResult();
 		res.response.status = 500;
@@ -227,7 +229,7 @@ static bool wsService(RestServer::Impl *srv, WsSession &s, WsCall call, const st
 	bool ok = true;
 	std::string what;
 	out.clear();
-	EnterCriticalSection(&srv->serviceLock);
+	rest::CsGuard lk3(&srv->serviceLock);
 	try {
 		if (call == WS_CALL_OPEN)
 			out = srv->service->wsOpen(s, nowMs(), utcOffsetMinutes());
@@ -244,7 +246,7 @@ static bool wsService(RestServer::Impl *srv, WsSession &s, WsCall call, const st
 		ok = false;
 		what = "unknown exception";
 	}
-	LeaveCriticalSection(&srv->serviceLock);
+	lk3.release();
 	if (!ok) {
 		srv->log("error ws_exception " + s.client + " " + what);
 		s.closeCode = WS_CLOSE_INTERNAL;
@@ -265,10 +267,10 @@ static bool wsSendTexts(SOCKET sock, const std::vector<std::string> &msgs)
 static std::string wsLoop(RestServer::Impl *srv, RestConn *c, WsSession &s, const std::string &early)
 {
 	int pingMs, maxMessage;
-	EnterCriticalSection(&srv->serviceLock);
+	rest::CsGuard lk4(&srv->serviceLock);
 	pingMs = srv->service->config().websocket.pingIntervalS * 1000;
 	maxMessage = srv->service->config().server.maxRequestBytes;
-	LeaveCriticalSection(&srv->serviceLock);
+	lk4.release();
 	if (pingMs <= 0)
 		pingMs = 30000;
 	WsFrameParser frames(maxMessage > 0 ? (size_t)maxMessage : 16384);
@@ -362,9 +364,9 @@ static void wsRun(RestServer::Impl *srv, RestConn *c, ServiceResult &res, HttpRe
 			(res.ws.clientId.empty() ? std::string() : " client=" + res.ws.clientId));
 		reason = wsLoop(srv, c, res.ws, early);
 	}
-	EnterCriticalSection(&srv->serviceLock);
+	rest::CsGuard lk5(&srv->serviceLock);
 	srv->service->wsClosed(res.ws, reason);
-	LeaveCriticalSection(&srv->serviceLock);
+	lk5.release();
 	char n[24];
 	sprintf(n, "%ld", (long)res.ws.messages);
 	srv->log("ws_close " + res.ws.client + " " + reason + " messages=" + n);
@@ -376,10 +378,10 @@ static unsigned __stdcall connThread(void *arg)
 	RestServer::Impl *srv = c->srv;
 
 	HttpLimits limits;
-	EnterCriticalSection(&srv->serviceLock);
+	rest::CsGuard lk6(&srv->serviceLock);
 	if (srv->service->config().server.maxRequestBytes > 0)
 		limits.maxBodyBytes = (size_t)srv->service->config().server.maxRequestBytes;
-	LeaveCriticalSection(&srv->serviceLock);
+	lk6.release();
 
 	HttpRequestParser parser(limits);
 	setTimeout(c->sock, SO_SNDTIMEO, srv->timeouts.sendMs);
@@ -480,18 +482,18 @@ static unsigned __stdcall acceptThread(void *arg)
 		c->peer = inet_ntoa(addr.sin_addr);
 
 		int maxConn;
-		EnterCriticalSection(&srv->serviceLock);
+		rest::CsGuard lk7(&srv->serviceLock);
 		maxConn = srv->service->config().server.maxConnections;
-		LeaveCriticalSection(&srv->serviceLock);
+		lk7.release();
 
 		bool accepted = false;
-		EnterCriticalSection(&srv->connLock);
+		rest::CsGuard lk8(&srv->connLock);
 		if (maxConn <= 0 || (int)srv->conns.size() < maxConn) {
 			srv->conns.push_back(c);
 			ResetEvent(srv->allClosed);
 			accepted = true;
 		}
-		LeaveCriticalSection(&srv->connLock);
+		lk8.release();
 
 		if (accepted) {
 			HANDLE h = (HANDLE)_beginthreadex(0, 256 * 1024, connThread, c,
@@ -535,12 +537,15 @@ RestServer::RestServer(RestService *service, RestLogFn log, void *logCtx,
 	impl_->stopping = 0;
 	impl_->running = false;
 	impl_->wsaStarted = false;
+	impl_->abandoned = false;
 	impl_->boundPort = 0;
 }
 
 RestServer::~RestServer()
 {
 	stop();
+	if (impl_->abandoned)
+		return;   // a thread may still use impl_: leaked on purpose, the process is closing
 	CloseHandle(impl_->allClosed);
 	DeleteCriticalSection(&impl_->connLock);
 	DeleteCriticalSection(&impl_->serviceLock);
@@ -554,9 +559,9 @@ bool RestServer::start(std::string &error)
 	if (p->running)
 		return true;
 
-	EnterCriticalSection(&p->serviceLock);
+	rest::CsGuard lk9(&p->serviceLock);
 	ServerConfig sc = p->service->config().server;
-	LeaveCriticalSection(&p->serviceLock);
+	lk9.release();
 
 	std::string where = sc.bindAddress + ":" + intText(sc.port);
 
@@ -640,17 +645,26 @@ fail:
 	return false;
 }
 
-void RestServer::stop()
+bool RestServer::abandoned() const
+{
+	return impl_->abandoned;
+}
+
+bool RestServer::stop()
 {
 	Impl *p = impl_;
 	if (!p->running)
-		return;
+		return !p->abandoned;
 	InterlockedExchange(&p->stopping, 1);
+	bool clean = true;
 
 	// Unblocks accept().
 	closesocket(p->listenSock);
 	p->listenSock = INVALID_SOCKET;
-	WaitForSingleObject(p->acceptThread, INFINITE);
+	if (WaitForSingleObject(p->acceptThread, (DWORD)p->timeouts.stopWaitMs) != WAIT_OBJECT_0) {
+		p->log("error stop the accept thread did not end");
+		clean = false;
+	}
 	CloseHandle(p->acceptThread);
 	p->acceptThread = 0;
 
@@ -659,22 +673,28 @@ void RestServer::stop()
 	// open after that is unblocked here; each thread closes its own socket
 	// after removing itself from the list.
 	if (WaitForSingleObject(p->allClosed, 500) != WAIT_OBJECT_0) {
-		EnterCriticalSection(&p->connLock);
+		rest::CsGuard lk10(&p->connLock);
 		for (size_t i = 0; i < p->conns.size(); i++)
 			shutdown(p->conns[i]->sock, SD_BOTH);
-		LeaveCriticalSection(&p->connLock);
+		lk10.release();
 	}
 
-	if (WaitForSingleObject(p->allClosed, 10000) != WAIT_OBJECT_0) {
-		p->log("stop waiting for connections");
-		WaitForSingleObject(p->allClosed, INFINITE);
+	if (WaitForSingleObject(p->allClosed, (DWORD)p->timeouts.stopWaitMs) != WAIT_OBJECT_0) {
+		p->log("error stop the API did not stop: a connection thread is still running");
+		clean = false;
 	}
 
-	WSACleanup();
-	p->wsaStarted = false;
+	if (clean) {
+		WSACleanup();
+		p->wsaStarted = false;
+	}
+	else {
+		p->abandoned = true;   // keep Winsock and the memory for the running threads
+	}
 	p->running = false;
 	p->boundPort = 0;
-	p->log("stopped");
+	p->log(clean ? "stopped" : "stopped_with_threads_running");
+	return clean;
 }
 
 bool RestServer::running() const
@@ -689,17 +709,17 @@ int RestServer::port() const
 
 int RestServer::connections() const
 {
-	EnterCriticalSection(&impl_->connLock);
+	rest::CsGuard lk11(&impl_->connLock);
 	int n = (int)impl_->conns.size();
-	LeaveCriticalSection(&impl_->connLock);
+	lk11.release();
 	return n;
 }
 
 void RestServer::setConfig(const RestConfig &cfg)
 {
-	EnterCriticalSection(&impl_->serviceLock);
+	rest::CsGuard lk12(&impl_->serviceLock);
 	impl_->service->setConfig(cfg);
-	LeaveCriticalSection(&impl_->serviceLock);
+	lk12.release();
 }
 
 } // namespace rest

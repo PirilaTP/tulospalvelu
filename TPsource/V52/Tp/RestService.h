@@ -35,6 +35,7 @@
 #include "RestConfig.h"
 #include "RestHttp.h"
 #include "RestJson.h"
+#include "RestLog.h"
 #include "RestRouter.h"
 #include "RestSubscribe.h"
 
@@ -206,7 +207,8 @@ public:
 	void clearCache() { cache_.clear(); }
 
 	// Response for a request the parser rejected (400, 413, 431, ...).
-	ServiceResult parseError(int status, const char *code, const std::string &peer);
+	// nowMs is used only for the log budget of reject lines (finding 5).
+	ServiceResult parseError(int status, const char *code, const std::string &peer, long long nowMs = 0);
 
 	// WebSocket connection after an accepted upgrade (V-WS-1..7). Each call
 	// returns the text messages to send, in order; after a call the socket
@@ -254,6 +256,10 @@ private:
 	RateLimiter authFailures_;  // per client address, AUTH_FAILURES_PER_MIN
 	long long lastPruneMs_;
 	ResponseCache cache_;       // cache.max_bytes (V-VM-7, V-VM-9)
+	LineBudget rejectLog_;      // 4xx request lines per minute (log.max_reject_lines_per_min)
+
+	// Adds a request line to the log; 4xx lines go through rejectLog_.
+	void logRequest(ServiceResult &res, long long nowMs, int status, const std::string &line);
 
 	void wsRefreshContext(WsSession &s, long long nowMs, int utcOffsetMin);
 	void wsResume(WsSession &s, long long since, std::vector<std::string> &out);

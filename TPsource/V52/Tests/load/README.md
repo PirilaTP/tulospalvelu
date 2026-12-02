@@ -72,6 +72,11 @@ and the WebSocket delay (send until the passing arrives on a WebSocket subscribe
 and corrections; V-WS-5, limit 500 ms; it includes the UDP transfer and the save, so it is an
 upper bound). A run fails when a time save never becomes visible over REST or the WebSocket.
 
+Once everyone has finished, the stream keeps sending corrections of earlier times (and so
+changes finish times by a few seconds) until `--duration` ends: that keeps the rate steady for
+measurements. For a demonstration give `--stop-when-finished` to `ResultStream.java`: the stream
+then ends as soon as nobody is left on the course.
+
 `-NoApi` is the baseline: the same stream without `RESTAPI` and without clients, so that the
 acknowledgement delays with and without the API can be compared (V-KUO-4).
 

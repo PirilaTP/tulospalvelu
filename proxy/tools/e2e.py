@@ -177,7 +177,7 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
     version_requires_key = False   # docs.public = "no"
     seen_keys = []
     forwarded = None
-    anonymous_commentator = True   # auth.anonymous_roles default: public, commentator
+    anonymous_commentator = True   # a setup with auth.anonymous_roles=public,commentator (not the default since K33)
     anonymous_safety = False       # the test lets anonymous users read the safety picture
     relay = False                  # domain relay (changeover)
     requests = []                  # every /api request target, for V-PRX-18

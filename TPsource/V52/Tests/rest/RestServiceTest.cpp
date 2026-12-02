@@ -95,6 +95,88 @@ const std::string *hdr(const HttpResponse &r, const char *name)
 
 } // namespace
 
+TEST_CASE("requests to unknown paths are rate limited per client (review of #113, finding 5)") {
+	FakeData d;
+	RestConfig c = config();
+	c.rateLimitPerMinPerKey = 50;
+	RestService s(c, app(), docs(), &d);
+	int notFound = 0, limited = 0;
+	for (int i = 0; i < 80; i++) {
+		ServiceResult r = s.handle(get("/no/such/path/" + std::string(1500, 'a')), "10.0.0.7", NOW + i, 0);
+		if (r.response.status == 404)
+			notFound++;
+		else if (r.response.status == 429) {
+			limited++;
+			CHECK(hdr(r.response, "Retry-After") != 0);
+		}
+	}
+	CHECK(notFound == 50);
+	CHECK(limited == 30);
+	// A real route of the same client is not affected by the unknown-path bucket.
+	CHECK(s.handle(get("/api/version"), "10.0.0.7", NOW + 100, 0).response.status == 200);
+	// Another address has its own bucket.
+	CHECK(s.handle(get("/no/such/path"), "10.0.0.8", NOW + 100, 0).response.status == 404);
+	// An unlimited setting (0) does not limit.
+	c.rateLimitPerMinPerKey = 0;
+	RestService u(c, app(), docs(), &d);
+	for (int i = 0; i < 100; i++)
+		CHECK(u.handle(get("/nothing"), "10.0.0.9", NOW + i, 0).response.status == 404);
+}
+
+TEST_CASE("4xx request lines go through the log budget and are summarised (finding 5)") {
+	FakeData d;
+	RestConfig c = config();
+	c.rateLimitPerMinPerKey = 0;
+	c.log.maxRejectLinesPerMin = 5;
+	RestService s(c, app(), docs(), &d);
+	int lines = 0;
+	for (int i = 0; i < 100; i++) {
+		ServiceResult r = s.handle(get("/nothing"), "10.0.0.1", NOW + i, 0);
+		lines += (int)r.log.size();
+	}
+	CHECK(lines == 5);
+
+	// 2xx lines are never held back.
+	for (int i = 0; i < 20; i++)
+		CHECK(s.handle(get("/api/version"), "10.0.0.1", NOW + 200, 0).log.size() == 1);
+
+	// The next minute starts with the summary of the 95 suppressed lines.
+	ServiceResult r = s.handle(get("/nothing"), "10.0.0.1", NOW + 61000, 0);
+	REQUIRE(r.log.size() == 2);
+	CHECK(r.log[0] == "log_suppressed 95 request lines in the last minute");
+	CHECK(r.log[1].find("GET /nothing 404") != std::string::npos);
+}
+
+TEST_CASE("the logged request target is cut (finding 5)") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	std::string target = "/api/version?x=" + std::string(2000, 'b');
+	ServiceResult r = s.handle(get(target), "10.0.0.1", NOW, 0);
+	REQUIRE(r.log.size() == 1);
+	CHECK(r.log[0].size() < 300);
+	CHECK(r.log[0].find("...") != std::string::npos);
+	CHECK(r.log[0].find(" 200") == r.log[0].size() - 4);
+
+	// The key in the query string is hidden before the cut.
+	RestConfig c = config();
+	c.log.maxTarget = 20;
+	RestService t(c, app(), docs(), &d);
+	ServiceResult k = t.handle(get("/api/v1/ws?key=SECRETSECRETSECRET"), "10.0.0.1", NOW, 0);
+	for (size_t i = 0; i < k.log.size(); i++)
+		CHECK(k.log[i].find("SECRETSECRET") == std::string::npos);
+}
+
+TEST_CASE("a rejected request line is budgeted too") {
+	FakeData d;
+	RestConfig c = config();
+	c.log.maxRejectLinesPerMin = 2;
+	RestService s(c, app(), docs(), &d);
+	int lines = 0;
+	for (int i = 0; i < 10; i++)
+		lines += (int)s.parseError(400, "bad_request", "10.0.0.1", NOW + i).log.size();
+	CHECK(lines == 2);
+}
+
 TEST_CASE("iso time with offset (V-API-5)") {
 	CHECK(RestService::isoTime(NOW, 180) == "2026-06-14T14:32:05+03:00");
 	CHECK(RestService::isoTime(0, 0) == "1970-01-01T00:00:00+00:00");
@@ -411,7 +493,7 @@ TEST_CASE("model operations: version in the envelope, ETag, 304 and cache (V-VM-
 	REQUIRE(r.response.status == 200);
 	CHECK(r.response.body.find("\"uptime_s\":3600,\"ready\":true,\"response_cache\":{\"hits\":") !=
 		std::string::npos);
-	CHECK(r.response.body.find("\"max_bytes\":67108864") != std::string::npos);
+	CHECK(r.response.body.find("\"max_bytes\":16777216") != std::string::npos);
 	d.isReady = false;
 	r = s.handle(get("/api/v1/status/api", "ops-key"), "10.0.0.1", NOW, 180);
 	CHECK(r.response.status == 200);   // answered also before the data are loaded

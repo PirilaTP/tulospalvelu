@@ -332,3 +332,25 @@ TEST_CASE("ws service: unsubscribe and resubscribe") {
 	d.add(EVENT_PASSING, 1, 2, 150);
 	CHECK(s.wsPoll(w, NOW, 120).empty());
 }
+
+TEST_CASE("upgrade attempts are rate limited and their request lines budgeted (review of #113, finding 5)") {
+	EventData d;
+	RestConfig c = config();
+	c.auth.anonymousRoles = ROLE_PUBLIC;       // the upgrade needs a key: 401 without one
+	c.rateLimitPerMinPerKey = 30;
+	c.log.maxRejectLinesPerMin = 4;
+	RestService s(c, app(), ApiDescriptions(), &d);
+	int unauthorized = 0, limited = 0, lines = 0;
+	for (int i = 0; i < 100; i++) {
+		ServiceResult r = s.handle(upgrade(), "10.0.0.5", NOW + i, 0);
+		if (r.response.status == 401)
+			unauthorized++;
+		else if (r.response.status == 429)
+			limited++;
+		lines += (int)r.log.size();
+	}
+	CHECK(unauthorized == 30);
+	CHECK(limited == 70);
+	CHECK(lines == 4);          // the other 96 lines are counted, not written
+	CHECK(s.wsClients() == 0);
+}

@@ -37,7 +37,7 @@ long long realNowMs()
 
 class Provider : public DataProvider {
 public:
-	Provider() : throwNext(false), events(100) {}
+	Provider() : throwNext(false), gate(0), events(100) {}
 	bool queryEvents(const EventQuery &q, EventQueryResult &out)
 	{
 		out = events.query(q);
@@ -70,10 +70,13 @@ public:
 			throwNext = false;
 			throw std::runtime_error("test failure");
 		}
+		if (gate)
+			WaitForSingleObject(gate, 20000);   // a handler that is stuck (stop test)
 		out.field("name", "Testikisa");
 		return HandlerResult();
 	}
 	volatile bool throwNext;
+	HANDLE gate;   // if set, the handler waits for it
 	EventLog events;
 };
 
@@ -593,6 +596,47 @@ TEST_CASE("server: many parallel clients") {
 	}
 	CHECK(ok == N);
 	CHECK(waitFor(f.server, 0));
+}
+
+TEST_CASE("server: stop() is bounded when a connection thread is stuck (review of #113, finding 3)") {
+	RestServerTimeouts t;
+	t.stopWaitMs = 300;
+	Fixture f(testConfig(), t);
+	HANDLE gate = CreateEvent(0, TRUE, FALSE, 0);
+	f.data.gate = gate;
+	SOCKET s = connectTo(f.server.port());
+	sendText(s, "GET /api/v1/competition HTTP/1.1\r\nHost: t\r\n\r\n");
+	Sleep(500);                       // the handler is now waiting inside the service lock
+	CHECK(f.server.connections() == 1);
+
+	DWORD t0 = GetTickCount();
+	bool clean = f.server.stop();
+	DWORD took = GetTickCount() - t0;
+	CHECK_FALSE(clean);
+	CHECK(f.server.abandoned());
+	CHECK_FALSE(f.server.running());
+	CHECK(took < 3000);               // it used to wait without limit
+	CHECK(f.log.contains("error stop the API did not stop"));
+	CHECK(f.log.contains("stopped_with_threads_running"));
+	CHECK_FALSE(f.server.stop());     // again: still reports the abandoned threads
+
+	// Let the thread end before the fixture frees the provider and the service.
+	SetEvent(gate);
+	Sleep(1000);
+	closesocket(s);
+	CloseHandle(gate);
+	f.data.gate = 0;
+}
+
+TEST_CASE("server: stop() with a normal connection is clean and returns true") {
+	Fixture f;
+	SOCKET s = connectTo(f.server.port());
+	sendText(s, GET_VERSION);
+	std::string buf;
+	CHECK(readResponse(s, buf).status == 200);
+	CHECK(f.server.stop());
+	CHECK_FALSE(f.server.abandoned());
+	closesocket(s);
 }
 
 #endif // _WIN32
