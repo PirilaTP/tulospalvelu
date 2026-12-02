@@ -1692,6 +1692,8 @@ void __fastcall TFormTKanta::hTGridMouseWheelUp(TObject *Sender, TShiftState Shi
 void __fastcall TFormTKanta::hTGridKeyDown(TObject *Sender, WORD &Key, TShiftState Shift)
 {
 //	aktHenk = ensHenk + hTGrid->Row - 1;
+	if (!hTGrid->Options.Contains(goRowSelect))
+		return; // cell edit mode: keys and clicks belong to the cell editor
 	aktHenk = rowHenk[hTGrid->Row];
 	if (Caller == NULL)
 		return;
@@ -1724,6 +1726,8 @@ void __fastcall TFormTKanta::hTGridKeyDown(TObject *Sender, WORD &Key, TShiftSta
 void __fastcall TFormTKanta::hTGridDblClick(TObject *Sender)
 {
 //	aktHenk = ensHenk + hTGrid->Row - 1;
+	if (!hTGrid->Options.Contains(goRowSelect))
+		return; // cell edit mode: keys and clicks belong to the cell editor
 	aktHenk = rowHenk[hTGrid->Row];
 	if (Caller == NULL)
 		return;
