@@ -53,6 +53,7 @@ public class GenerateLoadData {
     static final int TMAALI0 = -24 * TUNTI;
     static final int START_CLOCK = 10 * TUNTI;   // first start 10:00
     static final String OPS_KEY = "load-test-operations";
+    static final String SAFETY_KEY = "load-test-safety";
 
     static final String[] FIRST = {"Aino", "Eero", "Helmi", "Juho", "Kaisa", "Lauri", "Mikko", "Noora",
             "Olli", "Pia", "Risto", "Saara", "Tapio", "Ulla", "Veera", "Aleksi", "Emma", "Ilkka", "Johanna", "Kalle"};
@@ -139,6 +140,8 @@ public class GenerateLoadData {
                 StandardCharsets.ISO_8859_1);
         String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                 .digest(OPS_KEY.getBytes(StandardCharsets.UTF_8)));
+        String safetyHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(SAFETY_KEY.getBytes(StandardCharsets.UTF_8)));
         Files.writeString(out.resolve("restapi.xml"), """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <!-- Load test configuration written by Tests/load/GenerateLoadData.java.
@@ -147,10 +150,11 @@ public class GenerateLoadData {
                   <server port="8080" bind_address="127.0.0.1" max_connections="256" trusted_proxies="127.0.0.1"/>
                   <auth mode="on" anonymous_roles="public,commentator">
                     <key client_id="load-ops" description="Load test statistics" sha256="%s" roles="operations"/>
+                    <key client_id="load-safety" description="Load test safety clients" sha256="%s" roles="safety"/>
                   </auth>
                   <rate_limit requests_per_min_per_key="1000000"/>
                 </restapi>
-                """.formatted(OPS_KEY, hash), StandardCharsets.UTF_8);
+                """.formatted(OPS_KEY, hash, safetyHash), StandardCharsets.UTF_8);
     }
 
     static void writeKilpDat(Path p, int recl, byte[][] records) throws IOException {

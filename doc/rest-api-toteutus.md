@@ -28,7 +28,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
-| 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–5 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). |
+| 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4–5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -1498,3 +1498,70 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
     selaimessa.
 89. **CIS rajaa rastin selaimessa** eikä tilauksessa: tilauksen `{code}` tarkoittaa
     ensimmäistä ohitusta (ratkaisu 76), mutta REST-listalla rasti kattaa kaikki ohitukset.
+
+### 10.10 Erä 6: kuormitustesti (tehty 2026-12-02)
+
+Luku kuvaa tehtyä ja mitattua (laji A). Ajot ovat V-KUO-7:n vaiheen 3 lopun kuormitustesti.
+
+**Työkalujen muutokset (`Tests/load/`):**
+
+| Tiedosto | Muutos |
+|---|---|
+| `LoadTest.java` | Uudet asiakkaat (V-KUO-3): 5 tilannekuvan pollaajaa kerran sekunnissa (`safety/summary`; viestissä joka toinen pyyntö `safety/changeover`, `safety`-avain) ja 10 WebSocket-asiakasta, joista kukin tilaa yhden rastin (maali ja rastit vuorotellen, tyyppi `passing`) ja laskee tapahtumat, `gap`-viestit, virheet ja palvelimen sulut. Raportissa on lisäksi koko kilpailun mallin ja ohjelman WebSocket-tilastot `status/api`sta. Uudet hyväksymisrajat: `safety/summary` 95 % alle 300 ms (V-KUO-5), lukon raja koskee myös koko kilpailun mallia, ja jokaisen WebSocket-asiakkaan tilaus on voimassa koko ajon ajan. |
+| `ResultStream.java` | WebSocket-viive (V-WS-5): oma WebSocket tilaa kaikki ohitukset ja korjaukset. Viive mitataan tallennuksen lähetyksestä siihen, kun ohitus tulee WebSocketista (sama avain kuin REST-näkyvyydessä). Raja 95 % alle 500 ms. Mittaus sisältää UDP-siirron ja tallennuksen, joten se on vaatimuksen viiveen (tallennuksesta viestiksi) yläraja. |
+| `GenerateLoadData.java`, `run-load.ps1` | `safety`-avain `load-test-safety` (vain testiaineistoon) ja sen välitys. |
+| `README.md` | Asiakkaat ja rajat. |
+
+Ensimmäisessä ajossa jokainen raportti hylättiin, koska työkalu tulkitsi palvelimen vastauksen
+omaan sulkupyyntöönsä (1000) virheeksi. Korjauksen jälkeen kaksi raskainta muunnelmaa ajettiin
+uudelleen (ajotunnus `2026-12-02b`), ja ne päättyivät virhekoodiin 0. Muiden ajojen luvut eivät
+muuttuneet korjauksesta, koska se koskee vain ajon lopun tulkintaa.
+
+**Tulokset** (ajotunnukset `2026-12-02` ja `2026-12-02b`, sama kone kuin luvuissa 9.10–9.12, tulosvirta mukana, 120 s mittaus 10 s lämmittelyn jälkeen):
+
+| Ajo | Tilanne 95 % / suurin | `safety/summary` 95 % | `changeover` 95 % | `passings` 95 % | Lukko enintään (luokat / koko kilpailu) | Koko kilpailun malli, rakennus viim. / suurin | CPU |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| HK, 100 sarjaa, suoraan | 5,8 / 48 ms | 5,1 ms | – | 4,7 ms | 2 / 3 ms | 12 / 35 ms | 16 % |
+| HK, 1 sarja, kaikki samaan, suoraan | 96,0 / 240 ms | 73,0 ms | – | 60,0 ms | 2 / 2 ms | 5 / 36 ms | 52 % |
+| HK, 1 sarja, kaikki samaan, Caddy | 117,7 / 364 ms | 111,5 ms | – | 60,1 ms | 2 / 3 ms | 2 / 24 ms | 55 % |
+| HK, 1 sarja, Caddy (`2026-12-02b`) | 111,1 / 196 ms | 79,9 ms | – | 67,8 ms | 3 / 3 ms | 8 / 43 ms | 56 % |
+| Viesti, 100 sarjaa, suoraan | 7,6 / 35 ms | 8,6 ms | 8,1 ms | 4,6 ms | 2 / 5 ms | 25 / 57 ms | 20 % |
+| Viesti, 1 sarja, kaikki samaan, suoraan | 114,1 / 189 ms | 88,4 ms | 88,0 ms | 92,4 ms | 2 / 3 ms | 24 / 60 ms | 74 % |
+| Viesti, 1 sarja, kaikki samaan, Caddy | 119,4 / 243 ms | 104,0 ms | 98,8 ms | 89,1 ms | 2 / 2 ms | 38 / 67 ms | 73 % |
+| Viesti, 1 sarja, Caddy (`2026-12-02b`) | 162,5 / 585 ms | 143,9 ms | 143,4 ms | 132,2 ms | 3 / 3 ms | 43 / 101 ms | 78 % |
+
+| Ajo | Tahti | REST-näkyvyys 95 % | WebSocket 95 % / suurin | WebSocket-tapahtumia 10 asiakkaalle | Muistin kasvu | Virheet, näkymättömät, sulut |
+|---|--:|--:|--:|--:|--:|--:|
+| HK, 100 sarjaa, suoraan | 16,1 /s | 173 ms | 229 / 247 ms | 1621 | 6 MB | 0 |
+| HK, 1 sarja, suoraan | 16,2 /s | 217 ms | 256 / 402 ms | 1630 | 12 MB | 0 |
+| HK, 1 sarja, Caddy | 16,2 /s | 227 ms | 266 / 363 ms | 1629 | 11 MB | 0 |
+| HK, 1 sarja, Caddy (`b`) | 16,1 /s | 224 ms | 260 / 334 ms | 1628 | 11 MB | 0 |
+| Viesti, 100 sarjaa, suoraan | 20,0 / 32 /s | 109 ms | 165 / 184 ms | 2947 | 10 MB | 0 |
+| Viesti, 1 sarja, suoraan | 20,0 / 32 /s | 175 ms | 208 / 294 ms | 2937 | 17 MB | 0 |
+| Viesti, 1 sarja, Caddy | 20,0 / 32 /s | 170 ms | 210 / 344 ms | 2932 | 17 MB | 0 |
+| Viesti, 1 sarja, Caddy (`b`) | 20,0 / 32 /s | 195 ms | 229 / 343 ms | 2929 | 16 MB | 0 |
+
+Kaikki V-KUO-5:n rajat täyttyivät kaikissa ajoissa:
+- `standings` 95 % enintään 163 ms (raja 200).
+- `safety/summary` 95 % enintään 144 ms (raja 300).
+- Lukko enintään 5 ms (raja 20).
+- Ei virheitä, ja WebSocket-viive 95 % enintään 266 ms (raja 500).
+
+Kaikki tallennukset tulivat näkyviin REST-rajapinnassa ja WebSocketissa. Yksikään
+WebSocket-asiakas ei saanut `gap`-viestiä eikä tullut suljetuksi (`dropped_slow` 0). Caddyn
+kautta kulkivat myös kuormitustestin WebSocket-asiakkaat (V-PRX-7, V-PRX-9).
+
+**Havainnot (V-KUO-9):**
+
+1. **Viestin REST-näkyvyys heikkeni yli 20 % vaiheen 2 ajoista** (luku 9.12). 95. persentiili kasvoi 100 sarjan ajossa 64 → 109 ms, yhden sarjan ajossa suoraan 118 → 175 ms ja Caddyn kautta 127 → 170–195 ms. HK:n näkyvyys pysyi ennallaan (173, 217, 227 ms). Arvot ovat selvästi rajojen sisällä. Todennäköinen syy, jota ei ole todennettu: palvelu käsittelee pyynnöt yksi kerrallaan palvelimen lukon alla. Viestissä jokainen tilannekuvan pyyntö laskee 9000 rivin yhteenvedon (95 % 88–144 ms yhden sarjan ajoissa), ja näkyvyyttä mittaava `passings`-kysely odottaa sen takana. Myös 11 WebSocket-yhteyden kyselyt kulkevat saman lukon kautta 100 ms välein, mutta ne ovat lyhyitä. Jos viive kasvaa myöhemmin, korjausvaihtoehtoja on kaksi: tilannekuvan laskenta palvelimen lukon ulkopuolelle (malli on jo jaettava, V-VM-6) tai yhteenvedon välimuisti sekunniksi (V-VM-8).
+2. **WebSocket-viive** (lähetyksestä viestiksi, yläraja vaatimuksen viiveelle) on 95 %:lla 165–266 ms ja enintään 402 ms. Se on noin 40–60 ms REST-näkyvyyttä suurempi, koska REST-kysely ajetaan 50 ms välein, kun taas WebSocket-säie tarkistaa uudet tapahtumat 100 ms välein (ratkaisu 10.4/1).
+3. **Koko kilpailun malli** rakennettiin kerran sekunnissa (noin 125 kertaa ajossa). Rakennus kesti viestin 9000 rivillä enintään 101 ms ja lukko enintään 5 ms. Rakennus ei näkynyt luokkamallien rakennuksissa eikä tallennusten kuittausviiveessä (ACK 95 % HK 66 ms, viesti 36–40 ms kuten ennen).
+4. **Ohjelman vastaanottotahti** on ennallaan: HK noin 16 ja viesti noin 32 tallennusta sekunnissa (ratkaisu 71).
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+90. **Viestin näkyvyyden heikkenemä hyväksytään toistaiseksi**, koska kaikki rajat täyttyvät.
+    Tilannekuvan laskennan siirto palvelimen lukon ulkopuolelle tehdään, jos kuormitus kasvaa
+    tai raja lähestyy.
+91. **WebSocket-viive mitataan lähetyksestä**, ei tallennushetkestä, koska työkalu ei näe
+    ohjelman tallennushetkeä millisekunnin tarkkuudella (`recorded_at` on sekunnin tarkkuudella).

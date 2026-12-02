@@ -49,6 +49,7 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $v52 = Resolve-Path (Join-Path $here '..\..')
 $repo = Resolve-Path (Join-Path $v52 '..\..')
 $opsKey = 'load-test-operations'   # written into restapi.xml by GenerateLoadData.java
+$safetyKey = 'load-test-safety'    # likewise, role safety (phase 3 clients)
 
 if (-not $JBang) {
 	$c = Get-Command jbang -ErrorAction SilentlyContinue
@@ -189,7 +190,7 @@ try {
 	$rc = 0
 	if (-not $NoApi) {
 		$jargs = @((Join-Path $here 'LoadTest.java'), '--base', $base, '--duration', $Duration, '--warmup', $Warmup,
-			'--ops-key', $opsKey, '--pid', $program.Id, '--label', $name, '--profile', $Profile, '--report', $report)
+			'--ops-key', $opsKey, '--safety-key', $safetyKey, '--pid', $program.Id, '--label', $name, '--profile', $Profile, '--report', $report)
 		if ($SameClass) { $jargs += '--same-class' }
 		if ($Stream) { $jargs += @('--stream', "results/$name-results.md") }
 		$rc = Invoke-Native $JBang $jargs

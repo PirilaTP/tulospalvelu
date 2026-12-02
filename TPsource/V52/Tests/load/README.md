@@ -34,7 +34,7 @@ cd TPsource\V52\Tests\load
 `-Duration` (default 120 s) and `-Warmup` (10 s) set the length, `-Label` the report name
 (default: the git commit). The exit code is 0 when every acceptance limit holds.
 
-## Clients (phase 2)
+## Clients (phases 2 and 3)
 
 | Clients | Request | Rate |
 |---|---|---|
@@ -42,10 +42,12 @@ cd TPsource\V52\Tests\load
 | 5 | `controls/{code}/passings?since=` | 1/s each |
 | 5 | `competitors/{bib}` (relay `teams/{bib}/legs/{leg}`), `If-None-Match` | every 2 s |
 | 1 | `competitors?name=` | every 5 s |
+| 5 | `safety/summary`; in a relay every other request `safety/changeover` (role safety, key written by the generator) | 1/s each |
+| 10 | WebSocket `/api/v1/ws`, each subscribed to one control (the finish and the controls in turn, type `passing`); counts events, gaps and closes | as events come |
 
-Not yet: safety (`safety/*`), WebSocket and documents come with phases 3 and 4. Without
-`-Stream` the data do not change during a run: the read models are built once, and the run
-measures answering, JSON and the response cache only.
+Not yet: documents come with phase 4. Without `-Stream` the data do not change during a run:
+the read models are built once, and the run measures answering, JSON and the response cache
+only.
 
 ## Result stream (`-Stream`, V-KUO-2)
 
@@ -65,8 +67,10 @@ About 90 % of the saves are new split or finish times, 5 % corrections of an ear
 5 % status changes (DNF). HK sends `VAIN_TULOST` packets; the relay sends `VAIN_TULOST` and
 `TARKT`. The stream report gives, per phase, the achieved rate, how far it fell behind the
 schedule, the acknowledgement delay (send to ACK, retries after NAK included) and the
-visibility delay (send until the passing is in `controls/all/passings`, polled every 50 ms).
-A run fails when a time save never becomes visible.
+visibility delay (send until the passing is in `controls/all/passings`, polled every 50 ms)
+and the WebSocket delay (send until the passing arrives on a WebSocket subscribed to all passings
+and corrections; V-WS-5, limit 500 ms; it includes the UDP transfer and the save, so it is an
+upper bound). A run fails when a time save never becomes visible over REST or the WebSocket.
 
 `-NoApi` is the baseline: the same stream without `RESTAPI` and without clients, so that the
 acknowledgement delays with and without the API can be compared (V-KUO-4).
@@ -139,6 +143,8 @@ do not match the replayed race clock.
 
 ## Acceptance (V-KUO-5)
 
-`standings` 95th percentile below 200 ms, no errors, and the lock held in one read model build
-at most 20 ms (from `/api/v1/status/api`, operations key written by the generator). Memory and
-CPU of the program process are reported but not judged.
+`standings` 95th percentile below 200 ms, `safety/summary` below 300 ms, no errors, the lock
+held in one read model build (class models and the competition model) at most 20 ms (from
+`/api/v1/status/api`, operations key written by the generator), and every WebSocket client
+subscribed and not closed by the server. With `-Stream` the stream report adds the WebSocket
+delay (95 % below 500 ms). Memory and CPU of the program process are reported but not judged.

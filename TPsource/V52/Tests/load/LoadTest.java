@@ -9,8 +9,8 @@
  * REST API load test: simulates the traffic of end users (commentators and
  * spectators using CIS-like clients) against HkKisaWin or ViestiWin, directly
  * or through the Caddy proxy (requirements V-KUO-3..6, V-PRX-9, V-SUO-2;
- * doc/rest-api-toteutus.md 9.10). Only the operations of phase 2 are used;
- * safety, WebSocket and documents come with their phases.
+ * doc/rest-api-toteutus.md 9.10, 10.10). The operations of phases 2 and 3;
+ * documents come with phase 4.
  *
  * Clients (each a virtual thread on a fixed schedule):
  *   --standings 50     class standings once a second, each its own class (and
@@ -20,10 +20,16 @@
  *   --passings 5       control passings once a second, since = last seq
  *   --competitors 5    one competitor (relay: team leg) every 2 s, If-None-Match
  *   --search 1         a name search every 5 s
+ *   --safety 5         safety picture once a second: summary, and in a relay
+ *                      every other request the changeover (role safety)
+ *   --websocket 10     WebSocket clients, each subscribed to one control
+ *                      (the finish and the controls in turn); counts the
+ *                      events, gaps and closes (V-WS-1..7)
  * Run:
  *   --base http://127.0.0.1:8080   API (or the proxy, e.g. http://127.0.0.1:8090)
  *   --duration 120 --warmup 10     seconds; the warm-up is not measured
  *   --ops-key <key>                operations key for /api/v1/status/api
+ *   --safety-key <key>             safety key for /api/v1/safety/*
  *   --pid <pid>                    program process for CPU and memory
  *   --label <text> --report <file> Markdown report (Tests/load/results/)
  *
@@ -36,6 +42,7 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -51,8 +58,9 @@ import java.util.regex.Pattern;
 public class LoadTest {
 
     // ---------------------------------------------------------- options
-    String base = "http://127.0.0.1:8080", opsKey = "", label = "", report = "", profile = "direct";
-    int duration = 120, warmup = 10, standings = 50, passings = 5, competitors = 5, search = 1;
+    String base = "http://127.0.0.1:8080", opsKey = "", safetyKey = "", label = "", report = "", profile = "direct";
+    int duration = 120, warmup = 10, standings = 50, passings = 5, competitors = 5, search = 1, safety = 5,
+            websocket = 10;
     boolean sameClass = false;
     String stream = "";   // report of ResultStream.java running at the same time
     long pid = 0;
@@ -97,6 +105,9 @@ public class LoadTest {
                 case "--passings" -> { passings = Integer.parseInt(v); i++; }
                 case "--competitors" -> { competitors = Integer.parseInt(v); i++; }
                 case "--search" -> { search = Integer.parseInt(v); i++; }
+                case "--safety" -> { safety = Integer.parseInt(v); i++; }
+                case "--websocket" -> { websocket = Integer.parseInt(v); i++; }
+                case "--safety-key" -> { safetyKey = v; i++; }
                 case "--same-class" -> sameClass = true;
                 case "--stream" -> { stream = v; i++; }
                 case "--ops-key" -> { opsKey = v; i++; }
@@ -123,12 +134,14 @@ public class LoadTest {
     }
 
     /** One measured request; returns the answer or null on failure. */
-    Answer timed(String group, String path, String etag) {
+    Answer timed(String group, String path, String etag) { return timed(group, path, etag, null); }
+
+    Answer timed(String group, String path, String etag, String key) {
         long t0 = System.nanoTime();
         Answer a = null;
         String error = null;
         try {
-            a = get(path, null, etag);
+            a = get(path, key, etag);
             if (a.status != 200 && a.status != 304) error = "HTTP " + a.status;
         } catch (Exception e) {
             error = e.getClass().getSimpleName();
@@ -153,6 +166,14 @@ public class LoadTest {
         Matcher m = Pattern.compile(regex).matcher(json);
         while (m.find()) out.add(m.group(1));
         return out;
+    }
+
+    /** The object of field in json ("" if absent): {"field":{...}}. */
+    static String section(String json, String field) {
+        int i = json.indexOf("\"" + field + "\":{");
+        if (i < 0) return "";
+        int end = json.indexOf('}', i);
+        return end < 0 ? "" : json.substring(i, end + 1);
     }
 
     static long num(String json, String field) {
@@ -186,6 +207,70 @@ public class LoadTest {
         Answer s = get("/api/v1/status", opsKey, null);
         registered = (int) Math.max(num(s.body, "registered"), 1);
     }
+
+    // -------------------------------------------------------- WebSocket
+
+    /** One WebSocket client (V-WS-1..7): subscribes to one control and counts. */
+    final class WsClient implements WebSocket.Listener {
+        final String control;
+        final StringBuilder part = new StringBuilder();
+        final AtomicLong events = new AtomicLong(), gaps = new AtomicLong(), errors = new AtomicLong();
+        volatile boolean subscribed, closedByServer, closing;
+        volatile int closeCode;
+        volatile String failure;
+        WebSocket ws;
+        WsClient(String control) { this.control = control; }
+
+        void open() {
+            String url = base.replaceFirst("^http", "ws") + "/api/v1/ws";
+            try {
+                ws = http.newWebSocketBuilder().subprotocols("tulospalvelu.v1").connectTimeout(Duration.ofSeconds(10))
+                        .buildAsync(URI.create(url), this).get(15, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                failure = "connect: " + e.getClass().getSimpleName();
+            }
+        }
+
+        @Override public void onOpen(WebSocket w) {
+            w.sendText("{\"op\":\"subscribe\",\"controls\":[\"" + control + "\"],\"types\":[\"passing\"]}", true);
+            w.request(1);
+        }
+
+        @Override public CompletionStage<?> onText(WebSocket w, CharSequence data, boolean last) {
+            part.append(data);
+            if (last) {
+                String m = part.toString();
+                part.setLength(0);
+                if (m.startsWith("{\"type\":\"subscribed\"")) subscribed = true;
+                else if (m.startsWith("{\"type\":\"gap\"")) gaps.incrementAndGet();
+                else if (m.startsWith("{\"type\":\"error\"")) errors.incrementAndGet();
+                else if (m.startsWith("{\"seq\":") && System.currentTimeMillis() >= measureFrom) events.incrementAndGet();
+            }
+            w.request(1);
+            return null;
+        }
+
+        @Override public CompletionStage<?> onClose(WebSocket w, int status, String reason) {
+            if (!closing) {
+                closedByServer = true;
+                closeCode = status;
+            }
+            return null;
+        }
+
+        @Override public void onError(WebSocket w, Throwable e) {
+            if (failure == null) failure = e.getClass().getSimpleName();
+        }
+
+        void close() {
+            closing = true;
+            if (ws != null && !ws.isOutputClosed()) {
+                try { ws.sendClose(WebSocket.NORMAL_CLOSURE, "done").get(5, TimeUnit.SECONDS); } catch (Exception ignored) { }
+            }
+        }
+    }
+
+    final List<WsClient> wsClients = new ArrayList<>();
 
     // ---------------------------------------------------------- clients
 
@@ -266,8 +351,25 @@ public class LoadTest {
             threads.add(loop("search-" + i, 5000, rnd.nextInt(5000), () ->
                     timed("search", "/api/v1/competitors?name=" + names[r.nextInt(names.length)], null)));
         }
-        System.out.printf("%d clients, warm-up %d s, measuring %d s against %s%n", threads.size(), warmup, duration, base);
+        for (int i = 0; i < safety; i++) {
+            int[] n = {i};
+            threads.add(loop("safety-" + i, 1000, rnd.nextInt(1000), () -> {
+                boolean changeover = relay && (n[0]++ % 2 == 1);
+                timed(changeover ? "safety/changeover" : "safety/summary",
+                        changeover ? "/api/v1/safety/changeover" : "/api/v1/safety/summary", null, safetyKey);
+            }));
+        }
+        for (int i = 0; i < websocket; i++) {
+            String code = controls.isEmpty() || i % (controls.size() + 1) == 0 ? "finish"
+                    : controls.get((i - 1) % controls.size());
+            WsClient c = new WsClient(code);
+            wsClients.add(c);
+            c.open();
+        }
+        System.out.printf("%d clients and %d WebSocket clients, warm-up %d s, measuring %d s against %s%n",
+                threads.size(), wsClients.size(), warmup, duration, base);
         for (Thread t : threads) t.join();
+        for (WsClient c : wsClients) c.close();
         Proc p1 = proc();
         String after = opsKey.isEmpty() ? "" : get("/api/v1/status/api", opsKey, null).body;
         return report(before, after, p0, p1);
@@ -312,14 +414,15 @@ public class LoadTest {
                 .append(" classes, ").append(registered).append(relay ? " teams" : " competitors").append(" |\n");
         r.append("| Clients | ").append(standings).append(" standings").append(sameClass ? " (all on the largest class)" : "")
                 .append(", ").append(passings).append(" passings, ").append(competitors).append(" competitor, ")
-                .append(search).append(" search |\n");
+                .append(search).append(" search, ").append(safety).append(" safety, ").append(websocket)
+                .append(" WebSocket |\n");
         r.append("| Measured | ").append(duration).append(" s after ").append(warmup).append(" s warm-up |\n\n");
 
         r.append("## Response times (ms)\n\n");
         r.append("| Operation | Requests | 200 | 304 | Errors | Median | 95 % | 99 % | Max |\n");
         r.append("|---|--:|--:|--:|--:|--:|--:|--:|--:|\n");
         long errors = 0;
-        long standingsP95 = 0;
+        long standingsP95 = 0, safetyP95 = -1;
         for (var e : stats.entrySet()) {
             Stats s = e.getValue();
             List<Long> l;
@@ -327,12 +430,28 @@ public class LoadTest {
             Collections.sort(l);
             errors += s.errors.get();
             if (e.getKey().startsWith("standings")) standingsP95 = Math.max(standingsP95, pct(l, 95));
+            if (e.getKey().equals("safety/summary")) safetyP95 = pct(l, 95);
             r.append("| ").append(e.getKey()).append(" | ").append(l.size()).append(" | ").append(s.ok.get())
                     .append(" | ").append(s.notModified.get()).append(" | ").append(s.errors.get()).append(" | ")
                     .append(ms(pct(l, 50))).append(" | ").append(ms(pct(l, 95))).append(" | ")
                     .append(ms(pct(l, 99))).append(" | ").append(ms(l.isEmpty() ? 0 : l.get(l.size() - 1))).append(" |\n");
             for (var k : s.errorKinds.entrySet())
                 r.append("| &nbsp;&nbsp;").append(k.getKey()).append(" | ").append(k.getValue().get()).append(" | | | | | | | |\n");
+        }
+
+        long wsBad = 0;
+        if (!wsClients.isEmpty()) {
+            r.append("\n## WebSocket clients (V-WS-1..7)\n\n");
+            r.append("| Control | Subscribed | Events | Gaps | Errors | Closed by server | Failure |\n|---|---|--:|--:|--:|---|---|\n");
+            for (WsClient c : wsClients) {
+                boolean bad = !c.subscribed || c.closedByServer || c.failure != null || c.errors.get() > 0;
+                if (bad) wsBad++;
+                r.append("| ").append(c.control).append(" | ").append(c.subscribed ? "yes" : "NO").append(" | ")
+                        .append(c.events.get()).append(" | ").append(c.gaps.get()).append(" | ").append(c.errors.get())
+                        .append(" | ").append(c.closedByServer ? "yes (" + c.closeCode + ")" : "no").append(" | ")
+                        .append(c.failure == null ? "" : c.failure).append(" |\n");
+            }
+            r.append("\nEvents are counted during the measurement only.\n");
         }
 
         long lockMax = -1;
@@ -343,6 +462,19 @@ public class LoadTest {
                     "lock_ms_avg", "lock_ms_max", "data_version", "hits", "misses", "stores", "evictions", "entries", "bytes"})
                 r.append("| ").append(f).append(" | ").append(num(before, f)).append(" | ").append(num(after, f)).append(" |\n");
             lockMax = num(after, "lock_ms_max");
+            String bm = section(before, "competition_model"), am = section(after, "competition_model");
+            if (!am.isEmpty()) {
+                r.append("\nCompetition model (V-VM-5): | Value | Before | After |\n|---|--:|--:|\n");
+                for (String f : new String[]{"builds", "failures", "rows", "build_ms_last", "build_ms_max", "lock_ms_last", "lock_ms_max"})
+                    r.append("| ").append(f).append(" | ").append(num(bm, f)).append(" | ").append(num(am, f)).append(" |\n");
+                lockMax = Math.max(lockMax, num(am, "lock_ms_max"));
+            }
+            String bw = section(before, "websocket"), aw = section(after, "websocket");
+            if (!aw.isEmpty()) {
+                r.append("\nWebSocket in the program: | Value | Before | After |\n|---|--:|--:|\n");
+                for (String f : new String[]{"clients", "opened", "dropped_slow", "messages"})
+                    r.append("| ").append(f).append(" | ").append(num(bw, f)).append(" | ").append(num(aw, f)).append(" |\n");
+            }
         }
         if (p0 != null && p1 != null) {
             r.append("\n## Program process\n\n");
@@ -365,13 +497,23 @@ public class LoadTest {
             ok &= a3;
             r.append("| lock held in a build <= 20 ms | ").append(lockMax).append(" ms | ").append(a3 ? "ok" : "FAIL").append(" |\n");
         }
+        if (safetyP95 >= 0) {
+            boolean a4 = safetyP95 < 300_000;
+            ok &= a4;
+            r.append("| safety/summary 95 % < 300 ms | ").append(ms(safetyP95)).append(" ms | ").append(a4 ? "ok" : "FAIL").append(" |\n");
+        }
+        if (!wsClients.isEmpty()) {
+            boolean a5 = wsBad == 0;
+            ok &= a5;
+            r.append("| WebSocket clients subscribed, none closed or failed | ").append(wsClients.size() - wsBad).append(" / ")
+                    .append(wsClients.size()).append(" | ").append(a5 ? "ok" : "FAIL").append(" |\n");
+        }
         if (stream.isEmpty())
-            r.append("\nNot measured in phase 2: safety, WebSocket and documents (later phases), and the result\n")
-                    .append("stream through the timing connection (V-KUO-2), so the data do not change during the run.\n");
+            r.append("\nNo result stream (V-KUO-2): the data do not change during the run. Not measured: documents (phase 4).\n");
         else
             r.append("\nResults were sent through the timing connection during the run (V-KUO-2): `")
-                    .append(stream).append("`.\n")
-                    .append("Not measured in phase 2: safety, WebSocket and documents (later phases).\n");
+                    .append(stream).append("`; the WebSocket delay (V-WS-5) is in that report.\n")
+                    .append("Not measured: documents (phase 4).\n");
 
         System.out.print(r);
         if (!report.isEmpty()) {

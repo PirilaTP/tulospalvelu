@@ -44,7 +44,9 @@
  *
  * Measurements: acknowledgement delay (send -> ACK, includes NAK retries),
  * visibility delay (first send -> the passing appears in
- * /api/v1/controls/all/passings, polled every 50 ms), achieved rate and
+ * /api/v1/controls/all/passings, polled every 50 ms), WebSocket delay
+ * (first send -> the passing arrives on a WebSocket subscribed to passings
+ * and corrections, V-WS-5; phase 3), achieved rate and
  * backlog per phase, NAKs, time-outs and stalls (no ACK for 2 s; the sender
  * then starts a new connection with ALKUT and goes on).
  */
@@ -57,6 +59,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -70,6 +73,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
@@ -357,6 +362,60 @@ public class ResultStream {
         return l.find() ? b.group(1) + ":" + l.group(1) + ":" + pk : null;
     }
 
+    // ------------------------------------------------------------ WebSocket
+
+    final Map<String, Long> pendingWs = new ConcurrentHashMap<>();
+    volatile boolean wsSubscribed, wsClosing;
+    volatile String wsFailure;
+    WebSocket ws;
+
+    /** Subscribes to every passing and correction; false if not possible. */
+    boolean openWebSocket(Phase[] phases) {
+        String url = base.replaceFirst("^http", "ws") + "/api/v1/ws";
+        try {
+            HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+            ws = http.newWebSocketBuilder().subprotocols("tulospalvelu.v1").buildAsync(URI.create(url),
+                    new WebSocket.Listener() {
+                        final StringBuilder part = new StringBuilder();
+
+                        @Override public void onOpen(WebSocket w) {
+                            w.sendText("{\"op\":\"subscribe\",\"types\":[\"passing\",\"correction\"]}", true);
+                            w.request(1);
+                        }
+
+                        @Override public CompletionStage<?> onText(WebSocket w, CharSequence data, boolean last) {
+                            long now = System.nanoTime();
+                            part.append(data);
+                            if (last) {
+                                String m = part.toString();
+                                part.setLength(0);
+                                if (m.startsWith("{\"type\":\"subscribed\"")) wsSubscribed = true;
+                                else if (m.startsWith("{\"seq\":")) {
+                                    String key = key(m);
+                                    Long sent = key == null ? null : pendingWs.remove(key);
+                                    if (sent != null) phase(phases, sent).wsVisible.add((now - sent) / 1e6);
+                                }
+                            }
+                            w.request(1);
+                            return null;
+                        }
+
+                        @Override public CompletionStage<?> onClose(WebSocket w, int status, String reason) {
+                            if (!wsClosing && wsFailure == null) wsFailure = "closed by the server: " + status + " " + reason;
+                            return null;
+                        }
+
+                        @Override public void onError(WebSocket w, Throwable e) {
+                            if (wsFailure == null) wsFailure = e.getClass().getSimpleName();
+                        }
+                    }).get(10, TimeUnit.SECONDS);
+            for (int i = 0; i < 50 && !wsSubscribed; i++) Thread.sleep(100);
+        } catch (Exception e) {
+            wsFailure = "connect: " + e.getClass().getSimpleName();
+        }
+        return wsSubscribed;
+    }
+
     // ------------------------------------------------------------ run
 
     static final class Phase {
@@ -366,6 +425,7 @@ public class ResultStream {
         double backlogEnd;
         final List<Double> ack = Collections.synchronizedList(new ArrayList<>());
         final List<Double> visible = Collections.synchronizedList(new ArrayList<>());
+        final List<Double> wsVisible = Collections.synchronizedList(new ArrayList<>());
         Phase(String name, double from, double to, double rate) { this.name = name; this.from = from; this.to = to; this.rate = rate; }
     }
 
@@ -422,6 +482,9 @@ public class ResultStream {
         handshake();
         boolean visibility = !base.equals("none");   // none: baseline without the REST API
         Thread poll = visibility ? poller(phases) : null;
+        boolean wsOn = visibility && openWebSocket(phases);
+        if (visibility && !wsOn)
+            System.out.println("WebSocket not measured: " + wsFailure);
         Thread.sleep(300);   // the poller takes its starting seq
 
         startNanos = System.nanoTime();
@@ -437,6 +500,7 @@ public class ResultStream {
             if (sv == null) continue;
             long sent = System.nanoTime();
             if (visibility && sv.key() != null) pending.put(sv.key(), sent);
+            if (wsOn && sv.key() != null) pendingWs.put(sv.key(), sent);
             long ms = send(sv);
             Phase sp = phase(phases, sent);
             sp.ack.add((double) ms);
@@ -459,16 +523,22 @@ public class ResultStream {
             poll.interrupt();
             poll.join(2000);
         }
+        if (ws != null) {
+            wsClosing = true;   // the server's answering close frame is not a failure
+            try { ws.sendClose(WebSocket.NORMAL_CLOSURE, "done").get(5, TimeUnit.SECONDS); } catch (Exception ignored) { }
+        }
         sock.close();
         long unseen = pending.size();
-        String md = report(phases, total, unseen);
+        long unseenWs = wsOn ? pendingWs.size() : -1;
+        String md = report(phases, total, unseen, unseenWs);
         System.out.print(md);
         if (report != null) {
             Files.createDirectories(report.toAbsolutePath().getParent());
             Files.writeString(report, md, StandardCharsets.UTF_8);
             System.out.println("report: " + report.toAbsolutePath());
         }
-        return unseen == 0 && pollErrors == 0 ? 0 : 1;
+        boolean wsOk = !visibility || (wsOn && unseenWs == 0 && wsFailure == null);
+        return unseen == 0 && pollErrors == 0 && wsOk ? 0 : 1;
     }
 
     // ------------------------------------------------------------ report
@@ -482,7 +552,7 @@ public class ResultStream {
 
     static String ms(double v) { return Double.isNaN(v) ? "-" : String.format(java.util.Locale.ROOT, "%.1f", v); }
 
-    String report(Phase[] ph, double total, long unseen) {
+    String report(Phase[] ph, double total, long unseen, long unseenWs) {
         StringBuilder b = new StringBuilder();
         b.append("# Result stream ").append(label.isEmpty() ? domain : label).append("\n\n");
         b.append("- Time: ").append(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME).substring(0, 19)).append('\n');
@@ -511,9 +581,28 @@ public class ResultStream {
         if (!stallNotes.isEmpty()) {
             b.append("\nStalls (no ACK for ").append(STALL_MS).append(" ms): ").append(String.join("; ", stallNotes)).append('\n');
         }
+        if (unseenWs >= 0) {
+            b.append("\nWebSocket (V-WS-5): first send until the passing arrives on a WebSocket subscribed to all\n");
+            b.append("passings and corrections. The delay includes the UDP transfer and the save, so it is an upper\n");
+            b.append("bound of the requirement's delay from the save to the message (limit 500 ms).\n\n");
+            b.append("| Phase | Received | WS 50 % | WS 95 % | WS 99 % | WS max |\n|---|--:|--:|--:|--:|--:|\n");
+            List<Double> all = new ArrayList<>();
+            for (Phase p : ph) {
+                all.addAll(p.wsVisible);
+                b.append(String.format(java.util.Locale.ROOT, "| %s | %d | %s | %s | %s | %s |%n", p.name, p.wsVisible.size(),
+                        ms(pct(p.wsVisible, .5)), ms(pct(p.wsVisible, .95)), ms(pct(p.wsVisible, .99)), ms(pct(p.wsVisible, 1))));
+            }
+            double p95 = pct(all, .95);
+            b.append(String.format(java.util.Locale.ROOT, "%nNot received over the WebSocket: %d. 95 %% of all: %s ms (%s).%s%n",
+                    unseenWs, ms(p95), !Double.isNaN(p95) && p95 < 500 ? "ok" : "FAIL",
+                    wsFailure == null ? "" : " Connection: " + wsFailure + "."));
+        } else if (!base.equals("none")) {
+            b.append("\nWebSocket not measured: ").append(wsFailure).append('\n');
+        }
         b.append("\nResult: ").append(base.equals("none") ? "every save was acknowledged (no API to check visibility)"
-                : unseen == 0 && pollErrors == 0 ? "every time save became visible"
-                : "FAILED: saves missing from passings or poll errors").append('\n');
+                : unseen == 0 && pollErrors == 0 && unseenWs == 0 && wsFailure == null
+                        ? "every time save became visible, also over the WebSocket"
+                : "FAILED: saves missing from passings or the WebSocket, or poll or connection errors").append('\n');
         return b.toString();
     }
 }
