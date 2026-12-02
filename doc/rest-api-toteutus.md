@@ -32,7 +32,8 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4–5 | Aloittamatta. |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätettävät asiat. Koodia ei vielä ole. |
+| 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -1751,3 +1752,89 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
     `--stop-when-finished` on esittelyä varten.
 97. **`ws_open`/`ws_close` eivät saa omaa budjettia.** Niiden määrää rajaa päivityspyyntöjen
     nopeusraja ja lokitiedoston kokoraja; erillinen budjetti lisätään, jos lokista tulee kohinaa.
+
+## 12. Vaihe 4 (tulosluettelot ja viimeistely): aloitus
+
+Kirjattu 2026-12-03. Luvut 12.1 ja 12.2 kuvaavat nykyistä koodia (laji A, luettu revisiosta
+3897f79), luvut 12.3 ja 12.4 suunniteltua työtä (laji E). Mitään vaiheen 4 koodia ei ole vielä
+tehty.
+
+### 12.1 Lähtötilanne
+
+- Haara `feature/rest-api-phase4` tehtiin commitista 3897f79 (vaiheen 3 haaran kärki, pull
+  request #116, katselmoinnin korjaukset mukana, luku 11). Vaiheen 4 ali-issue ja pull request
+  tehdään myöhemmin.
+- Vaihe 4 epicissä #97 ja vaatimusten luvussa 11: tulosluettelot HTML, JSON, PDF ja IOF XML
+  (luku 5.11, V-TLS-*) ja niiden välimuisti (luku 9.5, V-TVM-*), tulostusputken lukutila
+  (V-TLS-2), CSV (V-TUR-7), historia (V-TUR-8), taustatietolinkit (V-KLP-4), sopimustestit
+  (V-TST-2), Tilanne-ikkunan siirto lukumalliin (V-VM-11), ohjesivu (V-SPEC-6), automaattitulosteiden
+  jakelu edustapalvelimelta (V-PRX-6 b) ja käyttöönotto-ohje (V-DOK-2).
+- Valmiina aiemmista vaiheista:
+  - Asetukset `documents.*` (V-KONF-2) jäsennetään jo (`Tp/RestConfig`), ja `features.documents.*`
+    on aina `false`.
+  - `/api/docs` on olemassa (`RestService::docsPage`, `Tp/RestService.cpp:232`), mutta se
+    muodostetaan ajonaikaisesti reittitaulukosta. Siinä ei ole kuvauksia eikä WebSocket-viestejä,
+    eli V-SPEC-6 on osittain tehty.
+  - Edustapalvelimen kehittäjäsivu `/developer` (V-PRX-6 c, V-PRX-19) ja portaali (V-PRX-20) ovat
+    valmiit. Automaattitulosteiden hakemiston jakelu (V-PRX-6 b) puuttuu.
+  - Lukumallit (sarjat, koko kilpailu), tapahtumapuskuri, vastausvälimuisti ja ETag, ja
+    vartija ohjelman lukoille (`Tp/RestLock.h`).
+- Avoimet auditointihavainnot, jotka koskevat tätä vaihetta (laji C, rekisteri
+  `rekisteri/havainnot.md`): H-091 (HK: lukitusjärjestys tall → print vastaan print → tall,
+  `tila` avoin), H-092 (emit ↔ print) sekä H-149 ja H-151 (`autofile`-tulostuksen virheet,
+  V-PRX-6 b).
+
+### 12.2 Kytkentäkohdat revisiossa 3897f79
+
+| Tarve | Kohta |
+|---|---|
+| Tulostusputki | `tulostasarja()`: HK `Hk/HkTulostus.cpp:5784`, viesti `Juk/VTulostus.cpp:5680`. Parametrit `tulostusparamtp` (`Hk/HkDef.h:312`, `Juk/VDef.h:535`): kohde `kohde` (`P` kirjoitin, `H` HTML, `M` mobiili-HTML, `X` XML, lisäksi `R`, `Z`, `I`), rajaukset, `tulmuot`, kenttämääritykset `aFld`, muotoilutiedosto `muottied`, lisätekstit. Tulostus kirjoittaa `tulprm->lstf`:ään (`PRFILE`) tai `writehtml`illä. |
+| Lukot | `tulostasarja` ottaa `tall_CriticalSection`in HK:ssa riviltä 5850 ja viestissä riviltä 5746 koko sarjan ajaksi (välissä lyhyitä vapautuksia). `print_CriticalSection` HK:ssa `Hk/HkTulostus.cpp:932`, `:1004`, `:1074`, `:6628`. H-091: HK ottaa lukot myös järjestyksessä tall → print (`tall_elahto` → `sivuTuloste`). |
+| **Sijojen tallennus (V-TLS-2)** | HK `sijat()` = `sijat2(srj, false, false)` (`Hk/HkTulostus.cpp:1160`). Sijan muuttuessa `sijat2` kutsuu tallennustilassa `kilp.tallenna(...)` (tallennus ja verkkoon lähetys) ja muuten `kilp.PUTREC(d, 1)` (`:1216–1220`). HK:n `PUTREC(d, 1)` (`Hk/HkDat.cpp:609`) **kirjoittaa tietueen levylle** (`write`) ja kutsuu REST-koukkua `restTallennus`, joten nykyinen tulostus muuttaa `KILP.DAT`:ia myös ilman tallennuslippua. Viestin `ossijat` (`Juk/VTulostus.cpp:929`) kutsuu `PUTREC(&kilp1, d)` (`:1036`), joka viestissä (`Juk/vdat.cpp:175`) kirjoittaa vain muistiin. `tulostasarja` kutsuu `sijat`/`sijat2(srj, true, …)` riippuen kohteesta ja valinnoista. |
+| PDF | GDI-kirjoitinputki (`printer == GDIPRINTER`): `startdocGDI` ym. `tputilv2/Wrttext.cpp`; `DOCINFO.lpszOutput` on `NULL` (`:734`), joten tallennusikkuna avautuisi. |
+| IOF XML | `xmlIOF30ots/srjots/tulos/loppu` (`Hk/HkXml_IOF30.cpp:952–`, `Juk/VXml_IOF30.cpp`). Otsake kirjoittaa aina `status="Complete"` (`Hk/HkXml_IOF30.cpp:970`). |
+| Tilanne-ikkuna (V-VM-11) | `cbHk/TulosUnit.cpp:570`: `sijat2(Sarja, false, true)` jokaisella päivityksellä `tall_CriticalSection`in alla, eli myös ikkuna kirjoittaa muuttuneet sijat levylle. |
+| Reitit ja kuvaukset | Reittitaulukko `Tp/RestRouter.cpp`, kuvaukset `doc/api/openapi.yaml` ja `asyncapi.yaml`, sulautus `Tp/RestApi.rc` (`kuvaukset.py tuota`). |
+
+### 12.3 Ehdotettu eräjako
+
+| Erä | Sisältö | Vaatimukset |
+|---|---|---|
+| 1. Lukutila | `tulostusparamtp`-lippu, jolla putki ei tallenna eikä lähetä: sijat lasketaan muistiin ja putki lukee ne sieltä (päätös 12.4/1). Testikehys, joka ajaa putken testiaineistolla ja vertaa `KILP.DAT`:n ja lähtevien sanomien tilan ennen ja jälkeen. | V-TLS-2, V-TST-4 a, V-TVM-1a |
+| 2. Dokumenttityösäie ja välimuisti | Yksi työsäie ja jono (prioriteetit, saman avaimen yhdistäminen, aikaraja, 503 + `Retry-After`), avain ja versio (sarjojen versiot, muotoiluversio, sarjatiedot), vanhan version palautus muodostuksen ajaksi, tihein muodostusväli, muistiraja, `status/api`-tilastot. Lukkojärjestys H-091:n kanssa (päätös 12.4/2). Puhtaat yksiköt testataan ilman putkea. | V-TLS-4, V-TLS-5, V-TVM-1–7, 11–14 |
+| 3. HTML ja JSON | Uusi kohde `J` (JSON) samaan kenttäsilmukkaan kuin HTML, kaappaus muistiin `tall_CriticalSection`in alla (V-TVM-8 HTML/JSON-osa), päätepisteet `results/classes/{class}.{html,json}` ja `results.{html,json}?classes=`, rajausparametrit, julkisuussäännöt, `Content-Disposition`, muodostusaika ja alustava/virallinen. OpenAPI. | V-TLS-1, 3, 6–8, 10–12, 20–23, 50–55, V-TVM-10, V-TST-4 b, d |
+| 4. IOF XML | Koko kilpailun `ResultList` nykyisillä vientifunktioilla, `status` `Snapshot`/`Complete`, `stage`, `splits`, julkisuussäännöt, tihein muodostusväli. Skeemavalidointi testeissä (päätös 12.4/4). | V-TLS-40–45, V-TST-4 c |
+| 5. PDF | GDI-putki PDF-kirjoittimelle (`documents.pdf.printer`), tiedosto `documents.temp_dir`iin (`lpszOutput`), kaappaus komentolistaksi lukon alla ja toisto lukon ulkopuolella (`CreateIC` tekstin mittaukseen), 503 `pdf_unavailable`, `PdfOutput`-kerros. | V-TLS-30–34, V-TVM-8 |
+| 6. Viimeistely | CSV tilannekuvalistoista (V-TUR-7), maastossa olevien aikasarja (V-TUR-8), taustatietolinkki (V-KLP-4), sopimustestit OpenAPI-skeemaa vasten molemmissa profiileissa (V-TST-2, V-PRX-9), ohjesivu kuvauksesta käännösvaiheessa (V-SPEC-6), automaattitulosteiden jakelu Caddyn kautta H-149:n ja H-151:n kanssa (V-PRX-6 b), käyttöönotto-ohje `doc/api/deploy/` (V-DOK-2). | V-TUR-7, V-TUR-8, V-KLP-4, V-TST-2, V-SPEC-6, V-PRX-6 b, V-DOK-2 |
+| 7. Tilanne-ikkuna | Tilanne-ikkuna lukee sarjan lukumallia eikä kutsu `sijat2`:ta joka päivityksellä (V-VM-11). Muuttaa GUI:ta, joten oma pull request (päätös 12.4/6). | V-VM-11 |
+
+Kuormitustesti (V-KUO-5a, dokumenttien rajat) ajetaan erien 3–5 jälkeen.
+
+### 12.4 Päätettävää ennen erää 1
+
+1. **Lukutilan toteutus (V-TLS-2).** Nykyinen putki lukee sijat tietueista (`p_sija`), jotka
+   `sijat`/`sijat2` ensin päivittävät ja HK:ssa tallentavat levylle. Vaihtoehdot:
+   (a) sijat lasketaan erilliseen muistitaulukkoon, ja putki ottaa ne lukutilassa sieltä
+   tietueen lukemisen jälkeen (muutos rajattu sijojen laskentaan ja niiden lukukohtiin);
+   (b) putki ajetaan kopiolla sarjan tietueista (vaatii, että putki lukee tietueet muualta kuin
+   `kilparr`ista, iso muutos); (c) sijat otetaan lukumallista (V-VM-3), jolloin putki ja malli
+   voivat erota esimerkiksi yhteistuloksissa. Ehdotus: (a).
+2. **H-091 ja dokumenttityösäie (V-TLS-4).** Työsäie ottaa lukot järjestyksessä print → tall,
+   kuten ohjelman oma automaattitulostus. HK:ssa on avoin vastakkainen reuna tall → print
+   (`tall_elahto` → `sivuTuloste`, kun jatkuva sivutuloste on päällä). Vaihtoehdot: korjataan
+   H-091 ensin (tuotantokoodin muutos tulostuspolussa), tai osoitetaan, että työsäie ei voi
+   muodostaa sykliä, ja kirjataan rajoitus (esimerkiksi dokumentit pois käytöstä, kun jatkuva
+   sivutuloste on päällä). Ehdotus: korjataan H-091 erässä 2 omana committinaan ja päivitetään
+   rekisteri (`tila`, `korjaus`) samassa pull requestissa.
+3. **Jaettu tila.** Putki käyttää globaaleja puskureita ja GDI:tä. Ehdotus: dokumentit
+   muodostetaan vain yhdessä työsäikeessä `print_CriticalSection`in alla (V-TLS-4), ei
+   rinnakkain eikä palvelusäikeissä.
+4. **IOF XML -skeemavalidointi (V-TLS-44).** Ehdotus: JDK:n oma `javax.xml.validation` JBang-skriptinä
+   (`Tests/`), koska JBang ja JDK ovat jo käytössä eikä uutta riippuvuutta tarvita (V-YHT-2).
+   Vaihtoehto on Python-paketti `xmlschema` työkalujen lukittuihin versioihin.
+5. **PDF:n kaappaus (V-TVM-8).** Ehdotus: toteutetaan vaatimuksen mukaisesti (komentolista
+   lukon alla, toisto lukon ulkopuolella). Yksinkertaisempi ensimmäinen versio, joka pitää lukkoa
+   ajurin ajan, rikkoisi V-KUO-5a:n lukkorajan suurilla sarjoilla.
+6. **Tilanne-ikkuna (V-VM-11)** muuttaa käyttöliittymää ja poistaa samalla ikkunan sijojen
+   levykirjoituksen. Ehdotus: viimeisenä eränä omana pull requestinaan, jotta tulosluetteloiden
+   katselmointi ei riipu siitä.
