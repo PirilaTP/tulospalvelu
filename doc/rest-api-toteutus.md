@@ -1683,12 +1683,12 @@ sovittimiin ei jäänyt käsin sovitettuja kohtia.
 | KH-4 | Tehty | `Tp/RestLog.h`: `LogFile` (kokoraja ja yksi varmuuskopio `.1`), `LineBudget` (4xx-rivit minuutissa, loput yhteen riviin), `shortenTarget`. `RestConfig.log`: `file`, `max_bytes`, `max_target`, `max_reject_lines_per_min`; tyhjä `file` kytkee lokin pois. Pyynnöt, jotka eivät vastaa mitään reittiä, ovat asiakasosoitekohtaisen nopeusrajan piirissä. Vaatimus V-SEC-7. | `RestRobustTest.cpp` (kierto, kokoraja, budjetti, kellon taaksepäin meno, katkaisu), `RestServiceTest.cpp` (tuntemattomien polkujen raja, budjetti ja yhteenvetorivi, katkaistu kohde, avain ei vuoda), `RestConfigTest.cpp` (`log`-osa). |
 | KH-5 | Tehty | Vartijat vaiheen 2 koodissa. Lataussäikeen `catch (...)` kirjaa virheen (`error loader exception ...`, ensimmäinen kerta ja sen jälkeen joka 200.) ja jatkaa. | Vartijat: KH-1:n lähdetekstitesti. Lokirivi on VCL-sovittimessa eikä ole yksikkötestattu. |
 | KH-6 | Tehty | `ChangeTracker::recordChanged` merkitsee tietueen vasta, kun se on listalla; jos varaus epäonnistuu, kaikki tietueet luetaan uudelleen (`allDirty_`). | `RestRobustTest.cpp`: koko testiohjelman `operator new` heittää haluttaessa `bad_alloc`; muutos ei katoa eikä poikkeus karkaa. |
-| KH-7 | Tehty, mittaus kesken | `cache.max_bytes` oletus 16 MB (64 MB). Perustelu: kuormitustestin suurin käyttö oli 4,4 MB (viesti, yksi sarja) ja HK:n 1,5 MB. | Oletus testattu `RestConfigTest`issä ja `RestServiceTest`issä. Kuormitusajoa uudella oletuksella ei ole ajettu (ks. alla). |
+| KH-7 | Tehty ja mitattu | `cache.max_bytes` oletus 16 MB (64 MB). Perustelu: kuormitustestin suurin käyttö oli 4,4 MB (viesti, yksi sarja) ja HK:n 1,5 MB. | Oletus testattu `RestConfigTest`issä ja `RestServiceTest`issä. Kuormitusajot 2026-12-03 uudella oletuksella: välimuistin käyttö 4,4 MB ja 1,5 MB, ei yhtään poistoa (`evictions` 0), osumia 6506 / 319 ohitusta (viesti) ja 6454 / 358 (HK), eli osumasuhde sama kuin ennen (ks. alla). |
 | KH-8 | Tehty | `ResultStream.java --stop-when-finished`: tulosvirta loppuu, kun kukaan ei ole radalla. Oletus ennallaan, joten mittaukset eivät muutu. `Tests/load/README.md` kertoo asiasta. | `jbang build ResultStream.java` onnistuu; ajoa ei tehty. |
 | KH-9 | Tehty | Vaiheen 3 uudet parit (`buildRoster`, WebSocket-polku `com/RestServer.cpp`: `wsService`, `wsLoop`, `callService`) ovat vartijoita; mallin rakennuksen poikkeus kirjataan kuten KH-5:ssä. | KH-1:n lähdetekstitesti kattaa `com/RestServer.cpp`:n. |
 | KH-10 | Tehty | WebSocket-päivityspyynnöt ovat tavallinen reitti: nopeusraja (`rate_limit`) ja lokibudjetti koskevat niitä, ja `ws_open`/`ws_close`-rivit menevät samaan kokorajattuun lokitiedostoon. | `RestWsServiceTest.cpp`: 100 päivitysyritystä, 30 saa 401 ja 70 saa 429, ja lokiin kirjoitetaan 4 riviä. |
 | KH-11 | Tehty | Käyttöönotto-ohjeet `doc/api/deploy/restapi.xml` (kommentti) ja `proxy/README.md` (luku "Where the API runs and what to know"): oma kone, oletukset, `source.mode` aina `local` (V-API-10), lokin rajat. | Tekstin tarkistus. |
-| KH-12 | Osittain | `bcc32` kääntää erillisinä yksiköinä `Tp/RestConfig.cpp`, `Tp/RestService.cpp`, `Tp/RestChanges.cpp`, `Tp/RestSubscribe.cpp`, `Tp/RestSafety.cpp`, `com/RestServer.cpp` ja `com/RestApp.cpp` ilman virheitä (vaiheen 3 puussa; vaiheen 1 haarassa neljä ensimmäistä ja viimeiset kolme). | Katso "Tarkistamatta". |
+| KH-12 | Tehty | `bcc32` kääntää erillisinä yksiköinä `Tp/RestConfig.cpp`, `Tp/RestService.cpp`, `Tp/RestChanges.cpp`, `Tp/RestSubscribe.cpp`, `Tp/RestSafety.cpp`, `com/RestServer.cpp` ja `com/RestApp.cpp` ilman virheitä (vaiheen 3 puussa; vaiheen 1 haarassa neljä ensimmäistä ja viimeiset kolme). | `build-gui.ps1` onnistui kaikissa kolmessa haarassa 2026-12-03 (vaihe 3: 197 s, vaihe 2: 192 s, vaihe 1: 169 s; kaikki neljä projektia OK), ja vaiheen 3 haara käännettiin uudelleen kuormitusajoa varten. |
 
 **Ajetut testit** (viimeisin ajo: haara `feature/rest-api-phase3`, `da48b3e`):
 - g++ (WSL, `Tests/rest/run.sh`, kolme tapaa ja C++03-tarkistus): 213 testitapausta läpi.
@@ -1698,19 +1698,29 @@ sovittimiin ei jäänyt käsin sovitettuja kohtia.
 - Vaiheiden 1 ja 2 haarat testattiin samoin ennen yhdistämistä: vaihe 1 g++ 99 ja MSVC 111
   (MSVC ennen lähdetekstitestin lisäystä), vaihe 2 g++ 179 ja MSVC 192 testitapausta läpi.
 
+**Kuormitusajot 2026-12-03** (haara `feature/rest-api-phase3`, GUI-käännös `da48b3e`:n koodista, uusi
+välimuistin oletus 16 MB ja lokin rajat, tulosvirta mukana, 120 s mittaus, suoraan): molemmat ajot
+päättyivät virhekoodiin 0, eli V-KUO-5:n rajat täyttyvät.
+
+| Ajo | `standings` 95 % | `safety/summary` 95 % | Lukko enintään | WebSocket 95 % | Välimuisti, tavua / poistoja | Osumia / ohituksia | Virheet, näkymättömät, WebSocket-aukot |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Viesti, 1 sarja, kaikki samaan | 96,9 ms | 95,3 ms | 3 ms | 211 ms | 4 359 687 / 0 | 6506 / 319 | 0 |
+| HK, 100 sarjaa | 5,1 ms | 5,3 ms | 3 ms | 231 ms | 1 470 812 / 0 | 6454 / 358 | 0 |
+
+Ohjelman `restapi.log` näytti uudet `config log.*` -rivit, eikä `warning open_api` -varoitusta
+tullut, koska kuormitusaineiston `restapi.xml` kuuntelee osoitteessa 127.0.0.1. Lokitiedostot
+olivat 4–8 MB eli kokorajan (10 MB) sisällä.
+
 **Tarkistamatta** (ei ajettu, ei väitetä toimivaksi):
-1. **GUI-käännökset `build-gui.ps1` haaroittain (KH-12).** `HkRest.cpp` ja `VRest.cpp` kääntyvät
-   vain C++Builderilla (VCL), joten vartijamuunnos ja lataussäikeen uusi `catch` on käännetty
-   vasta, kun GUI-käännös on ajettu. Käännös ei onnistu, koska toistosta jäänyt HkKisaWin (pid 1020)
-   ja Caddy (pid 18700) ovat käynnissä ja lukitsevat `TPexe\Hk\V521\HkKisaWin.exe`:n; niiden
-   sulkeminen jätettiin tekemättä, koska sitä ei pyydetty.
-2. **Käynnissä oleva ohjelma.** Katselmoijan toistama koeversio (`bad_alloc` `HkSource::copyClass`issa
-   ja jäätyminen), 4 asiakkaan lokimittaus (10 s, 2 kB:n polku) ja käynnistysvaroituksen näkyminen
-   `restapi.log`issa on testattu vain yksikkötasolla.
-3. **Kuormitusajo uusilla oletuksilla (KH-7, KH-4).** Välimuistin osumasuhde 16 MB:llä ja V-KUO-5:n
-   rajat on varmistettava ajamalla `run-load.ps1` (HK ja viesti, tulosvirta) GUI-käännöksen jälkeen.
-4. Konsoliohjelmat (MSVC `HkMaali`, `ViestiMaali`) eivät sisällä REST-koodia; niitä ei käännetty
+1. Katselmoijan toistama koeversio (`bad_alloc` `HkSource::copyClass`issa: ohjelma jäätyi) ja
+   4 asiakkaan lokimittaus (10 s, 2 kB:n polku) käynnissä olevalla ohjelmalla. Samat tilanteet on
+   testattu yksikkötasolla (vartija ja poikkeus, lokin kokoraja ja budjetti, nopeusraja
+   tuntemattomille poluille), mutta oikeaa ohjelmaa vasten niitä ei ole toistettu.
+2. `warning open_api` -varoituksen näkyminen oikeassa `restapi.log`issa (ehto testattu yksikkönä;
+   ajoa avoimella `bind_address`illa ei tehty).
+3. Konsoliohjelmat (MSVC `HkMaali`, `ViestiMaali`) eivät sisällä REST-koodia; niitä ei käännetty
    uudelleen tässä työssä.
+4. `ResultStream.java --stop-when-finished`: vain käännös (`jbang build`), ei ajoa.
 
 Omat ratkaisut, jotka omistajan pitää vahvistaa:
 
