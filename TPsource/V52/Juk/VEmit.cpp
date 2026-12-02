@@ -2820,6 +2820,15 @@ INT taydenna_toisella_kortilla(emittp *em1, emittp *em2, kilptietue *kilp)
    return(emitmerge_taydenna(em1, em2, tk, (int) (sizeof(em1->ctrlcode)/sizeof(em1->ctrlcode[0]))));
    }
 
+// Appends txt to msg without overflowing it. msg must hold at least EMITMSG_LEN wchar_t.
+static void emitmsg_cat(wchar_t *msg, const wchar_t *txt)
+   {
+   size_t len = wcslen(msg);
+
+   if (len < EMITMSG_LEN - 1)
+	  wcsncat(msg, txt, EMITMSG_LEN - 1 - len);
+   }
+
 // Kasittelee toisen kortin (em2) luennan joukkueen kno osuudelle os. Kortin on
 // kuuluttava samalle joukkueen osuudelle kuin ensimmainen kortti (badge[0] tai
 // badge[1]), tai se liitetaan osuudelle (rekisteroi = valittu koodipaikka + 1;
@@ -2833,31 +2842,36 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
    {
    INT d, pos, lisatty, er, slot, bk, newpos;
    int t = -1, oik = 0;
+   bool viimeinen;
    emittp em1;
    kilptietue kilp;
 
+   if (*uusipos != emithead-1) {
+	  emitmsg_cat(msg, L"Muita kortteja on jonossa - lue toinen kortti uudelleen. ");
+	  return(-1);
+	  }
    if (kno < minkilpno || (d = getpos(kno)) < 1) {
-	  wcscat(msg, L"Joukkuetta ei l\u00f6ydy - toista korttia ei k\u00e4ytetty. ");
+	  emitmsg_cat(msg, L"Joukkuetta ei l\u00f6ydy - toista korttia ei k\u00e4ytetty. ");
 	  return(-1);
 	  }
    GETREC(&kilp, d);
    if (os < 0 || os >= Sarjat[kilp.sarja].osuusluku || !em2->badge) {
-	  wcscat(msg, L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. ");
+	  emitmsg_cat(msg, L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. ");
 	  return(-1);
 	  }
    if ((pos = EmitJarr(kno, os)) < 0 || lueem(&em1, pos) < 0) {
-	  wcscat(msg, L"Osuudella ei ensimm\u00e4ist\u00e4 korttia - toista korttia ei k\u00e4ytetty. ");
+	  emitmsg_cat(msg, L"Osuudella ei ensimm\u00e4ist\u00e4 korttia - toista korttia ei k\u00e4ytetty. ");
 	  return(-1);
 	  }
    if (em1.badge == em2->badge) {
-	  wcscat(msg, L"Sama kortti luettu jo - ei k\u00e4ytetty. ");
+	  emitmsg_cat(msg, L"Sama kortti luettu jo - ei k\u00e4ytetty. ");
 	  return(-1);
 	  }
    em1.kilpno = kno;
    em1.osuus = os;
    if (kilp.ostiet[os].badge[0] != em2->badge && kilp.ostiet[os].badge[1] != em2->badge &&
 	  (bk = bdg2kno(em2->badge, &t)) > 0) {
-	  wcscat(msg, L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. ");
+	  emitmsg_cat(msg, L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. ");
 	  return(-1);
 	  }
    {
@@ -2865,25 +2879,25 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
    VTaydennys tk(&kilp, os);
 
    if (!tk.kelvollinen() || tk.tarkista(&em1, &oik) < 0) {
-	  wcscat(msg, L"Rataa ei l\u00f6ytynyt - toista korttia ei k\u00e4ytetty. ");
+	  emitmsg_cat(msg, L"Rataa ei l\u00f6ytynyt - toista korttia ei k\u00e4ytetty. ");
 	  return(-1);
 	  }
    }
    if (kilp.ostiet[os].badge[0] != em2->badge && kilp.ostiet[os].badge[1] != em2->badge) {
 	  bk = bdg2kno(em2->badge, &t);
 	  if (bk > 0 || !rekisteroi) {
-		 wcscat(msg, bk > 0 ? L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. " :
+		 emitmsg_cat(msg, bk > 0 ? L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. " :
 			L"Kortti ei ole rekister\u00f6ity - ei k\u00e4ytetty. ");
 		 return(-1);
 		 }
 	  if (!kilpparam.kaksibadge) {
-		 wcscat(msg, L"Toista korttia ei voi liitt\u00e4\u00e4, kun kahta korttia ei ole k\u00e4yt\u00f6ss\u00e4. ");
+		 emitmsg_cat(msg, L"Toista korttia ei voi liitt\u00e4\u00e4, kun kahta korttia ei ole k\u00e4yt\u00f6ss\u00e4. ");
 		 return(-1);
 		 }
 	  // Tuntematon kortti liitet\u00e4\u00e4n osuudelle valittuun koodipaikkaan (ei ensimm\u00e4isen kortin paikka)
 	  slot = rekisteroi - 1;
 	  if (slot < 0 || slot > 1 || slot == ((em1.badge == kilp.ostiet[os].badge[0]) ? 0 : 1)) {
-		 wcscat(msg, L"Ensimm\u00e4isen kortin koodin paikkaa ei voi k\u00e4ytt\u00e4\u00e4. ");
+		 emitmsg_cat(msg, L"Ensimm\u00e4isen kortin koodin paikkaa ei voi k\u00e4ytt\u00e4\u00e4. ");
 		 return(-1);
 		 }
 	  kilp.ostiet[os].badge[slot] = em2->badge;
@@ -2893,34 +2907,36 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
 	  GETREC(&kilp, d);
 	  // Liittaminen onnistui vain, jos koodi on nyt koodihaun taulukossa t\u00e4m\u00e4n joukkueen osuudella
 	  if (bdg2kno(em2->badge, &t) != kno) {
-		 wcscat(msg, L"Kortin liitt\u00e4minen osuudelle ei onnistunut. ");
+		 emitmsg_cat(msg, L"Kortin liitt\u00e4minen osuudelle ei onnistunut. ");
 		 return(-1);
 		 }
-	  wcscat(msg, slot ? L"Kortti liitetty osuuden toiseksi kortiksi (Badge2). " :
+	  emitmsg_cat(msg, slot ? L"Kortti liitetty osuuden toiseksi kortiksi (Badge2). " :
 		 L"Kortti liitetty osuuden ensimm\u00e4iseksi kortiksi (Badge1). ");
 	  }
    if ((lisatty = taydenna_toisella_kortilla(&em1, em2, &kilp)) < 0) {
-	  wcscat(msg, L"Rataa ei l\u00f6ytynyt - toista korttia ei k\u00e4ytetty. ");
+	  emitmsg_cat(msg, L"Rataa ei l\u00f6ytynyt - toista korttia ei k\u00e4ytetty. ");
 	  return(-1);
 	  }
    if (lisatty > 0 && !VTaydennys(&kilp, os).kellot(&em1, em2))
-	  wcscat(msg, L"Korttien kellojen eroa ei tiedet\u00e4 - ajat lis\u00e4tty siirt\u00e4m\u00e4tt\u00e4. ");
+	  emitmsg_cat(msg, L"Korttien kellojen eroa ei tiedet\u00e4 - ajat lis\u00e4tty siirt\u00e4m\u00e4tt\u00e4. ");
    em1.kirjaus = em2->kirjaus;
    // Toisen kortin omat tiedot s\u00e4ilyv\u00e4t paikassa *uusipos, t\u00e4ydennetty tietue
    // kirjoitetaan per\u00e4\u00e4n ja liitet\u00e4\u00e4n osuuteen
-   newpos = *uusipos;
    EnterCriticalSection(&emit_CriticalSection);
-   if (*uusipos == emithead-1) {
+   viimeinen = (*uusipos == emithead-1);
+   if (viimeinen) {
 	  em2->kilpno = kno;
 	  em2->osuus = os;
 	  putem(em2, *uusipos, 1);
-	  newpos = emithead;
 	  }
+   // The merged record is always appended; the second card's own record is never overwritten
+   newpos = emithead;
    putem(&em1, newpos, 1);
-   if (newpos == emithead)
-	  emithead++;
+   emithead++;
    LeaveCriticalSection(&emit_CriticalSection);
-   *uusipos = newpos;
+   // Callers continue from *uusipos: move it only when no other record was queued behind
+   if (viimeinen)
+	  *uusipos = newpos;
    setEmitJarr(kno, os, newpos);
    laheta_em(&em1, 1, 0);
    er = tarkista(&em1, &kilp, NULL, -1, 0);
@@ -2933,16 +2949,16 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
 	  LeaveCriticalSection(&tall_CriticalSection);
 	  if (emittulparam && (autorap == 2 || autorapsrj[kilp.sarja]))
 		 emit_rap(emittulparam, kno, os);
-	  wcscat(msg, L"Puuttuvat rastit t\u00e4ydennetty toiselta kortilta - tulos OK. ");
+	  emitmsg_cat(msg, L"Puuttuvat rastit t\u00e4ydennetty toiselta kortilta - tulos OK. ");
 	  return(1);
 	  }
    if (lisatty > 0) {
-	  wcscat(msg, L"Osa puuttuvista rasteista t\u00e4ydennetty toiselta kortilta, rasteja puuttuu viel\u00e4. ");
+	  emitmsg_cat(msg, L"Osa puuttuvista rasteista t\u00e4ydennetty toiselta kortilta, rasteja puuttuu viel\u00e4. ");
 	  if (emittulparam && autorap)
 		 emit_rap(emittulparam, kno, os);
 	  }
    else
-	  wcscat(msg, L"Toiselta kortilta ei l\u00f6ytynyt puuttuvia rasteja. ");
+	  emitmsg_cat(msg, L"Toiselta kortilta ei l\u00f6ytynyt puuttuvia rasteja. ");
    return(0);
    }
 

@@ -912,7 +912,7 @@ void __fastcall TFormEmit::ProsEmit(void)
 	if (emitLisaKilpno > 0) {
 		// Odotetaan osuuden toista korttia: puuttuvat rastit haetaan siitä
 		int kno = emitLisaKilpno, os = emitLisaOsuus, bk, tulos, t = -1;
-		wchar_t msgtxt[200] = L"";
+		wchar_t msgtxt[EMITMSG_LEN] = L"";
 
 		emitLisaKilpno = 0;
 		bk = bdg2kno(Em.badge, &t);
@@ -988,7 +988,7 @@ void __fastcall TFormEmit::ProsEmit(void)
 MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 {
 	int Vast, bdg;
-	wchar_t msgtxt[200];
+	wchar_t msgtxt[EMITMSG_LEN];
 
 	if (EmitDialogOn)
 		return;

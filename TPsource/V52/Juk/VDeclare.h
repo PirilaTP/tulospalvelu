@@ -249,6 +249,8 @@ INT tark_badge(emittp *em, kilptietue *kilp, bool tallfl);
 INT tarkista_oik(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku, INT *oikeita);
 INT taydenna_toisella_kortilla(emittp *em1, emittp *em2, kilptietue *kilp);
 INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi, wchar_t *msg);
+// Minimum size (wchar_t) of the message buffer passed to lue_toinen_badge and pros_emit.
+#define EMITMSG_LEN 300
 extern INT emitLisaKilpno;
 extern INT emitLisaOsuus;
 extern INT32 emitLisaAika;

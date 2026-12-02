@@ -882,7 +882,7 @@ void __fastcall TFormEmit::HaeTulostukseen(int badge)
 MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 {
 	int Vast, bdg;
-	wchar_t msgtxt[200];
+	wchar_t msgtxt[EMITMSG_LEN];
 
 	if (KasittelyKesken)
 		return;
