@@ -627,6 +627,7 @@ V-KONF-2:n osat ja oletusarvot:
 | `entry` | `enabled`, `allow_force`, `operations` (sallitut toiminnot: `dns`, `start_time`, `badge`, `penalties`, `runner`) | ei, ei, kaikki |
 | `rate_limit` | `requests_per_min_per_key` | 600 |
 | `cache` | `max_bytes`, `rebuild_min_interval_ms`, `stale_max_ms`, `snapshot_interval_ms` | 64 MB, 250, 1000, 1000 |
+| `log` | `file`, `max_bytes`, `max_target`, `max_reject_lines_per_min` (V-SEC-7) | `restapi.log`, 10 MB, 200, 120 |
 | `documents` | `html.format_file`, `pdf.format_file`, `pdf.printer`, `temp_dir`, `queue_max`, `timeout_s`, `min_interval_s` (HTML/JSON, PDF), `iof_min_interval_s`, `stale_max_s`, `format_check_interval_s`, `prewarm_minutes`, `prewarm_max`, `cache_max_bytes`, `disk_cache` | sovelluksen asetukset, sovelluksen asetukset, *Microsoft Print to PDF*, `restapi_tmp`, 10, 30, 10 / 30, 30, 120, 30, 10, 50, 128 MB, pois |
 
 ### 8.3 Palvelun suojaus
@@ -639,6 +640,7 @@ V-KONF-2:n osat ja oletusarvot:
 | V-SEC-4 | M | Epäonnistuneet tunnistautumiset kirjataan lokiin. |
 | V-SEC-5 | M | `X-Forwarded-For`, `Forwarded`, `X-Forwarded-Host` ja `X-Forwarded-Proto` huomioidaan vain, kun yhteys tulee asetuksen `server.trusted_proxies` osoitteesta. Muuten otsakkeet ohitetaan. Avaimen IP-rajaus (V-AUT-1), nopeusraja (V-SEC-2) ja lokit käyttävät näin saatua asiakkaan osoitetta. |
 | V-SEC-6 | M | **Käyttäjäverkon erotus (K30).** Rajapinta julkaistaan käyttäjille vain edustapalvelimen (Caddy, 9.6) kautta. Käyttäjät ovat erillisessä verkossa, eikä heillä ole pääsyä tulospalveluverkkoon: (a) sovelluksen tiedonsiirtoportit (`yhteys<n>`, UDP/TCP) eivät ole saavutettavissa käyttäjäverkosta; (b) sovelluksen REST-portti on saavutettavissa vain edustapalvelimelta (`server.bind_address=127.0.0.1`, kun edustapalvelin on samalla koneella, tai palomuurirajaus edustapalvelimen osoitteeseen, V-PRX-2); (c) edustapalvelin on ainoa käyttäjäverkkoon näkyvä palvelu rajapintakoneella. Käyttöönotto-ohje (V-DOK-2, V-PRX-8) kuvaa verkkojen erotuksen, palomuurisäännöt ja tarkistuksen, jolla erotus todetaan ennen kilpailua. Peruste: avoimet havainnot H-033, H-061, H-071 ja H-072 (luku 2.6). Erotus säilyy, vaikka havainnot korjattaisiin, koska käyttäjillä ei ole tarvetta tulospalveluverkkoon. |
+| V-SEC-7 | M | **Pyyntöloki ei täytä levyä.** Pyyntöloki (`restapi.log`) on kokorajattu ja kiertää yhteen varmuuskopioon (`restapi.log.1`), joten se vie enintään noin kaksinkertaisen `log.max_bytes`-arvon. Kirjattava pyyntökohde katkaistaan (`log.max_target`). Rivit pyynnöistä, jotka päättyvät 4xx-tilaan (tuntematon polku, hylätty pyyntö, nopeusraja), kirjataan enintään `log.max_reject_lines_per_min` riviä minuutissa, ja loput lasketaan yhteen riviin. Pyynnöt, jotka eivät vastaa mitään reittiä, kuuluvat asiakasosoitekohtaisen nopeusrajan piiriin (V-SEC-2). Lokin voi siirtää toiseen paikkaan tai kytkeä pois (`log.file`). Peruste: pull requestin #113 katselmointi (2026-12-02): 4 asiakasta kasvatti lokia 274 MB 10 sekunnissa. |
 
 ### 8.4 Julkisuus ja henkilötiedot
 

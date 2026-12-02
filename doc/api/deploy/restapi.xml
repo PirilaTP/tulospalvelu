@@ -4,7 +4,13 @@
   Copy to the competition working folder and start the program with
   RESTAPI=restapi.xml (or RESTAPI=1 for this file name).
 
-  Every setting is optional; a missing one takes the default shown here.
+  Every setting is optional; a missing one takes the default (V-KONF-2).
+  The safe defaults (K33) are: the program listens on 127.0.0.1 only
+  (server.bind_address) and a request without a key gets the role public
+  only (auth.anonymous_roles). Here trusted_proxies is set for the Caddy
+  setup (the default is none) and two example keys are added. A wider
+  bind_address or more anonymous roles is your own choice; the program then
+  writes a warning ("warning open_api ...") to the log at start-up.
   An unknown setting or an invalid value rejects the whole file and the
   previous values stay in force.
 
@@ -40,4 +46,8 @@
          max_stale_s="5" retries="3" ack_timeout_s="10"/>
   <rate_limit requests_per_min_per_key="600"/>
   <cache max_bytes="67108864" rebuild_min_interval_ms="250" stale_max_ms="1000" snapshot_interval_ms="1000"/>
+  <!-- Request log: size limit with one backup (restapi.log.1), longest logged
+       request target, and 4xx lines per minute (the rest are counted in one
+       line). file="" switches the log off; the path must be ASCII. -->
+  <log file="restapi.log" max_bytes="10485760" max_target="200" max_reject_lines_per_min="120"/>
 </restapi>

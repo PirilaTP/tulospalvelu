@@ -34,6 +34,7 @@
 #include "RestConfig.h"
 #include "RestHttp.h"
 #include "RestJson.h"
+#include "RestLog.h"
 #include "RestRouter.h"
 
 #define REST_SERVICE_NAME "tulospalvelu-rest"
@@ -138,7 +139,8 @@ public:
 		int utcOffsetMin);
 
 	// Response for a request the parser rejected (400, 413, 431, ...).
-	ServiceResult parseError(int status, const char *code, const std::string &peer);
+	// nowMs is used only for the log budget of reject lines (finding 5).
+	ServiceResult parseError(int status, const char *code, const std::string &peer, long long nowMs = 0);
 
 	// "2026-06-14T14:32:05+03:00" for ms since 1970 UTC.
 	static std::string isoTime(long long ms, int utcOffsetMin);
@@ -167,6 +169,10 @@ private:
 	RateLimiter limiter_;
 	RateLimiter authFailures_;  // per client address, AUTH_FAILURES_PER_MIN
 	long long lastPruneMs_;
+	LineBudget rejectLog_;      // 4xx request lines per minute (log.max_reject_lines_per_min)
+
+	// Adds a request line to the log; 4xx lines go through rejectLog_.
+	void logRequest(ServiceResult &res, long long nowMs, int status, const std::string &line);
 };
 
 } // namespace rest

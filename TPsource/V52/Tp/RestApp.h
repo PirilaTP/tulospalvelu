@@ -43,7 +43,10 @@ namespace rest {
 // message for the user if the API could not be started; the program goes
 // on without it.
 bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error);
-void restApiStop(void);
+// Returns false if the server could not end all its threads in time
+// (review of #113, finding 3): the service is then left in memory and the
+// caller must not free the data provider.
+bool restApiStop(void);
 bool restApiRunning(void);
 // visibility.commentator_min_level of the running configuration (1 if
 // not running).

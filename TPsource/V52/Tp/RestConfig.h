@@ -111,6 +111,14 @@ struct DocumentsConfig {
 	bool diskCache;
 };
 
+// Request log (review of #113, finding 5). file empty = no log file.
+struct LogConfig {
+	std::string file;           // path; ASCII only
+	int maxBytes;               // size limit; the old file is kept as <file>.1
+	int maxTarget;              // longest request target written to the log
+	int maxRejectLinesPerMin;   // 4xx request lines per minute; the rest are counted
+};
+
 struct RestConfig {
 	ServerConfig server;
 	DocsConfig docs;
@@ -124,6 +132,7 @@ struct RestConfig {
 	int rateLimitPerMinPerKey;
 	CacheConfig cache;
 	DocumentsConfig documents;
+	LogConfig log;
 
 	RestConfig();  // all defaults of V-KONF-2
 
@@ -133,7 +142,15 @@ struct RestConfig {
 	// log and GET /api/v1/admin/config (V-KONF-2, V-KONF-4). Key hashes
 	// are never included.
 	std::vector<std::string> describe() const;
+	// Text for a start-up warning when the API is open to other machines
+	// (K33): it listens on an address other than loopback and requests
+	// without a key get more than the role public, or authentication is
+	// off. Empty when the settings are safe.
+	std::string exposureWarning() const;
 };
+
+// True for 127.x.x.x, "localhost" and "::1".
+bool isLoopbackAddress(const std::string &address);
 
 #pragma pack(pop)
 

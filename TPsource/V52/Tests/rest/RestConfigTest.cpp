@@ -42,14 +42,14 @@ struct TimeZone {
 TEST_CASE("defaults match V-KONF-2") {
 	RestConfig c;
 	CHECK(c.server.port == 8080);
-	CHECK(c.server.bindAddress == "0.0.0.0");
+	CHECK(c.server.bindAddress == "127.0.0.1");   // K33
 	CHECK(c.server.maxConnections == 64);
 	CHECK(c.server.maxRequestBytes == 16384);
 	CHECK(c.server.corsOrigins.empty());
 	CHECK(c.docs.isPublic);
 	CHECK_FALSE(c.docs.publicDetails);
 	CHECK(c.auth.enabled);
-	CHECK(c.auth.anonymousRoles == (ROLE_PUBLIC | ROLE_COMMENTATOR));
+	CHECK(c.auth.anonymousRoles == ROLE_PUBLIC);   // K33
 	CHECK(c.visibility.commentatorMinLevel == 1);
 	CHECK(c.eventsBufferSize == 5000);
 	CHECK(c.websocket.maxClients == 32);
@@ -206,6 +206,87 @@ TEST_CASE("a date alone ends at local midnight") {
 		CHECK(parseIsoTime("2024-02-29", t));
 		CHECK(t == 1709251199LL);
 	}
+}
+
+TEST_CASE("the defaults are safe: loopback only and public without a key (K33, review of #113, finding 2)") {
+	RestConfig c;
+	CHECK(isLoopbackAddress(c.server.bindAddress));
+	CHECK(c.auth.anonymousRoles == ROLE_PUBLIC);
+	CHECK(c.auth.enabled);
+	CHECK(c.exposureWarning().empty());
+
+	// A restapi.xml without <server> and <auth> keeps them.
+	std::vector<std::string> err;
+	REQUIRE(parseRestConfig("<restapi version=\"1\"><cache max_bytes=\"2097152\"/></restapi>", c, err));
+	CHECK(c.server.bindAddress == "127.0.0.1");
+	CHECK(c.auth.anonymousRoles == ROLE_PUBLIC);
+	CHECK(c.exposureWarning().empty());
+}
+
+TEST_CASE("loopback addresses") {
+	CHECK(isLoopbackAddress("127.0.0.1"));
+	CHECK(isLoopbackAddress("127.1.2.3"));
+	CHECK(isLoopbackAddress("localhost"));
+	CHECK(isLoopbackAddress("::1"));
+	CHECK_FALSE(isLoopbackAddress("0.0.0.0"));
+	CHECK_FALSE(isLoopbackAddress("192.168.0.10"));
+	CHECK_FALSE(isLoopbackAddress("1127.0.0.1"));
+	CHECK_FALSE(isLoopbackAddress(""));
+}
+
+TEST_CASE("start-up warning when the API is open to other machines (K33)") {
+	RestConfig c;
+	c.server.bindAddress = "0.0.0.0";
+	CHECK(c.exposureWarning().empty());        // public only: nothing private to expose
+
+	c.auth.anonymousRoles = ROLE_PUBLIC | ROLE_COMMENTATOR;
+	std::string w = c.exposureWarning();
+	CHECK(w.find("warning open_api") == 0);
+	CHECK(w.find("0.0.0.0") != std::string::npos);
+	CHECK(w.find("commentator") != std::string::npos);
+
+	c.server.bindAddress = "127.0.0.1";
+	CHECK(c.exposureWarning().empty());        // loopback: only the same machine
+
+	c.server.bindAddress = "192.168.0.5";
+	c.auth.enabled = false;                    // auth=off with public only is still open
+	c.auth.anonymousRoles = ROLE_PUBLIC;
+	w = c.exposureWarning();
+	CHECK(w.find("authentication is off") != std::string::npos);
+}
+
+TEST_CASE("log section (review of #113, finding 5)") {
+	RestConfig d;
+	CHECK(d.log.file == "restapi.log");
+	CHECK(d.log.maxBytes == 10 * 1024 * 1024);
+	CHECK(d.log.maxTarget == 200);
+	CHECK(d.log.maxRejectLinesPerMin == 120);
+
+	RestConfig c;
+	std::vector<std::string> err;
+	REQUIRE(parseRestConfig("<restapi><log file=\"logs\\api.log\" max_bytes=\"1048576\" max_target=\"80\" "
+		"max_reject_lines_per_min=\"30\"/></restapi>", c, err));
+	CHECK(c.log.file == "logs\\api.log");
+	CHECK(c.log.maxBytes == 1048576);
+	CHECK(c.log.maxTarget == 80);
+	CHECK(c.log.maxRejectLinesPerMin == 30);
+
+	// An empty file name switches the log off.
+	REQUIRE(parseRestConfig("<restapi><log file=\"\"/></restapi>", c, err));
+	CHECK(c.log.file.empty());
+
+	CHECK(errorsOf("<restapi><log max_bytes=\"100\"/></restapi>").size() == 1);       // under 64 KB
+	CHECK(errorsOf("<restapi><log max_target=\"5\"/></restapi>").size() == 1);
+	CHECK(errorsOf("<restapi><log max_reject_lines_per_min=\"-1\"/></restapi>").size() == 1);
+	CHECK(errorsOf("<restapi><log file=\"loki\xc3\xa4.log\"/></restapi>").size() == 1);   // not ASCII
+	CHECK(errorsOf("<restapi><log unknown=\"1\"/></restapi>").size() == 1);
+
+	bool seen = false;
+	std::vector<std::string> lines = d.describe();
+	for (size_t i = 0; i < lines.size(); i++)
+		if (lines[i] == "log.max_bytes = 10485760")
+			seen = true;
+	CHECK(seen);
 }
 
 TEST_CASE("ISO 8601 times") {

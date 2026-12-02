@@ -27,6 +27,7 @@ $CXX -std=c++11 -Wall -Wextra -o "$OUT" -I Tp -I Tests \
 	Tests/rest/RestServiceTest.cpp \
 	Tests/rest/RestSpecTest.cpp \
 	Tests/rest/RestModelTest.cpp \
+	Tests/rest/RestRobustTest.cpp \
 	$UNITS
 
 exec "$OUT" "$@"

@@ -17,6 +17,7 @@
 #include "HkDeclare.h"
 #include "BuildNo.h"
 #include "RestApp.h"
+#include "RestLock.h"
 #include "RestModel.h"
 
 using namespace rest;
@@ -192,7 +193,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 
 	if (id == R_V1_COMPETITION) {
 		CompetitionInfo c;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk1(&tall_CriticalSection);
 		c.name = utf8FromWide(kilpailu);
 		int y, mo, d;
 		if (pvparam[k_pv].Date > 1 && pvparam[k_pv].Date < 73110) {
@@ -205,7 +206,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 		c.subSport = letterName(kilpparam.alalaji, SUB_LETTERS, SUB_NAMES);
 		c.stages = kilpparam.n_pv_akt > 0 ? kilpparam.n_pv_akt : 1;
 		c.activeStage = k_pv + 1;
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk1.release();
 		writeCompetition(out, c, RestService::isoTime(restNowMs(), utcOff));
 		return HandlerResult();
 	}
@@ -213,9 +214,9 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 	if (id == R_V1_CLASSES || id == R_V1_CLASS_SPLITS || id == R_V1_CONTROLS) {
 		std::vector<ClassSnap> cls;
 		std::vector<ClassCombination> combos;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk2(&tall_CriticalSection);
 		copyClasses(cls, combos);
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk2.release();
 
 		if (id == R_V1_CLASSES) {
 			std::vector<ClassInfo> info;
@@ -251,7 +252,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 		std::vector<std::string> names;
 		std::string cards;
 		int n, pv;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk3(&tall_CriticalSection);
 		n = nrec;
 		pv = k_pv;
 		for (int srj = 0; srj < sarjaluku; srj++)
@@ -260,14 +261,14 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 			cards = "emit";
 		else if (kilpparam.badgelaji == L'I')
 			cards = "sportident";
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk3.release();
 
 		std::vector<ClassStatusInfo> byClass(names.size());
 		for (size_t i = 0; i < names.size(); i++)
 			byClass[i].className = names[i];
 		kilptietue kilp;
 		for (int d = 1; d < n; d++) {
-			EnterCriticalSection(&tall_CriticalSection);
+			rest::CsGuard lk4(&tall_CriticalSection);
 			bool stageChanged = vaiheenvaihto || k_pv != pv;
 			int srj = -1;
 			wchar_t st = 0;
@@ -280,7 +281,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 					finish = kilp.p_aika(0, 1) != 0;
 				}
 			}
-			LeaveCriticalSection(&tall_CriticalSection);
+			lk4.release();
 			if (stageChanged)
 				return HandlerResult::fail(503, "not_ready", "Stage change in progress.");
 			if (srj >= 0 && srj < (int)byClass.size())
@@ -331,7 +332,9 @@ void hkRestStart(void)
 // Called from TFormMain::FormCloseQuery before lopetus1().
 void hkRestStop(void)
 {
-	restApiStop();
-	delete hkData;
+	// If the server could not stop its threads, the data provider stays in
+	// memory for them (review of #113, finding 3).
+	if (restApiStop())
+		delete hkData;
 	hkData = 0;
 }

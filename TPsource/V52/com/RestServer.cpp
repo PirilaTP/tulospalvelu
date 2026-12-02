@@ -44,6 +44,7 @@ struct RestServer::Impl {
 	volatile LONG stopping;
 	bool running;
 	bool wsaStarted;
+	bool abandoned;                 // threads still running after stop()
 	int boundPort;
 
 	void log(const std::string &line)
@@ -172,7 +173,7 @@ static ServiceResult callService(RestServer::Impl *srv, const HttpRequest *req, 
 		if (req)
 			res = srv->service->handle(*req, peer, nowMs(), utcOffsetMinutes());
 		else
-			res = srv->service->parseError(parseStatus, parseCode, peer);
+			res = srv->service->parseError(parseStatus, parseCode, peer, nowMs());
 	}
 	catch (std::exception &e) {
 		failed = true;
@@ -367,12 +368,15 @@ RestServer::RestServer(RestService *service, RestLogFn log, void *logCtx,
 	impl_->stopping = 0;
 	impl_->running = false;
 	impl_->wsaStarted = false;
+	impl_->abandoned = false;
 	impl_->boundPort = 0;
 }
 
 RestServer::~RestServer()
 {
 	stop();
+	if (impl_->abandoned)
+		return;   // a thread may still use impl_: leaked on purpose, the process is closing
 	CloseHandle(impl_->allClosed);
 	DeleteCriticalSection(&impl_->connLock);
 	DeleteCriticalSection(&impl_->serviceLock);
@@ -472,17 +476,26 @@ fail:
 	return false;
 }
 
-void RestServer::stop()
+bool RestServer::abandoned() const
+{
+	return impl_->abandoned;
+}
+
+bool RestServer::stop()
 {
 	Impl *p = impl_;
 	if (!p->running)
-		return;
+		return !p->abandoned;
 	InterlockedExchange(&p->stopping, 1);
+	bool clean = true;
 
 	// Unblocks accept().
 	closesocket(p->listenSock);
 	p->listenSock = INVALID_SOCKET;
-	WaitForSingleObject(p->acceptThread, INFINITE);
+	if (WaitForSingleObject(p->acceptThread, (DWORD)p->timeouts.stopWaitMs) != WAIT_OBJECT_0) {
+		p->log("error stop the accept thread did not end");
+		clean = false;
+	}
 	CloseHandle(p->acceptThread);
 	p->acceptThread = 0;
 
@@ -493,16 +506,22 @@ void RestServer::stop()
 		shutdown(p->conns[i]->sock, SD_BOTH);
 	LeaveCriticalSection(&p->connLock);
 
-	if (WaitForSingleObject(p->allClosed, 10000) != WAIT_OBJECT_0) {
-		p->log("stop waiting for connections");
-		WaitForSingleObject(p->allClosed, INFINITE);
+	if (WaitForSingleObject(p->allClosed, (DWORD)p->timeouts.stopWaitMs) != WAIT_OBJECT_0) {
+		p->log("error stop the API did not stop: a connection thread is still running");
+		clean = false;
 	}
 
-	WSACleanup();
-	p->wsaStarted = false;
+	if (clean) {
+		WSACleanup();
+		p->wsaStarted = false;
+	}
+	else {
+		p->abandoned = true;   // keep Winsock and the memory for the running threads
+	}
 	p->running = false;
 	p->boundPort = 0;
-	p->log("stopped");
+	p->log(clean ? "stopped" : "stopped_with_threads_running");
+	return clean;
 }
 
 bool RestServer::running() const

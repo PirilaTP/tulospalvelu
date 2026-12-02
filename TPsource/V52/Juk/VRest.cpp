@@ -19,6 +19,7 @@
 #include "VDeclare.h"
 #include "BuildNo.h"
 #include "RestApp.h"
+#include "RestLock.h"
 #include "RestModel.h"
 
 using namespace rest;
@@ -161,7 +162,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 	if (id == R_V1_COMPETITION) {
 		CompetitionInfo c;
 		c.relay = true;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk1(&tall_CriticalSection);
 		c.name = utf8FromWide(kilpailu);
 		int y, mo, d;
 		if (competitionDate(y, mo, d)) {
@@ -170,7 +171,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 			c.date = b;
 		}
 		c.sport = sportName(kilpparam.kilplaji);
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk1.release();
 		writeCompetition(out, c, RestService::isoTime(restNowMs(), utcOff));
 		return HandlerResult();
 	}
@@ -179,9 +180,9 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		|| id == R_V1_CONTROLS) {
 		std::vector<ClassSnap> cls;
 		std::vector<ClassCombination> combos;
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk2(&tall_CriticalSection);
 		copyClasses(cls, combos);
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk2.release();
 		std::vector<CourseDef> noCourses;
 
 		if (id == R_V1_CLASSES) {
@@ -239,7 +240,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		StatusCounts totals;
 		std::string cards;
 		wchar_t b[LPSARJA + 1];
-		EnterCriticalSection(&tall_CriticalSection);
+		rest::CsGuard lk3(&tall_CriticalSection);
 		if (kilpparam.badgelaji == L'E')
 			cards = "emit";
 		else if (kilpparam.badgelaji == L'I')
@@ -274,7 +275,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 			rows.push_back(team);
 			rows.insert(rows.end(), legs.begin(), legs.end());
 		}
-		LeaveCriticalSection(&tall_CriticalSection);
+		lk3.release();
 		writeStatus(out, cards, totals, rows);
 		return HandlerResult();
 	}
@@ -317,7 +318,9 @@ void vRestStart(void)
 // Called from TFormMain::FormCloseQuery before lopetus1().
 void vRestStop(void)
 {
-	restApiStop();
-	delete vData;
+	// If the server could not stop its threads, the data provider stays in
+	// memory for them (review of #113, finding 3).
+	if (restApiStop())
+		delete vData;
 	vData = 0;
 }
