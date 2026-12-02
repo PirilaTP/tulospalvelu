@@ -1,0 +1,1537 @@
+openapi: 3.1.0
+info:
+  title: tulospalvelu REST API
+  version: 1.0.0
+  description: |
+    Read interface of HkKisaWin (individual competition) and ViestiWin
+    (relay) for the commentator information system (CIS), the safety
+    situation picture and other clients. Requirements:
+    doc/rest-api-vaatimukset.md. This file is the single source of the
+    description (V-SPEC-2); the JSON form is generated from it.
+
+    Phase 1 covers the foundation: version, health, descriptions,
+    competition, classes, split points, controls and status. Phase 2 adds
+    standings, passings, competitors and teams from the
+    read models and the event log.
+
+    Clients must ignore unknown fields (V-VER-2). Fields that are not
+    available are null (V-MAL-3). Times are milliseconds and display
+    strings; clock times are ISO 8601 local time with offset (V-API-5).
+  license:
+    name: GPL-3.0-or-later
+    identifier: GPL-3.0-or-later
+  x-asyncapi: /api/v1/asyncapi.json
+servers:
+  - url: /
+    description: Filled in at run time from server.public_base_url or the request (V-SPEC-3).
+tags:
+  - name: service
+    description: Version, health and descriptions. Open without a key (V-VER-6).
+  - name: competition
+    description: Competition, classes and split points.
+  - name: status
+    description: Counts and connections (Seuranta / Status form).
+  - name: results
+    description: Standings and results built from the read models (phase 2).
+  - name: events
+    description: Live events over a WebSocket (phase 3, AsyncAPI description).
+  - name: safety
+    description: Safety picture of the competitors in the forest (phase 3, role safety).
+security:
+  - bearer: []
+  - apiKey: []
+  - {}
+paths:
+  /api:
+    get:
+      tags: [service]
+      operationId: getApiRoot
+      summary: Links to the version, health, descriptions and WebSocket (V-SPEC-7).
+      x-roles: []
+      security: [{}]
+      responses:
+        '200':
+          description: Link list.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Root' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/version:
+    get:
+      tags: [service]
+      operationId: getVersion
+      summary: Service and API version, features of this instance (V-VER-1).
+      x-roles: []
+      security: [{}]
+      responses:
+        '200':
+          description: Version information.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Version' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/health:
+    get:
+      tags: [service]
+      operationId: getHealth
+      summary: Light health check for the reverse proxy and monitoring (V-VER-7).
+      description: Takes no locks, needs no key and is not rate limited.
+      x-roles: []
+      security: [{}]
+      responses:
+        '200':
+          description: Healthy.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          description: Degraded, e.g. data not loaded or the link to the main machine stale.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+  /api/docs:
+    get:
+      tags: [service]
+      operationId: getDocsPage
+      summary: Self-contained HTML page listing the operations (V-SPEC-6).
+      x-roles: []
+      security: [{}]
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html: {}
+        '304': { $ref: '#/components/responses/NotModified' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/v1:
+    get:
+      tags: [service]
+      operationId: getV1Root
+      summary: Same link list as /api (V-SPEC-7).
+      x-roles: []
+      security: [{}]
+      responses:
+        '200':
+          description: Link list.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Root' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/v1/version:
+    get:
+      tags: [service]
+      operationId: getV1Version
+      summary: Same as /api/version (V-VER-1).
+      x-roles: []
+      security: [{}]
+      responses:
+        '200':
+          description: Version information.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Version' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/v1/openapi.json:
+    get:
+      tags: [service]
+      operationId: getOpenApiJson
+      summary: This description as JSON (V-SPEC-1).
+      x-roles: []
+      security: [{}]
+      responses:
+        '200':
+          description: OpenAPI document.
+          content:
+            application/json: {}
+        '304': { $ref: '#/components/responses/NotModified' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/v1/openapi.yaml:
+    get:
+      tags: [service]
+      operationId: getOpenApiYaml
+      summary: This description as YAML (V-SPEC-1).
+      x-roles: []
+      security: [{}]
+      responses:
+        '200':
+          description: OpenAPI document.
+          content:
+            application/yaml: {}
+        '304': { $ref: '#/components/responses/NotModified' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/v1/asyncapi.json:
+    get:
+      tags: [service]
+      operationId: getAsyncApiJson
+      summary: WebSocket description as JSON (V-SPEC-1).
+      x-roles: []
+      security: [{}]
+      responses:
+        '200':
+          description: AsyncAPI document.
+          content:
+            application/json: {}
+        '304': { $ref: '#/components/responses/NotModified' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/v1/asyncapi.yaml:
+    get:
+      tags: [service]
+      operationId: getAsyncApiYaml
+      summary: WebSocket description as YAML (V-SPEC-1).
+      x-roles: []
+      security: [{}]
+      responses:
+        '200':
+          description: AsyncAPI document.
+          content:
+            application/yaml: {}
+        '304': { $ref: '#/components/responses/NotModified' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/v1/competition:
+    get:
+      tags: [competition]
+      operationId: getCompetition
+      summary: Competition basics (V-KIL-1).
+      x-roles: [public]
+      responses:
+        '200':
+          description: Competition.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Competition' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/classes:
+    get:
+      tags: [competition]
+      operationId: getClasses
+      summary: Classes and class combinations (V-KIL-2, V-KIL-3).
+      x-roles: [public]
+      responses:
+        '200':
+          description: Classes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClassList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/classes/{class}/splits:
+    get:
+      tags: [competition]
+      operationId: getClassSplits
+      summary: Split points of a class in order, finish last (V-VAP-1..3, V-VAP-5).
+      description: In a relay this lists the first leg; use the legs path for other legs.
+      x-roles: [public]
+      parameters:
+        - $ref: '#/components/parameters/Class'
+        - $ref: '#/components/parameters/MinLevel'
+      responses:
+        '200':
+          description: Split points.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SplitList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/classes/{class}/legs/{leg}/splits:
+    get:
+      tags: [competition]
+      operationId: getClassLegSplits
+      summary: Split points of one relay leg (V-VAP-1, V-API-11). Relay only; 400 in an individual competition.
+      x-roles: [public]
+      parameters:
+        - $ref: '#/components/parameters/Class'
+        - $ref: '#/components/parameters/Leg'
+        - $ref: '#/components/parameters/MinLevel'
+      responses:
+        '200':
+          description: Split points.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SplitList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/controls:
+    get:
+      tags: [competition]
+      operationId: getControls
+      summary: Every control code used as a split point, with the classes and legs using it (V-VAP-4).
+      x-roles: [public]
+      parameters:
+        - $ref: '#/components/parameters/MinLevel'
+      responses:
+        '200':
+          description: Controls.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ControlList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/status:
+    get:
+      tags: [status]
+      operationId: getStatus
+      summary: Totals and per-class counts (V-STA-1..3).
+      x-roles: [commentator, operations]
+      responses:
+        '200':
+          description: Status.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Status' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/status/connections:
+    get:
+      tags: [status]
+      operationId: getStatusConnections
+      summary: Data transfer links of this instance (V-STA-4).
+      x-roles: [operations]
+      responses:
+        '200':
+          description: Connections.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Connections' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/classes/{class}/standings:
+    get:
+      tags: [results]
+      operationId: getClassStandings
+      summary: Standings of a class at a point (V-SRJ-1..6).
+      description: |
+        Rows in the order of the chosen point, with the same rank rule as the
+        program (equal times share a rank). Built from a read model that is
+        rebuilt when the class changes (V-VM-4); data_version is the version
+        of that model. The answer has an ETag, and If-None-Match gives 304
+        (V-PAIV-1). Because result_age_s changes with the clock, the ETag
+        changes every second (V-VM-8). In a relay this is the last leg.
+      x-roles: [public]
+      parameters:
+        - $ref: '#/components/parameters/Class'
+        - $ref: '#/components/parameters/Point'
+        - $ref: '#/components/parameters/Upcoming'
+        - $ref: '#/components/parameters/Include'
+        - $ref: '#/components/parameters/Splits'
+        - $ref: '#/components/parameters/SplitMode'
+        - $ref: '#/components/parameters/MinLevel'
+      responses:
+        '200':
+          description: Standings.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Standings' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/classes/{class}/legs/{leg}/standings:
+    get:
+      tags: [results]
+      operationId: getClassLegStandings
+      summary: Standings of one relay leg (V-SRJ-1..6, V-API-11). Relay only; 400 in an individual competition.
+      description: |
+        Rows are teams; time_ms is the team's time from the start at the
+        point of this leg. For a parallel leg the row shows the leg's first
+        runner and the team's rank.
+      x-roles: [public]
+      parameters:
+        - $ref: '#/components/parameters/Class'
+        - $ref: '#/components/parameters/Leg'
+        - $ref: '#/components/parameters/Point'
+        - $ref: '#/components/parameters/Upcoming'
+        - $ref: '#/components/parameters/Include'
+        - $ref: '#/components/parameters/Splits'
+        - $ref: '#/components/parameters/SplitMode'
+        - $ref: '#/components/parameters/MinLevel'
+      responses:
+        '200':
+          description: Standings.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Standings' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/controls/{code}/passings:
+    get:
+      tags: [results]
+      operationId: getControlPassings
+      summary: Passings of a control, newest first (V-PST-1..5).
+      description: |
+        From the event log, which is written when a time is saved (V-VM-17);
+        not cached (V-VM-12). Poll with since = last_seq of the previous answer.
+        gap is true when events after since were already overwritten (the
+        buffer holds events.buffer_size events). A cleared time is a
+        correction with time_ms null and cleared true (V-PST-9).
+      x-roles: [commentator]
+      parameters:
+        - $ref: '#/components/parameters/Code'
+        - $ref: '#/components/parameters/Classes'
+        - $ref: '#/components/parameters/Since'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Types'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Passings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/competitors:
+    get:
+      tags: [results]
+      operationId: searchCompetitors
+      summary: Find competitors by id or name (V-KLP-3).
+      description: |
+        All given criteria must match. In a relay the hits are runners, with
+        their team and leg. At most 100 hits.
+      x-roles: [commentator]
+      parameters:
+        - $ref: '#/components/parameters/IofId'
+        - $ref: '#/components/parameters/NationalId'
+        - $ref: '#/components/parameters/TextId'
+        - $ref: '#/components/parameters/Name'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitorSearchResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/competitors/{bib}:
+    get:
+      tags: [results]
+      operationId: getCompetitor
+      summary: One competitor with every split, the result and the running state (V-KLP-1, V-KLP-2). Individual competition only.
+      description: |
+        ids are given to the commentator role and higher, and only the ids
+        that exist (V-KLP-2).
+      x-roles: [public]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/MinLevel'
+      responses:
+        '200':
+          description: OK.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitorDetail' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/teams/{bib}:
+    get:
+      tags: [results]
+      operationId: getTeam
+      summary: A relay team with the result of every leg (V-KLP-1, V-API-11). Relay only.
+      x-roles: [public]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/teams/{bib}/legs/{leg}:
+    get:
+      tags: [results]
+      operationId: getTeamLeg
+      summary: One leg of a relay team with its splits (V-KLP-1, V-API-11). Relay only.
+      x-roles: [public]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/Leg'
+        - $ref: '#/components/parameters/MinLevel'
+      responses:
+        '200':
+          description: OK.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitorDetail' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/status/api:
+    get:
+      tags: [status]
+      operationId: getStatusApi
+      summary: 'State of the API itself: response cache, read models, events (V-STA-5, V-VM-10).'
+      x-roles: [operations]
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/v1/ws:
+    get:
+      tags: [events]
+      operationId: openWebSocket
+      summary: 'WebSocket for live events (V-WS-1..8): upgrade, then the messages of the AsyncAPI description.'
+      description: |
+        RFC 6455 upgrade (Upgrade: websocket, Sec-WebSocket-Version: 13). Subprotocol
+        tulospalvelu.v1 (V-VER-5): if the client offers subprotocols, this one must be among
+        them. The key goes in the Authorization header or, from a browser, in ?key= (V-WS-2).
+        The messages are described in /api/v1/asyncapi.json (V-WS-8).
+      x-roles: [commentator]
+      parameters:
+        - name: key
+          in: query
+          required: false
+          description: API key for browsers, which cannot set headers on a WebSocket (V-WS-2).
+          schema: { type: string }
+      responses:
+        '101':
+          description: Switching Protocols; the connection is a WebSocket from here on.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: The key's roles do not allow this, or the offered subprotocols are not supported.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '426':
+          description: Not a WebSocket upgrade, or a WebSocket version other than 13.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/safety/summary:
+    get:
+      tags: [safety]
+      operationId: getSafetySummary
+      summary: 'Safety picture: counts in total, by class, course, start place and last control seen (V-TUR-1, V-TUR-6).'
+      description: |
+        Computed from the read model of the whole competition (V-VM-5) at the time of the
+        request. In the forest = start passed, no finish, no status K, H or E. Ignores
+        visibility levels and hidden results (V-TUR-5).
+      x-roles: [safety]
+      parameters:
+        - { $ref: '#/components/parameters/MaxTimeMin' }
+        - { $ref: '#/components/parameters/LeaderFactor' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SafetySummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/safety/in-forest:
+    get:
+      tags: [safety]
+      operationId: getSafetyInForest
+      summary: Competitors (relay runners) in the forest, with last seen, overdue and uncertain (V-TUR-2..4).
+      x-roles: [safety]
+      parameters:
+        - name: class
+          in: query
+          required: false
+          description: Class name or id (V-API-8).
+          schema: { type: string }
+        - name: course
+          in: query
+          required: false
+          schema: { type: string }
+        - name: start
+          in: query
+          required: false
+          description: Start place as in the answer (start_place).
+          schema: { type: string }
+        - name: last_code
+          in: query
+          required: false
+          description: Control code of the last split seen; start = none yet.
+          schema: { type: string }
+        - { $ref: '#/components/parameters/MaxTimeMin' }
+        - { $ref: '#/components/parameters/LeaderFactor' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SafetyInForest' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/safety/last-seen:
+    get:
+      tags: [safety]
+      operationId: getSafetyLastSeen
+      summary: Number of competitors in the forest by the last control seen (V-TUR-6).
+      x-roles: [safety]
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SafetyLastSeen' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/safety/changeover:
+    get:
+      tags: [safety]
+      operationId: getSafetyChangeover
+      summary: 'Relay: estimate of runners in the changeover area (V-TUR-10..15).'
+      x-roles: [safety]
+      parameters:
+        - name: class
+          in: query
+          required: false
+          schema: { type: string }
+        - name: leg
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - name: list
+          in: query
+          required: false
+          description: true adds the runners and the rule that counts them.
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SafetyChangeover' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: "Authorization: Bearer <key> (V-AUT-2)."
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  parameters:
+    MaxTimeMin:
+      name: max_time_min
+      in: query
+      required: false
+      description: Overrides safety.max_time_min for this request (V-TUR-3).
+      schema: { type: integer, minimum: 1, maximum: 1440 }
+    LeaderFactor:
+      name: leader_factor
+      in: query
+      required: false
+      description: Overrides safety.leader_factor for this request (V-TUR-3).
+      schema: { type: number, minimum: 1, maximum: 10 }
+    Class:
+      name: class
+      in: path
+      required: true
+      description: Class name (e.g. H21) or class id; a class combination is also accepted (V-API-8).
+      schema: { type: string }
+    Leg:
+      name: leg
+      in: path
+      required: true
+      description: Leg number, 1-based (V-API-11).
+      schema: { type: integer, minimum: 1 }
+    MinLevel:
+      name: min_level
+      in: query
+      required: false
+      description: Stricter visibility limit than the role allows; a looser one is ignored (V-JUL-1). Default is the role's level.
+      schema: { type: integer, minimum: 0, maximum: 10 }
+    Point:
+      name: point
+      in: query
+      required: false
+      description: |
+        Point of the standings (V-API-4): finish, start, dnf (dsq and dnf
+        rows), or a split point id "{code}" / "{code}.{n}" as listed by the
+        splits operation. Default finish.
+      schema: { type: string, default: finish }
+    Upcoming:
+      name: upcoming
+      in: query
+      required: false
+      description: With point=start, only those who have not started yet, in start order (V-SRJ-6). Default false.
+      schema: { type: boolean, default: false }
+    Include:
+      name: include
+      in: query
+      required: false
+      description: Comma list of dnf, dsq, dns; such rows are added after the ranked ones (V-SRJ-3). Default none.
+      schema: { type: string, examples: ['dnf,dsq,dns'] }
+    Splits:
+      name: splits
+      in: query
+      required: false
+      description: all, or a comma list of point ids; adds those split times to every row (V-SRJ-4). Default none.
+      schema: { type: string, examples: [all, '31,finish'] }
+    SplitMode:
+      name: split_mode
+      in: query
+      required: false
+      description: cumulative (time from the start) or leg (time from the previous visible point, ranked among the ranked rows). Default cumulative.
+      schema: { type: string, enum: [cumulative, leg], default: cumulative }
+    Code:
+      name: code
+      in: path
+      required: true
+      description: Control code, finish, or all (V-PST-2).
+      schema: { type: string, examples: ['31', finish, all] }
+    Classes:
+      name: classes
+      in: query
+      required: false
+      description: Comma list of class names or ids. Default all classes.
+      schema: { type: string }
+    Since:
+      name: since
+      in: query
+      required: false
+      description: Only events with seq greater than this (V-PST-3). Default 0.
+      schema: { type: integer, minimum: 0, default: 0 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: At most this many events (the newest). Default 50.
+      schema: { type: integer, minimum: 1, maximum: 500, default: 50 }
+    Types:
+      name: types
+      in: query
+      required: false
+      description: Comma list of event types (V-PST-5). Default passing,correction.
+      schema: { type: string, examples: ['passing,correction,status'] }
+    Bib:
+      name: bib
+      in: path
+      required: true
+      description: Competitor or team number.
+      schema: { type: integer, minimum: 1 }
+    IofId:
+      name: iof_id
+      in: query
+      required: false
+      description: IOF id (lisno[1]).
+      schema: { type: integer, minimum: 1 }
+    NationalId:
+      name: national_id
+      in: query
+      required: false
+      description: National licence id (lisno[0]; relay runner lisno).
+      schema: { type: integer, minimum: 1 }
+    TextId:
+      name: text_id
+      in: query
+      required: false
+      description: Text id (wrkoodi).
+      schema: { type: string }
+    Name:
+      name: name
+      in: query
+      required: false
+      description: Part of the name, at least 2 characters; ASCII letters ignore case.
+      schema: { type: string, minLength: 2 }
+  headers:
+    ETag:
+      description: Version of the read model and a hash of the request (V-VM-7); for If-None-Match.
+      schema: { type: string }
+    XApiVersion:
+      description: API version of the answering instance (V-VER-3).
+      schema: { type: string }
+  responses:
+    NotModified:
+      description: Not modified (If-None-Match matched the ETag).
+    BadRequest:
+      description: Invalid parameter.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Key missing, invalid or expired.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: The key's roles do not allow the operation, or the key is not allowed from this address.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Unknown class, leg or code.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Too many requests; see Retry-After (V-SEC-2).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unavailable:
+      description: Data not loaded yet (not_ready) or the document not in this build (not_available).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, description: 'Machine-readable code, e.g. not_found, invalid_key.' }
+        message: { type: string }
+    Links:
+      type: object
+      properties:
+        version: { type: string }
+        health: { type: string }
+        openapi: { type: string }
+        asyncapi: { type: string }
+        docs: { type: string }
+        ws: { type: string }
+    Root:
+      type: object
+      required: [service, api_version, links]
+      properties:
+        service: { type: string, const: tulospalvelu-rest }
+        api_version: { type: string }
+        links: { $ref: '#/components/schemas/Links' }
+    Features:
+      type: object
+      properties:
+        websocket: { type: boolean }
+        entry: { type: boolean }
+        documents:
+          type: object
+          properties:
+            html: { type: boolean }
+            json: { type: boolean }
+            pdf: { type: boolean }
+            iof_xml: { type: boolean }
+        safety: { type: boolean }
+        sportident: { type: boolean }
+        auth: { type: string, enum: ['on', 'off'] }
+    Version:
+      type: object
+      required: [service, application, domain, app_version, app_build, api_version, api_versions_supported, features, links]
+      properties:
+        service: { type: string, const: tulospalvelu-rest }
+        application: { type: string, enum: [HkKisaWin, ViestiWin] }
+        domain: { type: string, enum: [individual, relay] }
+        app_version: { type: string, examples: ['5.21'] }
+        app_build: { type: string, examples: [5.22.002/2026-07-31] }
+        git_commit: { type: [string, 'null'], description: Shown only with docs.public_details or the operations role (V-VER-6). }
+        api_version: { type: string, examples: [1.0.0] }
+        api_versions_supported: { type: array, items: { type: string } }
+        openapi_version: { type: [string, 'null'] }
+        asyncapi_version: { type: [string, 'null'] }
+        websocket_protocol: { type: string, const: tulospalvelu.v1 }
+        features: { $ref: '#/components/schemas/Features' }
+        started_at: { type: [string, 'null'], format: date-time }
+        uptime_s: { type: [integer, 'null'] }
+        links: { $ref: '#/components/schemas/Links' }
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        reasons:
+          type: array
+          items: { type: string, enum: [not_ready, stale, no_data_provider] }
+    Source:
+      type: object
+      required: [mode, last_update, last_update_age_s]
+      properties:
+        mode: { type: string, examples: [network-client] }
+        last_update: { type: [string, 'null'], format: date-time }
+        last_update_age_s: { type: [integer, 'null'] }
+    Envelope:
+      type: object
+      description: Fields in every data response (V-API-10).
+      required: [generated, stage, data_version, source]
+      properties:
+        generated: { type: string, format: date-time }
+        stage: { type: integer, minimum: 1 }
+        data_version: { type: integer, description: Change counter (V-VM-1); not the service version. }
+        source: { $ref: '#/components/schemas/Source' }
+    Competition:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [name, kind, stages]
+          properties:
+            name: { type: string }
+            date: { type: [string, 'null'], format: date }
+            sport: { type: [string, 'null'] }
+            sub_sport: { type: [string, 'null'] }
+            kind: { type: string, enum: [individual, relay] }
+            stages: { type: integer, minimum: 1 }
+            active_stage: { type: integer, minimum: 1 }
+            server_time: { type: string, format: date-time }
+            active_heat: { type: [integer, 'null'] }
+    ClassItem:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        long_name: { type: [string, 'null'] }
+        distance: { type: [string, 'null'], description: Class distance as entered. }
+        first_start: { type: [string, 'null'], format: date-time }
+        start_type: { type: [string, 'null'], enum: [interval, pursuit, mass, null] }
+        hidden_results: { type: boolean }
+        entries: { type: integer }
+        legs: { type: [integer, 'null'], description: Relay only. }
+        mass_starts:
+          type: [array, 'null']
+          description: Relay leg mass start times (ylahto), index = leg - 1.
+          items: { type: [string, 'null'], format: date-time }
+    ClassCombination:
+      type: object
+      required: [name, classes]
+      properties:
+        name: { type: string }
+        classes: { type: array, items: { type: string } }
+    ClassList:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [classes]
+          properties:
+            classes: { type: array, items: { $ref: '#/components/schemas/ClassItem' } }
+            combinations: { type: array, items: { $ref: '#/components/schemas/ClassCombination' } }
+    Split:
+      type: object
+      required: [index, code, occurrence, distance_source]
+      properties:
+        index: { type: integer, description: Position 1..n; the finish is last. }
+        code: { type: string, description: 'Control code, or "finish".' }
+        occurrence: { type: integer, minimum: 1, description: 'n-th passing of a repeated code; the point id is "{code}.{n}" (V-VAP-3).' }
+        point: { type: string, description: 'Stable point id: "{code}", "{code}.{n}" or "finish" (V-API-4).' }
+        name: { type: [string, 'null'] }
+        distance_m: { type: [integer, 'null'] }
+        distance_min_m: { type: [integer, 'null'] }
+        distance_max_m: { type: [integer, 'null'] }
+        distance_source: { type: string, enum: [course, text, class, none] }
+        visibility: { type: integer, minimum: 0, maximum: 10 }
+    SplitList:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [class, splits]
+          properties:
+            class: { type: string }
+            leg: { type: integer }
+            splits: { type: array, items: { $ref: '#/components/schemas/Split' } }
+    ControlUse:
+      type: object
+      required: [class, index]
+      properties:
+        class: { type: string }
+        leg: { type: integer }
+        index: { type: integer }
+        occurrence: { type: integer }
+        distance_m: { type: [integer, 'null'] }
+    Control:
+      type: object
+      required: [code, used_in]
+      properties:
+        code: { type: string }
+        x: { type: [number, 'null'] }
+        y: { type: [number, 'null'] }
+        used_in: { type: array, items: { $ref: '#/components/schemas/ControlUse' } }
+    ControlList:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [controls]
+          properties:
+            controls: { type: array, items: { $ref: '#/components/schemas/Control' } }
+    Counts:
+      type: object
+      properties:
+        registered: { type: integer }
+        results: { type: integer }
+        dnf: { type: integer }
+        dsq: { type: integer }
+        dns: { type: integer }
+        open: { type: integer }
+        cards_presented: { type: [integer, 'null'] }
+        cards_read: { type: [integer, 'null'] }
+    ClassStatus:
+      allOf:
+        - $ref: '#/components/schemas/Counts'
+        - type: object
+          required: [class]
+          properties:
+            class: { type: string }
+            leg: { type: integer }
+            points:
+              type: array
+              description: Times received per control code.
+              items:
+                type: object
+                properties:
+                  point: { type: string }
+                  times: { type: integer }
+            last_result_at: { type: [string, 'null'], format: date-time }
+            prizes_awarded: { type: [boolean, 'null'] }
+    Status:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [totals, by_class]
+          properties:
+            card_system: { type: [string, 'null'], enum: [emit, sportident, null] }
+            totals: { $ref: '#/components/schemas/Counts' }
+            by_class: { type: array, items: { $ref: '#/components/schemas/ClassStatus' } }
+    Connection:
+      type: object
+      properties:
+        index: { type: integer }
+        type: { type: string, examples: [udp, tcp, tcp-xml, serial] }
+        target: { type: string }
+        direction: { type: string, enum: [in, out, both] }
+        state: { type: string, enum: [open, closed, error] }
+        queued: { type: integer }
+        sent: { type: integer }
+    Connections:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [connections]
+          properties:
+            connections: { type: array, items: { $ref: '#/components/schemas/Connection' } }
+    StandingsPoint:
+      type: object
+      required: [point, index, name]
+      properties:
+        point: { type: string, description: 'finish, start, dnf or a split point id.' }
+        index: { type: [integer, 'null'], description: Split index 1..n+1 (finish last); null for start and dnf. }
+        name: { type: [string, 'null'] }
+    PassedPoint:
+      type: object
+      required: [point, index, time_ms, time, rank]
+      properties:
+        point: { type: string }
+        index: { type: integer }
+        time_ms: { type: integer }
+        time: { type: string }
+        rank: { type: [integer, 'null'] }
+    SplitTime:
+      type: object
+      required: [point, index, time_ms, time, rank, behind_ms]
+      properties:
+        point: { type: string }
+        index: { type: integer }
+        time_ms: { type: [integer, 'null'] }
+        time: { type: [string, 'null'] }
+        rank: { type: [integer, 'null'] }
+        behind_ms: { type: [integer, 'null'] }
+    Team:
+      type: object
+      required: [name, number]
+      properties:
+        name: { type: [string, 'null'], description: Club and team number as the program shows them. }
+        number: { type: integer }
+    StandingsRow:
+      type: object
+      required: [rank, bib, name, start_time, time_ms, time, behind_ms, behind, status, status_code, result_age_s, last_passed]
+      properties:
+        rank: { type: [integer, 'null'], description: Null for rows that are not ranked at the point. }
+        bib: { type: integer }
+        first_name: { type: [string, 'null'] }
+        last_name: { type: [string, 'null'] }
+        name: { type: string, description: Full name as the program shows it. }
+        club: { type: [string, 'null'] }
+        club_short: { type: [string, 'null'] }
+        country: { type: [string, 'null'] }
+        team: { $ref: '#/components/schemas/Team' }
+        start_time: { type: [string, 'null'], format: date-time }
+        time_ms: { type: [integer, 'null'] }
+        time: { type: [string, 'null'], examples: ['1:02:03', '40:00.5'] }
+        behind_ms: { type: [integer, 'null'] }
+        behind: { type: [string, 'null'], examples: ['+1:40'] }
+        status:
+          type: string
+          description: IOF 3.0 ResultStatus as the program writes it to IOF XML (V-API-6).
+          enum: [OK, Finished, Active, Disqualified, DidNotFinish, DidNotStart, DidNotEnter, MissingPunch, OverTime, NotCompeting]
+        status_code: { type: string, description: 'The program''s status letter (-TIHKOEVPXMB).' }
+        result_age_s: { type: [integer, 'null'], description: Seconds since the time at the point was made (V-SRJ-2). }
+        last_passed:
+          oneOf:
+            - $ref: '#/components/schemas/PassedPoint'
+            - type: 'null'
+        splits: { type: array, items: { $ref: '#/components/schemas/SplitTime' } }
+    Standings:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [class, point, count, rows]
+          properties:
+            class:
+              type: object
+              required: [id, name]
+              properties:
+                id: { type: integer }
+                name: { type: string }
+            leg: { type: integer, description: Relay only. }
+            point: { $ref: '#/components/schemas/StandingsPoint' }
+            count: { type: integer }
+            rows: { type: array, items: { $ref: '#/components/schemas/StandingsRow' } }
+    Passing:
+      type: object
+      required: [seq, type, recorded_at, bib, name, point, time_ms, status, cleared]
+      properties:
+        seq: { type: integer }
+        type: { type: string, enum: [passing, status, correction, start_change, punch, penalty, competitor_update] }
+        recorded_at: { type: string, format: date-time, description: When the program saved it. }
+        class: { type: [string, 'null'] }
+        leg: { type: integer, description: Relay only. }
+        bib: { type: integer }
+        name: { type: string }
+        club: { type: [string, 'null'] }
+        country: { type: [string, 'null'] }
+        point: { type: string, enum: [start, finish, split] }
+        index: { type: [integer, 'null'], description: Split index of the class (leg). }
+        control_code: { type: [integer, 'null'] }
+        time_ms: { type: [integer, 'null'] }
+        time: { type: [string, 'null'] }
+        clock_time: { type: [string, 'null'], format: date-time }
+        rank: { type: [integer, 'null'], description: The program's rank at the point when saved (individual competition). }
+        behind_ms: { type: [integer, 'null'] }
+        status: { type: string }
+        status_code: { type: string }
+        cleared: { type: boolean }
+        card: { type: [integer, 'null'], description: 'Card number; WebSocket messages to the safety role only (V-WS-6, V-MAL-5).' }
+    Passings:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [control, last_seq, gap, more, passings]
+          properties:
+            control: { type: string }
+            last_seq: { type: integer }
+            gap: { type: boolean }
+            more: { type: boolean }
+            passings: { type: array, items: { $ref: '#/components/schemas/Passing' } }
+    Ids:
+      type: object
+      description: Only the ids that exist; in a relay iof is always null (V-KLP-2, V-KLP-8).
+      properties:
+        iof: { type: [integer, 'null'] }
+        national: { type: integer }
+        text: { type: string }
+    CompetitorIdentity:
+      type: object
+      required: [class, bib, name, status, status_code]
+      properties:
+        class:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        leg: { type: integer, description: Relay only. }
+        bib: { type: integer }
+        first_name: { type: [string, 'null'] }
+        last_name: { type: [string, 'null'] }
+        name: { type: string }
+        club: { type: [string, 'null'] }
+        club_short: { type: [string, 'null'] }
+        country: { type: [string, 'null'] }
+        team: { $ref: '#/components/schemas/Team' }
+        ids: { $ref: '#/components/schemas/Ids' }
+        status: { type: string }
+        status_code: { type: string }
+    PointResult:
+      type: object
+      required: [time_ms, time, rank, behind_ms, behind]
+      properties:
+        time_ms: { type: [integer, 'null'] }
+        time: { type: [string, 'null'] }
+        rank: { type: [integer, 'null'] }
+        behind_ms: { type: [integer, 'null'] }
+        behind: { type: [string, 'null'] }
+    CompetitorSplit:
+      allOf:
+        - $ref: '#/components/schemas/PointResult'
+        - type: object
+          required: [point, index]
+          properties:
+            point: { type: string }
+            index: { type: integer }
+            name: { type: [string, 'null'] }
+            clock_time: { type: [string, 'null'], format: date-time }
+    Running:
+      type: object
+      required: [elapsed_ms, elapsed, virtual_rank]
+      properties:
+        elapsed_ms: { type: integer }
+        elapsed: { type: string }
+        virtual_rank: { type: integer, description: Rank the running time would have among the finished. }
+    CompetitorDetail:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - $ref: '#/components/schemas/CompetitorIdentity'
+        - type: object
+          required: [splits, result, running]
+          properties:
+            start_time: { type: [string, 'null'], format: date-time }
+            splits: { type: array, items: { $ref: '#/components/schemas/CompetitorSplit' } }
+            result: { $ref: '#/components/schemas/PointResult' }
+            running:
+              oneOf:
+                - $ref: '#/components/schemas/Running'
+                - type: 'null'
+    CompetitorSearchResult:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [count, competitors]
+          properties:
+            count: { type: integer }
+            more: { type: boolean, description: More than 100 hits; refine the search. }
+            competitors: { type: array, items: { $ref: '#/components/schemas/CompetitorIdentity' } }
+    TeamLeg:
+      allOf:
+        - $ref: '#/components/schemas/PointResult'
+        - type: object
+          required: [leg, runner, status, status_code]
+          properties:
+            leg: { type: integer }
+            runner:
+              type: object
+              properties:
+                first_name: { type: [string, 'null'] }
+                last_name: { type: [string, 'null'] }
+                name: { type: string }
+                ids: { $ref: '#/components/schemas/Ids' }
+            status: { type: string }
+            status_code: { type: string }
+    TeamDetail:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [class, bib, team, legs]
+          properties:
+            class:
+              type: object
+              properties:
+                id: { type: integer }
+                name: { type: string }
+            bib: { type: integer }
+            team: { $ref: '#/components/schemas/Team' }
+            club: { type: [string, 'null'] }
+            country: { type: [string, 'null'] }
+            legs: { type: array, items: { $ref: '#/components/schemas/TeamLeg' } }
+    SafetyLimits:
+      type: object
+      required: [max_time_min, leader_factor, start_grace_min]
+      properties:
+        max_time_min: { type: integer }
+        leader_factor: { type: number }
+        start_grace_min: { type: integer }
+    SafetyCounts:
+      type: object
+      required: [registered, start_passed, dns, in_forest, finished, dnf, dsq, uncertain, overdue]
+      properties:
+        registered: { type: integer }
+        start_passed: { type: integer }
+        dns: { type: integer }
+        in_forest: { type: integer }
+        finished: { type: integer }
+        dnf: { type: integer }
+        dsq: { type: integer }
+        uncertain: { type: integer, description: 'V-TUR-4: no observation after the start grace, or finished without the card read.' }
+        overdue: { type: integer }
+    LastSeenCount:
+      type: object
+      required: [code, count]
+      properties:
+        code: { type: string, description: 'Control code, va{index} for a point without a code, start = none yet.' }
+        count: { type: integer }
+    SafetySummary:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [stale, limits, totals, by_class, by_course, by_start, by_last_seen]
+          properties:
+            stale: { type: boolean }
+            limits: { $ref: '#/components/schemas/SafetyLimits' }
+            totals:
+              allOf:
+                - $ref: '#/components/schemas/SafetyCounts'
+                - type: object
+                  properties:
+                    teams_in_forest: { type: integer, description: Relay only. }
+            by_class:
+              type: array
+              items:
+                allOf:
+                  - $ref: '#/components/schemas/SafetyCounts'
+                  - type: object
+                    required: [class]
+                    properties:
+                      class: { type: string }
+                      leg: { type: integer, description: Relay only. }
+            by_course:
+              type: array
+              items:
+                allOf:
+                  - $ref: '#/components/schemas/SafetyCounts'
+                  - type: object
+                    properties:
+                      course: { type: [string, 'null'] }
+            by_start:
+              type: array
+              items:
+                allOf:
+                  - $ref: '#/components/schemas/SafetyCounts'
+                  - type: object
+                    properties:
+                      start: { type: [string, 'null'] }
+            by_last_seen: { type: array, items: { $ref: '#/components/schemas/LastSeenCount' } }
+    InForestCompetitor:
+      type: object
+      required: [bib, name, club, class, course, start_place, start_time, running_ms, running_time, last_seen, expected_finish, card, overdue, limit_ms, limit_source, uncertain, uncertain_reason, status_code]
+      properties:
+        bib: { type: integer }
+        leg: { type: integer, description: Relay only. }
+        name: { type: string }
+        club: { type: string }
+        class: { type: string }
+        course: { type: [string, 'null'] }
+        start_place: { type: [string, 'null'] }
+        start_time: { type: [string, 'null'], format: date-time }
+        running_ms: { type: integer }
+        running_time: { type: string }
+        last_seen:
+          type: [object, 'null']
+          properties:
+            control_code: { type: [integer, 'null'] }
+            index: { type: integer }
+            time: { type: [string, 'null'], format: date-time }
+            distance_m: { type: [integer, 'null'], description: From the start along the course. }
+        expected_finish: { type: [string, 'null'], format: date-time, description: Start + median result of the class (leg). }
+        card: { type: [integer, 'null'] }
+        overdue: { type: boolean }
+        limit_ms: { type: [integer, 'null'] }
+        limit_source: { type: [string, 'null'], enum: [class_limit, max_time, leader, null] }
+        uncertain: { type: boolean }
+        uncertain_reason: { type: [string, 'null'], enum: [no_observation, card_not_read, null] }
+        status_code: { type: string }
+    SafetyInForest:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [stale, limits, competitors, count]
+          properties:
+            stale: { type: boolean }
+            limits: { $ref: '#/components/schemas/SafetyLimits' }
+            competitors: { type: array, items: { $ref: '#/components/schemas/InForestCompetitor' } }
+            count: { type: integer }
+    SafetyLastSeen:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [stale, limits, in_forest, by_last_seen]
+          properties:
+            stale: { type: boolean }
+            limits: { $ref: '#/components/schemas/SafetyLimits' }
+            in_forest: { type: integer }
+            by_last_seen: { type: array, items: { $ref: '#/components/schemas/LastSeenCount' } }
+    ChangeoverCounts:
+      type: object
+      required: [waiting_before_start, waiting_for_handover, finished_unchecked]
+      properties:
+        waiting_before_start: { type: integer, description: V-TUR-11. }
+        waiting_for_handover: { type: integer, description: V-TUR-12. }
+        finished_unchecked: { type: integer, description: V-TUR-13. }
+        total: { type: integer }
+    SafetyChangeover:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [stale, limits, total, by_class, by_leg]
+          properties:
+            stale: { type: boolean }
+            limits: { $ref: '#/components/schemas/SafetyLimits' }
+            total: { $ref: '#/components/schemas/ChangeoverCounts' }
+            by_class:
+              type: array
+              items:
+                allOf:
+                  - $ref: '#/components/schemas/ChangeoverCounts'
+                  - type: object
+                    required: [class, phase]
+                    properties:
+                      class: { type: string }
+                      phase: { type: string, enum: [before_start, after_start] }
+            by_leg:
+              type: array
+              items:
+                allOf:
+                  - $ref: '#/components/schemas/ChangeoverCounts'
+                  - type: object
+                    required: [class, leg]
+                    properties:
+                      class: { type: string }
+                      leg: { type: integer }
+            runners:
+              type: array
+              description: With list=true.
+              items:
+                type: object
+                required: [bib, leg, class, name, club, reason]
+                properties:
+                  bib: { type: integer }
+                  leg: { type: integer }
+                  class: { type: string }
+                  name: { type: string }
+                  club: { type: string }
+                  reason: { type: string, enum: [before_start, waiting_for_handover, finished_unchecked] }
+    ApiStatus:
+      type: object
+      required: [generated, uptime_s, ready, response_cache]
+      properties:
+        generated: { type: string, format: date-time }
+        uptime_s: { type: integer }
+        ready: { type: boolean }
+        response_cache:
+          type: object
+          properties:
+            hits: { type: integer }
+            misses: { type: integer }
+            stores: { type: integer }
+            evictions: { type: integer }
+            rejected: { type: integer }
+            entries: { type: integer }
+            bytes: { type: integer }
+            max_bytes: { type: integer }
+        websocket:
+          type: object
+          description: WebSocket connections (V-WS-7).
+          properties:
+            clients: { type: integer }
+            max_clients: { type: integer }
+            opened: { type: integer }
+            dropped_slow: { type: integer }
+            messages: { type: integer }
+        competition_model:
+          type: object
+          description: Builds of the read model of the whole competition (V-VM-5).
+          properties:
+            builds: { type: integer }
+            failures: { type: integer }
+            rows: { type: integer }
+            version: { type: integer }
+            build_ms_last: { type: integer }
+            build_ms_max: { type: integer }
+            lock_ms_last: { type: integer }
+            lock_ms_max: { type: integer }
+        read_models:
+          type: object
+          description: Builds of the class read models (V-VM-10).
+          properties:
+            builds: { type: integer }
+            failures: { type: integer }
+            stale_answers: { type: integer }
+            waits: { type: integer }
+            build_ms_avg: { type: number }
+            build_ms_max: { type: integer }
+            lock_ms_avg: { type: number }
+            lock_ms_max: { type: integer }
+            data_version: { type: integer }
+            full_loads: { type: integer }
+        events:
+          type: object
+          properties:
+            last_seq: { type: integer }
+            capacity: { type: integer }

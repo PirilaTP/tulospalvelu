@@ -739,6 +739,10 @@ void tallenna(kilptietue *ekilp, int d, int comtarfl, int kielto,
 			 memcpy(keyn, keyname(ekilp), NIMIINDL);
 			 addix(&nameindex,keyn, d);
 			 }
+#ifndef _CONSOLE
+		  // REST API: stored record against the new one (V-VM-13, V-VM-17)
+		  restTallennus(d, &kilp, ekilp);
+#endif
 		  kilp = *ekilp;
 		  PUTREC(&kilp,d);
 		  putrec_i(&datf2,d,&kilp);
@@ -905,6 +909,9 @@ void addtall(kilptietue *kilp, int *dataf, int kielto)
    if (comfl)
 	  laheta(*dataf, 0, 0, 0, FALSE, kielto, 8, 0);
    tallenna(kilp, *dataf, 0, kielto, 0, 0);
+#ifndef _CONSOLE
+   restMuutos(*dataf, tkilp.sarja);
+#endif
    LeaveCriticalSection(&tall_CriticalSection);
    }
 
@@ -937,6 +944,9 @@ void deltall(int d, int kielto)
    delix(&nameindex, keyn, d);
    setpos(kilp.kilpno, 0);
    delfrec(d);
+#ifndef _CONSOLE
+   restMuutos(d, kilp.sarja);
+#endif
    if (comfl) laheta(d, kilp.kilpno, 0, 0, FALSE, kielto, 8, 0);
    lukumaarat();
    LeaveCriticalSection(&tall_CriticalSection);
