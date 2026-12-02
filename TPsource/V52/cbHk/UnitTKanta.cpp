@@ -1746,11 +1746,9 @@ void __fastcall TFormTKanta::Nytlisvalinnat1Click(TObject *Sender)
 {
 	Nytlisvalinnat1->Checked = !Nytlisvalinnat1->Checked;
 	Asetukset1->Visible = Nytlisvalinnat1->Checked;
-/*
 	Sallimuokkaustaulukossa1->Visible = Nytlisvalinnat1->Checked;
 	Tallennatehdytmuutokset1->Visible = Nytlisvalinnat1->Checked;
 	Peruutamuutokset1->Visible = Nytlisvalinnat1->Checked;
-*/
 }
 //---------------------------------------------------------------------------
 
