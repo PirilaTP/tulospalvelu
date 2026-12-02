@@ -491,7 +491,7 @@ extern   wchar_t *psinit;
 extern   char msga[81];
 extern   int  kynnys;
 extern   int stopprt;
-extern   wchar_t listfname[81];
+extern   wchar_t listfname[201];
 extern   int  t0;
 extern   long t0tics;
 extern   TMAALI  enslahto;
