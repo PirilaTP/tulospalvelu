@@ -646,9 +646,15 @@ def main():
 
             # CIS over WebSocket: the passings view subscribes and shows the
             # passing that arrives as an event (Aalto at control 31).
-            FakeApi.ws_messages = []
-            dom = dump_dom(browser, cis + '#view=passings&control=31', prof)
-            names = re.findall(r'<td>(\w+ Anna)</td>', dom)
+            # --virtual-time-budget does not wait for WebSocket traffic, so the
+            # DOM can be dumped before the event arrives (seen on a slow CI
+            # runner): load the view again, at most three times.
+            for _ in range(3):
+                FakeApi.ws_messages = []
+                dom = dump_dom(browser, cis + '#view=passings&control=31', prof)
+                names = re.findall(r'<td>(\w+ Anna)</td>', dom)
+                if names[:1] == ['Aalto Anna']:
+                    break
             check('browser: cis passings get a live event over WebSocket through Caddy',
                   names[:1] == ['Aalto Anna'] and 'Kivi Anna' in names and FakeApi.ws_upgrades > 0, str(names))
             check('browser: cis shows the live indicator', 'reaaliaikainen' in dom)
