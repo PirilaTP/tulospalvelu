@@ -1722,6 +1722,19 @@ olivat 4–8 MB eli kokorajan (10 MB) sisällä.
    uudelleen tässä työssä.
 4. `ResultStream.java --stop-when-finished`: vain käännös (`jbang build`), ei ajoa.
 
+**CI:n löytämät testivirheet (2026-12-03).** Kolmen PR:n CI ajettiin korjausten pushauksen jälkeen.
+#113 meni läpi sellaisenaan. Kaksi virhettä oli testikoodissa, ei tuotantokoodissa:
+- #114 ja #116, g++-työn AddressSanitizer-ajo: `RestRobustTest.cpp`in allokaatiovirheen
+  syöttö (KH-6) korvasi vain `operator new`in tavalliset muodot, mutta `std::stable_sort` varaa
+  apupuskurinsa `nothrow`-muodolla, ja se vapautettiin korvatulla `operator deletellä`
+  (`alloc-dealloc-mismatch`). Koko perhe korvataan nyt (`f516e82`, yhdistetty vaiheeseen 3).
+  Toistettu ja korjattu paikallisesti CI:n kolmella g++-ajolla (tavallinen, ASan+UBSan,
+  `-funsigned-char -fshort-wchar`).
+- #116, proxy-työ: kojelaudan tarkistus `dashboard live indicator after the WebSocket
+  subscription` epäonnistui kerran, koska selain tallensi sivun ennen kuin WebSocket oli auennut
+  (sama ajoitusilmiö kuin CIS-näkymässä aiemmin). Näkymä ladataan tarvittaessa uudelleen
+  (enintään kolme kertaa); `e2e.py` antoi paikallisesti 58/58 kolme kertaa peräkkäin.
+
 Omat ratkaisut, jotka omistajan pitää vahvistaa:
 
 92. **Välimuistin oletus 16 MB** (KH-7). Arvo on mittauksen mukaan nelinkertainen suurimpaan
