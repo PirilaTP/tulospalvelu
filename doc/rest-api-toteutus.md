@@ -20,7 +20,8 @@ Vaiheet 1–3 odottavat arviointia upstreamissa (PirilaTP/tulospalvelu), tilanne
 | 3. WebSocket ja tilannekuva | [#115](https://github.com/PirilaTP/tulospalvelu/issues/115) | [#116](https://github.com/PirilaTP/tulospalvelu/pull/116) | `feature/rest-api-phase3` | ensimmäisessä ajossa proxy-työn yksi e2e-tarkistus epäonnistui ajoituksen vuoksi (`e2e.py` lataa näkymän nyt tarvittaessa uudelleen); GUI-käännös ohitetaan forkin PR:ssä |
 
 Pull request #114 sisältää vaiheen 1, joten se arvioidaan #113:n jälkeen. Pull request #116
-sisältää vaiheet 1 ja 2, joten se arvioidaan #113:n ja #114:n jälkeen. CI:n
+sisältää vaiheet 1 ja 2, joten se arvioidaan #113:n ja #114:n jälkeen. Katselmoinnin havainnot ja
+niistä johdetut korjaustehtävät ovat luvussa 11. CI:n
 `build.yml` ajaa self-hosted-koneen GUI-käännöksen vain saman repon haaroista; GUI-ohjelmat on
 käännetty paikallisesti `build-gui.ps1`:llä.
 
@@ -1569,3 +1570,88 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
     tai raja lähestyy.
 91. **WebSocket-viive mitataan lähetyksestä**, ei tallennushetkestä, koska työkalu ei näe
     ohjelman tallennushetkeä millisekunnin tarkkuudella (`recorded_at` on sekunnin tarkkuudella).
+
+## 11. Katselmointihavainnot (#113, #114) ja korjaustehtävät
+
+Kirjattu 2026-12-02. Luku 11.1 tiivistää pull requestien katselmoinnin havainnot (laji C:
+katselmoijan havainto, ei vielä korjattu). Luvut 11.2–11.4 ovat suunniteltua työtä (laji E);
+mitään niistä ei ole vielä tehty. Rivinumerot viittaavat haarojen kärkiin: vaihe 1 `08ee307`
+(`feature/rest-api`), vaihe 2 `5bd5e53` (`feature/rest-api-phase2`, katselmoijan revisio) ja
+vaihe 3 `3876b20` (`feature/rest-api-phase3`).
+
+### 11.1 Havainnot
+
+Lähteet: artopuro-ahon kommentti #113:ssa (2026-12-02, kohdat 1–2) ja npsalon katselmointi
+#113:ssa ja #114:ssä (2026-12-02, kohdat 1–6 ja huomiot). npsalo luki koodin revisiosta 5bd5e53,
+käänsi HkKisaWinin ja toisti kohdat 1 ja 5 ajossa. Hänen arvionsa: kohdat 1, 2, 3 ja 5 korjataan
+ennen yhdistämistä.
+
+| # | Havainto | Syntynyt | Vakavuus (katselmoija) |
+|---|---|---|---|
+| 1 | `tall_CriticalSection` (ja `kilpdat_CriticalSection`) jää pysyvästi varatuksi, jos lukon sisällä heitetään poikkeus (`utf8FromWide`, `push_back`, `resize`, `GETREC`). Pyyntökäsittelijässä `callService` vastaa 500, mutta lukko jää yhteyden säikeelle; lataussäikeen `catch (...)` nielee virheen ilman lokiriviä. Ajanotto, GUI:n tallennukset, verkon vastaanotto ja ohjelman sulkeminen (`talljarj`) jäätyvät. bcc32:n `catch (...)` VCL-ohjelmassa sieppaa myös prosessorin poikkeukset, joten kaatuminen lukon sisällä muuttuu hiljaiseksi jäätymiseksi. Toistettu koeversiolla (`std::bad_alloc` `HkSource::copyClass`issa). | #113, laajempi #114:ssä; vaihe 3 lisää kohtia | korkea, toistettu |
+| 2 | Turvattomat oletukset: `RestConfig()` asettaa `bindAddress = "0.0.0.0"` ja anonyymeille `public` + `commentator` (`Tp/RestConfig.cpp:32`, `:38`). `restapi.xml` ilman `<server>`-elementtiä kuuntelee siis kaikissa liittymissä, myös ajanottoverkossa (vrt. H-033, H-061, H-071, H-072 ja V-SEC-6). Esimerkki `doc/api/deploy/restapi.xml` väittää näyttävänsä oletukset, mutta näyttää `127.0.0.1` ja `public`. V-KONF-2 dokumentoi oletukseksi `0.0.0.0`. | #113 | korkea |
+| 3 | Ohjelman sulkeminen voi odottaa rajatta: `RestServer::stop` odottaa yhteyssäikeitä `WaitForSingleObject(p->allClosed, INFINITE)` (`com/RestServer.cpp:496-499`) pääsäikeessä ilman viestisilmukkaa. Jos yhteyssäie odottaa `tall_CriticalSection`ia (kohta 1, tai H-153:n ja H-167:n kaltainen `SendMessage` lukon alla), sulkeminen jää jumiin. | #113 | keskitaso |
+| 4 | Muutos voi kadota muistinvarauksen epäonnistuessa: `ChangeTracker::recordChanged` (`Tp/RestChanges.cpp`) asettaa `dirtyMark_[record] = 1` ennen `dirty_.push_back(record)`. Jos `push_back` heittää, tietue jää merkityksi mutta listan ulkopuolelle eikä sitä lueta ennen seuraavaa täyttä latausta. | #114 | matala |
+| 5 | Pyyntöloki voi täyttää levyn: jokainen pyyntö (myös 404 ja jäsentämättömät, kohde enintään 2048 tavua) kirjoitetaan `restapi.log`iin työkansioon (`com/RestApp.cpp:151`) ilman kokorajaa, kiertoa tai poiskytkentää; nopeusrajoitin koskee vain tunnettuja reittejä (`Tp/RestService.cpp:336`). Mitattu: 4 asiakasta, 10 s, 133 632 pyyntöä, loki kasvoi 274 MB (noin 98 GB tunnissa), samalla levyllä kuin `KILP.DAT`. | #113 | korkea, toistettu |
+| 6 | Muisti 32-bittisessä prosessissa: vastausvälimuistin oletus 64 MB (`Tp/RestConfig.cpp:60`) lukumallien ja tapahtumapuskurin lisäksi tekee kohdan 1 `bad_alloc`in todennäköisemmäksi. | #114 | matala |
+| H1 | CI ohitti GUI-käännöksen (bcc32) molemmissa PR:issä; kytkentää ei ole käännetty CI:ssä bcc32:lla. | – | huomio |
+| H2 | `source.mode` on aina `local` ja `last_update` aina nykyhetki, joten katkos pääkoneeseen ei näy vastauksissa (V-API-10). Käyttöönotto-ohjeen pitäisi sanoa tämä. | #113 | huomio |
+| H3 | Mikään koodissa ei estä rajapinnan käyttöä pääkoneella tai ajanottotyöasemalla; se nojaa käyttöönotto-ohjeeseen (vaatimusten luku 3). | #113 | huomio |
+| H4 | `ResultStream` jatkaa kaikkien maaliintulon jälkeen pelkkiä korjauksia `--duration`in loppuun, joten esittelyajossa maaliajat muuttuvat sekunteja. | #114 | huomio |
+
+Katselmoija totesi myös, mikä on kunnossa: rajapinta pois päältä ei muuta ohjelmaa, koukut
+ottavat vain kaksi omaa spin-lukkoa, REST-koodi ottaa ohjelman lukot ohjelman järjestyksessä
+(tall, sitten kilpdat), HTTP-jäsennin, rajat, avainten käsittely, JSON-escapet ja CIS:n DOM ovat
+kunnossa, eikä muutetuissa lähdetiedostoissa ole merkistömuutoksia.
+
+### 11.2 Toimintatapa
+
+1. **Korjaus tehdään haaraan, jossa kohta syntyi** (luku 11.3, sarake Haara): vaiheen 1 kohdat
+   `feature/rest-api`-haaraan (#113), vaiheen 2 kohdat `feature/rest-api-phase2`-haaraan (#114)
+   ja vaiheen 3 kohdat `feature/rest-api-phase3`-haaraan (#116).
+2. **Korjaukset viedään eteenpäin yhdistämällä** (merge), ei uudelleenpohjustamalla: ensin
+   `feature/rest-api` → `feature/rest-api-phase2`, sitten `feature/rest-api-phase2` →
+   `feature/rest-api-phase3`. Haarat ja PR:t ovat jo julkisia, joten historiaa ei kirjoiteta
+   uudelleen. Jokaisen yhdistämisen jälkeen ajetaan kyseisen haaran testit (kohta 5).
+3. **Kohta 1 koskee kaikkia kolmea haaraa**: vartija tehdään vaiheen 1 haaraan, ja kunkin
+   haaran omat lukkokohdat muutetaan siinä haarassa yhdistämisen jälkeen. Lopuksi
+   `git grep -n "EnterCriticalSection\|LeaveCriticalSection" -- TPsource/V52/Hk/HkRest.cpp
+   TPsource/V52/Juk/VRest.cpp` ei saa löytää yhtään paljasta paria.
+4. **Commitit** viittaavat PR:ään ja havainnon numeroon (esim. "Review #113/1: RAII guard for
+   tall_CriticalSection"). CHANGELOG-rivi päivitetään tarvittaessa (luvun 1 työtapa).
+5. **Testit jokaisessa haarassa:** REST-yksikkötestit g++:lla (`Tests/rest/run.sh`, kolme tapaa)
+   ja MSVC:llä (`VS/Tests/RestTest.sln`), GUI-käännös `build-gui.ps1`:llä (bcc32; H1 ja
+   REST-otsakkeiden `#pragma pack(push, 8)` -sääntö) ja konsolikäännös MSVC:llä. Vaiheissa 2 ja 3
+   lisäksi kuormitustestin yksi muunnelma tulosvirralla, vaiheessa 3 `proxy/tools/e2e.py`.
+6. **Vastaus katselmoijille** kirjoitetaan PR:iin vasta, kun korjaukset on pushattu, ja vain
+   ihmisen hyväksynnällä (AGENTS.md, sääntö 4). Vastauksessa kerrotaan kohta kohdalta commit ja
+   testi.
+
+### 11.3 Tehtävät
+
+| Tunnus | Havainto | Haara (PR) | Kohteet | Korjaus | Testi |
+|---|---|---|---|---|---|
+| KH-1 | 1 | `feature/rest-api` (#113) | Uusi `Tp/RestLock.h`; `Hk/HkRest.cpp` 195–208, 216–218, 254–263, 270–283; `Juk/VRest.cpp` 164–173, 182–184, 242–277 | RAII-vartija (`CriticalSectionGuard`, C++03, ei kopioitavissa; `#pragma pack(push, 8)`) jokaiselle `Enter`/`Leave`-parille. Muistinvaraukset pois lukon alta, kun se on mahdollista: puskurit varataan ennen lukkoa, merkkijonot (`utf8FromWide`) muodostetaan lukon jälkeen. | Yksikkötesti: poikkeus vartijan sisällä, toinen säie saa lukon (`TryEnterCriticalSection`). Koeversio kuten katselmoijalla (ei commitoida): 500, sen jälkeen `/api/health` vastaa ja ohjelma sulkeutuu. |
+| KH-2 | 2 | `feature/rest-api` (#113) | `Tp/RestConfig.cpp:32`, `:38`; `doc/api/deploy/restapi.xml`; `doc/rest-api-vaatimukset.md` (V-KONF-2); `com/RestApp.cpp` (käynnistysloki) | Oletukset `127.0.0.1` ja anonyymeille vain `public`. Esimerkin kommentti oikeaksi. Käynnistyksessä lokiin varoitus, jos kuunnellaan muuta kuin loopback-osoitetta ja anonyymeillä on enemmän kuin `public`. Vaatimusmuutos V-KONF-2:een samassa PR:ssä (vaatimusmuutokset tehdään PR:n kautta). | `RestConfigTest`: oletukset ja varoituksen ehto. e2e:n valerajapinnan oletus (`anonymous_commentator`) ja CIS-ohje päivitetään vaiheiden 2 ja 3 haaroissa yhdistämisen jälkeen; kuormitustesti ja toisto asettavat arvot itse. |
+| KH-3 | 3 | `feature/rest-api` (#113) | `com/RestServer.cpp:485`, `:496-499` | Rajattu odotus (5 s, kuten lataussäikeellä); sen jälkeen sulkeminen jatkuu ja lokiin `api did not stop`. Myös `acceptThread`-odotus rajataan. Vaiheen 3 haarassa sama kohta on muuttunut (WebSocket-säikeiden 500 ms, rivit 653–668): ristiriita ratkaistaan yhdistäessä niin, että kokonaisodotus pysyy rajattuna. | `RestServerTest` (MSVC): käsittelijä, joka jää odottamaan; `stop()` palaa rajassa. |
+| KH-4 | 5 | `feature/rest-api` (#113) | `com/RestApp.cpp:74`, `:151`; `Tp/RestService.cpp:264`, `:336`, `:530`; `Tp/RestConfig` | Lokin kokoraja ja kierto (esim. 10 MB, `restapi.log.1`), lokitettavan kohteen katkaisu (esim. 200 merkkiä), 404- ja hylkäysrivien rajoitus tai kooste ("n riviä jätetty pois"), lokin polku ja poiskytkentä asetuksista (`restapi.xml`, uusi asetusavain dokumentoidaan). Tuntemattomat reitit myös nopeusrajoittimen piiriin. | Yksikkötesti kierrolle ja katkaisulle. Katselmoijan mittaus uudelleen (4 asiakasta, 10 s, 2 KB:n polku): lokin koko pysyy rajassa ja ohjelma vastaa. |
+| KH-5 | 1 | `feature/rest-api-phase2` (#114) | `Hk/HkRest.cpp` 180–211, 224–237 ja käsittelijät 474–482, 504–507, 576–578, 613–619, 636–649, 657–659, 695–704, 711–724; `Juk/VRest.cpp` 196–231, 249–265, 487–498, 572–577, 706–709, 748–754, 773–782, 791–793, 840–875 | KH-1:n vartija kaikkiin pareihin (myös `kilpdat_CriticalSection`). Lataussäikeen `catch (...)` (`HkRest.cpp:259`, `VRest.cpp:288`) kirjoittaa lokiin `error loader ...` rajoitetusti ja jatkaa silmukkaa. | Kuten KH-1, koeversiolla `copyClass`issa; lisäksi lokirivi näkyy. Kuormitustesti: lukkoajat ennallaan (2–4 ms). |
+| KH-6 | 4 | `feature/rest-api-phase2` (#114) | `Tp/RestChanges.cpp` (`recordChanged`) | Merkintä `push_back`in jälkeen, tai `dirty_` varataan täyteen kokoon etukäteen. | `RestChangesTest`: järjestys; tarvittaessa varauksen epäonnistumisen simulointi. |
+| KH-7 | 6 | `feature/rest-api-phase2` (#114) | `Tp/RestConfig.cpp:60`; asetusten ohje | Välimuistin oletus pienemmäksi (esim. 16 MB); arvo perustellaan kuormitustestin välimuistitilastoilla (`status/api`). | Kuormitustesti: osumaprosentti ja vasteajat V-KUO-5:n rajoissa. |
+| KH-8 | H4 | `feature/rest-api-phase2` (#114) | `Tests/load/ResultStream.java`, `Tests/load/README.md` | Tulosvirta lopettaa, kun kaikki ovat maalissa (tai valinta `--stop-when-finished`), tai README kertoo käytöksen. | Lyhyt tulosvirta-ajo. |
+| KH-9 | 1 | `feature/rest-api-phase3` (#116) | `Hk/HkRest.cpp` 300–329 ja `Juk/VRest.cpp` 344–367 (`buildRoster`) sekä vaiheen 3 muut uudet parit; `catch (...)` mallin rakennuksessa (`HkRest.cpp:402`, `VRest.cpp:442`); WebSocket-polku `com/RestServer.cpp` (`wsLoop` kutsuu palvelua lukon alla) | KH-1:n vartija; lokirivi mallin rakennuksen poikkeuksesta. Tarkistetaan, ettei WebSocket-säie voi jäädä pitämään palvelun lukkoa poikkeuksen jälkeen. | Kuten KH-5; lisäksi WebSocket-yhteys poikkeuksen jälkeen. Kuormitustesti ja e2e. |
+| KH-10 | 5 | `feature/rest-api-phase3` (#116) | `com/RestServer.cpp` (`ws_open`, `ws_close`) | KH-4:n rajat koskevat myös WebSocket-rivejä; varmistetaan yhdistämisen jälkeen. | KH-4:n mittaus `/api/v1/ws`-päivityksillä. |
+| KH-11 | H2, H3 | `feature/rest-api` (#113) | `doc/api/deploy/` (käyttöönoton ohjeteksti), `proxy/README.md` | Lyhyt ohje nyt: rajapinta ajetaan erillisellä koneella, ei pääkoneella eikä ajanottotyöasemalla; `source.mode` on aina `local`, eikä katkos pääkoneeseen näy vielä vastauksissa. Varsinainen käyttöönotto-opas tulee vaiheessa 4 (V-DOK-2). | Tekstin tarkistus. |
+| KH-12 | H1 | kaikki | – | CI:n GUI-työ ei aja forkin PR:issä; jokaisen korjauksen jälkeen `build-gui.ps1` paikallisesti ja tulos PR:n vastaukseen. | – |
+
+### 11.4 Järjestys
+
+1. Vaihe 1 (`feature/rest-api`): KH-1, KH-2, KH-3, KH-4, KH-11. Push ja #113:n CI.
+2. Yhdistäminen vaiheen 2 haaraan, sitten KH-5, KH-6, KH-7, KH-8. Push ja #114:n CI.
+3. Yhdistäminen vaiheen 3 haaraan, sitten KH-9, KH-10 sekä KH-2:n seuraukset e2e-testiin ja
+   sovellusten ohjeisiin. Push ja #116:n CI.
+4. Vastaukset katselmoijille #113:ssa ja #114:ssä (ihmisen hyväksynnällä).
+
+Avoin päätös omistajalle: KH-2 muuttaa dokumentoitua oletusta (V-KONF-2). Katselmoijat
+suosittelevat muutosta; vaihtoehto on pitää oletus ja korjata vain esimerkin kommentti ja
+lisätä käynnistysvaroitus.
