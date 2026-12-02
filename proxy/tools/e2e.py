@@ -678,8 +678,14 @@ def main():
             check('browser: dashboard asks for a safety key', form is not None and 'hidden' not in form.group(0)
                   and 'safety' in dom)
             FakeApi.anonymous_safety = True
-            FakeApi.ws_messages = []
-            dom = dump_dom(browser, dash + '#view=summary', prof)
+            # The DOM is dumped when the page is idle, which can be before the
+            # WebSocket has opened on a slow CI runner: load the view again, at
+            # most three times, until the live indicator shows.
+            for _ in range(3):
+                FakeApi.ws_messages = []
+                dom = dump_dom(browser, dash + '#view=summary', prof)
+                if 'päivittyy heti' in dom:
+                    break
             cards = re.findall(r'<div class="card[^"]*"><div class="n">(\d+)</div><div class="t">([^<]+)</div>', dom)
             check('browser: dashboard summary cards',
                   ('3', 'maastossa') in cards and ('1', 'myöhässä') in cards and ('21', 'maalissa') in cards, str(cards))
