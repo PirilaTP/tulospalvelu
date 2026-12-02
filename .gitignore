@@ -23,3 +23,6 @@ doc/tietopohja/portaali/data/
 
 # Working document tracking changes to the GitHub issue (#97)
 doc/rest-api-issue.md
+
+# REST API unit test binary (TPsource/V52/Tests/rest/run.sh)
+TPsource/V52/RestTest

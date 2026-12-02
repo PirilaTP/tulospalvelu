@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  REST API unit and server tests with MSVC (requirements V-TST-5, status
+  doc doc/rest-api-toteutus.md chapter 3). The same Tests/rest/*.cpp files
+  as Tests/rest/run.sh (g++), plus RestServerTest.cpp (Winsock).
+  Run from TPsource/V52 so that the tests find doc/api:
+    VS\Tests\Release\RestTest.exe
+-->
+<Project DefaultTargets="Build" ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{3E8B5C21-9A47-4D6E-B2F3-6C0A1D9E7F48}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>RestTest</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <LinkIncremental>true</LinkIncremental>
+    <OutDir>.\$(Configuration)\</OutDir>
+    <IntDir>RestTest\$(Configuration)\</IntDir>
+    <TargetName>RestTest</TargetName>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)..\..</LocalDebuggerWorkingDirectory>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <LinkIncremental>false</LinkIncremental>
+    <OutDir>.\$(Configuration)\</OutDir>
+    <IntDir>RestTest\$(Configuration)\</IntDir>
+    <TargetName>RestTest</TargetName>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)..\..</LocalDebuggerWorkingDirectory>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>WIN32;_CRT_SECURE_NO_DEPRECATE;_CRT_SECURE_NO_WARNINGS;_CONSOLE;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>..\..\Tp;..\..\com;..\..\Tests;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>WIN32;_CRT_SECURE_NO_DEPRECATE;_CRT_SECURE_NO_WARNINGS;_CONSOLE;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>..\..\Tp;..\..\com;..\..\Tests;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\Tests\DoctestMain.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestHashTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestJsonTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestHttpTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestAuthTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestRouterTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestConfigTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestServiceTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestSpecTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestServerTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestModelTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestRankTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestEventsTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestCacheTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestSnapshotTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestChangesTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestReadModelTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestStandingsTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestPassingsTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestLayoutTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestLayoutPack1.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestRobustTest.cpp" />
+    <ClCompile Include="..\..\Tp\RestHash.cpp" />
+    <ClCompile Include="..\..\Tp\RestJson.cpp" />
+    <ClCompile Include="..\..\Tp\RestHttp.cpp" />
+    <ClCompile Include="..\..\Tp\RestAuth.cpp" />
+    <ClCompile Include="..\..\Tp\RestRouter.cpp" />
+    <ClCompile Include="..\..\Tp\RestConfig.cpp" />
+    <ClCompile Include="..\..\Tp\RestService.cpp" />
+    <ClCompile Include="..\..\Tp\RestModel.cpp" />
+    <ClCompile Include="..\..\Tp\RestAtomic.cpp" />
+    <ClCompile Include="..\..\Tp\RestRank.cpp" />
+    <ClCompile Include="..\..\Tp\RestEvents.cpp" />
+    <ClCompile Include="..\..\Tp\RestCache.cpp" />
+    <ClCompile Include="..\..\Tp\RestSnapshot.cpp" />
+    <ClCompile Include="..\..\Tp\RestChanges.cpp" />
+    <ClCompile Include="..\..\Tp\RestReadModel.cpp" />
+    <ClCompile Include="..\..\Tp\RestStandings.cpp" />
+    <ClCompile Include="..\..\Tp\RestPassings.cpp" />
+    <ClCompile Include="..\..\Tp\RestCompetitors.cpp" />
+    <ClCompile Include="..\..\com\RestServer.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\Tests\doctest.h" />
+    <ClInclude Include="..\..\Tests\rest\RestLayout.h" />
+    <ClInclude Include="..\..\Tp\RestHash.h" />
+    <ClInclude Include="..\..\Tp\RestJson.h" />
+    <ClInclude Include="..\..\Tp\RestHttp.h" />
+    <ClInclude Include="..\..\Tp\RestAuth.h" />
+    <ClInclude Include="..\..\Tp\RestRouter.h" />
+    <ClInclude Include="..\..\Tp\RestConfig.h" />
+    <ClInclude Include="..\..\Tp\RestService.h" />
+    <ClInclude Include="..\..\Tp\RestModel.h" />
+    <ClInclude Include="..\..\Tp\RestAtomic.h" />
+    <ClInclude Include="..\..\Tp\RestRank.h" />
+    <ClInclude Include="..\..\Tp\RestEvents.h" />
+    <ClInclude Include="..\..\Tp\RestCache.h" />
+    <ClInclude Include="..\..\Tp\RestSnapshot.h" />
+    <ClInclude Include="..\..\Tp\RestChanges.h" />
+    <ClInclude Include="..\..\Tp\RestReadModel.h" />
+    <ClInclude Include="..\..\Tp\RestStandings.h" />
+    <ClInclude Include="..\..\Tp\RestPassings.h" />
+    <ClInclude Include="..\..\Tp\RestCompetitors.h" />
+    <ClInclude Include="..\..\Tp\RestLock.h" />
+    <ClInclude Include="..\..\Tp\RestLog.h" />
+    <ClInclude Include="..\..\com\RestServer.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

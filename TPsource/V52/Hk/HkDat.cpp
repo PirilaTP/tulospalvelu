@@ -613,6 +613,9 @@ void kilptietue::PUTREC(INT d, int tallenna)
 		return;
 		}
 	EnterCriticalSection(&kilpdat_CriticalSection);
+	// REST API: old record (still in kilparr) against the new one (V-VM-13, V-VM-17)
+	if (tallenna)
+		restTallennus(d, &kilparr[d], this);
 	kilparr[d] = *this;
 	if (tallenna) {
 		for (int i = 0; i < 2; ++i) {
@@ -722,6 +725,7 @@ void kilptietue::addtall(INT *dataf, INT kielto)
 //	keyfromwname(keyn, nimi(st,sizeof(st)/2,false), NIMIINDL);
 	addix(&nameindex, keyn, *dataf);
 	addjarjarr(this, *dataf, 0, &keskeyta);
+	restMuutos(*dataf, Sarja());
 	if (emitfl && Badge(k_pv, 0))
 		addbadge(pv[k_pv].badge[0], id(), 0);
 	if (kilpparam.kaksibadge && emitfl && Badge(k_pv, 1))
@@ -762,6 +766,7 @@ void deltall(INT d, INT kielto)
 //	keyfromwname(keyn, kilp.nimi(st, sizeof(st)/2, false), NIMIINDL);
 	delix(&nameindex, keyn, d);
 	delfrec(d);
+	restMuutos(d, kilp.Sarja());
 //	deleterec(d);
 	if (comfl && !keskeyta) {
 		laheta(d, kilp.kilpno, 0, 0, FALSE, kielto, 0);
