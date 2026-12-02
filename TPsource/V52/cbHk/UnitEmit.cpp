@@ -970,7 +970,7 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 			_beginthread(DisplTimerThread, 10240, &Vast);
 		UusiTietue = true;
 		HaeTietue(emithead2-1, 0);
-		BtnPeruToinen->Visible = false;
+		BtnPeruToinen->Visible = emitLisaKilpno > 0;
 		if (emitLisaValmis)
 			emitLisaValmis = 0;
 		else

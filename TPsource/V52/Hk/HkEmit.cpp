@@ -2412,6 +2412,8 @@ static void emitmsg_cat(wchar_t *msg, const wchar_t *txt)
 // tulos merkitaan OK.
 // Palauttaa 1 = kaikki rastit kunnossa, 0 = viela puutteita, -1 = kortti hylatty
 // (mikaan ei muutu). msg-tekstiin lisataan selitys.
+// -2 = other records are queued behind the card: it was not used and nothing changed;
+// the caller should keep waiting for the second card.
 INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t *msg)
    {
    INT d, lisatty, er, slot, bk, newpos;
@@ -2421,8 +2423,8 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
    kilptietue kilp, entkilp;
 
    if (*uusipos != emithead-1) {
-	  emitmsg_cat(msg, L"Muita kortteja on jonossa - lue toinen kortti uudelleen. ");
-	  return(-1);
+	  emitmsg_cat(msg, L"Toista korttia ei k\u00e4sitelty, koska jonossa on muita kortteja. Odotus jatkuu - lue toinen kortti uudelleen. ");
+	  return(-2);
 	  }
    if (kno < minkilpno || (d = getpos(kno)) < 1) {
 	  emitmsg_cat(msg, L"Kilpailijaa ei l\u00f6ydy - toista korttia ei k\u00e4ytetty. ");
@@ -2467,8 +2469,11 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
 		 emitmsg_cat(msg, L"Ensimm\u00e4isen kortin koodin paikkaa ei voi k\u00e4ytt\u00e4\u00e4. ");
 		 return(-1);
 		 }
-	  kilp.pv[k_pv].badge[slot] = em2->badge;
+	  // Re-read inside the lock: the record loaded earlier may be stale by now
 	  EnterCriticalSection(&tall_CriticalSection);
+	  kilp.GETREC(d);
+	  entkilp = kilp;
+	  kilp.pv[k_pv].badge[slot] = em2->badge;
 	  kilp.tallenna(d, TRUE, 0, 0, &entkilp);
 	  LeaveCriticalSection(&tall_CriticalSection);
 	  if (bdg2kno(em2->badge) != kno) {

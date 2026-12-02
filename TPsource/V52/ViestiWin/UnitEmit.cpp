@@ -937,7 +937,15 @@ void __fastcall TFormEmit::ProsEmit(void)
 			HaeTietue(emithead2-1, 0);
 			EdtMessage->Text = msgtxt;
 			EdtMessage->Color = clYellow;
-			if (tulos < 0)
+			if (tulos == -2) {	// other cards queued: keep waiting for the second card
+				emitLisaKilpno = kno;
+				emitLisaOsuus = os;
+				emitLisaAika = (INT32) time(NULL);
+				BtnPeruToinen->Visible = true;
+				if (emithead2 < emithead)
+					PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
+				}
+			else if (tulos < 0)
 				TarjoaToinenKortti();
 			return;
 			}

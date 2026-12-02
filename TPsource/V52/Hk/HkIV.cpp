@@ -1207,7 +1207,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 	  // Odotetaan kilpailijan toista korttia: puuttuvat rastit haetaan siita
 	  wchar_t cmsg[300];
 	  wchar_t *mt = msgtxt;
-	  INT upos = emithead2;
+	  INT upos = emithead2, lt;
 
 	  if (!mt) {
 		 cmsg[0] = 0;
@@ -1233,13 +1233,18 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 #endif
 		 }
 	  else {
-		 if (lue_toinen_badge(&em, kno, &upos, emitLisaRekisteroi, mt) >= 0) {
+		 lt = lue_toinen_badge(&em, kno, &upos, emitLisaRekisteroi, mt);
+		 if (lt >= 0) {
 			emithead2 = upos;
 			emitLisaValmis = 1;	// kysymysta ei esiteta uudelleen
 			}
 		 else {
 			em.kilpno = 0;
 			putem(&em, emithead2, 0);
+			if (lt == -2) {	// other cards queued: keep waiting for the second card
+			   emitLisaKilpno = kno;
+			   emitLisaAika = (INT32) time(NULL);
+			   }
 			}
 #ifdef _CONSOLE
 		 writeerror_w(mt, 0);

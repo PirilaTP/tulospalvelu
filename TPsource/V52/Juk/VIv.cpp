@@ -1176,6 +1176,11 @@ INT pros_emit(wchar_t *msg1)
 			em.osuus = -1;
 			putem(&em, emithead2, 0);
 			}
+		 if (tulos == -2) {	// other cards queued: keep waiting for the second card
+			emitLisaKilpno = kno;
+			emitLisaOsuus = os;
+			emitLisaAika = (INT32) time(NULL);
+			}
 		 writeerror_w(cmsg, 0);
 		 emithead2++;
 		 in_pros_emit = 0;
