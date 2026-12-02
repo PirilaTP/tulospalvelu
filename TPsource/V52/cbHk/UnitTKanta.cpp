@@ -1251,6 +1251,7 @@ void __fastcall TFormTKanta::Sallimuokkaustaulukossa1Click(TObject *Sender)
 {
 	Nytkaikkirivit1->Checked = true;
 	NaytaHenkilot(L"", L"", L"", L"", 0);
+	hTGrid->Options >> goRowSelect; // cells cannot be edited in row-select mode
 	hTGrid->Options << goEditing;
 }
 //---------------------------------------------------------------------------
@@ -1258,6 +1259,7 @@ void __fastcall TFormTKanta::Sallimuokkaustaulukossa1Click(TObject *Sender)
 void __fastcall TFormTKanta::Peruutamuutokset1Click(TObject *Sender)
 {
 	hTGrid->Options >> goEditing;
+	hTGrid->Options << goRowSelect;
 	NaytaHenkilot(L"", L"", L"", L"", 0);
 }
 //---------------------------------------------------------------------------
@@ -1267,6 +1269,7 @@ void TFormTKanta::paivitaHenkilot(void)
 	wchar_t st[200];
 
 	hTGrid->Options >> goEditing;
+	hTGrid->Options << goRowSelect;
 	for (int r = 0; r < hTGrid->RowCount-1; r++) {
 		for (UINT c = 0; c < sizeof(hTGridCols0)/sizeof(ColTp); c++) {
 			if (!hTGridCols[c].Visible)
