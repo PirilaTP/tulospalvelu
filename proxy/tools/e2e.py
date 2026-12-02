@@ -224,10 +224,16 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.close_connection = True
 
-        def send(obj):
+        def frame(obj):
             data = json.dumps(obj).encode('utf-8')
             head = bytes([0x81]) + (bytes([len(data)]) if len(data) < 126 else bytes([126]) + struct.pack('>H', len(data)))
-            self.wfile.write(head + data)
+            return head + data
+
+        def send(*objs):
+            # Several messages in one write: the headless browser dumps the
+            # DOM once it is idle, and does not wait for a later WebSocket
+            # frame (the CI runner was slow enough to miss the event).
+            self.wfile.write(b''.join(frame(o) for o in objs))
             self.wfile.flush()
 
         send({"type": "hello", "api_version": "1.0.0", "protocol": "tulospalvelu.v1", "service": "tulospalvelu-rest",
@@ -265,8 +271,8 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
                 FakeApi.ws_messages.append(m)
                 if m.get('op') == 'subscribe':
                     send({"type": "subscribed", "id": m.get('id'), "controls": m.get('controls', []),
-                          "classes": m.get('classes', []), "types": m.get('types', []), "active": True, "last_seq": 2})
-                    send(WS_PASSING)
+                          "classes": m.get('classes', []), "types": m.get('types', []), "active": True, "last_seq": 2},
+                         WS_PASSING)
 
     def safety(self, path):
         auth = self.headers.get('Authorization', '')
