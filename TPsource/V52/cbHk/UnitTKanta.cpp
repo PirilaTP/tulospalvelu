@@ -608,7 +608,7 @@ int __fastcall TFormTKanta::LueHenkilot(wchar_t *flName, bool NaytaDialogi)
 		}
 	if (!FormTKanta->IRMAtiedosto1->Checked && !FormTKanta->Hiihtoliitontiedosto1->Checked &&
 		!FormTKanta->FIStiedosto1->Checked) {
-		nFileCols = ilmkentat > 1 ? 8 : 7;
+		nFileCols = 12; // Id..Ika, as read by tulkRivi (#92)
 		FileCols[ilmkentat].Visible = false;
 		if (Osanottolaskuri1->Checked) {
 			nFileCols += 2;
