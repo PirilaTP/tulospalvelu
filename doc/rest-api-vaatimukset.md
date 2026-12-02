@@ -1,6 +1,9 @@
 # REST-rajapinta: kilpailun status, kuuluttaja (CIS) ja tilannekuva — vaatimukset
 
-> Tila: luonnos 15 (2026-11-29). Luonnos 15 lisää edustapalvelimen kehittäjäsivun (`/developer`),
+> Tila: luonnos 16 (2026-12-02). Luonnos 16 muuttaa V-KONF-2:n oletukset turvallisiksi pull requestin
+> #113 katselmoinnin mukaan: rajapinta kuuntelee oletuksena vain osoitetta `127.0.0.1`, ilman
+> avainta saa vain roolin `public`, ja käynnistyksessä varoitetaan avoimesta asetuksesta (päätös K33).
+> Luonnos 15 (2026-11-29) lisää edustapalvelimen kehittäjäsivun (`/developer`),
 > sovellusportaalin (`/portal`), sovellusten asennushakemiston `/app/<nimi>/`, esimerkkisovelluksen
 > `mobile-status` ja erillisen edustapalvelinpaketin (luku 9.6.6, päätös K32).
 > Luonnos 14 yhdenmukaisti dokumentin `AGENTS.md`:n ohjeiden kanssa:
@@ -10,7 +13,7 @@
 > Perustuu koodin nykytilaan haarassa `main` (f7fe553), haaraan
 > `feature/sportident-reader` (51a17a3, luku 2.4; havainnot `doc/sportident-review-items.md`) ja haaraan
 > `origin/poc-on-crossplatform-compilation-and-network-level-java-support` (5027805, luku 2.5, luku 3.1).
-> Päätökset K1–K22, K24, K25, K30 ja K32 on päivitetty (luku 10), avoimet kysymykset K23, K26–K29 ja K31 (luku 13). Palvelun versio ja rajapintakuvaukset: luku 5.12. Käyttöönottomalli, edustapalvelin (Caddy) ja CIS- ja Tilannekuva-selainsovellusten jakelu: luku 9.6 (K24). Sanomien kartoitus: `doc/sanomat-ja-tiedonsiirto.md`. Välimuisti ja kuormitustesti: luvut 9.3–9.4. Tulosluettelot (HTML, JSON, PDF, IOF XML): luku 5.11, niiden välimuisti luku 9.5. Polut ja kenttänimet ovat ehdotuksia.
+> Päätökset K1–K22, K24, K25, K30, K32 ja K33 on päivitetty (luku 10), avoimet kysymykset K23, K26–K29 ja K31 (luku 13). Palvelun versio ja rajapintakuvaukset: luku 5.12. Käyttöönottomalli, edustapalvelin (Caddy) ja CIS- ja Tilannekuva-selainsovellusten jakelu: luku 9.6 (K24). Sanomien kartoitus: `doc/sanomat-ja-tiedonsiirto.md`. Välimuisti ja kuormitustesti: luvut 9.3–9.4. Tulosluettelot (HTML, JSON, PDF, IOF XML): luku 5.11, niiden välimuisti luku 9.5. Polut ja kenttänimet ovat ehdotuksia.
 > Työn seuranta: GitHub-issue [#97](https://github.com/PirilaTP/tulospalvelu/issues/97) (kattoissue, vaiheet 0–5 ali-issueina).
 > Kenttänimet, polut ja OpenAPI-/AsyncAPI-dokumentaatio ovat englanniksi. Tämä vaatimusdokumentti on suomeksi.
 >
@@ -596,7 +599,7 @@ vaatimukset ottavat sen osaksi tätä määritystä. Vahvistus on avoin (K29).
 |---|---|---|
 | V-AUT-1 | M | Sovelluskohtaiset API-avaimet määritellään rajapinnan konfiguraatiossa (`restapi.xml`, V-KONF-2). Kullakin avaimella on tunnus (`client_id`), kuvaus, roolit ja valinnaisesti sallitut IP-osoitteet ja voimassaoloaika. Avaimesta tallennetaan tiiviste (SHA-256), ei selkotekstiä. |
 | V-AUT-2 | M | Avain välitetään otsakkeessa `Authorization: Bearer <key>` tai `X-Api-Key`. WebSocketissa sallitaan myös `?key=`. |
-| V-AUT-3 | M | Tunnistautumisen voi kytkeä pois suljetussa verkossa (`auth=off`). Silloin jokaisella pyynnöllä on asetuksen `auth.anonymous_roles` roolit (oletus `public, commentator`). Kun `auth.mode=on`, ilman avainta tulevalla pyynnöllä on vain `anonymous_roles`-roolit. `safety`, `operations` ja `entry` vaativat aina avaimen, ellei niitä ole erikseen sallittu (asetus `auth.allow_anonymous_privileged`, oletus ei; muuten tiedosto hylätään). Haaran toteutus (`ApiKeyAuthFilter`) ei koskaan toimi avoimena: jos avainta ei ole asetettu, kaikki pyynnöt saavat 503. Tämä on oletus (`auth.mode=on`), ja `auth=off` on nimenomainen valinta. Avain luetaan otsakkeesta `X-API-Key` tai `Authorization: Bearer` ja verrataan vakioajassa. |
+| V-AUT-3 | M | Tunnistautumisen voi kytkeä pois suljetussa verkossa (`auth=off`). Silloin jokaisella pyynnöllä on asetuksen `auth.anonymous_roles` roolit (oletus `public`; esim. kuuluttajan sovellus ilman avainta vaatii, että `commentator` lisätään erikseen). Kun `auth.mode=on`, ilman avainta tulevalla pyynnöllä on vain `anonymous_roles`-roolit. `safety`, `operations` ja `entry` vaativat aina avaimen, ellei niitä ole erikseen sallittu (asetus `auth.allow_anonymous_privileged`, oletus ei; muuten tiedosto hylätään). Haaran toteutus (`ApiKeyAuthFilter`) ei koskaan toimi avoimena: jos avainta ei ole asetettu, kaikki pyynnöt saavat 503. Tämä on oletus (`auth.mode=on`), ja `auth=off` on nimenomainen valinta. Avain luetaan otsakkeesta `X-API-Key` tai `Authorization: Bearer` ja verrataan vakioajassa. |
 | V-AUT-4 | S | Avaimia voi lisätä ja poistaa käynnistämättä ohjelmaa uudelleen (asetustiedoston uudelleenluku). |
 | V-AUT-5 | C | TLS (HTTPS/WSS). Ei 1. versiossa, koska verkko on suljettu. Tarvittaessa TLS hoidetaan edustapalvelimella (9.6, V-PRX-5). Sovellukseen ei toteuteta TLS:ää. |
 
@@ -605,7 +608,7 @@ vaatimukset ottavat sen osaksi tätä määritystä. Vahvistus on avoin (K29).
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
 | V-KONF-1 | M | Rajapinnalla on oma konfiguraatiotiedosto `restapi.xml` kilpailun työkansiossa. Se on erillään sovelluksen parametreista, jotta tapahtumakohtaiset raja-arvot (esim. massatapahtumat) voidaan säätää koskematta ajanoton asetuksiin. Rajapinta käynnistetään sovelluksen parametrilla `RESTAPI` (tiedoston polku tai `RESTAPI=1` oletustiedostolle). |
-| V-KONF-2 | M | Tiedostossa on vähintään seuraavat osat oletusarvoineen. Puuttuva arvo korvataan oletuksella, ja käynnistyksessä kirjataan lokiin käytetyt arvot. Oletukset ovat samat lajista riippumatta. |
+| V-KONF-2 | M | Tiedostossa on vähintään seuraavat osat oletusarvoineen. Puuttuva arvo korvataan oletuksella, ja käynnistyksessä kirjataan lokiin käytetyt arvot. Oletukset ovat samat lajista riippumatta. **Oletukset ovat turvalliset (K33):** rajapinta kuuntelee vain paikallista osoitetta (`server.bind_address=127.0.0.1`), ja ilman avainta tuleva pyyntö saa vain roolin `public` (`auth.anonymous_roles`). Näkyvyys muihin koneisiin ja laajemmat anonyymit roolit ovat käyttäjän nimenomaisia valintoja. Jos rajapinta kuuntelee muuta kuin loopback-osoitetta ja ilman avainta saa muunkin roolin kuin `public` (tai `auth.mode=off`), käynnistyksessä kirjataan lokiin varoitus. Esimerkkitiedoston (`doc/api/deploy/restapi.xml`) oletuksiksi merkityt arvot ovat samat kuin tämän taulukon. |
 | V-KONF-3 | M | Tiedosto luetaan uudelleen ilman ohjelman uudelleenkäynnistystä (`POST /api/v1/admin/reload`, rooli `operations`, tai käyttöliittymän valinta). Virheellinen tiedosto hylätään, jolloin edelliset arvot jäävät voimaan ja virhe kirjataan. |
 | V-KONF-4 | S | `GET /api/v1/admin/config` (rooli `operations`) näyttää voimassa olevat arvot ilman avaintiivisteitä. |
 
@@ -613,9 +616,9 @@ V-KONF-2:n osat ja oletusarvot:
 
 | Osa | Asetus | Oletus |
 |---|---|---|
-| `server` | `port`, `bind_address`, `max_connections`, `max_request_bytes`, `cors_origins`, `public_base_url`, `trusted_proxies` | 8080, `0.0.0.0`, 64, 16384, ei mitään, ei (päätellään pyynnöstä), ei mitään |
+| `server` | `port`, `bind_address`, `max_connections`, `max_request_bytes`, `cors_origins`, `public_base_url`, `trusted_proxies` | 8080, `127.0.0.1`, 64, 16384, ei mitään, ei (päätellään pyynnöstä), ei mitään |
 | `docs` | `public`, `public_details` | kyllä, ei |
-| `auth` | `mode` (`on`/`off`), `anonymous_roles`, `allow_anonymous_privileged`, `keys[]` (client_id, kuvaus, SHA-256-tiiviste, roolit, IP-rajaus, voimassaolo) | `on`, `public, commentator`, ei |
+| `auth` | `mode` (`on`/`off`), `anonymous_roles`, `allow_anonymous_privileged`, `keys[]` (client_id, kuvaus, SHA-256-tiiviste, roolit, IP-rajaus, voimassaolo) | `on`, `public`, ei |
 | `visibility` | `commentator_min_level`, `allow_birth_year` | 1, ei |
 | `events` | `buffer_size` | 5000 |
 | `websocket` | `max_clients`, `ping_interval_s`, `max_queue` | 32, 30, 1000 |
@@ -630,7 +633,7 @@ V-KONF-2:n osat ja oletusarvot:
 
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
-| V-SEC-1 | M | Rajapinta ei ole oletuksena päällä (V-KONF-1). Portti ja kuunneltava osoite määritellään konfiguraatiossa. |
+| V-SEC-1 | M | Rajapinta ei ole oletuksena päällä (V-KONF-1). Portti ja kuunneltava osoite määritellään konfiguraatiossa. Oletuksena kuunnellaan vain paikallista osoitetta `127.0.0.1` (V-KONF-2, K33). |
 | V-SEC-2 | M | Pyynnön koko, otsakkeiden määrä, yhteyksien määrä ja pyyntönopeus avainta kohden rajataan. Virheellinen HTTP-pyyntö katkaistaan kaatamatta ohjelmaa. Rajan ylitys havaitaan aina erikseen, eikä se johda katkaistun pyynnön käsittelyyn (vrt. SI-8): liian suuri runko → 413, liian suuret otsakkeet → 431. |
 | V-SEC-3 | S | CORS-otsakkeet ovat asetettavissa (sallitut originit). Edustapalvelinprofiilissa selainsovellukset ovat samassa originissa kuin rajapinta, joten CORSia ei tarvita (V-PRX-10). Asetus on muita kuin edustapalvelimen jakamia sovelluksia varten. Oletuksena yhtään originia ei sallita. |
 | V-SEC-4 | M | Epäonnistuneet tunnistautumiset kirjataan lokiin. |
@@ -855,7 +858,7 @@ vain Caddylle.
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
 | V-PRX-1 | M | Rajapinta toimii teknisesti ilman edustapalvelinta, eikä mikään rajapinnan toiminto edellytä sitä. Ilman edustapalvelinta rajapintaa käyttävät kuitenkin vain tulospalveluverkossa olevat järjestelmät. Käyttäjät tavoittavat rajapinnan aina edustapalvelimen kautta (K30, V-SEC-6). Selainsovellukset (9.6.5) edellyttävät edustapalvelimen. |
-| V-PRX-2 | M | Sovellus voi kuunnella vain paikallista osoitetta (`server.bind_address=127.0.0.1`), jolloin vain samalla koneella oleva edustapalvelin pääsee siihen. Tämä on käyttäjille julkaistun käyttöönoton oletus (K30, V-SEC-6). |
+| V-PRX-2 | M | Sovellus voi kuunnella vain paikallista osoitetta (`server.bind_address=127.0.0.1`), jolloin vain samalla koneella oleva edustapalvelin pääsee siihen. Tämä on käyttäjille julkaistun käyttöönoton oletus (K30, V-SEC-6) ja asetuksen oletusarvo (V-KONF-2, K33). |
 | V-PRX-3 | M | Vastauksissa ja kuvauksissa ei ole kovakoodattuja absoluuttisia osoitteita. Linkit ovat suhteellisia tai muodostetaan asetuksesta `server.public_base_url` (V-SPEC-3). Polkujen etuliite on `/api`, joten edustapalvelin voi välittää sen sellaisenaan. |
 | V-PRX-4 | M | Asiakkaan osoite luetaan välitysotsakkeista vain luotetulta edustapalvelimelta (V-SEC-5). Avainten todennus, roolit, nopeusrajat ja julkisuussäännöt pysyvät sovelluksessa. Edustapalvelimen rajat ovat lisäsuoja. |
 | V-PRX-5 | M | TLS hoidetaan edustapalvelimella. Sovellus ei toteuta TLS:ää (V-AUT-5). Kun `X-Forwarded-Proto=https` tulee luotetulta edustapalvelimelta, kuvausten `servers` käyttää `https`/`wss`-osoitteita. |
@@ -939,6 +942,7 @@ jaetaan omana pakettinaan.
 | K25 | Rajapinta toteutetaan sovelluksen sisällä C++:lla (HkKisaWin ja ViestiWin, luku 9.2). Erillistä Java-sovellusta (`pirila-comm`, haara `poc-…`) ei käytetä. Perusteet: sijalaskentaa ja tilastoja ei toteuteta kahteen paikkaan (arvio 2–3 kuukautta lisätyötä), ja laskentasääntöjen muutokset (esim. rinnakkaisosuudet, #56) näkyvät rajapinnassa ilman erillistä päivitystä. Seuraus: lukitusriski hallitaan vaatimuksilla V-SUO-1, V-VM-* ja V-ARK-6, ja luvun 3.1 vaatimukset koskevat sovelluksen omaa tiedonsiirtoa. |
 | K30 | Rajapinta julkaistaan käyttäjille edustapalvelimen avulla, ja käyttäjät rajataan pois varsinaisesta tulospalveluverkosta (V-SEC-6, V-PRX-1/2, luku 3). |
 | K32 | Edustapalvelin tarjoaa kehittäjäsivun `/developer` (englanniksi, rajapinnat ja käyttöoikeudet sekä ohje sovelluksen lisäämiseen), sovellusportaalin `/portal` (kaikki asennetut sovellukset automaattisesti) ja asennushakemiston `/app/<nimi>/`, johon kaikki selainsovellukset asennetaan. Esimerkiksi tehdään sovellus `mobile-status`. Edustapalvelimen tiedostot ja asetukset jaetaan omana pakettinaan ohjelmien rinnalla (luku 9.6.6, V-PRX-19–26). |
+| K33 | Konfiguraation oletukset ovat turvalliset: `server.bind_address=127.0.0.1` ja `auth.anonymous_roles=public`. Käynnistyksessä varoitetaan, jos rajapinta kuuntelee muuta kuin loopback-osoitetta ja ilman avainta saa muunkin roolin kuin `public`. Peruste: pull requestin #113 katselmointi (2026-12-02); ilman `<server>`-osaa kirjoitettu `restapi.xml` kuunteli kaikissa liittymissä, myös ajanottoverkossa (V-SEC-6, H-033, H-061, H-071, H-072). Korvaa V-KONF-2:n aiemmat oletukset `0.0.0.0` ja `public, commentator` (V-KONF-2, V-AUT-3). |
 | — | Välimuistin täyttö ja muutosten ilmoitus perustuvat SQL-viennin kuvioon (kytkentä `write(d, 1)`-polkuun, taustasäie, alkulataus läpikäynnillä), mutta kiertopuskurin tilalla on likaisten joukko, ja tapahtumat kirjataan synkronisesti omaan puskuriinsa (9.3.1, V-VM-13…20). MySQL-peiliä ei käytetä lähteenä. |
 
 ## 11. Vaiheistus
