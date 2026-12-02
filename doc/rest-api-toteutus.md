@@ -11,14 +11,16 @@
 
 ## 1. Tilanne lyhyesti
 
-Vaiheet 1 ja 2 odottavat arviointia upstreamissa (PirilaTP/tulospalvelu), tilanne 2026-12-01:
+Vaiheet 1–3 odottavat arviointia upstreamissa (PirilaTP/tulospalvelu), tilanne 2026-12-02:
 
 | Vaihe | Ali-issue | Pull request | Haara (fork `kiiski`) | CI |
 |---|---|---|---|---|
 | 1. Perusta | [#111](https://github.com/PirilaTP/tulospalvelu/issues/111) | [#113](https://github.com/PirilaTP/tulospalvelu/pull/113) | `feature/rest-api` | läpi; GUI-käännös ohitetaan forkin PR:ssä |
 | 2. CIS | [#112](https://github.com/PirilaTP/tulospalvelu/issues/112) | [#114](https://github.com/PirilaTP/tulospalvelu/pull/114) | `feature/rest-api-phase2` | läpi; GUI-käännös ohitetaan forkin PR:ssä |
+| 3. WebSocket ja tilannekuva | [#115](https://github.com/PirilaTP/tulospalvelu/issues/115) | [#116](https://github.com/PirilaTP/tulospalvelu/pull/116) | `feature/rest-api-phase3` | ensimmäisessä ajossa proxy-työn yksi e2e-tarkistus epäonnistui ajoituksen vuoksi (`e2e.py` lataa näkymän nyt tarvittaessa uudelleen); GUI-käännös ohitetaan forkin PR:ssä |
 
-Pull request #114 sisältää vaiheen 1, joten se arvioidaan #113:n jälkeen. CI:n
+Pull request #114 sisältää vaiheen 1, joten se arvioidaan #113:n jälkeen. Pull request #116
+sisältää vaiheet 1 ja 2, joten se arvioidaan #113:n ja #114:n jälkeen. CI:n
 `build.yml` ajaa self-hosted-koneen GUI-käännöksen vain saman repon haaroista; GUI-ohjelmat on
 käännetty paikallisesti `build-gui.ps1`:llä.
 
@@ -1265,7 +1267,9 @@ Kirjattu 2026-12-02. Luvut 10.1 ja 10.3 kuvaavat nykyistä koodia (laji A, luett
 ### 10.1 Lähtötilanne
 
 - Haara `feature/rest-api-phase3` tehtiin commitista 5bd5e53 (vaiheen 2 haaran kärki, pull
-  request #114). Vaiheen 3 pull request tehdään vasta, kun #113 ja #114 on käsitelty.
+  request #114). Vaiheen 3 ali-issue on #115 ja pull request #116 (avattu 2026-12-02). Koska
+  haara sisältää vaiheet 1 ja 2, #116 arvioidaan #113:n ja #114:n jälkeen; siihen asti sen
+  diffissä näkyvät myös niiden muutokset.
 - Valmiina vaiheesta 1: `websocketAccept` (`Tp/RestHash`), asetukset `websocket.max_clients`,
   `ping_interval_s`, `max_queue` sekä `safety.*` ja `cache.snapshot_interval_ms`
   (`Tp/RestConfig`), OpenAPI:n `features.websocket` ja `websocket_protocol`, AsyncAPI-luonnos
