@@ -863,22 +863,40 @@ object FormEmit: TFormEmit
     WordWrap = True
     OnClick = BtnLoppuunClick
   end
-  object BtnPeruToinen: TButton
+  object BtnPeruToinen: TPanel
     Left = 375
-    Top = 77
+    Top = 38
     Width = 118
     Height = 37
-    Caption = 'Peru toisen kortin odotus'
-    Font.Charset = DEFAULT_CHARSET
-    Font.Color = clMaroon
-    Font.Height = -12
-    Font.Name = 'Arial'
-    Font.Style = [fsBold]
-    ParentFont = False
-    TabOrder = 44
+    Cursor = crHandPoint
+    BevelOuter = bvRaised
+    BevelWidth = 2
+    Color = clYellow
+    ParentBackground = False
+    TabOrder = 99
     Visible = False
-    WordWrap = True
     OnClick = BtnPeruToinenClick
+    object LblPeruToinen: TLabel
+      Left = 2
+      Top = 2
+      Width = 114
+      Height = 33
+      Cursor = crHandPoint
+      Align = alClient
+      Alignment = taCenter
+      AutoSize = False
+      Caption = 'Peru toisen kortin odotus'
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clBlack
+      Font.Height = -12
+      Font.Name = 'Arial'
+      Font.Style = [fsBold]
+      ParentFont = False
+      Transparent = True
+      Layout = tlCenter
+      WordWrap = True
+      OnClick = BtnPeruToinenClick
+    end
   end
   object EdtOrigBadge: TEdit
     Left = 196
@@ -1501,6 +1519,10 @@ object FormEmit: TFormEmit
         Caption = '&Toimimaton kortti '
         Visible = False
         OnClick = oimimatonkortti1Click
+      end
+      object Luetoinenkortti1: TMenuItem
+        Caption = 'Lue &toinen kortti n'#228'kyviss'#228' olevalle'
+        OnClick = Luetoinenkortti1Click
       end
       object Etsileimojavastaavarata1: TMenuItem
         Caption = '&Etsi leimoja vastaava rata'

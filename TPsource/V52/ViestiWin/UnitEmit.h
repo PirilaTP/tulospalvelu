@@ -66,7 +66,8 @@ __published:	// IDE-managed Components
 	TButton *BtnTallenna;
 	TComboBox *CSarja;
 	TButton *BtnLoppuun;
-	TButton *BtnPeruToinen;
+	TPanel *BtnPeruToinen;
+	TLabel *LblPeruToinen;
 	TMainMenu *MainMenu1;
 	TMenuItem *iedostot1;
 	TMenuItem *Lueratatiedotuudelleen1;
@@ -119,6 +120,7 @@ __published:	// IDE-managed Components
 	TLabel *Label16;
 	TMenuItem *oiminnot1;
 	TMenuItem *Etsileimojavastaavarata1;
+	TMenuItem *Luetoinenkortti1;
 	TMenuItem *emiTagluennanohjaus1;
 	TMenuItem *Maalintietokone1;
 	TMenuItem *Merkitsekortitlainakorteiksi1;
@@ -216,6 +218,7 @@ __published:	// IDE-managed Components
           bool &Handled);
 	void __fastcall CRataChange(TObject *Sender);
 	void __fastcall Etsileimojavastaavarata1Click(TObject *Sender);
+	void __fastcall Luetoinenkortti1Click(TObject *Sender);
 	void __fastcall MTRlaitteenohjaus1Click(TObject *Sender);
 	void __fastcall emiTagluennanohjaus1Click(TObject *Sender);
 	void __fastcall Maalintietokone1Click(TObject *Sender);

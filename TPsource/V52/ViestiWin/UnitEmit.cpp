@@ -905,8 +905,10 @@ void __fastcall TFormEmit::ProsEmit(void)
 		putem(&Em, emithead2-1, 0);
 		return;
 		}
-	if (emitLisaKilpno > 0 && (INT32) time(NULL) - emitLisaAika > 180)
+	if (emitLisaKilpno > 0 && (INT32) time(NULL) - emitLisaAika > 180) {
 		emitLisaKilpno = 0;	// odotus vanhentunut
+		emit_rap_viivastetty();
+		}
 	if (emitLisaKilpno == 0)
 		BtnPeruToinen->Visible = false;
 	if (emitLisaKilpno > 0) {
@@ -947,8 +949,11 @@ void __fastcall TFormEmit::ProsEmit(void)
 				}
 			else if (tulos < 0)
 				TarjoaToinenKortti();
+			else
+				emit_rap_viivastetty();
 			return;
 			}
+		emit_rap_viivastetty();
 		// Toisen joukkueen kortti: k‰sitell‰‰n normaalisti
 		}
 	if (!jalkisyotto) {
@@ -984,8 +989,17 @@ void __fastcall TFormEmit::ProsEmit(void)
 					}
 				}
 #endif
-			if (emittulparam && (autorap == 2 || (autorap == 1 && kh == 2) || autorapsrj[Kilp.sarja]))
-				emit_rap(emittulparam, Em.kilpno, Em.osuus);
+			if (emittulparam && (autorap == 2 || (autorap == 1 && kh == 2) || autorapsrj[Kilp.sarja])) {
+				// Controls missing and a second card may be read: print only after it
+				if (!esitark && !kilpparam.partio && kilpparam.kaksibadge &&
+					stschind(Kilp.Tark(Osuus, 0), "I") >= 0 && tarkista(&Em, &Kilp, NULL, -1, 0) > 0) {
+					emit_rap_viivastetty();
+					emitRapKilpno = Em.kilpno;
+					emitRapOsuus = Em.osuus;
+					}
+				else
+					emit_rap(emittulparam, Em.kilpno, Em.osuus);
+				}
 			}
 		}
 	HaeTietue(emithead2-1, 0);
@@ -1070,13 +1084,14 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 // seuraava kortti. Seuraavasta kortista haetaan vain puuttuvat rastit.
 void __fastcall TFormEmit::TarjoaToinenKortti(void)
 {
-	if (esitark || kilpparam.partio || !kilpparam.kaksibadge || emitLisaKilpno > 0 || Osuus < 0 || !Kilp.kilpno ||
-		Em.kilpno != Kilp.kilpno || Em.osuus != Osuus)
+	if (emitLisaKilpno > 0)
 		return;
-	if (stschind(Kilp.Tark(Osuus, 0), "I") < 0)
+	if (esitark || kilpparam.partio || !kilpparam.kaksibadge || Osuus < 0 || !Kilp.kilpno ||
+		Em.kilpno != Kilp.kilpno || Em.osuus != Osuus ||
+		stschind(Kilp.Tark(Osuus, 0), "I") < 0 || tarkista(&Em, &Kilp, NULL, -1, 0) <= 0) {
+		emit_rap_viivastetty();	// no second card to wait for: print the report now
 		return;
-	if (tarkista(&Em, &Kilp, NULL, -1, 0) <= 0)
-		return;
+		}
 	EmitDialogOn = true;
 	int Vast = Application->MessageBoxW(
 		L"Kortilta puuttuu rasteja.\n\nLuetaanko osuuden seuraava kortti? "
@@ -1091,6 +1106,8 @@ void __fastcall TFormEmit::TarjoaToinenKortti(void)
 		BtnPeruToinen->Visible = true;
 		BdgMsgKirkkaus = 256;
 		}
+	else
+		emit_rap_viivastetty();
 	// Dialogin aikana luettu kortti k‰sitell‰‰n nyt
 	if (emithead2 < emithead)
 		PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
@@ -1103,6 +1120,7 @@ void __fastcall TFormEmit::BtnPeruToinenClick(TObject *Sender)
 	BtnPeruToinen->Visible = false;
 	EdtBdgMsg->Text = L"Toisen kortin odotus peruttu";
 	BdgMsgKirkkaus = 256;
+	emit_rap_viivastetty();
 }
 //---------------------------------------------------------------------------
 
@@ -2318,8 +2336,17 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 			}
 		tallenna(&Kilp, DKilp, 0, -1, 0, 0);
 		if (emittulparam && autorap > 9 && Em.kilpno == Kilp.kilpno &&
-			(autorap > 1 || Kilp.wTark(Osuus, false) == L'I' || autorapsrj[Kilp.sarja]))
-			emit_rap(emittulparam, Em.kilpno, Osuus);
+			(autorap > 1 || Kilp.wTark(Osuus, false) == L'I' || autorapsrj[Kilp.sarja])) {
+			// Controls missing and a second card may be read: print only after it
+			if (!esitark && !kilpparam.partio && kilpparam.kaksibadge &&
+				stschind(Kilp.Tark(Osuus, 0), "I") >= 0 && tarkista(&Em, &Kilp, NULL, -1, 0) > 0) {
+				emit_rap_viivastetty();
+				emitRapKilpno = Em.kilpno;
+				emitRapOsuus = Osuus;
+				}
+			else
+				emit_rap(emittulparam, Em.kilpno, Osuus);
+			}
 //		if (emittulparam && autorap < 0 && Em.kilpno == Kilp.kilpno)
 //			tulostaRastiVa(emittulparam, Em.kilpno, Osuus);
 		if (emitanal_fl)
@@ -2334,6 +2361,14 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 		}
 	Nayta();
 	TallVals();
+	// Card moved to another team/leg by hand: offer the second card if controls are missing.
+	// Other saves (names, status, ...) and a change that was not applied must not ask.
+	if (kilpVapaa && Kilp.kilpno > 0 && Em.osuus == Osuus && DKilp != DKilp_0) {
+		Em.kilpno = Kilp.kilpno;
+		TarjoaToinenKortti();
+		}
+	else
+		emit_rap_viivastetty();
 }
 //---------------------------------------------------------------------------
 
@@ -2821,6 +2856,26 @@ void __fastcall TFormEmit::EmitGridMouseWheelUp(TObject *Sender, TShiftState Shi
 {
 	if (EmitGrid->TopRow > EmitGrid->FixedRows)
 		EmitGrid->TopRow--;
+}
+//---------------------------------------------------------------------------
+
+// Starts the wait for the second card of the leg on screen with no time limit,
+// e.g. when the second card is read later than the normal wait allows.
+void __fastcall TFormEmit::Luetoinenkortti1Click(TObject *Sender)
+{
+	if (esitark || kilpparam.partio || !kilpparam.kaksibadge || Osuus < 0 || !Kilp.kilpno ||
+		Em.kilpno != Kilp.kilpno || Em.osuus != Osuus || emitLisaKilpno > 0) {
+		Application->MessageBoxW(L"Hae ensin n‰kyviin osuus, jonka ensimm‰inen kortti on luettu. "
+			L"Toiminto vaatii kaksi korttia -asetuksen eik‰ toisen kortin odotus saa olla jo k‰ynniss‰.",
+			L"Toinen kortti", MB_OK);
+		return;
+		}
+	emitLisaKilpno = Kilp.kilpno;
+	emitLisaOsuus = Osuus;
+	emitLisaAika = EMITLISA_30MIN;
+	BtnPeruToinen->Visible = true;
+	EdtBdgMsg->Text = L"Lue osuuden seuraava kortti";
+	BdgMsgKirkkaus = 256;
 }
 //---------------------------------------------------------------------------
 

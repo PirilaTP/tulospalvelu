@@ -253,6 +253,10 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
 #define EMITMSG_LEN 300
 extern INT emitLisaKilpno;
 extern INT emitLisaOsuus;
+// emitLisaAika value for a manually started second-card wait: it expires after 30 minutes
+// (the wait check expires 180 s after emitLisaAika)
+#define EMITLISA_30MIN ((INT32) time(NULL) + 27*60)
+extern INT emitRapKilpno, emitRapOsuus;	// team/leg whose report waits for the second card
 extern INT32 emitLisaAika;
 INT lue_leimat(INT r);
 INT lue_radat(INT r);
@@ -281,6 +285,7 @@ INT leimat(void);
 void emitlista(tulostusparamtp *tulprm);
 int tee_emva(emitvatp *emva, emittp *em);
 void emit_rap(tulostusparamtp *tulprm, INT kilpno, INT os);
+void emit_rap_viivastetty(void);
 void tark_rap(tulostusparamtp *tulprm, INT kilpno, INT os);
 void seur_mtr(void);
 void tarkyhteenveto(char co);

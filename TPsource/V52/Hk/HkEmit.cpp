@@ -2414,15 +2414,15 @@ static void emitmsg_cat(wchar_t *msg, const wchar_t *txt)
 // (mikaan ei muutu). msg-tekstiin lisataan selitys.
 // -2 = other records are queued behind the card: it was not used and nothing changed;
 // the caller should keep waiting for the second card.
-INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t *msg)
+INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t *msg, bool vanha)
    {
-   INT d, lisatty, er, slot, bk, newpos;
+   INT d, d2, lisatty, er, slot, bk, newpos;
    int oik = 0;
    bool muutettava, viimeinen;
    emittp em1;
    kilptietue kilp, entkilp;
 
-   if (*uusipos != emithead-1) {
+   if (!vanha && *uusipos != emithead-1) {
 	  emitmsg_cat(msg, L"Toista korttia ei k\u00e4sitelty, koska jonossa on muita kortteja. Odotus jatkuu - lue toinen kortti uudelleen. ");
 	  return(-2);
 	  }
@@ -2440,7 +2440,8 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
 	  }
    kilp.GETREC(d);
    entkilp = kilp;
-   if ((bk = bdg2kno(em2->badge)) > 0 && bk != kno) {
+   // vanha: the card may still belong to the competitor (e.g. vacant place) its record was read for
+   if ((bk = bdg2kno(em2->badge)) > 0 && bk != kno && !(vanha && bk == em2->kilpno)) {
 	  emitmsg_cat(msg, L"Kortti ei kuulu samalle kilpailijalle - ei k\u00e4ytetty. ");
 	  return(-1);
 	  }
@@ -2453,8 +2454,18 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
 	  return(-1);
 	  }
    }
-   if ((bk = bdg2kno(em2->badge)) != kno) {
-	  if (bk > 0 || !rekisteroi) {
+   bk = bdg2kno(em2->badge);
+   if (bk != kno) {
+	  // Slots of the competitor: where the first card is registered (-1 = not at all),
+	  // and where this card already is (-1 = not registered to kno)
+	  int s1 = (em1.badge == kilp.Badge(k_pv, 0)) ? 0 : ((em1.badge == kilp.Badge(k_pv, 1)) ? 1 : -1);
+	  int have = (kilp.Badge(k_pv, 0) == em2->badge) ? 0 : ((kilp.Badge(k_pv, 1) == em2->badge) ? 1 : -1);
+	  // vanha: the card may still belong to the competitor (e.g. vacant place) its record was read for
+	  bool vapauta = vanha && bk > 0 && bk == em2->kilpno && (d2 = getpos(bk)) >= 1;
+	  long korvattu = 0;
+	  wchar_t tmpm[160];
+
+	  if ((bk > 0 && !vapauta) || (!rekisteroi && have < 0)) {
 		 emitmsg_cat(msg, bk > 0 ? L"Kortti ei kuulu samalle kilpailijalle - ei k\u00e4ytetty. " :
 			L"Kortti ei ole rekister\u00f6ity - ei k\u00e4ytetty. ");
 		 return(-1);
@@ -2463,26 +2474,57 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
 		 emitmsg_cat(msg, L"Toista korttia ei voi liitt\u00e4\u00e4, kun kahta korttia ei ole k\u00e4yt\u00f6ss\u00e4. ");
 		 return(-1);
 		 }
-	  // Tuntematon kortti liitet\u00e4\u00e4n kilpailijalle valittuun koodipaikkaan (ei ensimm\u00e4isen kortin paikka)
-	  slot = rekisteroi - 1;
-	  if (slot < 0 || slot > 1 || slot == ((em1.badge == kilp.Badge(k_pv, 0)) ? 0 : 1)) {
-		 emitmsg_cat(msg, L"Ensimm\u00e4isen kortin koodin paikkaa ei voi k\u00e4ytt\u00e4\u00e4. ");
-		 return(-1);
+	  // Everything is checked before anything is changed
+	  slot = have;
+	  if (have < 0) {
+		 // Tuntematon kortti liitet\u00e4\u00e4n kilpailijalle valittuun koodipaikkaan (ei ensimm\u00e4isen kortin paikka)
+		 slot = rekisteroi - 1;
+		 if (slot >= 0 && slot <= 1 && slot == s1)	// the first card is there: use the other place
+			slot = 1 - slot;
+		 // vanha (the user chose to link this card): a different card in that place is replaced
+		 if (slot < 0 || slot > 1 || slot == s1 || (!vanha && kilp.Badge(k_pv, slot) != 0)) {
+			emitmsg_cat(msg, L"Toiselle kortille ei l\u00f6ydy vapaata koodin paikkaa. ");
+			swprintf(tmpm, L"(Badge1=%ld, Badge2=%ld, ensimm\u00e4inen kortti %ld, t\u00e4m\u00e4 kortti %ld). ",
+			   (long) kilp.Badge(k_pv, 0), (long) kilp.Badge(k_pv, 1), (long) em1.badge, (long) em2->badge);
+			emitmsg_cat(msg, tmpm);
+			return(-1);
+			}
+		 if (vanha)
+			korvattu = (long) kilp.Badge(k_pv, slot);
 		 }
-	  // Re-read inside the lock: the record loaded earlier may be stale by now
-	  EnterCriticalSection(&tall_CriticalSection);
-	  kilp.GETREC(d);
-	  entkilp = kilp;
-	  kilp.pv[k_pv].badge[slot] = em2->badge;
-	  kilp.tallenna(d, TRUE, 0, 0, &entkilp);
-	  LeaveCriticalSection(&tall_CriticalSection);
+	  if (vapauta) {
+		 // Release the card from the competitor it was read for so it can be linked to kno
+		 kilptietue skilp, sentk;
+		 EnterCriticalSection(&tall_CriticalSection);
+		 skilp.GETREC(d2);
+		 sentk = skilp;
+		 for (int s = 0; s < 2; s++)
+			if (skilp.pv[k_pv].badge[s] == em2->badge)
+			   skilp.pv[k_pv].badge[s] = 0;
+		 skilp.tallenna(d2, TRUE, 0, 0, &sentk);
+		 LeaveCriticalSection(&tall_CriticalSection);
+		 }
+	  if (have < 0) {
+		 // Re-read inside the lock: the record loaded earlier may be stale by now
+		 EnterCriticalSection(&tall_CriticalSection);
+		 kilp.GETREC(d);
+		 entkilp = kilp;
+		 kilp.pv[k_pv].badge[slot] = em2->badge;
+		 kilp.tallenna(d, TRUE, 0, 0, &entkilp);
+		 LeaveCriticalSection(&tall_CriticalSection);
+		 }
 	  if (bdg2kno(em2->badge) != kno) {
 		 emitmsg_cat(msg, L"Kortin liitt\u00e4minen kilpailijalle ei onnistunut. ");
 		 return(-1);
 		 }
 	  entkilp = kilp;
-	  emitmsg_cat(msg, slot ? L"Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). " :
-		 L"Kortti liitetty kilpailijan ensimm\u00e4iseksi kortiksi (Badge1). ");
+	  emitmsg_cat(msg, have >= 0 ? L"Kortti siirretty kilpailijalle. " :
+		 (slot ? L"Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). " :
+		 L"Kortti liitetty kilpailijan ensimm\u00e4iseksi kortiksi (Badge1). "));
+	  if (korvattu > 0 && korvattu != (long) em2->badge) {
+		 swprintf(tmpm, L"Aiempi koodi %ld korvattu. ", korvattu);
+		 emitmsg_cat(msg, tmpm);
+		 }
 	  }
    if ((lisatty = taydenna_toisella_kortilla(&em1, em2, &kilp)) < 0) {
 	  emitmsg_cat(msg, L"Rataa ei l\u00f6ytynyt - toista korttia ei k\u00e4ytetty. ");
@@ -2495,7 +2537,7 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
    // kirjoitetaan per\u00e4\u00e4n ja liitet\u00e4\u00e4n kilpailijaan
    EnterCriticalSection(&emit_CriticalSection);
    viimeinen = (*uusipos == emithead-1);
-   if (viimeinen) {
+   if (viimeinen || vanha) {
 	  em2->kilpno = kno;
 	  putem(em2, *uusipos, 1);
 	  }
@@ -2528,16 +2570,22 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
 	  LeaveCriticalSection(&tall_CriticalSection);
 	  if (muutettava && Sarjat[kilp.Sarja()].laskemtb[k_pv])
 		 laskeEm_VA(d, false);
-	  if (emittulparam && autorap && (autorap > 1 || autorapsrj[kilp.Sarja()]))
+	  if (emittulparam && autorap && (autorap > 1 || autorapsrj[kilp.Sarja()])) {
+		 if (emitRapKilpno == kno)
+			emitRapKilpno = 0;	// this report replaces the held-back one
 		 emit_rap(emittulparam, kno);
+		 }
 	  emitmsg_cat(msg, muutettava ? L"Puuttuvat rastit t\u00e4ydennetty toiselta kortilta - tulos OK. " :
 		 L"Puuttuvat rastit t\u00e4ydennetty toiselta kortilta. Tarkastusmerkint\u00e4\u00e4 ei muutettu. ");
 	  return(1);
 	  }
    if (lisatty > 0) {
 	  emitmsg_cat(msg, L"Osa puuttuvista rasteista t\u00e4ydennetty toiselta kortilta, rasteja puuttuu viel\u00e4. ");
-	  if (emittulparam && autorap)
+	  if (emittulparam && autorap) {
+		 if (emitRapKilpno == kno)
+			emitRapKilpno = 0;	// this report replaces the held-back one
 		 emit_rap(emittulparam, kno);
+		 }
 	  }
    else
 	  emitmsg_cat(msg, L"Toiselta kortilta ei l\u00f6ytynyt puuttuvia rasteja. ");

@@ -1159,6 +1159,16 @@ void lueSeuraavaEmit(void)
 	in_pros_emit = 0;
 }
 
+// Prints the report that was held back while waiting for the competitor's second card
+void emit_rap_viivastetty(void)
+   {
+   INT kno = emitRapKilpno;
+
+   emitRapKilpno = 0;
+   if (kno > 0 && emittulparam)
+	  emit_rap(emittulparam, kno);
+   }
+
 INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
    {
    static INT uusin = 1, edkno = -1;
@@ -1201,8 +1211,10 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 	   in_pros_emit = 0;
 	   return(0);
 	   }
-   if (emitLisaKilpno > 0 && (INT32) time(NULL) - emitLisaAika > 180)
+   if (emitLisaKilpno > 0 && (INT32) time(NULL) - emitLisaAika > 180) {
 	  emitLisaKilpno = 0;	// odotus vanhentunut
+	  emit_rap_viivastetty();
+	  }
    if (emitLisaKilpno > 0 && em.badge) {
 	  // Odotetaan kilpailijan toista korttia: puuttuvat rastit haetaan siita
 	  wchar_t cmsg[300];
@@ -1227,6 +1239,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 #endif
 	  if (bdg2kno(em.badge) > 0 && bdg2kno(em.badge) != kno) {
 		 // Toisen kilpailijan kortti: kasitellaan normaalisti, ensimmainen tulos ei muutu
+		 emit_rap_viivastetty();
 		 wcscat(mt, L"Kortti kuuluu toiselle kilpailijalle - toista korttia ei k\u00e4ytetty. ");
 #ifdef _CONSOLE
 		 writeerror_w(mt, 0);
@@ -1249,6 +1262,8 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 #ifdef _CONSOLE
 		 writeerror_w(mt, 0);
 #endif
+		 if (emitLisaKilpno == 0)	// not waiting any more: print the held-back report
+			emit_rap_viivastetty();
 		 emithead2++;
 		 in_pros_emit = 0;
 		 return(em.badge);
@@ -1910,8 +1925,16 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 	  writeerror_w(L"  LAINAKORTTI  ", 0, true);
 	  }
    if (emittulparam && autorap && em.kilpno &&
-	  (autorap > 1 || kilp.tark(k_pv) == L'I' || autorapsrj[kilp.Sarja()]))
-	  emit_rap(emittulparam, em.kilpno);
+	  (autorap > 1 || kilp.tark(k_pv) == L'I' || autorapsrj[kilp.Sarja()])) {
+	  // Controls missing and a second card may be read: print only after it
+	  if (em.badge && !esiluenta && !luesuoraan && kilpparam.kaksibadge == 1 &&
+		 kilp.id() == em.kilpno && kilp.tark(k_pv) == L'I' && tarkista(&em, NULL, 0, &kilp) > 0) {
+		 emit_rap_viivastetty();
+		 emitRapKilpno = em.kilpno;
+		 }
+	  else
+		 emit_rap(emittulparam, em.kilpno);
+	  }
    if (vaadiaika && em.kilpno && kilp.maali(0) == TMAALI0)
 	  writeerror_w(L"Kilpailijalla ei aikaa", 0, true);
 #ifdef _CONSOLE
@@ -1925,6 +1948,8 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 			emitLisaKilpno = em.kilpno;
 			emitLisaAika = (INT32) time(NULL);
 			}
+		 else
+			emit_rap_viivastetty();
 		 }
 	  }
 #endif

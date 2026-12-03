@@ -935,8 +935,10 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 	BtnLoppuun->Visible = false;
 	if (emithead2 < emithead) {
 		msgtxt[0] = 0;
-		if (emitLisaKilpno > 0 && (INT32) time(NULL) - emitLisaAika > 180)
+		if (emitLisaKilpno > 0 && (INT32) time(NULL) - emitLisaAika > 180) {
 			emitLisaKilpno = 0;	// odotus vanhentunut
+			emit_rap_viivastetty();
+			}
 		emitLisaRekisteroi = 0;
 		if (emitLisaKilpno > 0) {
 			emittp ek;
@@ -983,12 +985,14 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 // kilpailijan seuraava kortti. Seuraavasta kortista haetaan vain puuttuvat rastit.
 void __fastcall TFormEmit::TarjoaToinenKortti(void)
 {
-	if (esiluenta || kuntoLahto || emitLisaKilpno > 0 || !kilpparam.kaksibadge || kilpparam.kaksibadge == 2)
+	if (emitLisaKilpno > 0)
 		return;
-	if (!Kilp.kilpno || Em.kilpno != Kilp.id() || Kilp.tark(k_pv) != L'I')
+	if (esiluenta || kuntoLahto || !kilpparam.kaksibadge || kilpparam.kaksibadge == 2 ||
+		!Kilp.kilpno || Em.kilpno != Kilp.id() || Kilp.tark(k_pv) != L'I' ||
+		tarkista(&Em, NULL, 0, &Kilp) <= 0) {
+		emit_rap_viivastetty();	// no second card to wait for: print the report now
 		return;
-	if (tarkista(&Em, NULL, 0, &Kilp) <= 0)
-		return;
+		}
 	KasittelyKesken = true;
 	int Vast = Application->MessageBoxW(
 		L"Kortilta puuttuu rasteja.\n\nLuetaanko kilpailijan seuraava kortti? "
@@ -1002,6 +1006,8 @@ void __fastcall TFormEmit::TarjoaToinenKortti(void)
 		BtnPeruToinen->Visible = true;
 		BdgMsgKirkkaus = 256;
 		}
+	else
+		emit_rap_viivastetty();
 	// Dialogin aikana luettu kortti käsitellään nyt
 	if (emithead2 < emithead)
 		PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
@@ -1014,6 +1020,7 @@ void __fastcall TFormEmit::BtnPeruToinenClick(TObject *Sender)
 	BtnPeruToinen->Visible = false;
 	EdtBdgMsg->Text = L"Toisen kortin odotus peruttu";
 	BdgMsgKirkkaus = 256;
+	emit_rap_viivastetty();
 }
 //---------------------------------------------------------------------------
 
@@ -2618,6 +2625,70 @@ void __fastcall TFormEmit::SiirraKilpailijalle(int kno, INT16 kbdg)
 }
 //---------------------------------------------------------------------------
 
+// Target competitor already has a first card: offer to merge this (already read) card as the
+// competitor's second card (Badge2). Returns true if the change was handled here.
+bool __fastcall TFormEmit::YhdistaToisenaKorttina(void)
+{
+	emittp em1, em2;
+	wchar_t msg[EMITMSG_LEN] = L"";
+	int kno = Kilp.id(), rek = 0, upos = Tietue, vast, lt;
+
+	if (kno <= 0 || Em.badge <= 0 || getem(&em1, kno, 0) < 0 || em1.badge == Em.badge ||
+		em2.get(Tietue) != 0)
+		return(false);
+	vast = Application->MessageBoxW(
+		L"Kohdekilpailijalla on jo ensimmäinen kortti.\n\nYhdistetäänkö tämä kortti kilpailijan "
+		L"toisena korttina (Badge2)? Siitä haetaan vain puuttuvat rastit.\n\n"
+		L"Kyllä = yhdistä toisena korttina\nEi = muut vaihtoehdot\nPeruuta = luovu siirrosta",
+		L"Toinen kortti", MB_YESNOCANCEL | MB_ICONQUESTION);
+	if (vast == IDNO)
+		return(false);
+	if (vast == IDYES) {
+		if (bdg2kno(em2.badge) <= 0 || (bdg2kno(em2.badge) == em2.kilpno && em2.kilpno != kno))
+			rek = 2;	// unregistered card, or one still on the place it was read for, is linked as Badge2
+		lt = lue_toinen_badge(&em2, kno, &upos, rek, msg, true);
+		if (lt >= 0) {
+			// The record now belongs to the target competitor: release it from the competitor
+			// (e.g. vacant place) it was read for, as the normal move does
+			if (DKilp_0 > 0 && Kilp_0.id() > 0 && Kilp_0.id() != kno) {
+				if (getEmitJarr(Kilp_0.id(), 0) == Tietue)
+					setEmitJarr(-1, Kilp_0.id(), 0);
+				EnterCriticalSection(&tall_CriticalSection);
+				if (Kilp_0.pv[k_pv].vac == 'V') {
+					int kno_0 = Kilp_0.id();
+					for (int ipv = k_pv; ipv < kilpparam.n_pv_akt; ipv++) {
+						Kilp_0.pv[ipv].nollaa();
+						Kilp_0.set_tark(L'V', ipv);
+						Kilp_0.setId(kno_0, ipv);
+						}
+					Kilp_0.setSarjaAll(kilpparam.vakanttisarja);
+					_itow(Kilp_0.id(), Kilp_0.etunimi, 10);
+					}
+				else {
+					Kilp_0.pv[k_pv].badge[0] = 0;
+					Kilp_0.pv[k_pv].badge[1] = 0;
+					Kilp_0.pv[k_pv].laina[0] = 0;
+					Kilp_0.pv[k_pv].laina[1] = 0;
+					}
+				Kilp_0.tallenna(DKilp_0, -1, 0, 0, 0);
+				LeaveCriticalSection(&tall_CriticalSection);
+				}
+			NaytaTietueSuoraan(emithead-1);
+			}
+		else {
+			Em.get(Tietue);
+			Paivita(&Em);
+			}
+		EdtMessage->Text = msg;
+		EdtMessage->Color = clYellow;
+		return(true);
+		}
+	Em.get(Tietue);
+	Paivita(&Em);
+	return(true);
+}
+//---------------------------------------------------------------------------
+
 void __fastcall TFormEmit::TallennaMuutokset(void)
 {
 	int Vast = 2, kno = 0;
@@ -2645,6 +2716,8 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 		Application->MessageBoxW(L"Ei tallennettavaa muutosta", L"", MB_OK);
 		return;
 		}
+	if (kilpparam.kaksibadge == 1 && YhdistaToisenaKorttina())
+		return;
 	ibdg = Em.osuus;
 	if (getEmitJarr(Kilp.id(), &Em.osuus) >= 0) {
 		Vast = select3(3, L"Kohdekilpailijalla jo leimaustiedot.", L"Valitse toimintatapa",
@@ -2761,8 +2834,16 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 		Kilp.tallenna(DKilp, 0, -1, 0, 0);
 		LeaveCriticalSection(&tall_CriticalSection);
 		if (emittulparam && autorap > 9 && Em.kilpno == Kilp.id() &&
-			(autorap > 1 || Kilp.tark(k_pv) == L'I' || autorapsrj[Kilp.Sarja()]))
-			emit_rap(emittulparam, Em.kilpno);
+			(autorap > 1 || Kilp.tark(k_pv) == L'I' || autorapsrj[Kilp.Sarja()])) {
+			// Controls missing and a second card may be read: print only after it
+			if (kilpparam.kaksibadge == 1 && !esiluenta && !kuntoLahto && Em.badge &&
+				Kilp.tark(k_pv) == L'I' && tarkista(&Em, NULL, 0, &Kilp) > 0) {
+				emit_rap_viivastetty();
+				emitRapKilpno = Em.kilpno;
+				}
+			else
+				emit_rap(emittulparam, Em.kilpno);
+			}
 		if (emittulparam && autorap < 0 && Em.kilpno == Kilp.id())
 			tulostaRastiVa(emittulparam, Em.kilpno);
 		if (emitanal_fl && vakantilta && Em.osuus == 0)
@@ -2780,6 +2861,14 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 	Nayta();
 	TallVals();
 	KasittelyKesken = false;
+	// Card moved to another competitor by hand: offer the second card if controls are missing.
+	// Other saves (names, status, ...) must not ask.
+	if (kilpVapaa && Kilp.id() > 0 && DKilp != DKilp_0) {
+		Em.kilpno = Kilp.id();
+		TarjoaToinenKortti();
+		}
+	else
+		emit_rap_viivastetty();
 }
 //---------------------------------------------------------------------------
 
@@ -3275,6 +3364,25 @@ void __fastcall TFormEmit::EmitGridMouseWheelUp(TObject *Sender, TShiftState Shi
 {
 	if (EmitGrid->TopRow > EmitGrid->FixedRows)
 		EmitGrid->TopRow--;
+}
+//---------------------------------------------------------------------------
+
+// Starts the wait for the second card of the competitor on screen with no time limit,
+// e.g. when the second card is read later than the normal wait allows.
+void __fastcall TFormEmit::Luetoinenkortti1Click(TObject *Sender)
+{
+	if (esiluenta || kuntoLahto || kilpparam.kaksibadge != 1 || Kilp.id() <= 0 ||
+		Em.kilpno != Kilp.id() || emitLisaKilpno > 0) {
+		Application->MessageBoxW(L"Hae ensin näkyviin kilpailija, jonka ensimmäinen kortti on luettu. "
+			L"Toiminto vaatii kaksi korttia -asetuksen eikä toisen kortin odotus saa olla jo käynnissä.",
+			L"Toinen kortti", MB_OK);
+		return;
+		}
+	emitLisaKilpno = Kilp.id();
+	emitLisaAika = EMITLISA_30MIN;
+	BtnPeruToinen->Visible = true;
+	EdtBdgMsg->Text = L"Lue kilpailijan seuraava kortti";
+	BdgMsgKirkkaus = 256;
 }
 //---------------------------------------------------------------------------
 

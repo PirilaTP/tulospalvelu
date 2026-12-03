@@ -2829,6 +2829,16 @@ static void emitmsg_cat(wchar_t *msg, const wchar_t *txt)
 	  wcsncat(msg, txt, EMITMSG_LEN - 1 - len);
    }
 
+// Prints the report that was held back while waiting for the leg's second card
+void emit_rap_viivastetty(void)
+   {
+   INT kno = emitRapKilpno, os = emitRapOsuus;
+
+   emitRapKilpno = 0;
+   if (kno > 0 && emittulparam)
+	  emit_rap(emittulparam, kno, os);
+   }
+
 // Kasittelee toisen kortin (em2) luennan joukkueen kno osuudelle os. Kortin on
 // kuuluttava samalle joukkueen osuudelle kuin ensimmainen kortti (badge[0] tai
 // badge[1]), tai se liitetaan osuudelle (rekisteroi = valittu koodipaikka + 1;
@@ -2951,15 +2961,21 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
 		 kilp.SetTark(os, 'T');
 	  tallenna(&kilp, d, 0, 0, 0, 0);
 	  LeaveCriticalSection(&tall_CriticalSection);
-	  if (emittulparam && (autorap == 2 || autorapsrj[kilp.sarja]))
+	  if (emittulparam && (autorap == 2 || autorapsrj[kilp.sarja])) {
+		 if (emitRapKilpno == kno)
+			emitRapKilpno = 0;	// this report replaces the held-back one
 		 emit_rap(emittulparam, kno, os);
+		 }
 	  emitmsg_cat(msg, L"Puuttuvat rastit t\u00e4ydennetty toiselta kortilta - tulos OK. ");
 	  return(1);
 	  }
    if (lisatty > 0) {
 	  emitmsg_cat(msg, L"Osa puuttuvista rasteista t\u00e4ydennetty toiselta kortilta, rasteja puuttuu viel\u00e4. ");
-	  if (emittulparam && autorap)
+	  if (emittulparam && autorap) {
+		 if (emitRapKilpno == kno)
+			emitRapKilpno = 0;	// this report replaces the held-back one
 		 emit_rap(emittulparam, kno, os);
+		 }
 	  }
    else
 	  emitmsg_cat(msg, L"Toiselta kortilta ei l\u00f6ytynyt puuttuvia rasteja. ");
