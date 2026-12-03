@@ -105,7 +105,7 @@
 | [H-088](#h-088) | Hylkäysraportin tulostus: tulostimen avausvirhe jättää tulostuslukon päälle (HkKisaWin ja ViestiWin) | avoin | P3 | keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-089](#h-089) | HkMaali: ESC sivutetun luettelon kehotteessa vapauttaa kilpailijatietojen lukon kerran liikaa, ja lukon suoja voi mennä hetkeksi rikki | avoin | P3 | keskitaso | luettu koodista; riippumaton tarkastus vahvisti osittain |
 | [H-090](#h-090) | HK: kellosanoman käsittely jättää aikajonon lukon päälle asetuksella TUNNJONO, ja käsin kirjattavat ajat ja vaiheen vaihto estyvät | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
-| [H-091](#h-091) | Jos HkKisaWinissä on päällä jatkuva sivutuloste, tallennus ja tulostus voivat jäädä odottamaan toisiaan | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-091](#h-091) | Jos HkKisaWinissä on päällä jatkuva sivutuloste, tallennus ja tulostus voivat jäädä odottamaan toisiaan | korjattu | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-092](#h-092) | Emit-tiedon tallennus ja väliaikaraportin tulostus voivat jäädä odottamaan toisiaan, kun raportit tulostetaan automaattisesti | avoin | P3 | keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-093](#h-093) | Kun lokiyhteys katkeaa, HK-ohjelma voi kaatua tai jumiutua lokia kirjoittaessaan | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-094](#h-094) | Vaiheen vaihdon aikana lukijalta tullut merkki jää käsittelemättä, ja merkkijono voidaan vapauttaa kirjoituksen alta | avoin | P3 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
@@ -310,8 +310,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `e62f2e7`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` cb94426a9dd9; `riskiarvio.csv` ce2bb33511ab; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 474b97661aec; `korjauskokonaisuudet.csv` 5c19cce94bf2.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `a978cfd`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` cb94426a9dd9; `riskiarvio.csv` 96f42b412536; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 474b97661aec; `korjauskokonaisuudet.csv` 5c19cce94bf2.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -16580,7 +16580,7 @@ Rekisteririvien tiiviste nyt: `4b050f52b712`.
 
 ## H-091 – Jos HkKisaWinissä on päällä jatkuva sivutuloste, tallennus ja tulostus voivat jäädä odottamaan toisiaan
 
-> **H-091** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
+> **H-091** · tila: **korjattu** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-5 Lukitusjärjestys ja estävät kutsut lukon alla (writeerror_w) (aalto 2).
@@ -16744,12 +16744,27 @@ on päätelty (riskiarvion todennuslaji: koe tai testikehys, mutta sykli on luet
 
 ### 13. Miten vika on tarkoitus korjata
 
-`korjaussuunnitelma.md`, kokonaisuus KK-C13-5 (aalto 2), toinen PR: sivutuloste siirretään
-tallennuksen lukon ulkopuolelle. Testi on siirretty koeohjelma (H-091); hyväksymiskriteeri on, ettei
-kahden säikeen testissä synny lukkiutumista jatkuvalla sivutulosteella. Rakenteellinen osa
-myöhemmin: dokumentoitu lukitusjärjestys (kirjataan `saikeet-ja-lukot.md`:hen). Suunnitelma
-varoittaa, että lukitusjärjestyksen muutos voi siirtää lukkiutumisen toiseen kohtaan ja että
-muutos todennetaan GUI-ajolla ennen julkaisua. Havaintoon ei liity omistajan päätöstä (OP).
+Korjattu commitissa `a978cfd` REST-rajapinnan vaiheen 4 haarassa (`feature/rest-api-phase4`). Korjaus
+ei ole vielä julkaistussa versiossa. Se tehtiin ennen rajapinnan dokumenttityösäiettä, joka ottaa
+lukot järjestyksessä print → tall (`doc/rest-api-toteutus.md`, päätös 12.4/2).
+
+Korjaus noudattaa `korjaussuunnitelma.md`:n kokonaisuuden KK-C13-5 periaatetta: sivutuloste
+siirretään tallennuksen lukon ulkopuolelle. `lisaToimet` ei enää kutsu `sivuTuloste`a. Se laittaa
+tietueen jonoon (`sivuTulosteJonoon`, `Hk/HkTulostus.cpp`). Jonon purkaa oma säie, joka pitää vain
+`print_CriticalSection`ia, lukee tietueen uudelleen ja tulostaa sivun. Tallennus ei siis enää ota
+`print_CriticalSection`ia `tall_CriticalSection`in alla.
+
+Käyttäjälle muutos näkyy niin, että sivu voi tulostua hetken tallennuksen jälkeen, kun muu
+tulostus on ensin valmistunut. Ohjelman lopetuksessa jonoon jääneet sivut jäävät tulostamatta.
+
+Testi `Tests/core/HkSivuTulosteTests.cpp` (TpCoreHk, ajolistan tunniste H-091): toinen säie pitää
+`print_CriticalSection`ia, ja tallennus tehdään `tall_CriticalSection`in alla tilamuutoksella E →
+'-'. Tallennus valmistuu, ja jonoon tulee yksi sivu. Vanhalla kutsulla sama testi jää odottamaan
+lukkoa (tarkistettu). Kontrollissa tila ei muutu eikä jonoon tule mitään.
+
+Ei vielä tehty: suunnitelman vaatimaa GUI-ajoa oikealla kirjoittimella ei ole tehty.
+Lukitusjärjestystä ei ole vielä kirjattu `saikeet-ja-lukot.md`:hen (rakenteellinen osa).
+Havaintoon ei liity omistajan päätöstä (OP).
 
 ### 14. Tekniset tiedot ja lähteet
 
@@ -16758,7 +16773,7 @@ muutos todennetaan GUI-ajolla ennen julkaisua. Havaintoon ei liity omistajan pä
 | Tunnus | H-091 |
 | Rekisterin kuvaus | HK: lukitusjärjestys tall → print (`tallenna` → `lisaToimet` → `sivuTuloste`, kun "Jatkuva sivutuloste" on päällä ja tila muuttuu V/E → '-') vastaan print → tall (pääsäikeen `lahtoluettelo` "vain läsnä olevat", `LukumaaratTh`:n `autotulostus`); kaksi eri säiettä, ei yhteistä porttilukkoa → lukkiutuminen ajoituksesta riippuen / ABBA tall↔print with continuous page printing C-6 vaihe 2: molemmat reunat todennettu tuotantokoodissa (tall → print `tall_elahto` → `sivuTuloste`; print → tall `autotulostus` → `tulostasarja`); sykliä kahdella säikeellä ei ajettu; `lisaToimetOn` asetetaan vain GUI:ssa; vaiheen vaihdossa mahdollinen kolmen lukon ketju print → tall → emit → print (H-092) / step 2: both edges reproduced in production code |
 | Erä | C-6 |
-| Tila | avoin |
+| Tila | korjattu (korjaus: a978cfd; version: not released yet (branch feature/rest-api-phase4); test Tests/core/HkSivuTulosteTests.cpp (TpCoreHk)) |
 | Vakavuus (rekisteri) | korkea / high (HkKisaWin, asetus / option) |
 | Varmuus (rekisteri) | [todennettu] polut; [päätelty] ajoitus / timing |
 | Todennus (rekisteri) | riippumaton lähdetarkastus / independent source review (C-6); **reunat toistettu eristetyllä koeohjelmalla / edges reproduced with an isolated probe** (C-6 vaihe 2; MSVC-konsolikäännös, ei bcc32 / not bcc32) |
@@ -16775,7 +16790,7 @@ muutos todennetaan GUI-ajolla ennen julkaisua. Havaintoon ei liity omistajan pä
 | Liittyvät havainnot | H-092 |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkDat.cpp:784-786`, `:1373`; `Hk/HkTulostus.cpp:924-932`, `:985`, `:1004`, `:5850`; `cbTp/UnitSivuTuloste.cpp:92`; `Hk/HkIV.cpp:3031-3034`; `cbHk/HkKisaLahtLuet.cpp:584`, `:904`, `:381`; `cbHk/WinHk.cpp:1829` |
 
-Rekisteririvien tiiviste nyt: `7da48dba8082`.
+Rekisteririvien tiiviste nyt: `1021117fca02`.
 
 
 ---
