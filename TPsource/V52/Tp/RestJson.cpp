@@ -148,6 +148,24 @@ static size_t decodeUtf8(const std::string &s, size_t i, unsigned long &cp)
 	return len;
 }
 
+std::wstring wideFromUtf8(const std::string &s)
+{
+	std::wstring w;
+	for (size_t i = 0; i < s.size();) {
+		unsigned long cp;
+		size_t len = decodeUtf8(s, i, cp);
+		if (sizeof(wchar_t) == 2 && cp > 0xFFFF) {
+			cp -= 0x10000;
+			w += (wchar_t)(0xD800 + (cp >> 10));
+			w += (wchar_t)(0xDC00 + (cp & 0x3FF));
+		}
+		else
+			w += (wchar_t)cp;
+		i += len;
+	}
+	return w;
+}
+
 bool isValidUtf8(const std::string &s)
 {
 	for (size_t i = 0; i < s.size();) {

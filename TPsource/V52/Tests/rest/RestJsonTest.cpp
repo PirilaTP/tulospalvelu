@@ -101,3 +101,18 @@ TEST_CASE("json writer detects misuse") {
 	e.beginObject().key("a").key("b");
 	CHECK_FALSE(e.ok());
 }
+
+TEST_CASE("wideFromUtf8: back from UTF-8")
+{
+	std::wstring w = wideFromUtf8("OK \xC3\x84\xC3\xA4ni \xE2\x82\xAC");
+	REQUIRE(w.size() == 9);
+	CHECK(w[3] == (wchar_t)0xC4);
+	CHECK(w[8] == (wchar_t)0x20AC);
+	CHECK(w[0] == L'O');   // element checks only: -fshort-wchar breaks the library's wstring
+	std::wstring e = wideFromUtf8("\xF0\x9F\x98\x80");
+	CHECK((sizeof(wchar_t) == 2 ? (e[0] == (wchar_t)0xD83D && e[1] == (wchar_t)0xDE00) : e[0] == (wchar_t)0x1F600));
+	CHECK(e.size() == (sizeof(wchar_t) == 2 ? 2u : 1u));
+	CHECK(wideFromUtf8("a\xFF").size() == 2);
+	CHECK(wideFromUtf8("a\xFF")[1] == (wchar_t)0xFFFD);
+	CHECK(wideFromUtf8("").empty());
+}

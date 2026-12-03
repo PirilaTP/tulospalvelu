@@ -695,8 +695,8 @@ paths:
       description: >-
         Built by the program's print pipeline in read-only mode (V-TLS-2) on the document worker and
         cached (V-TVM-*). The first request for a document waits at most documents.timeout_s.
-        Not implemented yet (answered 400 not_supported): stage, combined, club, district, subclass,
-        age_class, sex, splits, include, start_times, legs, typed, page_break.
+        Filters as in the program's print dialog (V-TLS-10); a filter one program does not have is
+        answered 400 not_supported. Not implemented: subclass, typed, page_break (400 not_supported).
       x-roles: [public]
       parameters:
         - { $ref: '#/components/parameters/Class' }
@@ -707,6 +707,17 @@ paths:
         - { $ref: '#/components/parameters/DocFragment' }
         - { $ref: '#/components/parameters/DocDownload' }
         - { $ref: '#/components/parameters/DocLang' }
+        - { $ref: '#/components/parameters/DocClub' }
+        - { $ref: '#/components/parameters/DocDistrict' }
+        - { $ref: '#/components/parameters/DocSex' }
+        - { $ref: '#/components/parameters/DocAgeClass' }
+        - { $ref: '#/components/parameters/DocInclude' }
+        - { $ref: '#/components/parameters/DocOnly' }
+        - { $ref: '#/components/parameters/DocSplits' }
+        - { $ref: '#/components/parameters/DocStartTimes' }
+        - { $ref: '#/components/parameters/DocStage' }
+        - { $ref: '#/components/parameters/DocCombined' }
+        - { $ref: '#/components/parameters/DocLegs' }
       responses:
         '200':
           description: >-
@@ -739,6 +750,16 @@ paths:
         - { $ref: '#/components/parameters/DocFragment' }
         - { $ref: '#/components/parameters/DocDownload' }
         - { $ref: '#/components/parameters/DocLang' }
+        - { $ref: '#/components/parameters/DocClub' }
+        - { $ref: '#/components/parameters/DocDistrict' }
+        - { $ref: '#/components/parameters/DocSex' }
+        - { $ref: '#/components/parameters/DocAgeClass' }
+        - { $ref: '#/components/parameters/DocInclude' }
+        - { $ref: '#/components/parameters/DocOnly' }
+        - { $ref: '#/components/parameters/DocSplits' }
+        - { $ref: '#/components/parameters/DocStartTimes' }
+        - { $ref: '#/components/parameters/DocStage' }
+        - { $ref: '#/components/parameters/DocCombined' }
       responses:
         '200':
           description: >-
@@ -774,6 +795,17 @@ paths:
         - { $ref: '#/components/parameters/DocFragment' }
         - { $ref: '#/components/parameters/DocDownload' }
         - { $ref: '#/components/parameters/DocLang' }
+        - { $ref: '#/components/parameters/DocClub' }
+        - { $ref: '#/components/parameters/DocDistrict' }
+        - { $ref: '#/components/parameters/DocSex' }
+        - { $ref: '#/components/parameters/DocAgeClass' }
+        - { $ref: '#/components/parameters/DocInclude' }
+        - { $ref: '#/components/parameters/DocOnly' }
+        - { $ref: '#/components/parameters/DocSplits' }
+        - { $ref: '#/components/parameters/DocStartTimes' }
+        - { $ref: '#/components/parameters/DocStage' }
+        - { $ref: '#/components/parameters/DocCombined' }
+        - { $ref: '#/components/parameters/DocLegs' }
       responses:
         '200':
           description: >-
@@ -796,9 +828,8 @@ paths:
       operationId: getClassResultsJson
       summary: 'Result list of a class as JSON (V-TLS-50); relay: team results (V-TLS-11).'
       description: >-
-        Same parameters as the HTML list except fragment (HTML only). Not implemented yet (answered
-        400 not_supported): stage, combined, club, district, subclass, age_class, sex, splits,
-        include, start_times, legs, typed, page_break.
+        Same parameters as the HTML list except fragment (HTML only); legs=all is HTML only. Not
+        implemented: subclass, typed, page_break (400 not_supported).
       x-roles: [public]
       parameters:
         - { $ref: '#/components/parameters/Class' }
@@ -808,6 +839,17 @@ paths:
         - { $ref: '#/components/parameters/DocStyle' }
         - { $ref: '#/components/parameters/DocDownload' }
         - { $ref: '#/components/parameters/DocLang' }
+        - { $ref: '#/components/parameters/DocClub' }
+        - { $ref: '#/components/parameters/DocDistrict' }
+        - { $ref: '#/components/parameters/DocSex' }
+        - { $ref: '#/components/parameters/DocAgeClass' }
+        - { $ref: '#/components/parameters/DocInclude' }
+        - { $ref: '#/components/parameters/DocOnly' }
+        - { $ref: '#/components/parameters/DocSplits' }
+        - { $ref: '#/components/parameters/DocStartTimes' }
+        - { $ref: '#/components/parameters/DocStage' }
+        - { $ref: '#/components/parameters/DocCombined' }
+        - { $ref: '#/components/parameters/DocLegs' }
       responses:
         '200':
           description: >-
@@ -840,6 +882,16 @@ paths:
         - { $ref: '#/components/parameters/DocStyle' }
         - { $ref: '#/components/parameters/DocDownload' }
         - { $ref: '#/components/parameters/DocLang' }
+        - { $ref: '#/components/parameters/DocClub' }
+        - { $ref: '#/components/parameters/DocDistrict' }
+        - { $ref: '#/components/parameters/DocSex' }
+        - { $ref: '#/components/parameters/DocAgeClass' }
+        - { $ref: '#/components/parameters/DocInclude' }
+        - { $ref: '#/components/parameters/DocOnly' }
+        - { $ref: '#/components/parameters/DocSplits' }
+        - { $ref: '#/components/parameters/DocStartTimes' }
+        - { $ref: '#/components/parameters/DocStage' }
+        - { $ref: '#/components/parameters/DocCombined' }
       responses:
         '200':
           description: >-
@@ -875,6 +927,17 @@ paths:
         - { $ref: '#/components/parameters/DocStyle' }
         - { $ref: '#/components/parameters/DocDownload' }
         - { $ref: '#/components/parameters/DocLang' }
+        - { $ref: '#/components/parameters/DocClub' }
+        - { $ref: '#/components/parameters/DocDistrict' }
+        - { $ref: '#/components/parameters/DocSex' }
+        - { $ref: '#/components/parameters/DocAgeClass' }
+        - { $ref: '#/components/parameters/DocInclude' }
+        - { $ref: '#/components/parameters/DocOnly' }
+        - { $ref: '#/components/parameters/DocSplits' }
+        - { $ref: '#/components/parameters/DocStartTimes' }
+        - { $ref: '#/components/parameters/DocStage' }
+        - { $ref: '#/components/parameters/DocCombined' }
+        - { $ref: '#/components/parameters/DocLegs' }
       responses:
         '200':
           description: >-
@@ -903,6 +966,83 @@ components:
       in: header
       name: X-Api-Key
   parameters:
+    DocClub:
+      name: club
+      in: query
+      required: false
+      description: >-
+        Comma separated club names (at most 15): only these clubs, as the program's club results. The
+        name is compared, case ignored, with the club the program prints (the abbreviation when
+        abbreviations are in use).
+      schema: { type: string }
+    DocDistrict:
+      name: district
+      in: query
+      required: false
+      description: Comma separated district numbers or names; only competitors of these districts (404 district_not_found).
+      schema: { type: string }
+    DocSex:
+      name: sex
+      in: query
+      required: false
+      description: 'Individual competition: comma separated sex letters, e.g. M,N.'
+      schema: { type: string }
+    DocAgeClass:
+      name: age_class
+      in: query
+      required: false
+      description: 'Individual competition: comma separated ages (e.g. 35) or Y (youth) or A (adults), as the print dialog.'
+      schema: { type: string }
+    DocInclude:
+      name: include
+      in: query
+      required: false
+      description: >-
+        dnf,dsq (the default: results, DNF and DSQ) or an empty value (results only). Other
+        combinations are answered 400 not_supported; use only for one group.
+      schema: { type: string }
+    DocOnly:
+      name: only
+      in: query
+      required: false
+      description: >-
+        One group of the program's print dialog instead of the results: dnf, dsq, dns, open or
+        unchecked. Not with include, from_rank or to_rank.
+      schema: { type: string, enum: [dnf, dsq, dns, open, unchecked] }
+    DocSplits:
+      name: splits
+      in: query
+      required: false
+      description: >-
+        Individual competition: all adds the columns of every split point (kaikkiva). 403
+        splits_hidden if a split point of the class is hidden from the role (V-TLS-6).
+      schema: { type: string, enum: [all, none] }
+    DocStartTimes:
+      name: start_times
+      in: query
+      required: false
+      description: 'Relay: true prints the start times (lahtoajat).'
+      schema: { type: boolean }
+    DocStage:
+      name: stage
+      in: query
+      required: false
+      description: >-
+        Stage number; only the stage loaded in the program can be listed (400 stage_not_available
+        for another one).
+      schema: { type: integer, minimum: 1 }
+    DocCombined:
+      name: combined
+      in: query
+      required: false
+      description: 'Multi-stage individual competition: true lists the stage with the combined results (from stage 2).'
+      schema: { type: boolean }
+    DocLegs:
+      name: legs
+      in: query
+      required: false
+      description: 'Relay team results: all shows every leg of the teams (V-TLS-11). HTML only.'
+      schema: { type: string, enum: [all] }
     DocPoint:
       name: point
       in: query

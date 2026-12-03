@@ -129,10 +129,10 @@ TEST_CASE("parseResultDocQuery: parameters and checks (V-TLS-10)")
 	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?point=", q, code, msg));
 
 	// Parameters of V-TLS-10 not implemented yet are refused, not ignored.
-	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?club=OK", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?typed=true", q, code, msg));
 	CHECK(code == "not_supported");
-	CHECK(msg.find("club") != std::string::npos);
-	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?splits=all", q, code, msg));
+	CHECK(msg.find("typed") != std::string::npos);
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?subclass=x", q, code, msg));
 	CHECK(code == "not_supported");
 }
 
@@ -151,7 +151,7 @@ TEST_CASE("ResultDocSpec: encode and decode; key")
 	s.language = 1;
 	s.restricted = false;
 	std::string e = s.encode();
-	CHECK(e == "f=0;c=3,0;l=1;p=2;r=1-20;m=1;g=1;k=1;x=0");
+	CHECK(e == "f=0;c=3,0;l=1;p=2;r=1-20;m=1;g=1;k=1;x=0;s=0;a=0;t=0;y=0;o=0;sx=;ag=;di=;cl=");
 	ResultDocSpec d;
 	REQUIRE(ResultDocSpec::decode(e, d));
 	CHECK(d.encode() == e);
@@ -412,7 +412,7 @@ TEST_CASE("RestService result lists: wait, build, then cached; 304; stale; error
 
 	// Errors.
 	CHECK(s.handle(req("/api/v1/results/classes/X99.html"), "10.0.0.1", T0, 120).response.status == 404);
-	ServiceResult bad = s.handle(req("/api/v1/results/classes/H21.html?club=OK"), "10.0.0.1", T0, 120);
+	ServiceResult bad = s.handle(req("/api/v1/results/classes/H21.html?typed=true"), "10.0.0.1", T0, 120);
 	CHECK(bad.response.status == 400);
 	CHECK(bad.response.body.find("not_supported") != std::string::npos);
 	// Relay only.
@@ -469,4 +469,113 @@ TEST_CASE("RestService result lists: JSON is its own document (V-TLS-50)")
 	CHECK(s.handle(req("/api/v1/results/classes/H21.json?fragment=true"), "10.0.0.1", T0, 120).response.status ==
 		400);
 	s.setDocStore(0);
+}
+
+TEST_CASE("parseResultDocQuery: filters of batch 3c (V-TLS-10, V-TLS-11)")
+{
+	ResultDocQuery q;
+	std::string code, msg;
+	REQUIRE(parse("/api/v1/results/classes/H21.html?club=OK%20A,IF%20Berg&district=3,Uusimaa&sex=m,N"
+		"&age_class=y,35&splits=all&start_times=true&stage=2&combined=true", q, code, msg));
+	REQUIRE(q.clubs.size() == 2);
+	CHECK(q.clubs[0] == "OK%20A");          // the test helper does not decode; the server does
+	REQUIRE(q.districts.size() == 2);
+	CHECK(q.districts[1] == "Uusimaa");
+	CHECK(q.sex == "MN");
+	REQUIRE(q.ageClasses.size() == 2);
+	CHECK(q.ageClasses[0] == "Y");
+	CHECK(q.ageClasses[1] == "35");
+	CHECK(q.splitsAll);
+	CHECK(q.startTimes);
+	CHECK(q.stage == 2);
+	CHECK(q.combined);
+	CHECK(q.select == SEL_FINISHED);
+
+	// include: dnf,dsq (the default) or empty (results only); only= one group.
+	REQUIRE(parse("/api/v1/results/classes/H21.html?include=dsq,dnf", q, code, msg));
+	CHECK(q.select == SEL_FINISHED);
+	REQUIRE(parse("/api/v1/results/classes/H21.html?include=", q, code, msg));
+	CHECK(q.select == SEL_RESULTS);
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?include=dnf", q, code, msg));
+	CHECK(code == "not_supported");
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?include=dns,dnf,dsq", q, code, msg));
+	CHECK(code == "not_supported");
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?include=xyz", q, code, msg));
+	CHECK(code == "invalid_parameter");
+	const char *only[] = { "dnf", "dsq", "dns", "open", "unchecked" };
+	const int sel[] = { SEL_DNF, SEL_DSQ, SEL_DNS, SEL_OPEN, SEL_UNCHECKED };
+	for (int i = 0; i < 5; i++) {
+		REQUIRE(parse(std::string("/api/v1/results/classes/H21.html?only=") + only[i], q, code, msg));
+		CHECK(q.select == sel[i]);
+	}
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?only=dnf&include=", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?only=x", q, code, msg));
+	// A rank range goes with the default selection only.
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?only=dnf&to_rank=3", q, code, msg));
+
+	// legs=all: team results only.
+	REQUIRE(parse("/api/v1/results/classes/H21.html?legs=all", q, code, msg));
+	CHECK(q.legsAll);
+	CHECK_FALSE(parse("/api/v1/results/classes/H21/legs/2.html?legs=all", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?legs=2", q, code, msg));
+
+	// Bad values.
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?club=", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?club=a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p", q, code, msg));
+	CHECK(parse("/api/v1/results/classes/H21.html?club=a,b,c,d,e,f,g,h,i,j,k,l,m,n,o", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?sex=MN", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?sex=1", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?age_class=X", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?age_class=0", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?splits=some", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?stage=0", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?combined=maybe", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.html?start_times=x", q, code, msg));
+}
+
+TEST_CASE("ResultDocSpec: filters in the spec and the key (V-TVM-1)")
+{
+	ResultDocSpec s;
+	s.classes.push_back(1);
+	s.select = SEL_DNS;
+	s.splitsAll = true;
+	s.startTimes = true;
+	s.combined = true;
+	s.legsAll = true;
+	s.sex = "MN";
+	s.ageClasses.push_back(1);
+	s.ageClasses.push_back(35);
+	s.districts.push_back(3);
+	s.clubs.push_back("OK \xC3\x84\xC3\xA4ni;x");
+	s.clubs.push_back("IF,Berg%");
+	std::string e = s.encode();
+	CHECK(e.find(";s=4;a=1;t=1;y=1;o=1;sx=MN;ag=1,35;di=3;cl=OK%20%C3%84%C3%A4ni%3Bx,IF%2CBerg%25") !=
+		std::string::npos);
+	ResultDocSpec d;
+	REQUIRE(ResultDocSpec::decode(e, d));
+	CHECK(d.encode() == e);
+	REQUIRE(d.clubs.size() == 2);
+	CHECK(d.clubs[0] == "OK \xC3\x84\xC3\xA4ni;x");
+	CHECK(d.clubs[1] == "IF,Berg%");
+	CHECK(d.ageClasses.size() == 2);
+	CHECK(d.select == SEL_DNS);
+	CHECK(d.legsAll);
+	CHECK_FALSE(ResultDocSpec::decode(e.substr(0, e.size() - 1) + "%G", d));
+	CHECK_FALSE(ResultDocSpec::decode(e + "%2", d));
+	// Every filter is part of the key.
+	ResultDocSpec base;
+	base.classes.push_back(1);
+	std::string k = resultDocKey(base);
+	ResultDocSpec o = base;
+	o.clubs.push_back("A");
+	CHECK(resultDocKey(o) != k);
+	o = base;
+	o.districts.push_back(1);
+	CHECK(resultDocKey(o) != k);
+	o = base;
+	o.select = SEL_RESULTS;
+	CHECK(resultDocKey(o) != k);
+	o = base;
+	o.legsAll = true;
+	CHECK(resultDocKey(o) != k);
 }

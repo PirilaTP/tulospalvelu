@@ -95,7 +95,7 @@ std::string readFile(const char *name)
 
 tulostusparamtp g_prm;
 
-std::string programHtml(int leg)
+std::string programHtml(int leg, wchar_t viimos = L'V', wchar_t rajaus = L'L')
 {
 	tulostusparamtp &prm = g_prm;
 	prm.nollaa();
@@ -103,11 +103,11 @@ std::string programHtml(int leg)
 	prm.tulmuot = filetulosmuot;
 	prm.merkit = L'8';
 	prm.yksihtml = true;
-	prm.rajaus = L'L';
+	prm.rajaus = rajaus;
 	prm.enssija = 1;
 	prm.viimsija = 9999;
 	prm.osuus = leg < 0 ? 0 : leg;
-	prm.viimos = leg < 0 ? L'V' : 0;
+	prm.viimos = leg < 0 ? viimos : 0;
 	prm.lstf = openprfile((wchar_t *)L"program.html", -1, 1, 0, (char *)&prm.merkit, 0);
 	REQUIRE(prm.lstf != NULL);
 	EnterCriticalSection(&print_CriticalSection);
@@ -204,4 +204,41 @@ TEST_CASE("V-TLS-51 relay JSON values are the HTML cells of the same run")
 		std::string json = js.json(rest::DocJsonMeta());
 		CHECK(json.find("OK A") != std::string::npos);
 	}
+}
+
+TEST_CASE("V-TLS-10 relay API filters: club legs=all and selection")
+{
+	fixture();
+	VDocParams p;
+	p.classes.push_back(0);
+	p.restricted = false;
+	p.clubs.push_back(L"ok b");                             // the pipeline compares upper case
+	std::string c = apiHtml(p);
+	CHECK(c.find("OK B") != std::string::npos);
+	CHECK(c.find("OK C") == std::string::npos);
+	CHECK(c.find("OK A") == std::string::npos);
+
+	// legs=all is the program's team list with every leg (viimos K).
+	p.clubs.clear();
+	p.legsAll = true;
+	std::string all = apiHtml(p);
+	std::string prog = programHtml(-1, L'K');
+	CHECK(all == prog);
+	CHECK(all != apiHtml(VDocParams()) );
+
+	// Every selection gives what the program prints with it (V-TLS-1), for
+	// the team and the leg results.
+	p.legsAll = false;
+	const wchar_t *sel = L"LHKYEA";
+	for (int leg = -1; leg <= 1; leg += 2) {
+		p.leg = leg;
+		for (int i = 0; sel[i]; i++) {
+			p.rajaus = sel[i];
+			std::string api = apiHtml(p);
+			CHECK(api == programHtml(leg, L'V', sel[i]));
+		}
+	}
+	p.leg = -1;
+	p.rajaus = L'K';                                        // nobody did not finish
+	CHECK(apiHtml(p).find("OK A") == std::string::npos);
 }

@@ -58,11 +58,77 @@ bool boolParam(const std::string &s, bool &out)
 	return false;
 }
 
-// V-TLS-10 parameters not implemented yet (phase 4 batch 3 a).
+// V-TLS-10 parameters not implemented in this version (batch 3c, 12.9).
 const char *const NOT_YET[] = {
-	"stage", "combined", "club", "district", "subclass", "age_class", "sex", "splits", "include",
-	"start_times", "legs", "typed", "page_break", 0
+	"subclass", "typed", "page_break", 0
 };
+
+// A string inside the job spec: bytes other than ASCII letters, digits,
+// '_', '.' and '-' as %XX, so ';' and ',' cannot end it.
+std::string specString(const std::string &s)
+{
+	static const char hex[] = "0123456789ABCDEF";
+	std::string o;
+	for (size_t i = 0; i < s.size(); i++) {
+		unsigned char c = (unsigned char)s[i];
+		bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'
+			|| c == '.' || c == '-';
+		if (ok)
+			o += (char)c;
+		else {
+			o += '%';
+			o += hex[c >> 4];
+			o += hex[c & 15];
+		}
+	}
+	return o;
+}
+
+int hexDigit(char c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	if (c >= 'A' && c <= 'F')
+		return c - 'A' + 10;
+	return -1;
+}
+
+// Reads a specString up to ';', ',' or the end.
+bool readSpecString(const std::string &s, size_t &pos, std::string &out)
+{
+	out.clear();
+	while (pos < s.size() && s[pos] != ';' && s[pos] != ',') {
+		if (s[pos] == '%') {
+			if (pos + 2 >= s.size())
+				return false;
+			int h = hexDigit(s[pos + 1]), l = hexDigit(s[pos + 2]);
+			if (h < 0 || l < 0)
+				return false;
+			out += (char)(h * 16 + l);
+			pos += 3;
+		}
+		else
+			out += s[pos++];
+	}
+	return true;
+}
+
+void splitList(const std::string &s, std::vector<std::string> &out);
+
+// Values of the batch 3c parameters.
+bool listParam(const std::string &v, std::vector<std::string> &out, size_t max)
+{
+	out.clear();
+	if (v.empty())
+		return false;
+	splitList(v, out);
+	if (out.size() > max)
+		return false;
+	for (size_t i = 0; i < out.size(); i++)
+		if (out[i].empty() || out[i].size() > 60)
+			return false;
+	return true;
+}
 
 void splitList(const std::string &s, std::vector<std::string> &out)
 {
@@ -119,6 +185,7 @@ bool parseResultDocQuery(RouteId id, const RouteMatch &m, const HttpRequest &req
 	q = ResultDocQuery();
 	code = "invalid_parameter";
 	q.format = resultDocRouteFormat(id);
+	bool haveSelect = false;   // include or only given
 	if (!resultDocRouteMulti(id)) {
 		const std::string *c = m.param("class");
 		if (!c || c->empty()) {
@@ -198,6 +265,135 @@ bool parseResultDocQuery(RouteId id, const RouteMatch &m, const HttpRequest &req
 			}
 			q.lang = v;
 		}
+		else if (n == "club") {
+			if (!listParam(v, q.clubs, MAX_DOC_CLUBS)) {
+				message = "club must be 1..15 comma separated club names.";
+				return false;
+			}
+		}
+		else if (n == "district") {
+			if (!listParam(v, q.districts, 200)) {
+				message = "district must be comma separated district numbers or names.";
+				return false;
+			}
+		}
+		else if (n == "sex") {
+			std::vector<std::string> l;
+			bool ok = listParam(v, l, 10);
+			q.sex.clear();
+			for (size_t k = 0; ok && k < l.size(); k++) {
+				char c = l[k].size() == 1 ? l[k][0] : 0;
+				if (c >= 'a' && c <= 'z')
+					c = (char)(c - 'a' + 'A');
+				ok = c >= 'A' && c <= 'Z';
+				q.sex += c;
+			}
+			if (!ok) {
+				message = "sex must be comma separated letters, e.g. M,N.";
+				return false;
+			}
+		}
+		else if (n == "age_class") {
+			bool ok = listParam(v, q.ageClasses, 40);
+			for (size_t k = 0; ok && k < q.ageClasses.size(); k++) {
+				std::string &a = q.ageClasses[k];
+				int num = 0;
+				if (a == "y" || a == "a")
+					a[0] = (char)(a[0] - 'a' + 'A');
+				ok = a == "Y" || a == "A" || (smallInt(a, 9999, num) && num > 0);
+			}
+			if (!ok) {
+				message = "age_class must be comma separated ages (e.g. 35) or Y or A.";
+				return false;
+			}
+		}
+		else if (n == "include") {
+			std::vector<std::string> l;
+			if (!v.empty())
+				splitList(v, l);
+			bool dnf = false, dsq = false, other = false;
+			for (size_t k = 0; k < l.size(); k++) {
+				if (l[k] == "dnf")
+					dnf = true;
+				else if (l[k] == "dsq")
+					dsq = true;
+				else if (l[k] == "dns" || l[k] == "unchecked")
+					other = true;
+				else {
+					message = "include takes dnf, dsq, dns and unchecked.";
+					return false;
+				}
+			}
+			if (other || dnf != dsq) {
+				code = "not_supported";
+				message = "include supports dnf,dsq (the default) or an empty value (results only); "
+					"use only= for one group.";
+				return false;
+			}
+			if (haveSelect) {
+				message = "include and only exclude each other.";
+				return false;
+			}
+			haveSelect = true;
+			q.select = dnf ? SEL_FINISHED : SEL_RESULTS;
+		}
+		else if (n == "only") {
+			static const char *const names[] = { "dnf", "dsq", "dns", "open", "unchecked", 0 };
+			static const int sel[] = { SEL_DNF, SEL_DSQ, SEL_DNS, SEL_OPEN, SEL_UNCHECKED };
+			int k = 0;
+			while (names[k] && v != names[k])
+				k++;
+			if (!names[k]) {
+				message = "only must be dnf, dsq, dns, open or unchecked.";
+				return false;
+			}
+			if (haveSelect) {
+				message = "include and only exclude each other.";
+				return false;
+			}
+			haveSelect = true;
+			q.select = sel[k];
+		}
+		else if (n == "splits") {
+			if (v != "all" && v != "none") {
+				message = "splits must be all or none.";
+				return false;
+			}
+			q.splitsAll = v == "all";
+		}
+		else if (n == "start_times") {
+			if (!boolParam(v, q.startTimes)) {
+				message = "start_times must be true or false.";
+				return false;
+			}
+		}
+		else if (n == "stage") {
+			if (!smallInt(v, 99, q.stage) || q.stage < 1) {
+				message = "stage must be 1..99.";
+				return false;
+			}
+		}
+		else if (n == "combined") {
+			if (!boolParam(v, q.combined)) {
+				message = "combined must be true or false.";
+				return false;
+			}
+		}
+		else if (n == "legs") {
+			if (v != "all") {
+				message = "legs must be all.";
+				return false;
+			}
+			if (resultDocRouteLeg(id)) {
+				message = "legs=all is for the team results of a class.";
+				return false;
+			}
+			q.legsAll = true;
+		}
+	}
+	if (q.select != SEL_FINISHED && (q.fromRank || q.toRank)) {
+		message = "from_rank and to_rank go with the default selection only.";
+		return false;
 	}
 	if (resultDocRouteMulti(id)) {
 		if (q.classes.empty()) {
@@ -235,6 +431,16 @@ std::string ResultDocSpec::encode() const
 	s += ";l=" + decimal(leg) + ";p=" + decimal(point) + ";r=" + decimal(fromRank) + "-" + decimal(toRank)
 		+ ";m=" + (mobile ? "1" : "0") + ";g=" + (fragment ? "1" : "0") + ";k=" + decimal(language)
 		+ ";x=" + (restricted ? "1" : "0");
+	s += ";s=" + decimal(select) + ";a=" + (splitsAll ? "1" : "0") + ";t=" + (startTimes ? "1" : "0")
+		+ ";y=" + (combined ? "1" : "0") + ";o=" + (legsAll ? "1" : "0") + ";sx=" + specString(sex) + ";ag=";
+	for (size_t i = 0; i < ageClasses.size(); i++)
+		s += (i ? "," : "") + decimal(ageClasses[i]);
+	s += ";di=";
+	for (size_t i = 0; i < districts.size(); i++)
+		s += (i ? "," : "") + decimal(districts[i]);
+	s += ";cl=";
+	for (size_t i = 0; i < clubs.size(); i++)
+		s += (i ? "," : "") + specString(clubs[i]);
 	return s;
 }
 
@@ -293,6 +499,44 @@ bool ResultDocSpec::decode(const std::string &s, ResultDocSpec &out)
 	if (!expect(s, p, ";k=") || !readInt(s, p, r.language) || !expect(s, p, ";x=") || !readInt(s, p, v))
 		return false;
 	r.restricted = v != 0;
+	int a = 0, t = 0, y = 0, o = 0;
+	if (!expect(s, p, ";s=") || !readInt(s, p, r.select) || !expect(s, p, ";a=") || !readInt(s, p, a)
+		|| !expect(s, p, ";t=") || !readInt(s, p, t) || !expect(s, p, ";y=") || !readInt(s, p, y)
+		|| !expect(s, p, ";o=") || !readInt(s, p, o) || !expect(s, p, ";sx=") || !readSpecString(s, p, r.sex)
+		|| !expect(s, p, ";ag="))
+		return false;
+	r.splitsAll = a != 0;
+	r.startTimes = t != 0;
+	r.combined = y != 0;
+	r.legsAll = o != 0;
+	while (p < s.size() && s[p] != ';') {
+		if (!readInt(s, p, v))
+			return false;
+		r.ageClasses.push_back(v);
+		if (p < s.size() && s[p] == ',')
+			p++;
+	}
+	if (!expect(s, p, ";di="))
+		return false;
+	while (p < s.size() && s[p] != ';') {
+		if (!readInt(s, p, v))
+			return false;
+		r.districts.push_back(v);
+		if (p < s.size() && s[p] == ',')
+			p++;
+	}
+	if (!expect(s, p, ";cl="))
+		return false;
+	while (p < s.size()) {
+		std::string c;
+		if (!readSpecString(s, p, c))
+			return false;
+		r.clubs.push_back(c);
+		if (p < s.size() && s[p] == ',')
+			p++;
+		else if (p < s.size())
+			return false;
+	}
 	if (p != s.size())
 		return false;
 	out = r;

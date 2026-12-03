@@ -26,6 +26,12 @@ void htmlloppu(tulostusparamtp *tulprm);
 
 namespace {
 
+// The print pipeline's club list has SEURALISTA (15) names and an empty
+// row after them; OPTALISRJ switches the sex and age filters on
+// (HkTulostus.cpp).
+const size_t DOC_CLUB_ROWS = 16;
+const int DOC_OPTALISRJ = 0x01000000;
+
 // Columns that the public role does not see (V-TLS-6).
 bool restrictedField(int id)
 {
@@ -118,9 +124,42 @@ bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &htm
 	prm.docsink = p.sink;
 	prm.piste = p.piste;
 	prm.language = p.language;
-	prm.rajaus = (p.fromRank || p.toRank) ? L'P' : L'L';
+	prm.rajaus = (p.fromRank || p.toRank) ? L'P' : p.rajaus;
 	prm.enssija = p.fromRank ? p.fromRank : 1;
 	prm.viimsija = p.toRank ? p.toRank : 99999;
+	// Filters (V-TLS-10) as the print dialog sets them (list() in
+	// HkTulostus.cpp); the club and district lists go through the
+	// parameters, the program's own lists are not touched.
+	prm.tarkastamattomat = p.unchecked;
+	prm.sj_raja = 0;              // no "best N of every class" with a club or district list
+	std::vector<wchar_t> clubRows((DOC_CLUB_ROWS) * (LSEURA + 1), 0);
+	if (!p.clubs.empty()) {
+		for (size_t i = 0; i < p.clubs.size() && i + 1 < DOC_CLUB_ROWS; i++)
+			wcsncpy(&clubRows[i * (LSEURA + 1)], p.clubs[i].c_str(), LSEURA);
+		prm.seuratulokset = true;
+		prm.docseurat = (wchar_t (*)[LSEURA + 1])&clubRows[0];
+	}
+	std::vector<INT> districtFlags(200, 0);
+	if (!p.districts.empty()) {
+		for (size_t i = 0; i < p.districts.size(); i++)
+			if (p.districts[i] >= 1 && p.districts[i] <= 200)
+				districtFlags[p.districts[i] - 1] = 1;
+		prm.piiritulokset = true;
+		prm.docpiirit = &districtFlags[0];
+	}
+	std::wstring sex = p.sex;
+	std::vector<INT16> ages(p.ageClasses.begin(), p.ageClasses.end());
+	ages.push_back(0);
+	if (!sex.empty() || p.ageClasses.size()) {
+		prm.optiot |= DOC_OPTALISRJ;
+		prm.sukuprajaus = sex.empty() ? NULL : (wchar_t *)sex.c_str();
+		prm.ikasarjat = p.ageClasses.empty() ? NULL : &ages[0];
+	}
+	prm.kaikkiva = p.splitsAll;
+	if (p.combined) {
+		prm.yhttuljarj = true;
+		prm.yhttulpaino = true;
+	}
 	prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
 	if (!prm.lstf) {
 		LeaveCriticalSection(&print_CriticalSection);
@@ -147,6 +186,10 @@ bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &htm
 	closeprfile(prm.lstf);
 	prm.lstf = NULL;
 	prm.docsink = 0;
+	prm.docseurat = 0;            // the buffers end here
+	prm.docpiirit = 0;
+	prm.sukuprajaus = 0;
+	prm.ikasarjat = 0;
 	LeaveCriticalSection(&print_CriticalSection);
 
 	FILE *f = _wfopen(tempFile, L"rb");

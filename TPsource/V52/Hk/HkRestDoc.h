@@ -29,8 +29,17 @@ struct HkDocParams {
 	bool restricted;            // card and licence columns left out (V-TLS-6)
 	int language;               // tulostusparamtp::language
 	tp::DocSink *sink;          // also gets the structured list (JSON, V-TLS-51), or 0
+	// Filters (V-TLS-10, batch 3c), as in the program's print dialog
+	wchar_t rajaus;             // 'L' finished (default), 'T', 'K', 'H', 'E', 'A'; 'P' set from the ranks
+	bool unchecked;             // tarkastamattomat (with rajaus 'T')
+	std::vector<std::wstring> clubs;  // seuratulokset with these clubs
+	std::vector<int> districts;       // piiritulokset: 1-based district numbers
+	std::wstring sex;           // sukuprajaus letters
+	std::vector<int> ageClasses;      // ikasarjat codes
+	bool splitsAll;             // kaikkiva
+	bool combined;              // yhttuljarj (stage results with the totals)
 	HkDocParams() : piste(0), fromRank(0), toRank(0), mobile(false), fragment(false), restricted(true),
-		language(0), sink(0) {}
+		language(0), sink(0), rajaus(L'L'), unchecked(false), splitsAll(false), combined(false) {}
 };
 
 struct HkDocTimes {

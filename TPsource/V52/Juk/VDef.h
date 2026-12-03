@@ -592,6 +592,8 @@ public:
 	int automaali[9];
 	bool vainluku;       // read-only mode, nothing is saved or sent (V-TLS-2)
 	tp::DocSink *docsink; // structured copy of an HTML list (V-TLS-51), else 0
+	wchar_t (*docseurat)[LSEURA+1]; // club list of the API (V-TLS-10), empty row last; 0: seuranimi
+	INT *docpiirit;       // district flags of the API (V-TLS-10); 0: piirifl
 	INT16 sarjalista[MAXSARJALUKU+MAXYHD];
 	wchar_t pistelista[VAIKALUKU+2];
 	bool paa_alkuteksti;

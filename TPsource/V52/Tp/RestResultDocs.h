@@ -31,6 +31,22 @@ int resultDocRouteFormat(RouteId id);
 bool resultDocRouteLeg(RouteId id);
 bool resultDocRouteMulti(RouteId id);
 
+// Which competitors a list shows (V-TLS-10 include, and only). The domain
+// adapters map these to the selections of the program's print dialog
+// (tulostusparamtp::rajaus, tarkastamattomat).
+enum DocSelect {
+	SEL_FINISHED = 0,   // results, DNF and DSQ (the default)
+	SEL_RESULTS,        // results only (include= empty)
+	SEL_DNF,            // only=dnf
+	SEL_DSQ,            // only=dsq
+	SEL_DNS,            // only=dns
+	SEL_OPEN,           // only=open
+	SEL_UNCHECKED       // only=unchecked
+};
+
+// Most clubs in one list: the print pipeline's club list (SEURALISTA).
+const int MAX_DOC_CLUBS = 15;
+
 // The request as given (names, codes), checked but not resolved.
 struct ResultDocQuery {
 	int format;                         // DOC_HTML, DOC_JSON
@@ -43,8 +59,20 @@ struct ResultDocQuery {
 	bool fragment;                      // fragment=true (V-TLS-22)
 	bool download;                      // download=false: inline (V-TLS-7)
 	std::string lang;                   // "" = the application's language
+	// Batch 3c (V-TLS-10, V-TLS-11)
+	std::vector<std::string> clubs;     // club=a,b (names)
+	std::vector<std::string> districts; // district=a,b (numbers or names)
+	std::string sex;                    // sex=M,N: the letters, upper case
+	std::vector<std::string> ageClasses;// age_class=Y,A,35
+	int select;                         // DocSelect
+	bool splitsAll;                     // splits=all
+	bool startTimes;                    // start_times=true
+	int stage;                          // stage=N; 0 = not given
+	bool combined;                      // combined=true
+	bool legsAll;                       // legs=all (relay team results)
 	ResultDocQuery() : format(DOC_HTML), fromRank(0), toRank(0), mobile(false), fragment(false),
-		download(true) {}
+		download(true), select(SEL_FINISHED), splitsAll(false), startTimes(false), stage(0), combined(false),
+		legsAll(false) {}
 };
 
 // Reads the parameters of a result list operation. False with an error
@@ -67,8 +95,19 @@ struct ResultDocSpec {
 	bool fragment;
 	int language;                       // tulostusparamtp::language
 	bool restricted;                    // columns hidden from the role (V-TLS-6)
+	// Batch 3c: the filters, resolved by the adapter
+	std::vector<std::string> clubs;     // UTF-8 club names
+	std::vector<int> districts;         // 1-based district numbers
+	std::string sex;                    // letters
+	std::vector<int> ageClasses;        // the program's age class codes
+	int select;                         // DocSelect
+	bool splitsAll;
+	bool startTimes;
+	bool combined;
+	bool legsAll;
 	ResultDocSpec() : format(DOC_HTML), leg(-1), point(0), fromRank(0), toRank(0), mobile(false),
-		fragment(false), language(0), restricted(true) {}
+		fragment(false), language(0), restricted(true), select(SEL_FINISHED), splitsAll(false),
+		startTimes(false), combined(false), legsAll(false) {}
 	std::string encode() const;
 	static bool decode(const std::string &s, ResultDocSpec &out);
 };

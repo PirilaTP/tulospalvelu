@@ -26,6 +26,10 @@ void htmlloppu(tulostusparamtp *tulprm);
 
 namespace {
 
+// The print pipeline's club list has SEURALISTA (15) names and an empty
+// row after them (VTulostus.cpp).
+const size_t DOC_CLUB_ROWS = 16;
+
 bool restrictedField(int id)
 {
 	return id == F_BADGE || id == F_LISNO;
@@ -132,7 +136,30 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 	prm.docsink = p.sink;
 	prm.piste = p.piste;
 	prm.language = p.language;
-	prm.rajaus = (p.fromRank || p.toRank) ? L'P' : L'L';
+	prm.rajaus = (p.fromRank || p.toRank) ? L'P' : p.rajaus;
+	// Filters (V-TLS-10) as the print dialog sets them (list() in
+	// VTulostus.cpp); club and district lists through the parameters.
+	prm.tarkastamattomat = p.unchecked;
+	prm.sj_raja = 0;              // no "best N of every class" with a club or district list
+	prm.lahtoajat = p.startTimes;
+	std::vector<wchar_t> clubRows(DOC_CLUB_ROWS * (LSEURA + 1), 0);
+	if (!p.clubs.empty()) {
+		for (size_t i = 0; i < p.clubs.size() && i + 1 < DOC_CLUB_ROWS; i++) {
+			wchar_t *row = &clubRows[i * (LSEURA + 1)];
+			wcsncpy(row, p.clubs[i].c_str(), LSEURA);
+			upcasewstr(row);       // the pipeline compares upper case names
+		}
+		prm.seuratulokset = true;
+		prm.docseurat = (wchar_t (*)[LSEURA + 1])&clubRows[0];
+	}
+	std::vector<INT> districtFlags(200, 0);
+	if (!p.districts.empty()) {
+		for (size_t i = 0; i < p.districts.size(); i++)
+			if (p.districts[i] >= 1 && p.districts[i] <= 200)
+				districtFlags[p.districts[i] - 1] = 1;
+		prm.piiritulokset = true;
+		prm.docpiirit = &districtFlags[0];
+	}
 	prm.enssija = p.fromRank ? p.fromRank : 1;
 	prm.viimsija = p.toRank ? p.toRank : 9999;
 	prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
@@ -153,7 +180,7 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 		INT l = 0, sv = 0;
 		if (p.leg < 0) {
 			prm.osuus = 0;            // team results (list default)
-			prm.viimos = L'V';
+			prm.viimos = p.legsAll ? L'K' : L'V';   // legs=all (V-TLS-11)
 		}
 		else {
 			prm.osuus = p.leg;
@@ -170,6 +197,8 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 	closeprfile(prm.lstf);
 	prm.lstf = NULL;
 	prm.docsink = 0;
+	prm.docseurat = 0;            // the buffers end here
+	prm.docpiirit = 0;
 	mask.restore();
 	LeaveCriticalSection(&print_CriticalSection);
 

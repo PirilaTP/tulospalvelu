@@ -24,6 +24,7 @@
 
 void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);
 void htmlloppu(tulostusparamtp *tulprm);
+extern wchar_t seuranimi[][LSEURA+1];   // Hk/HkTulostus.cpp
 
 namespace {
 
@@ -79,7 +80,9 @@ void fixture()
 		x.pv[0].tlahto = sp.start;
 		x.pv[0].va[0].vatulos = sp.start;
 		x.pv[0].va[1].vatulos = sp.finish;
-		x.set_tark(L'-', 0);
+		x.set_tark(sp.finish ? L'-' : L'K', 0);   // Eklo did not finish
+		x.sukup = (sp.bib % 2) ? L'M' : L'N';
+		x.piiri = (UINT16)sp.bib;
 		x.pv[0].badge[0] = 500000 + sp.bib;
 		char buf[KILPBUFSIZE];
 		x.pack(buf);
@@ -107,7 +110,7 @@ std::string readFile(const char *name)
 tulostusparamtp g_prm;
 
 // The program's HTML file print of class 0 (as autofile with one page).
-std::string programHtml()
+std::string programHtml(wchar_t rajaus = L'L')
 {
 	tulostusparamtp &prm = g_prm;
 	prm.nollaa();
@@ -117,7 +120,7 @@ std::string programHtml()
 	prm.n_fld = n_fileflds;
 	prm.merkit = L'8';
 	prm.yksihtml = true;
-	prm.rajaus = L'L';
+	prm.rajaus = rajaus;
 	prm.enssija = 1;
 	prm.viimsija = 99999;
 	prm.lstf = openprfile((wchar_t *)L"program.html", -1, 1, 0, (char *)&prm.merkit, 0);
@@ -290,4 +293,64 @@ TEST_CASE("V-TLS-51 HK JSON values are the HTML cells of the same run")
 	CHECK(full.json(m).find("500001") != std::string::npos);
 	CHECK(pub.json(m).find("\"card\"") == std::string::npos);
 	CHECK(pub.json(m).find("500001") == std::string::npos);
+}
+
+TEST_CASE("V-TLS-10 HK API filters: club district sex and selection")
+{
+	fixture();
+	// The pipeline compares clubs with seuratieto(0), the abbreviation when
+	// abbreviations are on; the records here have full names only.
+	kilpparam.seuralyh_on = false;
+	std::string kilpBefore = readFile("KILP.DAT");
+	// The program's own club list must stay as it is.
+	wcscpy(seuranimi[0], L"XYZ");
+	seuranimi[1][0] = 0;
+	HkDocParams p;
+	p.classes.push_back(0);
+	p.restricted = false;
+	std::string all = apiHtml(p);
+	CHECK(all.find("Eklo") != std::string::npos);          // DNF is in the default list
+	CHECK(all.find("Aalto") != std::string::npos);
+
+	p.clubs.push_back(L"IF Berg");
+	p.clubs.push_back(L"ok b");                             // case ignored as in the program
+	std::string c = apiHtml(p);
+	CHECK(c.find("Berg") != std::string::npos);
+	CHECK(c.find("Dahl") != std::string::npos);
+	CHECK(c.find("Aalto") == std::string::npos);
+	CHECK(c.find("Cede") == std::string::npos);
+	CHECK(wcscmp(seuranimi[0], L"XYZ") == 0);
+	CHECK(seuranimi[1][0] == 0);
+
+	p.clubs.clear();
+	p.districts.push_back(3);
+	std::string d = apiHtml(p);
+	CHECK(d.find("Cede") != std::string::npos);
+	CHECK(d.find("Aalto") == std::string::npos);
+	CHECK(d.find("Berg") == std::string::npos);
+
+	p.districts.clear();
+	p.sex = L"N";
+	std::string s = apiHtml(p);
+	CHECK(s.find("Berg") != std::string::npos);
+	CHECK(s.find("Dahl") != std::string::npos);
+	CHECK(s.find("Aalto") == std::string::npos);
+
+	p.sex.clear();
+	p.rajaus = L'T';                                        // results only
+	std::string r = apiHtml(p);
+	CHECK(r.find("Aalto") != std::string::npos);
+	CHECK(r.find("Eklo") == std::string::npos);
+	p.rajaus = L'K';                                        // DNF only
+	std::string k = apiHtml(p);
+	CHECK(k.find("Eklo") != std::string::npos);
+	CHECK(k.find("Aalto") == std::string::npos);
+	// Every selection gives what the program prints with it (V-TLS-1).
+	const wchar_t *sel = L"LTKHEA";
+	for (int i = 0; sel[i]; i++) {
+		p.rajaus = sel[i];
+		std::string api = apiHtml(p);
+		CHECK(api == programHtml(sel[i]));
+	}
+	CHECK(readFile("KILP.DAT") == kilpBefore);              // V-TLS-2
 }

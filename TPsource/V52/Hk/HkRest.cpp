@@ -38,6 +38,11 @@
 
 using namespace rest;
 
+// Globals of the print code (they are not in a header).
+extern wchar_t tulostus_lisateksti_tul[201];   // extra text of the list
+extern wchar_t piirinimi[][41];                // district names of the print dialog
+extern int piiriluku;
+
 namespace {
 
 // Created by hkRestStart before the API answers and never deleted: the
@@ -985,8 +990,6 @@ std::string hkDocVersion(const std::vector<int> &classes)
 	return docVersion(v, fmt, k_pv);
 }
 
-extern wchar_t tulostus_lisateksti_tul[201];   // extra text of the list (HkMuotoilu.h / VMuotoilu.h)
-
 struct DocLockCtx {
 	std::vector<int> classes;
 	std::string before;
@@ -1048,6 +1051,17 @@ public:
 		p.fragment = json || s.fragment;
 		p.restricted = s.restricted;
 		p.language = s.language;
+		// Selection letters of the HK print dialog ("ILTPHKAE-GDSJX").
+		static const wchar_t SEL[] = { L'L', L'T', L'K', L'H', L'E', L'A', L'T' };
+		p.rajaus = (s.select >= 0 && s.select <= SEL_UNCHECKED) ? SEL[s.select] : L'L';
+		p.unchecked = s.select == SEL_UNCHECKED;
+		for (size_t i = 0; i < s.clubs.size(); i++)
+			p.clubs.push_back(wideFromUtf8(s.clubs[i]));
+		p.districts = s.districts;
+		p.sex = wideFromUtf8(s.sex);
+		p.ageClasses = s.ageClasses;
+		p.splitsAll = s.splitsAll;
+		p.combined = s.combined;
 		if (json)
 			p.sink = &sink;
 		// Temporary file in documents.temp_dir (V-TLS-31; ASCII path).
@@ -1112,6 +1126,54 @@ void cleanDocTemp(void)
 	FindClose(h);
 }
 
+// A district given by number (1..piiriluku) or name (ASCII case ignored);
+// 0 if unknown. Under tall_CriticalSection.
+int findDistrict(const std::string &s)
+{
+	int n = 0;
+	bool digits = !s.empty() && s.size() < 4;
+	for (size_t i = 0; digits && i < s.size(); i++) {
+		digits = s[i] >= '0' && s[i] <= '9';
+		n = n * 10 + (s[i] - '0');
+	}
+	if (digits)
+		return n >= 1 && n <= piiriluku ? n : 0;
+	for (int i = 0; i < piiriluku; i++) {
+		std::string a = utf8FromWide(piirinimi[i]);
+		if (a.size() != s.size() || a.empty())
+			continue;
+		bool same = true;
+		for (size_t k = 0; same && k < a.size(); k++) {
+			char x = a[k], y = s[k];
+			if (x >= 'A' && x <= 'Z')
+				x = (char)(x - 'A' + 'a');
+			if (y >= 'A' && y <= 'Z')
+				y = (char)(y - 'A' + 'a');
+			same = x == y;
+		}
+		if (same)
+			return i + 1;
+	}
+	return 0;
+}
+
+std::string decimalStr(int v)
+{
+	char b[16];
+	sprintf(b, "%d", v);
+	return b;
+}
+
+// Age class codes of the print dialog: Y = 1, A = 2, else the age.
+int ageClassCode(const std::string &s)
+{
+	if (s == "Y")
+		return 1;
+	if (s == "A")
+		return 2;
+	return atoi(s.c_str());
+}
+
 // Resolves a result list request (V-TLS-6, V-TLS-10).
 HandlerResult HkData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleSet roles, ResultDocSpec &spec,
 	std::string &version, std::vector<std::string> &classNames)
@@ -1133,10 +1195,36 @@ HandlerResult HkData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleS
 	spec.mobile = q.mobile;
 	spec.fragment = q.fragment;
 	spec.restricted = !full;
+	// Filters (V-TLS-10, batch 3c).
+	if (q.startTimes)
+		return HandlerResult::fail(400, "not_supported", "start_times is for relay lists.");
+	if (q.legsAll)
+		return HandlerResult::fail(400, "not_supported", "legs=all is for relay lists.");
+	if (q.splitsAll && code)
+		return HandlerResult::fail(400, "invalid_parameter", "splits=all and point exclude each other.");
+	spec.select = q.select;
+	spec.sex = q.sex;
+	spec.splitsAll = q.splitsAll;
+	spec.combined = q.combined;
+	spec.clubs = q.clubs;
+	for (size_t i = 0; i < q.ageClasses.size(); i++)
+		spec.ageClasses.push_back(ageClassCode(q.ageClasses[i]));
 	classNames.clear();
 	rest::CsGuard lk20(&tall_CriticalSection);
 	if (vaiheenvaihto)
 		return HandlerResult::fail(503, "not_ready", "Stage change in progress.");
+	// One stage is loaded at a time: only the current one can be listed.
+	if (q.stage && q.stage != k_pv + 1)
+		return HandlerResult::fail(400, "stage_not_available", "Only the current stage (" + decimalStr(k_pv + 1) +
+			") can be listed.");
+	if (q.combined && k_pv == 0)
+		return HandlerResult::fail(400, "invalid_parameter", "combined needs a stage after the first one.");
+	for (size_t i = 0; i < q.districts.size(); i++) {
+		int d = findDistrict(q.districts[i]);
+		if (!d)
+			return HandlerResult::fail(404, "district_not_found", "Unknown district: " + q.districts[i]);
+		spec.districts.push_back(d);
+	}
 	std::vector<std::string> names;
 	for (int srj = 0; srj < sarjaluku + nsarjayhd; srj++)
 		names.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
@@ -1146,6 +1234,15 @@ HandlerResult HkData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleS
 			return HandlerResult::fail(404, "class_not_found", "Unknown class: " + q.classes[i]);
 		if (Sarjat[srj].piilotatulos && !full)
 			return HandlerResult::fail(403, "results_hidden", "The results of this class are not public.");
+		if (q.splitsAll && srj < sarjaluku) {
+			// All split columns: refused if the role may not see one (V-TLS-6).
+			std::vector<SplitDef> defs;
+			std::vector<CourseDef> courses;
+			classDefs(srj, k_pv, defs, courses);
+			for (size_t k = 0; k < defs.size(); k++)
+				if (defs[k].visibility < limit)
+					return HandlerResult::fail(403, "splits_hidden", "Some split points of the class are not public.");
+		}
 		if (code) {
 			std::vector<SplitDef> defs;
 			std::vector<CourseDef> courses;

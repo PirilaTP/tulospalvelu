@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8). |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -2200,3 +2200,93 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
 115. **Osioita on toistaiseksi yksi ilman otsikkoa.** Kummankaan ohjelman HTML-tulostus ei kirjoita
      väliotsikoita (esimerkiksi "Keskeyttäneet"). Keskeyttäneet ja hylätyt ovat samassa taulukossa
      tilakentän kanssa.
+
+### 12.9 Erä 3c: rajausparametrit (tehty 2026-12-03)
+
+Luku kuvaa tehtyä koodia (laji A). Omistaja linjasi ennen erää kaksi asiaa:
+- Seura- ja piirilistat välitetään tulostusparametreissa eikä globaaleissa taulukoissa.
+- `include`-parametrin lisäksi tulee `only`-parametri.
+
+**Parametrit** (HTML ja JSON, kaikki tulosluettelon reitit). Rajaukset vastaavat sovelluksen
+tulostusikkunan valintoja (`list()` tiedostoissa `HkTulostus.cpp` ja `VTulostus.cpp`).
+
+| Parametri | HK | Viesti | Tulostusputkessa |
+|---|---|---|---|
+| `club=a,b` (enintään 15) | kyllä | kyllä | `seuratulokset` ja lista `docseurat` |
+| `district=3,Uusimaa` (numero tai nimi) | kyllä | kyllä | `piiritulokset` ja liput `docpiirit`; tuntematon → 404 `district_not_found` |
+| `sex=M,N` | kyllä | 400 | `sukuprajaus` ja `OPTALISRJ` |
+| `age_class=Y,A,35` | kyllä | 400 | `ikasarjat` (Y = 1, A = 2 kuten ikkunassa) |
+| `include=dnf,dsq` / `include=` | kyllä | kyllä | Lopettaneet `L` (oletus) / Hyväksytyt (HK `T`, viesti `H`) |
+| `only=dnf\|dsq\|dns\|open\|unchecked` | kyllä | kyllä | Keskeyttäneet, Hylätyt, Ei-lähteneet, Avoimet, Tarkastamattomat (`T` + `tarkastamattomat`) |
+| `splits=all` | kyllä | 400 | `kaikkiva` |
+| `start_times=true` | 400 | kyllä | `lahtoajat` |
+| `stage=N` | vain nykyinen vaihe | vain 1 | muu vaihe → 400 `stage_not_available` |
+| `combined=true` | kyllä, vaiheesta 2 alkaen | 400 | `yhttuljarj`, `yhttulpaino` |
+| `legs=all` | 400 | kyllä, vain HTML | joukkuetulokset `viimos` `K` |
+
+- HK:n ja viestin rajauskirjaimet eroavat, esimerkiksi HK `H` = hylätyt ja viesti `H` = hyväksytyt.
+  Yhteinen kerros käyttää neutraalia arvoa (`DocSelect`), ja sovittimet muuntavat sen kirjaimiksi.
+- `include`- ja `only`-parametri ovat toisensa poissulkevia. Niitä ei voi käyttää yhdessä
+  sijarajauksen (`from_rank`, `to_rank`) kanssa, koska sijarajaus on ohjelmassa oma valintansa
+  (`P`).
+- `splits=all` hylätään koodilla 403 `splits_hidden`, jos jokin sarjan väliaikapiste on roolilta
+  piilotettu (V-TLS-6).
+- Toteuttamatta ovat yhä `subclass`, `typed` ja `page_break` (400 `not_supported`):
+  - `subclass`: ohjelmassa alisarjan muodostavat juuri sukupuoli- ja ikärajaus, eikä erillistä
+    kenttää ole.
+  - `typed`: V-TLS-54, S.
+  - `page_break`: koskee PDF:ää, erä 5.
+- Kaikki rajaukset ovat `ResultDocSpec`issä, joten ne ovat osa välimuistin avainta (V-TVM-1).
+  Merkkijonot (seurat, sukupuolet) koodataan määrittelyyn `%XX`-muodossa.
+
+**Seura- ja piirilistat parametreissa.**
+- `tulostusparamtp` sai kentät `docseurat` ja `docpiirit`.
+- Jokainen listoja lukeva tulostusfunktio ottaa paikallisen osoittimen: rajapinnan listan, jos se on
+  asetettu, muuten ohjelman globaalin listan (`seuranimi`, `piirifl`). Funktiot ovat:
+  - `onko_seura` ja `onko_piiri`, jotka saivat parametrit argumenttina,
+  - otsikkofunktiot,
+  - `tulostasarja0`,
+  - viestissä myös `kaikki_tiedostoon`.
+- Sovelluksen omat tulosteet eivät aseta kenttiä, joten niiden toiminta ei muutu.
+- Rajapinta ei kirjoita globaaleihin listoihin. Tulostusikkuna taas kirjoittaa ne ilman
+  tulostuslukkoa, joten jaettu tila olisi ollut kilpailutilanne.
+- Ikkunan "parhaat N jokaisesta sarjasta" -valintaa (`sj_raja`) ei rajapinnassa ole, joten se on 0.
+
+**Havainto nykyisestä koodista (laji A):**
+- Seuraa verrataan `seuratieto(0)`-arvoon, joka on seuran lyhenne, kun lyhenteet ovat käytössä
+  (`seuralyh_on`). Rajapinnan `club` toimii samoin, ja asia on kirjattu OpenAPI-kuvaukseen.
+- Sovittimissa oli `extern`-esittelyjä nimettömän nimiavaruuden sisällä, mukaan lukien erän 3b
+  `tulostus_lisateksti_tul`. Ne siirrettiin tiedostotasolle. bcc32 hylkäsi taulukon
+  `piirinimi` sisäkkäisenä.
+
+**Testit:**
+- `RestResultDocsTest`:
+  - uusien parametrien jäsennys ja virheelliset arvot
+  - `include`- ja `only`-yhdistelmät
+  - `legs=all` vain joukkueille
+  - määrittelyn koodaus erikoismerkeillä
+  - jokainen rajaus avaimessa
+- `RestJsonTest`: `wideFromUtf8`.
+- Ydintestit `hk-doc-filters` ja `juk-doc-filters`:
+  - Seura-, piiri- ja sukupuolirajaus valitsevat oikeat kilpailijat.
+  - Ohjelman oma seuralista ja `KILP.DAT` eivät muutu.
+  - Jokainen valinta (HK `LTKHEA`, viesti `LHKYEA` joukkue- ja osuustuloksille) tuottaa saman
+    HTML:n kuin ohjelman oma tuloste samalla valinnalla.
+  - `legs=all` on sama kuin ohjelman kaikkien osuuksien joukkuetuloste.
+- Tulokset:
+  - REST-testit: MSVC 269/269, g++ kolmella tavalla 251/251.
+  - Ydintestit: 37 läpi, 19 tunnettua auditointivirhettä, 8 ohitettua (ASan-/Debug-ohjelmat).
+  - Koko GUI-käännös (`build-gui.ps1`) onnistui, ja HkKisaWin ja ViestiWin linkittyvät.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+116. **`include` hyväksyy vain ohjelman valintoja vastaavat yhdistelmät.** Muut hylätään koodilla
+     400 `not_supported`, eikä niitä yhdistetä useasta ajosta.
+117. **`stage` hyväksyy vain ohjelmaan ladatun vaiheen.** Ohjelmassa on kerralla yksi vaihe
+     (`k_pv`), eikä sen vaihtaminen kuulu rajapinnalle.
+118. **`splits=all` hylätään (403), jos jokin väliaikapiste on piilotettu.** Sarakkeiden poistaminen
+     yksitellen olisi vaatinut muutoksen putken sarakelaskentaan.
+119. **`legs=all` on vain HTML:nä.** Kaikkien osuuksien rivit (`htmlkaikki_osrivi`) käyttävät toista
+     sarakejärjestystä, eikä niitä ole vielä kytketty JSON-vastaanottajaan.
+120. **`subclass` jää toteuttamatta**, koska alisarja on ohjelmassa sukupuolen ja iän rajaus
+     (`sex`, `age_class`).

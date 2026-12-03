@@ -42,6 +42,11 @@
 
 using namespace rest;
 
+// Globals of the print code (they are not in a header).
+extern wchar_t tulostus_lisateksti_tul[201];   // extra text of the list
+extern wchar_t *piirinimi[];                // district names of the print dialog
+extern int piiriluku;
+
 namespace {
 
 // Never deleted; see Hk/HkRest.cpp.
@@ -1128,8 +1133,6 @@ std::string vDocVersion(const std::vector<int> &classes)
 	return docVersion(v, fmt, 0);
 }
 
-extern wchar_t tulostus_lisateksti_tul[201];   // extra text of the list (HkMuotoilu.h / VMuotoilu.h)
-
 struct DocLockCtx {
 	std::vector<int> classes;
 	std::string before;
@@ -1169,6 +1172,15 @@ public:
 		p.fragment = json || s.fragment;
 		p.restricted = s.restricted;
 		p.language = s.language;
+		// Selection letters of the relay print dialog ("ILHPYKAE-GDSRZM").
+		static const wchar_t SEL[] = { L'L', L'H', L'K', L'Y', L'E', L'A', L'T' };
+		p.rajaus = (s.select >= 0 && s.select <= SEL_UNCHECKED) ? SEL[s.select] : L'L';
+		p.unchecked = s.select == SEL_UNCHECKED;
+		for (size_t i = 0; i < s.clubs.size(); i++)
+			p.clubs.push_back(wideFromUtf8(s.clubs[i]));
+		p.districts = s.districts;
+		p.startTimes = s.startTimes;
+		p.legsAll = s.legsAll;
 		if (json)
 			p.sink = &sink;
 		std::string dir = restApiDocumentsConfig().tempDir;
@@ -1234,6 +1246,37 @@ void cleanDocTemp(void)
 
 // Resolves a result list request (V-TLS-6, V-TLS-10, V-TLS-11). Relay
 // lists: team results or the results of one leg, at the finish.
+// A district given by number (1..piiriluku) or name (ASCII case ignored);
+// 0 if unknown.
+int findDistrict(const std::string &s)
+{
+	int n = 0;
+	bool digits = !s.empty() && s.size() < 4;
+	for (size_t i = 0; digits && i < s.size(); i++) {
+		digits = s[i] >= '0' && s[i] <= '9';
+		n = n * 10 + (s[i] - '0');
+	}
+	if (digits)
+		return n >= 1 && n <= piiriluku ? n : 0;
+	for (int i = 0; i < piiriluku; i++) {
+		std::string a = piirinimi[i] ? utf8FromWide(piirinimi[i]) : std::string();
+		if (a.size() != s.size() || a.empty())
+			continue;
+		bool same = true;
+		for (size_t k = 0; same && k < a.size(); k++) {
+			char x = a[k], y = s[k];
+			if (x >= 'A' && x <= 'Z')
+				x = (char)(x - 'A' + 'a');
+			if (y >= 'A' && y <= 'Z')
+				y = (char)(y - 'A' + 'a');
+			same = x == y;
+		}
+		if (same)
+			return i + 1;
+	}
+	return 0;
+}
+
 HandlerResult VData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleSet roles, ResultDocSpec &spec,
 	std::string &version, std::vector<std::string> &classNames)
 {
@@ -1255,8 +1298,29 @@ HandlerResult VData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleSe
 	spec.toRank = q.toRank;
 	spec.fragment = q.fragment;
 	spec.restricted = !full;
+	// Filters (V-TLS-10, V-TLS-11; batch 3c).
+	if (!q.sex.empty() || !q.ageClasses.empty())
+		return HandlerResult::fail(400, "not_supported", "sex and age_class are for the individual competition.");
+	if (q.splitsAll)
+		return HandlerResult::fail(400, "not_supported", "splits=all is for the individual competition.");
+	if (q.combined)
+		return HandlerResult::fail(400, "not_supported", "combined is for multi-stage individual competitions.");
+	if (q.stage > 1)
+		return HandlerResult::fail(400, "stage_not_available", "A relay has one stage.");
+	if (q.legsAll && q.format != DOC_HTML)
+		return HandlerResult::fail(400, "not_supported", "legs=all is available as HTML only.");
+	spec.select = q.select;
+	spec.startTimes = q.startTimes;
+	spec.legsAll = q.legsAll;
+	spec.clubs = q.clubs;
 	classNames.clear();
 	rest::CsGuard lk20(&tall_CriticalSection);
+	for (size_t i = 0; i < q.districts.size(); i++) {
+		int d = findDistrict(q.districts[i]);
+		if (!d)
+			return HandlerResult::fail(404, "district_not_found", "Unknown district: " + q.districts[i]);
+		spec.districts.push_back(d);
+	}
 	std::vector<std::string> names;
 	wchar_t nb[LPSARJA + 41];
 	for (int srj = 0; srj < sarjaluku; srj++)

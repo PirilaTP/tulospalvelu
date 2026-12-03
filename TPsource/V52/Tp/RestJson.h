@@ -39,6 +39,10 @@ std::string utf8FromWide(const std::wstring &s);
 std::string utf8FromCp1252(const char *s);
 std::string utf8FromCp1252(const std::string &s);
 
+// UTF-8 to wchar_t (surrogate pairs with a 16-bit wchar_t); invalid bytes
+// become U+FFFD.
+std::wstring wideFromUtf8(const std::string &s);
+
 // One Unicode code point to UTF-8.
 void appendUtf8(std::string &out, unsigned long cp);
 

@@ -28,8 +28,15 @@ struct VDocParams {
 	bool restricted;            // card and licence columns left out (V-TLS-6)
 	int language;
 	tp::DocSink *sink;          // also gets the structured list (JSON, V-TLS-51), or 0
+	// Filters (V-TLS-10, V-TLS-11; batch 3c), as in the program's print dialog
+	wchar_t rajaus;             // 'L' finished (default), 'H', 'K', 'Y', 'E', 'A'; 'P' set from the ranks
+	bool unchecked;             // tarkastamattomat (with rajaus 'T')
+	std::vector<std::wstring> clubs;  // seuratulokset; compared in upper case
+	std::vector<int> districts;       // piiritulokset: 1-based district numbers
+	bool startTimes;            // lahtoajat
+	bool legsAll;               // team results with every leg (viimos 'K')
 	VDocParams() : leg(-1), piste(0), fromRank(0), toRank(0), fragment(false), restricted(true), language(0),
-		sink(0) {}
+		sink(0), rajaus(L'L'), unchecked(false), startTimes(false), legsAll(false) {}
 };
 
 struct VDocTimes {

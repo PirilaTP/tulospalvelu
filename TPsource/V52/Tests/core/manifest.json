@@ -738,6 +738,34 @@
       ]
     },
     {
+      "id": "hk-doc-filters",
+      "program": "TpCoreHk",
+      "test_case": "V-TLS-10 HK API filters: club district sex and selection",
+      "kind": "control",
+      "expected": "PASS: club, district and sex lists and the selections pick the right competitors; the program's club list and KILP.DAT are unchanged",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "juk-doc-filters",
+      "program": "TpCoreJuk",
+      "test_case": "V-TLS-10 relay API filters: club legs=all and selection",
+      "kind": "control",
+      "expected": "PASS: the club list picks the team; legs=all equals the program's all-legs team list; the selections run",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/juk/vtst3_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
       "id": "juk-doc-html",
       "program": "TpCoreJuk",
       "test_case": "V-TST-4b relay API HTML equals the program's HTML print",
