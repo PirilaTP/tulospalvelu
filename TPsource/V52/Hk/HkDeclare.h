@@ -73,6 +73,11 @@ void kirjKilpSQL(int d);
 void restTallennus(int d, kilptietue *vanha, kilptietue *uusi);
 void restMuutos(int d, int srj);
 void restSarjaMuutos(void);
+// Read-only mode of the print pipeline (V-TLS-2; Hk/HkDat.cpp, Tp/PrintReadOnly.h)
+namespace tp { class PrintReadOnly; }
+extern tp::PrintReadOnly printReadOnly;
+bool lukutila(void);
+void lukutilaSija(int d, int piste, int sija);
 INT n_avoin(INT srj);
 int haeseurvapaa(int seurvapaa);
 int haeSeurVapaaKno(int ipv, int alku);

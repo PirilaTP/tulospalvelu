@@ -35,6 +35,7 @@
 #include <sys/stat.h>
 #include <dos.h>
 #include "HkDeclare.h"
+#include "PrintReadOnly.h"
 #ifdef _BORLAND_
 #include "UnitMySQL.h"
 #endif
@@ -604,6 +605,29 @@ void kilptietue::GETREC(INT d)
 	EnterCriticalSection(&kilpdat_CriticalSection);
 	*this = kilparr[d];
 	LeaveCriticalSection(&kilpdat_CriticalSection);
+	// Read-only print mode (V-TLS-2): this thread sees the ranks it
+	// calculated without saving them.
+	if (lukutila()) {
+		int sj;
+		for (int piste = 0; piste < printReadOnly.indexes(); piste++)
+			if (printReadOnly.get(d, piste, &sj))
+				set_sija(piste, sj);
+		}
+	}
+
+// Read-only mode of the print pipeline (V-TLS-2, Tp/PrintReadOnly.h).
+// Only the thread that entered the mode sees the table.
+tp::PrintReadOnly printReadOnly;
+
+bool lukutila(void)
+	{
+	return(printReadOnly.engaged() && printReadOnly.active(GetCurrentThreadId()));
+	}
+
+// Rank of record d at control point piste (index of set_sija).
+void lukutilaSija(int d, int piste, int sija)
+	{
+	printReadOnly.set(d, piste, sija);
 	}
 
 void kilptietue::PUTREC(INT d, int tallenna)

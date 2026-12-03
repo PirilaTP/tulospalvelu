@@ -1248,7 +1248,8 @@ void laskefispisteet(int srj, tulostusparamtp *tulprm)
 				tls = kilp.p_aika(0, 2);
 			 fpiste = (100.0*fvalue*(tls-karki))/karki;
 			 kilp.pisteet[0] = (INT32) floor(fpiste+0.5);
-			 kilp.PUTREC(d, 1);
+			 if (!lukutila())     // V-TLS-2: FIS points are not saved
+				 kilp.PUTREC(d, 1);
 			 }
 		 p = SeuraavaSrj(srj, 0, p);
 		 }

@@ -57,6 +57,11 @@ INT setpos(INT kno, int d);
 int haeSeurVapaaKno(int alku);
 void tallKnoSiirto(int sarja, int siirto, int kielto);
 void kirjKilpSQL(int d);
+// Read-only mode of the print pipeline (V-TLS-2; Juk/vdat.cpp, Tp/PrintReadOnly.h)
+namespace tp { class PrintReadOnly; }
+extern tp::PrintReadOnly printReadOnly;
+bool lukutila(void);
+void lukutilaSija(int d, int os, int sija);
 #ifndef _CONSOLE
 // REST API change hooks (Juk/VRest.cpp, ViestiWin only, V-VM-18)
 void restTallennus(int d, kilptietue *vanha, kilptietue *uusi);

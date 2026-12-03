@@ -609,6 +609,76 @@
           "dst": "KilpSrj.xml"
         }
       ]
+    },
+    {
+      "id": "juk-print-readonly",
+      "program": "TpCoreJuk",
+      "test_case": "V-TST-4a relay result list in read-only mode changes nothing",
+      "kind": "control",
+      "expected": "PASS: tulostasarja with vainluku (HTML team list, all legs) leaves KILP.DAT and the records in memory unchanged and prints the same rows as the normal run, which stores the leg ranks in memory",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/juk/vtst3_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "juk-print-readonly-thread",
+      "program": "TpCoreJuk",
+      "test_case": "V-TLS-2 relay read-only ranks are seen only by the owning thread",
+      "kind": "control",
+      "expected": "PASS: GETREC in the owning thread sees the leg rank from the read-only table, another thread and the stored record do not",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/juk/vtst3_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "hk-print-readonly",
+      "program": "TpCoreHk",
+      "test_case": "V-TST-4a HK result list in read-only mode changes nothing",
+      "kind": "control",
+      "expected": "PASS: tulostasarja with vainluku (HTML list, kaikkiva) leaves KILP.DAT, the records in memory and the send queue unchanged and prints the same rows as the normal run, which changes KILP.DAT and the records",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "hk-print-readonly-send",
+      "program": "TpCoreHk",
+      "test_case": "V-TST-4a HK control: sijat2 save path and the send queue",
+      "kind": "control",
+      "expected": "PASS: with vaihelkm 3 the normal run saves through sijat2(srj, true) (KILP.DAT changes; a rank-only save queues no message); the read-only run changes nothing and prints the same rows; a direct laheta shows in the queue",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "hk-print-readonly-thread",
+      "program": "TpCoreHk",
+      "test_case": "V-TLS-2 HK read-only ranks are seen only by the owning thread",
+      "kind": "control",
+      "expected": "PASS: GETREC in the owning thread sees the rank from the read-only table, another thread and the stored record do not, and a second thread cannot enter the mode",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
     }
   ]
 }

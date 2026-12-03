@@ -28,6 +28,9 @@
 #include <dos.h>
 #include <sys/stat.h>
 #include <time.h>
+// Before VDeclare.h: Juk/VDef.h defines __fastcall away, which breaks
+// the MSVC standard headers that <vector> includes.
+#include "PrintReadOnly.h"
 #include "VDeclare.h"
 
 static int enst,innpfl[MAXOSUUSLUKU];
@@ -169,7 +172,30 @@ void GETREC(kilptietue *kilp, int d)
 {
 	if (d >= 0 && (UINT32)d < datf2.numrec) {
 		kilp->unpack(kilparr+d*kilpparam.kilprecsize);
+		// Read-only print mode (V-TLS-2): this thread sees the leg ranks
+		// it calculated without storing them.
+		if (lukutila()) {
+			int sj;
+			for (int os = 0; os < printReadOnly.indexes() && os < MAXOSUUSLUKU; os++)
+				if (printReadOnly.get(d, os, &sj))
+					kilp->ostiet[os].ossija = sj;
+			}
 		}
+}
+
+// Read-only mode of the print pipeline (V-TLS-2, Tp/PrintReadOnly.h).
+// Only the thread that entered the mode sees the table.
+tp::PrintReadOnly printReadOnly;
+
+bool lukutila(void)
+{
+	return(printReadOnly.engaged() && printReadOnly.active(GetCurrentThreadId()));
+}
+
+// Rank of record d on leg os (ostiet[os].ossija).
+void lukutilaSija(int d, int os, int sija)
+{
+	printReadOnly.set(d, os, sija);
 }
 
 void PUTREC(kilptietue *kilp, int d)

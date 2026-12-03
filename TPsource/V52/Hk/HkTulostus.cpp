@@ -22,6 +22,7 @@
 #include <time.h>
 #include <algorithm>
 #include "HkDeclare.h"
+#include "PrintReadOnly.h"
 #include "HkMuotoilu.h"
 
 #ifndef _CONSOLE
@@ -1212,6 +1213,11 @@ void sijat2(INT srj, bool tall, bool yhdarr)
 			  yhdsija[yhd - 1][piste][djj[i]] = sjj[i];
 			  }
 		  else if (sjj[i] != kilp.p_sija(piste)) {
+			  if (lukutila()) {
+				  // Read-only mode (V-TLS-2): keep the rank in memory only
+				  lukutilaSija(djj[i], piste, sjj[i]);
+				  continue;
+				  }
 			  kilp.set_sija(piste, sjj[i]);
 			  if (tall) {
 				  kilp.tallenna(djj[i], -1, 0, 0, 0);
@@ -1223,7 +1229,8 @@ void sijat2(INT srj, bool tall, bool yhdarr)
       }
    delete[] djj;
    delete[] sjj;
-   sjfl[srj] = FALSE;
+   if (!lukutila())
+	   sjfl[srj] = FALSE;
    }
 
 static void set_pos(tulostusparamtp *tulprm, INT pos, INT fill, INT dots)
@@ -5781,7 +5788,23 @@ static void kirjoitinsivuotsikot(int *l, int *srj, wchar_t *snimi, int tark_mat,
 //int tulostasarja(INT *srj, INT piste, wchar_t kohde, wchar_t ct, wchar_t cn,
 //	wchar_t cd, wchar_t cj, INT day, INT np, INT ixjarj, INT *l, INT *sv, INT autotl)
 
+static int tulostasarja0(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl);
+
+// With tulprm->vainluku the pipeline runs in read-only mode (V-TLS-2):
+// ranks are kept in a memory table of this thread, and no record is
+// saved, written to KILP.DAT or sent. Returns 0 without printing if
+// another thread is in read-only mode.
 int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
+{
+	if (!tulprm->vainluku)
+		return(tulostasarja0(srj, tulprm, l, sv, autotl));
+	tp::PrintReadOnlyScope lt(printReadOnly, GetCurrentThreadId());
+	if (!lt.ok())
+		return(0);
+	return(tulostasarja0(srj, tulprm, l, sv, autotl));
+}
+
+static int tulostasarja0(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 {
 	INT piste;
 	int kilpno;
@@ -6115,7 +6138,10 @@ int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 						tls0 = tls;
 						}
 					kilp.set_sija(piste, sj1);
-					kilp.PUTREC(d, 0);
+					if (lukutila())     // V-TLS-2: memory table only
+						lukutilaSija(d, piste, sj1);
+					else
+						kilp.PUTREC(d, 0);
 //                  }
 //               else sj1 = sj;
 					}

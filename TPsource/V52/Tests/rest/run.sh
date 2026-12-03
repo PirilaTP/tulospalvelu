@@ -15,6 +15,8 @@ UNITS="Tp/RestHash.cpp Tp/RestJson.cpp Tp/RestHttp.cpp Tp/RestAuth.cpp Tp/RestRo
 for u in $UNITS; do
 	$CXX -std=c++03 -pedantic -Wall -Wextra -Wno-long-long -Werror -fsyntax-only -I Tp "$u"
 done
+# Header-only units used by the shared print code (C++03 as well).
+$CXX -std=c++03 -pedantic -Wall -Wextra -Wno-long-long -Werror -fsyntax-only -x c++ Tp/PrintReadOnly.h
 
 # -pthread: RestSnapshotTest runs threads against the spin lock and the
 # reference counts.
@@ -46,6 +48,7 @@ $CXX -std=c++11 -Wall -Wextra -pthread -o "$OUT" -I Tp -I Tests \
 	Tests/rest/RestLayoutTest.cpp \
 	Tests/rest/RestLayoutPack1.cpp \
 	Tests/rest/RestRobustTest.cpp \
+	Tests/rest/PrintReadOnlyTest.cpp \
 	$UNITS
 
 exec "$OUT" "$@"

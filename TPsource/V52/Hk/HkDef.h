@@ -361,6 +361,7 @@ public:
 //	bool af_flag;
 	wchar_t erotin;
 	int automaali[9];
+	bool vainluku;       // read-only mode, nothing is saved or sent (V-TLS-2)
 	INT16 *sarjalista;
 	wchar_t *pistelista;
 	wchar_t *sukuprajaus;

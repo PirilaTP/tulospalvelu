@@ -30,6 +30,9 @@
 #include <sys/stat.h>
 #include <time.h>
 
+// Before VDeclare.h: Juk/VDef.h defines __fastcall away, which breaks
+// the MSVC standard headers that <vector> includes.
+#include "PrintReadOnly.h"
 #include "VDeclare.h"
 #include "VMuotoilu.h"
 
@@ -879,7 +882,10 @@ static int ossijatRinn(tulostusparamtp *tulprm, int srj, int os, osjarjtp *osjar
 				sj1 = i + 1;
 			tls0 = r[i].key;
 			kilp1.ostiet[r[i].os].ossija = sj1;
-			PUTREC(&kilp1, r[i].d);
+			if (lukutila())     // V-TLS-2: memory table only
+				lukutilaSija(r[i].d, r[i].os, sj1);
+			else
+				PUTREC(&kilp1, r[i].d);
 			}
 		}
 	if (osjarj) {
@@ -1033,7 +1039,10 @@ static int ossijat(tulostusparamtp *tulprm, int srj, int osuus, osjarjtp *osjarj
 						sj1 = i+1;
 					tls0 = ossj[i].ostls;
 					kilp1.ostiet[ossj[i].os].ossija = sj1;
-					PUTREC(&kilp1, ossj[i].d);
+					if (lukutila())     // V-TLS-2: memory table only
+						lukutilaSija(ossj[i].d, ossj[i].os, sj1);
+					else
+						PUTREC(&kilp1, ossj[i].d);
 					if (osjarj) {
 						osjarj->d = ossj[i].d;
 						osjarj->os = ossj_0[i].os;
@@ -5677,7 +5686,23 @@ static char osuusTila(kilptietue *kilp, int os, int naytasulj)
 	return(kilp->Tark(os, naytasulj));
 }
 
+static int tulostasarja0(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl);
+
+// With tulprm->vainluku the pipeline runs in read-only mode (V-TLS-2):
+// leg ranks are kept in a memory table of this thread, and no record is
+// changed, saved or sent. Returns 0 without printing if another thread
+// is in read-only mode.
 int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
+{
+	if (!tulprm->vainluku)
+		return(tulostasarja0(srj, tulprm, l, sv, autotl));
+	tp::PrintReadOnlyScope lt(printReadOnly, GetCurrentThreadId());
+	if (!lt.ok())
+		return(0);
+	return(tulostasarja0(srj, tulprm, l, sv, autotl));
+}
+
+static int tulostasarja0(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 {
 	int os;
 	int yhd = 0;

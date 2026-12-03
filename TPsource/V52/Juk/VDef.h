@@ -588,6 +588,7 @@ public:
 	wchar_t decsep;		   // desimaalierotin
 	bool poistanollat;
 	int automaali[9];
+	bool vainluku;       // read-only mode, nothing is saved or sent (V-TLS-2)
 	INT16 sarjalista[MAXSARJALUKU+MAXYHD];
 	wchar_t pistelista[VAIKALUKU+2];
 	bool paa_alkuteksti;

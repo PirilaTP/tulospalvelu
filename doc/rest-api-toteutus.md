@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätettävät asiat. Koodia ei vielä ole. |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -1838,3 +1838,78 @@ Kuormitustesti (V-KUO-5a, dokumenttien rajat) ajetaan erien 3–5 jälkeen.
 6. **Tilanne-ikkuna (V-VM-11)** muuttaa käyttöliittymää ja poistaa samalla ikkunan sijojen
    levykirjoituksen. Ehdotus: viimeisenä eränä omana pull requestinaan, jotta tulosluetteloiden
    katselmointi ei riipu siitä.
+
+Omistaja hyväksyi ehdotukset 1–6 sellaisinaan 2026-12-03.
+
+### 12.5 Erä 1: lukutila (tehty 2026-12-03)
+
+Luku kuvaa tehtyä koodia (laji A). Mikään tuotantokoodi ei vielä käytä lukutilaa: dokumenttityösäie,
+joka sitä käyttää, tehdään erässä 2.
+
+**Toteutus (päätös 12.4/1, vaihtoehto a).**
+
+| Kohta | Muutos |
+|---|---|
+| `Tp/PrintReadOnly.h` (uusi, vain otsake) | `tp::PrintReadOnly`: sijataulukko (tietue `d`, indeksi → sija) ja omistajasäie. Tila on kerrallaan yhdellä säikeellä; toisen säikeen `begin` epäonnistuu, ja sama säie voi avata tilan sisäkkäin. Taulukko tyhjennetään uloimman tason lopussa. `PrintReadOnlyScope` avaa ja sulkee tilan. C++03, `#pragma pack(push, 8)`. |
+| `tulostusparamtp::vainluku` (`Hk/HkDef.h`, `Juk/VDef.h`) | Uusi lippu. HK:ssa se on ennen `sarjalista`a, koska `operator=` kopioi vain sitä edeltävät kentät. `nollaa` asettaa sen nollaksi. |
+| `tulostasarja` (`Hk/HkTulostus.cpp`, `Juk/VTulostus.cpp`) | Alkuperäinen funktio on nyt `static tulostasarja0`. Uusi `tulostasarja` kutsuu sitä sellaisenaan, ellei `vainluku` ole päällä. Lipun kanssa se avaa lukutilan nykyiselle säikeelle tai palauttaa 0 tulostamatta, jos tila on toisella säikeellä. |
+| HK `sijat2` (`Hk/HkTulostus.cpp`) | Lukutilassa muuttunut sija viedään taulukkoon. `set_sija`, `PUTREC(d, 1)` ja `tallenna` ohitetaan, eikä `sjfl`-lippua nollata. |
+| HK `tulostasarja`n sijasilmukka (`PUTREC(d, 0)`) | Lukutilassa sija viedään taulukkoon eikä muistin tietueeseen. Paikallinen kopio saa sijan kuten ennenkin. |
+| HK `laskefispisteet` (`Hk/HkXmlTulokset.cpp`) | Lukutilassa FIS-pisteitä ei tallenneta (`PUTREC(d, 1)`). |
+| HK `kilptietue::GETREC` (`Hk/HkDat.cpp`) | Lukutilassa olevan säikeen kopio saa taulukon sijat (`set_sija`). Muut säikeet lukevat tietueet kuten ennenkin. Lisäksi samassa tiedostossa ovat `printReadOnly`, `lukutila()` ja `lukutilaSija()`. |
+| Viestin `ossijat` ja `ossijatRinn` (`Juk/VTulostus.cpp`) | Lukutilassa osuussija viedään taulukkoon (indeksi = osuus) eikä muistin tietueeseen (`PUTREC`). |
+| Viestin `GETREC` (`Juk/vdat.cpp`) | Lukutilassa olevan säikeen kopio saa taulukon osuussijat (`ostiet[os].ossija`). |
+
+Ilman lippua koodi toimii kuten ennenkin, myös konsoliversioissa (V-ARK-7). Ainoa lisäys on
+`GETREC`in tarkistus, onko lukutila päällä. Se on yksi muistin luku, kun tilaa ei käytetä.
+Viestin tiedostoissa `PrintReadOnly.h` tulee ennen `VDeclare.h`:ta. Syy: `Juk/VDef.h` määrittelee
+`__fastcall`in tyhjäksi, jolloin MSVC:n `<type_traits>` kaatuu ViestiMaalin ja ViestiLuennan
+käännöksessä (havaittu tässä erässä).
+
+**Havaintoja nykyisestä koodista (laji A):**
+- HK:n tallennus, jossa muuttuu vain sija (`sijat2(srj, true, …)` → `tallenna`), kirjoittaa
+  `KILP.DAT`:iin mutta ei lähetä sanomaa. Syy: `kilpcmp` ja `kilppvtp::vert0`
+  (`Hk/HkTls.cpp:155`) eivät vertaa sijoja. Normaalikaan tulostus ei siis lähetä sijamuutoksia
+  verkkoon.
+- Viestin `teejarj` laskee osuussijat muistiin jo käynnistyksessä.
+- HK:n `tulostasarja` tallentaa `tallenna`lla, kun `vaihelkm == 3` ja `k_pv == 0`. Sama tapahtuu
+  XML-kohteessa, kun yhdistettyjä sarjoja on (revisiossa 3897f79 `Hk/HkTulostus.cpp:5966`).
+
+**Testit:**
+- `Tests/core/HkPrintReadOnlyTests.cpp` (TpCoreHk, V-TST-4 a): tuotannon `tulostasarja`
+  kirjoittaa yhden sarjan HTML-luettelon. Tallennetut sijat ovat 0, joten putkella on
+  tallennettavaa. Lukutilassa `KILP.DAT`, muistin tietueet (pakattuina) ja lähtevien sanomien
+  jono (`lahettamatta`) pysyvät tavulleen samoina sekä `kaikkiva`-ajossa (`sijat` →
+  `PUTREC(d, 1)`) että `vaihelkm` 3 -ajossa (`sijat2` → `tallenna`).
+- Samassa testissä on kontrolli. Ilman lippua samat luettelot muuttavat `KILP.DAT`:ia ja
+  tietueita. Suora `laheta` näkyy jonossa, joten jonon vertailu havaitsee sanoman. Molempien ajojen
+  luettelorivit (`<TABLE>`-osa) ovat samat, eli lukutila tulostaa samat sijat.
+- Kolmas tapaus: vain omistajasäie näkee taulukon sijat. Toinen säie ja tallennettu tietue eivät
+  näe niitä, eikä toinen säie pääse tilaan.
+- `Tests/core/VPrintReadOnlyTests.cpp` (TpCoreJuk): sama viestille. Kiintopiste nollaa `teejarj`in
+  laskemat osuussijat. Lukutilassa `KILP.DAT` ja `kilparr` pysyvät samoina, ja kontrolli muuttaa
+  muistin osuussijoja (summa 0 → 30). Luettelorivit ovat samat, ja säietesti on sama kuin HK:ssa.
+- `Tests/rest/PrintReadOnlyTest.cpp`: taulukon ja tilan yksikkötestit (omistaja, sisäkkäisyys,
+  hylätty toinen säie, tyhjennys). `run.sh` tarkistaa otsakkeen myös C++03:na.
+- Tulokset:
+  - Ydintestit `run_core_tests.py`: 27 PASS, 19 XFAIL (tunnetut auditointihavainnot), 8 SKIP
+    (ASan- ja Debug-versioita ei käännetty), ei FAIL-tuloksia.
+  - REST-testit: MSVC 231/231, g++ kolmella tavalla 216/216.
+  - Konsoliohjelmat HkMaali, ViestiMaali ja ViestiLuenta kääntyvät MSVC:llä.
+  - `build-gui.ps1` kääntää kaikki neljä GUI-projektia puhtaalta pöydältä (459 käännösyksikköä).
+
+**Ei todennettu:** lukutilaa ei ole ajettu GUI-ohjelmassa, koska sitä ei vielä kutsuta mistään.
+GDI- eli PDF-putki ja IOF XML -vienti testataan lukutilassa erissä 4 ja 5. Testi käyttää yhtä
+HTML-luettelotyyppiä: muut kohteet (`P`, `R`, `X`) kulkevat samojen `sijat`/`sijat2`/`ossijat`-kohtien
+kautta, mutta niitä ei ole ajettu lukutilassa.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+98. **Lukutila on säiekohtainen ja yhdellä säikeellä kerrallaan.** Jos toinen säie on jo
+    lukutilassa, `tulostasarja` palauttaa 0 tulostamatta. Päätöksen 12.4/3 mukaan dokumentit
+    muodostaa yksi työsäie, joten tilannetta ei pitäisi syntyä.
+99. **FIS-pisteitä ei lasketa lukutilassa tietueisiin.** FIS XML näyttäisi silloin tallennetut
+    pisteet. Rajapinta ei tarjoa FIS XML:ää.
+100. **Tilanne-ikkunan yhdistettyjen sarjojen taulukko (`sijat2(…, yhdarr = true)`, `yhdsija`)
+    jää lukutilan ulkopuolelle.** Se ei ole tietuedataa, eikä tulostusputki käytä sitä. Ikkuna
+    siirretään lukumalliin erässä 7.
