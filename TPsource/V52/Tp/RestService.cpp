@@ -29,7 +29,7 @@ static const unsigned int AUTH_FAILURES_PER_MIN = 10;
 
 RestService::RestService(const RestConfig &cfg, const AppInfo &app, const ApiDescriptions &docs,
 	DataProvider *data)
-	: cfg_(cfg), auth_(cfg.authSettings()), app_(app), docs_(docs), data_(data),
+	: cfg_(cfg), auth_(cfg.authSettings()), app_(app), docs_(docs), data_(data), documents_(0),
 	  limiter_((unsigned int)cfg.rateLimitPerMinPerKey), authFailures_(AUTH_FAILURES_PER_MIN),
 	  lastPruneMs_(0), cache_((size_t)(cfg.cache.maxBytes > 0 ? cfg.cache.maxBytes : 0)),
 	  rejectLog_((unsigned int)cfg.log.maxRejectLinesPerMin),
@@ -471,6 +471,8 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 						.field("dropped_slow", wsDropped_)
 						.field("messages", wsMessages_)
 						.endObject();
+					if (documents_)
+						documents_->writeStats(w);
 					if (data_)
 						data_->writeApiStats(w);
 					w.endObject();

@@ -494,6 +494,15 @@ TEST_CASE("model operations: version in the envelope, ETag, 304 and cache (V-VM-
 	CHECK(r.response.body.find("\"uptime_s\":3600,\"ready\":true,\"response_cache\":{\"hits\":") !=
 		std::string::npos);
 	CHECK(r.response.body.find("\"max_bytes\":16777216") != std::string::npos);
+	CHECK(r.response.body.find("\"documents\"") == std::string::npos);   // no store set
+	// Document statistics when a store is set (V-TVM-14).
+	DocStore store(DocSettings::from(config().documents));
+	store.lookup("k", DOC_PDF, "", "v", NOW);
+	s.setDocStore(&store);
+	r = s.handle(get("/api/v1/status/api", "ops-key"), "10.0.0.1", NOW, 180);
+	CHECK(r.response.body.find("\"documents\":{\"cache\":{\"entries\":0") != std::string::npos);
+	CHECK(r.response.body.find("\"pdf\":{\"requests\":1,") != std::string::npos);
+	s.setDocStore(0);
 	d.isReady = false;
 	r = s.handle(get("/api/v1/status/api", "ops-key"), "10.0.0.1", NOW, 180);
 	CHECK(r.response.status == 200);   // answered also before the data are loaded

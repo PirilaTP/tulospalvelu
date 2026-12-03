@@ -1504,6 +1504,46 @@ components:
             opened: { type: integer }
             dropped_slow: { type: integer }
             messages: { type: integer }
+        documents:
+          type: object
+          description: Result documents (V-TVM-14). Present when the document store is in use.
+          properties:
+            cache:
+              type: object
+              properties:
+                entries: { type: integer }
+                bytes: { type: integer }
+                max_bytes: { type: integer }
+                evictions: { type: integer }
+                rejected: { type: integer, description: 'Documents larger than the whole cache, given to the waiting requests only.' }
+            queue:
+              type: object
+              properties:
+                queued: { type: integer }
+                running: { type: integer }
+                max: { type: integer }
+            formats:
+              type: object
+              description: One object per format (html, json, pdf, iof).
+              additionalProperties:
+                type: object
+                properties:
+                  requests: { type: integer }
+                  hits: { type: integer }
+                  hit_percent: { type: integer }
+                  stale_answers: { type: integer }
+                  waits: { type: integer }
+                  busy: { type: integer, description: 'Answered 503: queue full and nothing cached.' }
+                  timeouts: { type: integer }
+                  builds: { type: integer }
+                  failures: { type: integer }
+                  build_ms_avg: { type: integer }
+                  build_ms_max: { type: integer }
+                  capture_ms_avg: { type: integer }
+                  capture_ms_max: { type: integer }
+                  replay_ms_avg: { type: integer }
+                  replay_ms_max: { type: integer }
+                  lock_ms_max: { type: integer }
         competition_model:
           type: object
           description: Builds of the read model of the whole competition (V-VM-5).

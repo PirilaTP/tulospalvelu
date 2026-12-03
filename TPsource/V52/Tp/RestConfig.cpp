@@ -72,7 +72,7 @@ RestConfig::RestConfig()
 	documents.formatCheckIntervalS = 30;
 	documents.prewarmMinutes = 10;
 	documents.prewarmMax = 50;
-	documents.cacheMaxBytes = 128L * 1024 * 1024;
+	documents.cacheMaxBytes = 32L * 1024 * 1024;   // 32-bit process (decision 101)
 	documents.diskCache = false;
 	log.file = "restapi.log";
 	log.maxBytes = 10 * 1024 * 1024;

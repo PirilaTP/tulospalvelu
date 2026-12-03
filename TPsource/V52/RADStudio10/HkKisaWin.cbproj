@@ -1052,6 +1052,12 @@
         <CppCompile Include="..\Tp\RestSafety.cpp">
             <BuildOrder>177</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestDocs.cpp">
+            <BuildOrder>178</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\com\RestDocWorker.cpp">
+            <BuildOrder>179</BuildOrder>
+        </CppCompile>
         <None Include="..\Hk\BuildNo.h">
             <BuildOrder>103</BuildOrder>
         </None>

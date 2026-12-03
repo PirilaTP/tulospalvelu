@@ -105,6 +105,7 @@
     <ClCompile Include="..\..\Tests\rest\RestServiceTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestSpecTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestServerTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestDocWorkerTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestModelTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestRankTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestEventsTest.cpp" />
@@ -124,6 +125,7 @@
     <ClCompile Include="..\..\Tests\rest\RestLayoutPack1.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestRobustTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\PrintReadOnlyTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestDocsTest.cpp" />
     <ClCompile Include="..\..\Tp\RestHash.cpp" />
     <ClCompile Include="..\..\Tp\RestJson.cpp" />
     <ClCompile Include="..\..\Tp\RestHttp.cpp" />
@@ -147,7 +149,9 @@
     <ClCompile Include="..\..\Tp\RestSubscribe.cpp" />
     <ClCompile Include="..\..\Tp\RestRoster.cpp" />
     <ClCompile Include="..\..\Tp\RestSafety.cpp" />
+    <ClCompile Include="..\..\Tp\RestDocs.cpp" />
     <ClCompile Include="..\..\com\RestServer.cpp" />
+    <ClCompile Include="..\..\com\RestDocWorker.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\Tests\doctest.h" />
@@ -173,7 +177,9 @@
     <ClInclude Include="..\..\Tp\RestLock.h" />
     <ClInclude Include="..\..\Tp\RestLog.h" />
     <ClInclude Include="..\..\Tp\PrintReadOnly.h" />
+    <ClInclude Include="..\..\Tp\RestDocs.h" />
     <ClInclude Include="..\..\com\RestServer.h" />
+    <ClInclude Include="..\..\com\RestDocWorker.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -62,7 +62,7 @@ TEST_CASE("defaults match V-KONF-2") {
 	CHECK(c.rateLimitPerMinPerKey == 600);
 	CHECK(c.cache.maxBytes == 16L * 1024 * 1024);
 	CHECK(c.documents.pdfPrinter == "Microsoft Print to PDF");
-	CHECK(c.documents.cacheMaxBytes == 128L * 1024 * 1024);
+	CHECK(c.documents.cacheMaxBytes == 32L * 1024 * 1024);
 }
 
 TEST_CASE("the sha256 constant in this test is right") {

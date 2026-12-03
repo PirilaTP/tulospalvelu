@@ -32,6 +32,7 @@
 #include <string>
 #include <vector>
 #include "RestCache.h"
+#include "RestDocs.h"
 #include "RestConfig.h"
 #include "RestHttp.h"
 #include "RestJson.h"
@@ -193,6 +194,9 @@ public:
 	// Replaces the configuration (POST /api/v1/admin/reload, V-KONF-3).
 	// Rate limit windows are kept.
 	void setConfig(const RestConfig &cfg);
+	// Result document store (phase 4, V-TLS-5); not owned, may be NULL.
+	// Its statistics go into GET /api/v1/status/api (V-TVM-14).
+	void setDocStore(DocStore *store) { documents_ = store; }
 	const RestConfig &config() const { return cfg_; }
 
 	// Handles one parsed request. peer is the socket's remote address,
@@ -252,6 +256,7 @@ private:
 	AppInfo app_;
 	ApiDescriptions docs_;
 	DataProvider *data_;
+	DocStore *documents_;
 	RateLimiter limiter_;
 	RateLimiter authFailures_;  // per client address, AUTH_FAILURES_PER_MIN
 	long long lastPruneMs_;

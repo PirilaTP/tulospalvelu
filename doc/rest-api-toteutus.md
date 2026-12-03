@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5). |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -1913,3 +1913,78 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
 100. **Tilanne-ikkunan yhdistettyjen sarjojen taulukko (`sijat2(…, yhdarr = true)`, `yhdsija`)
     jää lukutilan ulkopuolelle.** Se ei ole tietuedataa, eikä tulostusputki käytä sitä. Ikkuna
     siirretään lukumalliin erässä 7.
+
+### 12.6 Erä 2: H-091, dokumenttivälimuisti, jono ja työsäie (tehty 2026-12-03)
+
+Luku kuvaa tehtyä koodia (laji A). Mikään ohjelman toiminto ei vielä muodosta dokumentteja: muodostaja
+(`DocBuilder`), päätepisteet ja työsäikeen käynnistys tulevat erässä 3.
+
+**H-091 (päätös 12.4/2), commitit `a978cfd` ja `f21085c`.** Jatkuva sivutuloste ei enää tulosta
+`tallenna`n sisältä, jossa pidetään `tall_CriticalSection`ia. `lisaToimet` laittaa tietueen
+jonoon (`sivuTulosteJonoon`, `Hk/HkTulostus.cpp`), ja oma säie tulostaa sen pitäen vain
+`print_CriticalSection`ia. HK:ssa lukot otetaan siis enää järjestyksessä print → tall, jota myös
+dokumenttityösäie käyttää.
+- Testi `Tests/core/HkSivuTulosteTests.cpp`: tallennus valmistuu, vaikka toinen säie pitää
+  `print_CriticalSection`ia. Vanhalla kutsulla testi jää odottamaan (tarkistettu).
+- Rekisteri: `riskiarvio.csv` `tila` = `korjattu`. Vikakortin luku 13 on kirjoitettu, ja kortti,
+  käsikirja ja vikakortisto on tuotettu uudelleen.
+- Huomio tietopohjan työkaluista: `tietopohja.py tarkista` vaatii luvun 13 vakio-otsikon, vaikka
+  `docs-site/docs/kehittajat/auditointi.md` neuvoo vaihtamaan sen muotoon "Miten vika korjattiin".
+  Otsikko jätettiin vakiomuotoon.
+- Työkalut on ajettava LF-muotoisessa työkopiossa. Windowsin CRLF-työkopiossa `tarkista` antaa
+  jo puhtaassa HEADissa 908 virhettä, koska tiivisteet lasketaan tiedoston tavuista.
+
+**Uudet yksiköt:**
+
+| Yksikkö | Sisältö |
+|---|---|
+| `Tp/RestDocs` (puhdas, C++03) | `DocStore` on dokumenttien välimuisti ja työjono, jolla on oma lukko. Pyyntö kysyy `lookup`illa, ja vastaus on yksi neljästä: tuore (`DOC_FRESH`), vanha versio heti ja uusi muodostus jonoon (`DOC_STALE`, V-TVM-4), odota (`DOC_WAIT`, jonka jälkeen `poll`) tai 503 (`DOC_BUSY`, jono täynnä eikä välimuistissa ole mitään). Muut säännöt: yksi työ avainta kohden, ja käynnissä olevan muodostuksen odottajat saavat sen tuloksen (V-TVM-6); prioriteetit HTML/JSON, PDF, IOF ja odotettu ennen taustatyötä (V-TVM-7); tihein muodostusväli muodoittain (V-TVM-5); muistiraja LRU-järjestyksessä (V-TVM-11); muuttunut kaappaus säilyttää kaappausta edeltävän version ja menee uudelleen jonoon (V-TVM-13); virhe välitetään odottajille, eikä sitä tallenneta välimuistiin; aikaraja (V-TLS-4). ETag lasketaan avaimesta ja versiosta (V-TVM-2). Yksikössä on myös tilastot `writeStats` (V-TVM-14), `docVersion` (versio sarjojen, muotoilun ja sarjatietojen versioista, V-TVM-2) ja `FormatVersion` (muotoiluversio: kasvaa tallennuskutsusta ja silloin, kun seurattujen tiedostojen muutosaika muuttuu; tiedostot tarkistetaan enintään kerran välissä, V-TVM-3). |
+| `com/RestDocWorker` (Windows) | Yksi työsäie (päätös 12.4/3), joka herää, kun jonoon tulee työ, tai kun seuraava työ tulee ajankohtaiseksi. `stop(waitMs)` toimii kuten `RestServer::stop`: jos muodostus on jumissa, se palauttaa `false`, ja tila jätetään muistiin. |
+| `RestService::setDocStore` | Asetettu välimuisti näkyy `GET /api/v1/status/api`:ssa osana `documents` (välimuisti, jono, muodoittain pyynnöt, osumaprosentti, vanhat vastaukset, odotukset, 503:t, aikarajat, muodostukset, virheet sekä muodostus-, kaappaus- ja toistoajat ja lukon pitoaika). OpenAPI-kuvaus on päivitetty. |
+
+`RestDocs.cpp` ja `RestDocWorker.cpp` on lisätty HkKisaWiniin ja ViestiWiniin. Konsoliversiot eivät
+käytä niitä (V-ARK-7). Uudet rakenteet on lisätty asettelutarkistukseen (`Tests/rest/RestLayout.h`).
+
+**Testit:**
+- `Tests/rest/RestDocsTest.cpp` (g++ ja MSVC), 16 tapausta. Ne kattavat edellä luetellut säännöt.
+  Lisäksi on monisäietesti, jossa yksi työsäie ja 8 pyytäjää tekevät 400 pyyntöä 10 avaimeen.
+  Kaikki vastaukset ovat oikeat, ja muodostuksia on tasan 10.
+- Testi löysi virheen ensimmäisestä versiosta: käynnissä olevaa avainta pyydettäessä jonoon tuli
+  turha jatkotyö. Korjattu.
+- `Tests/rest/RestDocWorkerTest.cpp` (MSVC):
+  - herätys: muodostus alkaa heti eikä sekunnin odotuksen jälkeen
+  - myöhemmin ajankohtainen työ muodostetaan ajallaan
+  - jumissa olevan muodostuksen pysäytys palauttaa `false` sadassa millisekunnissa
+- `RestServiceTest`: status/api-vastauksessa on `documents`, kun välimuisti on asetettu, eikä
+  ilman.
+- Tulokset:
+  - REST-testit: MSVC 250/250, g++ kolmella tavalla 232/232.
+  - Ydintestit: 29 PASS, 19 XFAIL, 8 SKIP.
+  - Konsoliohjelmat kääntyvät.
+  - `build-gui.ps1`: kaikki neljä GUI-projektia kääntyvät, eikä IDE muuttanut projektitiedostoja.
+
+**Ei vielä tehty (erä 3 ja myöhemmät):**
+- Muodostaja HK:lle ja viestille: kaappaus muistiin `print_CriticalSection` → `tall_CriticalSection`
+  lukutilassa (erä 1). Sarjojen versioiden ja muotoiluversion kytkentä sovelluksen tallennuskohtaan.
+- Työsäikeen käynnistys `RestApp`issa ja odotus palvelimessa palvelulukon ulkopuolella (`poll`).
+- Esilämmitys (V-TVM-9, S) ja levyvälimuisti (V-TVM-11, `disk_cache`) puuttuvat.
+- Yksittäistä muodostusta ei voi keskeyttää. Aikaraja koskee odottajaa, joka saa 503:n, mutta
+  työsäie jatkaa muodostusta loppuun.
+
+**Vaatimusmuutos:** `documents.cache_max_bytes` oletus on nyt 32 MB (oli 128 MB). Muutos on tehty
+vaatimuksiin (luonnos 17: V-TVM-11 ja V-KONF-2:n taulukko) ja koodiin.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+101. **Dokumenttivälimuistin oletuskoko on 32 MB.** Ohjelma on 32-bittinen, ja JSON-välimuisti
+     pienennettiin samasta syystä (#113, havainto 6).
+102. **Käynnissä olevaa muodostusta ei toisteta saman avaimen uusille pyynnöille.** Ne odottavat
+     käynnissä olevaa. Jos tiedot muuttuvat kaappauksen aikana, avain menee uudelleen jonoon
+     (V-TVM-13). Myöhemmän muutoksen havaitsee seuraava pyyntö.
+103. **Vanhan version enimmäisaika (`stale_max_s`) lasketaan ensimmäisestä pyynnöstä, joka havaitsi
+     version vanhaksi**, ei dokumentin muodostusajasta.
+104. **Koko välimuistia suurempi dokumentti annetaan vain sitä odottaville** eikä tallenneta
+     välimuistiin (`rejected`).
+105. **Virhettä ei tallenneta välimuistiin.** Seuraava pyyntö muodostaa dokumentin uudelleen.
+106. **H-091:n korjauksen sivutuloste tulostuu hetken tallennuksen jälkeen**, ja ohjelman
+     lopetuksessa jonoon jääneet sivut jäävät tulostamatta.

@@ -1,6 +1,8 @@
 # REST-rajapinta: kilpailun status, kuuluttaja (CIS) ja tilannekuva — vaatimukset
 
-> Tila: luonnos 16 (2026-12-02). Luonnos 16 muuttaa V-KONF-2:n oletukset turvallisiksi pull requestin
+> Tila: luonnos 17 (2026-12-03). Luonnos 17 pienentää dokumenttivälimuistin oletuskoon 32 MB:iin
+> (V-TVM-11, V-KONF-2), koska ohjelma on 32-bittinen; peruste kuten V-VM-9:ssä.
+> Luonnos 16 (2026-12-02) muuttaa V-KONF-2:n oletukset turvallisiksi pull requestin
 > #113 katselmoinnin mukaan: rajapinta kuuntelee oletuksena vain osoitetta `127.0.0.1`, ilman
 > avainta saa vain roolin `public`, ja käynnistyksessä varoitetaan avoimesta asetuksesta (päätös K33).
 > Luonnos 15 (2026-11-29) lisää edustapalvelimen kehittäjäsivun (`/developer`),
@@ -628,7 +630,7 @@ V-KONF-2:n osat ja oletusarvot:
 | `rate_limit` | `requests_per_min_per_key` | 600 |
 | `cache` | `max_bytes`, `rebuild_min_interval_ms`, `stale_max_ms`, `snapshot_interval_ms` | 16 MB, 250, 1000, 1000 |
 | `log` | `file`, `max_bytes`, `max_target`, `max_reject_lines_per_min` (V-SEC-7) | `restapi.log`, 10 MB, 200, 120 |
-| `documents` | `html.format_file`, `pdf.format_file`, `pdf.printer`, `temp_dir`, `queue_max`, `timeout_s`, `min_interval_s` (HTML/JSON, PDF), `iof_min_interval_s`, `stale_max_s`, `format_check_interval_s`, `prewarm_minutes`, `prewarm_max`, `cache_max_bytes`, `disk_cache` | sovelluksen asetukset, sovelluksen asetukset, *Microsoft Print to PDF*, `restapi_tmp`, 10, 30, 10 / 30, 30, 120, 30, 10, 50, 128 MB, pois |
+| `documents` | `html.format_file`, `pdf.format_file`, `pdf.printer`, `temp_dir`, `queue_max`, `timeout_s`, `min_interval_s` (HTML/JSON, PDF), `iof_min_interval_s`, `stale_max_s`, `format_check_interval_s`, `prewarm_minutes`, `prewarm_max`, `cache_max_bytes`, `disk_cache` | sovelluksen asetukset, sovelluksen asetukset, *Microsoft Print to PDF*, `restapi_tmp`, 10, 30, 10 / 30, 30, 120, 30, 10, 50, 32 MB, pois |
 
 ### 8.3 Palvelun suojaus
 
@@ -787,7 +789,7 @@ datan läpikäynnin ajan, ei ajuri- tai tiedosto-operaatioiden aikana.
 | V-TVM-8 | M | **Lukon pito: kaappaus ja toisto.** Tulostusputkesta tehdään kaksivaiheinen. (1) *Kaappaus* `tall_CriticalSection`in sisällä: putki ajetaan tavallisesti, mutta kohde kirjoittaa muistiin. HTML ja JSON tallentuvat merkkijonoiksi. PDF:n GDI-kutsut (`startdocGDI`, `startpageGDI`, `selectfontGDI`, `putwfldGDI`, `endpageGDI`, `enddocGDI`) tallentuvat komentolistaksi. Tekstin mittaukseen (`textlengthGDI`) käytetään saman PDF-kirjoittimen tietokontekstia (`CreateIC`), jolloin ajuria ei käynnistetä. (2) *Toisto* lukon ulkopuolella: komentolista ajetaan PDF-kirjoittimelle. Lukon pitoaika on siten sama kuin HTML-muodostuksessa, eikä ajurin hitaus näy tallennukselle. |
 | V-TVM-9 | S | **Esilämmitys.** Jos dokumenttia on pyydetty viimeisen `documents.prewarm_minutes` (oletus 10 min) aikana ja sen versio muuttuu, se muodostetaan taustalla uudelleen pienimmällä prioriteetilla. Seuraava pyyntö saa silloin heti tuoreen version. Esilämmitettävien määrä rajataan (`documents.prewarm_max`, oletus 50). |
 | V-TVM-10 | S | **Yhteinen kaappaus HTML:lle ja JSONille.** Jos sama avain (paitsi muoto) on jonossa molemmille, putki ajetaan kerran ja kohde tuottaa molemmat (V-TLS-51). |
-| V-TVM-11 | M | **Muisti.** Dokumenttivälimuistin koko on enintään `documents.cache_max_bytes` (oletus 128 MB), erillään JSON-välimuistista (V-VM-9). Vähiten käytetyt poistetaan ensin. PDF:t ja IOF XML voidaan säilyttää välimuistin sijaan levyllä `documents.temp_dir`-hakemistossa (`documents.disk_cache`, oletus pois). Levyvälimuisti tyhjennetään käynnistyksessä. |
+| V-TVM-11 | M | **Muisti.** Dokumenttivälimuistin koko on enintään `documents.cache_max_bytes` (oletus 32 MB, koska 32-bittisessä prosessissa muisti on niukka), erillään JSON-välimuistista (V-VM-9). Vähiten käytetyt poistetaan ensin. PDF:t ja IOF XML voidaan säilyttää välimuistin sijaan levyllä `documents.temp_dir`-hakemistossa (`documents.disk_cache`, oletus pois). Levyvälimuisti tyhjennetään käynnistyksessä. |
 | V-TVM-12 | M | **HTTP.** Vastauksissa on `ETag`, `Last-Modified` (muodostusaika) ja `Cache-Control: no-cache`. Asiakas voi siis säilyttää tiedoston, mutta tarkistaa sen joka kerta (`If-None-Match` → 304). Pakkausta (gzip) ei tueta ensimmäisessä versiossa, koska se vaatisi uuden riippuvuuden (V-YHT-2). |
 | V-TVM-13 | M | **Johdonmukaisuus.** Dokumentin versio luetaan ennen kaappausta. Jos versio on muuttunut kaappauksen aikana (esim. lukko vapautui välissä), dokumentille annetaan ennen kaappausta luettu versio ja uusi muodostus laitetaan jonoon. Dokumentti ei siis koskaan väitä olevansa uudempi kuin on. |
 | V-TVM-14 | M | **Seuranta.** `GET /api/v1/status/api` (V-STA-5) näyttää muodoittain osumaprosentin, vanhan version palautusten määrän, muodostusten määrän ja keston (kaappaus ja toisto erikseen), lukon pitoajan kaappauksessa, jonon pituuden ja muistinkäytön. |
