@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include "VRestDoc.h"
+#include "RestDocJson.h"   // before VDeclare.h (VDef.h redefines __fastcall)
 #include "VDeclare.h"
 #include "VMuotoilu.h"
 
@@ -63,7 +64,43 @@ struct FieldMask {
 
 tulostusparamtp docPrm;   // large; used only under print_CriticalSection
 
+// Column keys of the JSON list (V-TLS-53), documented in doc/api/openapi.yaml.
+const rest::DocFieldName FIELDS[] = {
+	{ F_SJ, "rank", "F_SJ" },
+	{ F_KNO, "bib", "F_KNO" },
+	{ F_NIMI, "name", "F_NIMI" },
+	{ F_ETUNIMI, "first_name", "F_ETUNIMI" },
+	{ F_SUKUNIMI, "last_name", "F_SUKUNIMI" },
+	{ F_ARVO, "title", "F_ARVO" },
+	{ F_LISNO, "national_id", "F_LISNO" },
+	{ F_BADGE, "card", "F_BADGE" },
+	{ F_SRA, "club", "F_SRA" },
+	{ F_MAA, "country", "F_MAA" },
+	{ F_JOUK, "team", "F_JOUK" },
+	{ F_TLS, "result", "F_TLS" },
+	{ F_ERO, "behind", "F_ERO" },
+	{ F_SAK, "penalty", "F_SAK" },
+	{ F_TARK, "status", "F_TARK" },
+	{ F_PIST, "points", "F_PIST" },
+	{ F_OSASJ, "stage_rank", "F_OSASJ" },
+	{ F_OSATLS, "stage_result", "F_OSATLS" },
+	{ F_EDSJ, "previous_rank", "F_EDSJ" },
+	{ F_JOUKNM, "team_name", "F_JOUKNM" },
+	{ F_JOUKID, "team_id", "F_JOUKID" },
+	{ F_RATA, "course", "F_RATA" },
+	{ F_OSSRA, "runner_club", "F_OSSRA" },
+	{ F_SEURSJ, "club_rank", "F_SEURSJ" },
+	{ F_VSJ, "leg_rank", "F_VSJ" },
+	{ F_OSOTS, "leg_title", "F_OSOTS" },
+	{ 0, 0, 0 }
+};
+
 } // namespace
+
+const rest::DocFieldName *vDocFields(void)
+{
+	return FIELDS;
+}
 
 unsigned long vHtmlFormatHash(void)
 {
@@ -92,6 +129,7 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 	prm.merkit = L'8';            // UTF-8 (V-TLS-21)
 	prm.yksihtml = true;
 	prm.vainluku = true;          // nothing is changed or sent (V-TLS-2)
+	prm.docsink = p.sink;
 	prm.piste = p.piste;
 	prm.language = p.language;
 	prm.rajaus = (p.fromRank || p.toRank) ? L'P' : L'L';
@@ -131,6 +169,7 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 	t.captureMs = (long)(GetTickCount() - t0);
 	closeprfile(prm.lstf);
 	prm.lstf = NULL;
+	prm.docsink = 0;
 	mask.restore();
 	LeaveCriticalSection(&print_CriticalSection);
 

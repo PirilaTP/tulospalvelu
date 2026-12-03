@@ -34,6 +34,7 @@
 #include "RestDocs.h"
 #include "RestResultDocs.h"
 #include "HkRestDoc.h"
+#include "RestDocJson.h"
 
 using namespace rest;
 
@@ -984,10 +985,14 @@ std::string hkDocVersion(const std::vector<int> &classes)
 	return docVersion(v, fmt, k_pv);
 }
 
+extern wchar_t tulostus_lisateksti_tul[201];   // extra text of the list (HkMuotoilu.h / VMuotoilu.h)
+
 struct DocLockCtx {
 	std::vector<int> classes;
 	std::string before;
 	std::string after;
+	std::string title;       // competition name and extra text, read under the lock (JSON)
+	std::string text;
 };
 
 // Under both locks before and after the capture (V-TVM-13).
@@ -995,7 +1000,31 @@ void docOnLock(void *ctx, bool after)
 {
 	DocLockCtx *c = (DocLockCtx *)ctx;
 	(after ? c->after : c->before) = hkDocVersion(c->classes);
+	if (!after) {
+		c->title = utf8FromWide(kilpailu);
+		c->text = utf8FromWide(tulostus_lisateksti_tul);
+	}
 }
+
+// JSON list of the HK (V-TLS-52): a split column names its control code.
+// pointLabel is called by the pipeline, under tall_CriticalSection.
+class HkJsonSink : public DocJsonSink {
+public:
+	HkJsonSink() : DocJsonSink(hkDocFields()) { setMaxPoint(kilpparam.valuku); }
+	std::string pointLabel(int srj, int point) const
+	{
+		if (point > kilpparam.valuku || srj < 0 || srj >= sarjaluku)
+			return DocJsonSink::pointLabel(srj, point);
+		std::vector<SplitDef> defs;
+		std::vector<CourseDef> courses;
+		classDefs(srj, k_pv, defs, courses);
+		if (point < 1 || point > (int)defs.size())
+			return DocJsonSink::pointLabel(srj, point);
+		char b[16];
+		sprintf(b, "%d", defs[point - 1].code);
+		return b;
+	}
+};
 
 volatile long hkDocSeq = 0;
 
@@ -1004,17 +1033,23 @@ public:
 	DocBuildResult build(const DocJob &job)
 	{
 		ResultDocSpec s;
-		if (!ResultDocSpec::decode(job.spec, s) || s.format != DOC_HTML)
+		if (!ResultDocSpec::decode(job.spec, s) || (s.format != DOC_HTML && s.format != DOC_JSON))
 			return DocBuildResult::fail(500, "internal_error", "Unknown document.");
+		// JSON: the same pipeline run; the sink gets the structured copy and
+		// the HTML of the run is dropped (V-TLS-51).
+		bool json = s.format == DOC_JSON;
+		HkJsonSink sink;
 		HkDocParams p;
 		p.classes = s.classes;
 		p.piste = s.point;
 		p.fromRank = s.fromRank;
 		p.toRank = s.toRank;
 		p.mobile = s.mobile;
-		p.fragment = s.fragment;
+		p.fragment = json || s.fragment;
 		p.restricted = s.restricted;
 		p.language = s.language;
+		if (json)
+			p.sink = &sink;
 		// Temporary file in documents.temp_dir (V-TLS-31; ASCII path).
 		std::string dir = restApiDocumentsConfig().tempDir;
 		CreateDirectoryA(dir.c_str(), 0);
@@ -1033,9 +1068,26 @@ public:
 		SYSTEMTIME st;
 		GetLocalTime(&st);
 		DocBuildResult r;
-		r.body = addDocStatusLine(html, docStatusText(s.language, st.wYear, st.wMonth, st.wDay, st.wHour,
-			st.wMinute, st.wSecond));
-		r.contentType = resultDocContentType(DOC_HTML);
+		if (json) {
+			DocJsonMeta m;
+			m.title = ctx.title;
+			if (!ctx.text.empty())
+				m.texts.push_back(ctx.text);
+			LocalTime lt;
+			lt.valid = true;
+			lt.year = st.wYear;
+			lt.month = st.wMonth;
+			lt.day = st.wDay;
+			lt.msOfDay = ((st.wHour * 60LL + st.wMinute) * 60LL + st.wSecond) * 1000LL;
+			m.generated = isoLocalTime(lt, restUtcOffsetMinutes());
+			m.status = "preliminary";       // V-SRJ-13 is not in the program (decision 109)
+			m.version = ctx.before;
+			r.body = sink.json(m);
+		}
+		else
+			r.body = addDocStatusLine(html, docStatusText(s.language, st.wYear, st.wMonth, st.wDay, st.wHour,
+				st.wMinute, st.wSecond));
+		r.contentType = resultDocContentType(s.format);
 		r.version = ctx.before;
 		r.changedDuringCapture = ctx.before != ctx.after;
 		r.captureMs = t.captureMs;

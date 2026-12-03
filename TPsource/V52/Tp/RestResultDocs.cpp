@@ -92,20 +92,41 @@ const int MAX_CLASSES = 200;
 
 } // namespace
 
+bool isResultDocRoute(RouteId id)
+{
+	return id == R_V1_RESULTS_CLASS_HTML || id == R_V1_RESULTS_LEG_HTML || id == R_V1_RESULTS_HTML ||
+		id == R_V1_RESULTS_CLASS_JSON || id == R_V1_RESULTS_LEG_JSON || id == R_V1_RESULTS_JSON;
+}
+
+int resultDocRouteFormat(RouteId id)
+{
+	return (id == R_V1_RESULTS_CLASS_JSON || id == R_V1_RESULTS_LEG_JSON || id == R_V1_RESULTS_JSON) ? DOC_JSON : DOC_HTML;
+}
+
+bool resultDocRouteLeg(RouteId id)
+{
+	return id == R_V1_RESULTS_LEG_HTML || id == R_V1_RESULTS_LEG_JSON;
+}
+
+bool resultDocRouteMulti(RouteId id)
+{
+	return id == R_V1_RESULTS_HTML || id == R_V1_RESULTS_JSON;
+}
+
 bool parseResultDocQuery(RouteId id, const RouteMatch &m, const HttpRequest &req, ResultDocQuery &q,
 	std::string &code, std::string &message)
 {
 	q = ResultDocQuery();
 	code = "invalid_parameter";
-	q.format = DOC_HTML;
-	if (id == R_V1_RESULTS_CLASS_HTML || id == R_V1_RESULTS_LEG_HTML) {
+	q.format = resultDocRouteFormat(id);
+	if (!resultDocRouteMulti(id)) {
 		const std::string *c = m.param("class");
 		if (!c || c->empty()) {
 			message = "Class missing.";
 			return false;
 		}
 		q.classes.push_back(*c);
-		if (id == R_V1_RESULTS_LEG_HTML) {
+		if (resultDocRouteLeg(id)) {
 			const std::string *l = m.param("leg");
 			int leg = 0;
 			if (!l || !smallInt(*l, 99, leg) || leg < 1) {
@@ -126,8 +147,8 @@ bool parseResultDocQuery(RouteId id, const RouteMatch &m, const HttpRequest &req
 			}
 		}
 		if (n == "classes") {
-			if (id != R_V1_RESULTS_HTML) {
-				message = "classes is for /api/v1/results.html only.";
+			if (!resultDocRouteMulti(id)) {
+				message = "classes is for /api/v1/results.html and .json only.";
 				return false;
 			}
 			splitList(v, q.classes);
@@ -159,6 +180,10 @@ bool parseResultDocQuery(RouteId id, const RouteMatch &m, const HttpRequest &req
 				message = "fragment must be true or false.";
 				return false;
 			}
+			if (q.fragment && q.format != DOC_HTML) {
+				message = "fragment is for HTML lists only.";
+				return false;
+			}
 		}
 		else if (n == "download") {
 			if (!boolParam(v, q.download)) {
@@ -174,7 +199,7 @@ bool parseResultDocQuery(RouteId id, const RouteMatch &m, const HttpRequest &req
 			q.lang = v;
 		}
 	}
-	if (id == R_V1_RESULTS_HTML) {
+	if (resultDocRouteMulti(id)) {
 		if (q.classes.empty()) {
 			message = "classes is required (comma separated names or ids).";
 			return false;

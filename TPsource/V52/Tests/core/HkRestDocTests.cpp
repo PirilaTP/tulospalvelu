@@ -17,6 +17,8 @@
 #include "HkMuotoilu.h"
 #include "../fixtures/HkFixture.h"
 #include "HkRestDoc.h"
+#include "RestDocJson.h"
+#include "DocSinkCheck.h"
 #include <stdio.h>
 #include <string>
 
@@ -152,6 +154,29 @@ std::string apiHtml(const HkDocParams &p)
 	return html;
 }
 
+// Compares the rows the sink got with the <td> cells of the HTML of the
+// same run (V-TLS-51); in the <pre> form every value is in the text.
+void compareRows(const std::string &html, const docsinkcheck::Recorder &rec, const char *what)
+{
+	std::vector<std::vector<std::string> > cells = docsinkcheck::htmlRows(html);
+	tp::info(tp::fmt("%s: %d sink rows, %d HTML table rows, %d columns", what, (int)rec.rows.size(),
+		(int)cells.size(), (int)rec.titles.size()));
+	CHECK(rec.rows.size() > 0);
+	if (!cells.empty()) {
+		REQUIRE(cells.size() == rec.rows.size());
+		for (size_t i = 0; i < cells.size(); i++)
+			CHECK(cells[i] == rec.rows[i]);
+		std::vector<std::vector<std::string> > th = docsinkcheck::htmlRows(html, "th");
+		if (!th.empty())
+			CHECK(th.back() == rec.titles);
+	}
+	else {
+		for (size_t i = 0; i < rec.rows.size(); i++)
+			for (size_t k = 0; k < rec.rows[i].size(); k++)
+				CHECK(html.find(rec.rows[i][k]) != std::string::npos);
+	}
+}
+
 } // namespace
 
 TEST_CASE("V-TST-4b HK API HTML equals the program's HTML print")
@@ -218,4 +243,51 @@ TEST_CASE("HK API HTML: rank range and fragment")
 	unsigned long h = hkHtmlFormatHash();
 	filetulosmuot.fontsize++;
 	CHECK(hkHtmlFormatHash() != h);              // V-TVM-3
+}
+
+TEST_CASE("V-TLS-51 HK JSON values are the HTML cells of the same run")
+{
+	fixture();
+	HkDocParams p;
+	p.classes.push_back(0);
+	p.restricted = false;
+	std::string plain = apiHtml(p);
+	docsinkcheck::Recorder rec;
+	p.sink = &rec;
+	std::string html = apiHtml(p);
+	CHECK(html == plain);                         // the sink does not change the HTML
+	REQUIRE(rec.names.size() == 1);
+	CHECK(rec.nCounts <= 1);
+	compareRows(html, rec, "hk");
+
+	rest::DocJsonSink js(hkDocFields());
+	p.sink = &js;
+	apiHtml(p);
+	CHECK(js.classCount() == 1);
+	CHECK(js.rowCount() == rec.rows.size());
+	rest::DocJsonMeta m;
+	m.title = "Testikisa";
+	std::string json = js.json(m);
+	CHECK(json.find("\"title\":\"Testikisa\"") != std::string::npos);
+	CHECK(json.find("Aalto") != std::string::npos);
+	CHECK(json.find("OK \xC3\x84\xC3\xA4ni") != std::string::npos);
+	CHECK(json.find("\"key\":\"rank\"") != std::string::npos);
+
+	// The card column, when on, is in the full list only (V-TLS-6).
+	int badge = -1;
+	for (int i = 0; i < n_fileflds; i++)
+		if (fileflds[i].id == F_BADGE)
+			badge = i;
+	REQUIRE(badge >= 0);
+	fileflds[badge].len = 8;
+	rest::DocJsonSink full(hkDocFields()), pub(hkDocFields());
+	p.sink = &full;
+	apiHtml(p);
+	p.restricted = true;
+	p.sink = &pub;
+	apiHtml(p);
+	CHECK(full.json(m).find("\"key\":\"card\"") != std::string::npos);
+	CHECK(full.json(m).find("500001") != std::string::npos);
+	CHECK(pub.json(m).find("\"card\"") == std::string::npos);
+	CHECK(pub.json(m).find("500001") == std::string::npos);
 }

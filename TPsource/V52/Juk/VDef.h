@@ -532,6 +532,8 @@ typedef struct {
    void *seur;
    } hajtp;
 
+namespace tp { class DocSink; }   // Tp/DocSink.h
+
 class tulostusparamtp {
 public:
 	PRFILE *lstf;
@@ -589,6 +591,7 @@ public:
 	bool poistanollat;
 	int automaali[9];
 	bool vainluku;       // read-only mode, nothing is saved or sent (V-TLS-2)
+	tp::DocSink *docsink; // structured copy of an HTML list (V-TLS-51), else 0
 	INT16 sarjalista[MAXSARJALUKU+MAXYHD];
 	wchar_t pistelista[VAIKALUKU+2];
 	bool paa_alkuteksti;

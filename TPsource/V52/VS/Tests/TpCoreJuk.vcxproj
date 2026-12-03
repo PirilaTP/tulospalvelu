@@ -167,6 +167,8 @@
     <ClCompile Include="..\..\Tests\core\VPrintReadOnlyTests.cpp" />
     <ClCompile Include="..\..\Tests\core\VRestDocTests.cpp" />
     <ClCompile Include="..\..\Juk\VRestDoc.cpp" />
+    <ClCompile Include="..\..\Tp\RestDocJson.cpp" />
+    <ClCompile Include="..\..\Tp\RestJson.cpp" />
     <ClCompile Include="..\..\Juk\VSeuranta.cpp" />
     <ClCompile Include="..\..\Tp\RestAtomic.cpp" />
     <ClCompile Include="..\..\Tp\RestChanges.cpp" />

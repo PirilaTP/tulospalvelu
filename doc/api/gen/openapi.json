@@ -1658,6 +1658,220 @@
           }
         }
       }
+    },
+    "/api/v1/results/classes/{class}.json": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "getClassResultsJson",
+        "summary": "Result list of a class as JSON (V-TLS-50); relay: team results (V-TLS-11).",
+        "description": "Same parameters as the HTML list except fragment (HTML only). Not implemented yet (answered 400 not_supported): stage, combined, club, district, subclass, age_class, sex, splits, include, start_times, legs, typed, page_break.",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Class"
+          },
+          {
+            "$ref": "#/components/parameters/DocPoint"
+          },
+          {
+            "$ref": "#/components/parameters/DocFromRank"
+          },
+          {
+            "$ref": "#/components/parameters/DocToRank"
+          },
+          {
+            "$ref": "#/components/parameters/DocStyle"
+          },
+          {
+            "$ref": "#/components/parameters/DocDownload"
+          },
+          {
+            "$ref": "#/components/parameters/DocLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result list as JSON (V-TLS-50 - V-TLS-53): the same classes, rows, columns and formatted values as the HTML list with the same parameters, taken from the same print pipeline run (V-TLS-51). Headers as for the HTML list. This is the published list; the live data model for commentators is standings (V-TLS-55).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListDocument"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/DocumentUnavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/results/classes/{class}/legs/{leg}.json": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "getLegResultsJson",
+        "summary": "Relay: leg results of a class as JSON (V-TLS-11, V-TLS-50).",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Class"
+          },
+          {
+            "$ref": "#/components/parameters/Leg"
+          },
+          {
+            "$ref": "#/components/parameters/DocPoint"
+          },
+          {
+            "$ref": "#/components/parameters/DocFromRank"
+          },
+          {
+            "$ref": "#/components/parameters/DocToRank"
+          },
+          {
+            "$ref": "#/components/parameters/DocStyle"
+          },
+          {
+            "$ref": "#/components/parameters/DocDownload"
+          },
+          {
+            "$ref": "#/components/parameters/DocLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result list as JSON (V-TLS-50 - V-TLS-53): the same classes, rows, columns and formatted values as the HTML list with the same parameters, taken from the same print pipeline run (V-TLS-51). Headers as for the HTML list. This is the published list; the live data model for commentators is standings (V-TLS-55).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListDocument"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/DocumentUnavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/results.json": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "getResultsJson",
+        "summary": "Result lists of several classes as JSON (V-TLS-12, V-TLS-50).",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "name": "classes",
+            "in": "query",
+            "required": true,
+            "description": "Comma separated class names or ids, in the order of the document.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DocPoint"
+          },
+          {
+            "$ref": "#/components/parameters/DocFromRank"
+          },
+          {
+            "$ref": "#/components/parameters/DocToRank"
+          },
+          {
+            "$ref": "#/components/parameters/DocStyle"
+          },
+          {
+            "$ref": "#/components/parameters/DocDownload"
+          },
+          {
+            "$ref": "#/components/parameters/DocLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result list as JSON (V-TLS-50 - V-TLS-53): the same classes, rows, columns and formatted values as the HTML list with the same parameters, taken from the same print pipeline run (V-TLS-51). Headers as for the HTML list. This is the published list; the live data model for commentators is standings (V-TLS-55).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListDocument"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/DocumentUnavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2054,6 +2268,178 @@
       }
     },
     "schemas": {
+      "ResultListDocument": {
+        "type": "object",
+        "description": "JSON result list (V-TLS-52). Values are the strings of the HTML cells (e.g. \"42.23\", \"+1.05\", \"Hyl.\"), without presentation data. Columns hidden from the role (card, licence numbers; V-TLS-6) are left out.",
+        "required": [
+          "document",
+          "classes"
+        ],
+        "properties": {
+          "document": {
+            "type": "object",
+            "required": [
+              "title",
+              "texts",
+              "generated",
+              "status",
+              "version"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "description": "Competition name."
+              },
+              "texts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Extra texts of the list."
+              },
+              "generated": {
+                "type": "string",
+                "description": "Build time, local time with offset (V-TLS-8)."
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "preliminary",
+                  "official"
+                ],
+                "description": "Always preliminary in this version: the program has no official mark (V-SRJ-13)."
+              },
+              "version": {
+                "type": "string",
+                "description": "Same as X-Result-Version."
+              }
+            }
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultListClass"
+            }
+          }
+        }
+      },
+      "ResultListClass": {
+        "type": "object",
+        "required": [
+          "name",
+          "header",
+          "columns",
+          "sections"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "leg": {
+            "type": "integer",
+            "description": "Relay leg list: the 1-based leg."
+          },
+          "header": {
+            "type": "object",
+            "description": "The class heading of the HTML list; a part is present when the heading shows it.",
+            "properties": {
+              "title": {
+                "type": "string",
+                "description": "Relay: the heading line."
+              },
+              "subclass": {
+                "type": "string"
+              },
+              "distance": {
+                "type": "string"
+              },
+              "split_distance": {
+                "type": "string"
+              },
+              "status_time": {
+                "type": "string",
+                "description": "Time of the situation while results are open."
+              },
+              "started": {
+                "type": "integer"
+              },
+              "dnf": {
+                "type": "integer"
+              },
+              "dq": {
+                "type": "integer"
+              },
+              "open": {
+                "type": "integer"
+              }
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultListColumn"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "title",
+                "rows"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "description": "Empty, or a sub heading."
+                },
+                "rows": {
+                  "type": "array",
+                  "description": "One object per row; every column key is present (empty string when no value).",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ResultListColumn": {
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "field",
+          "stage",
+          "point"
+        ],
+        "description": "Column keys (V-TLS-53), the same in both programs: F_SJ rank, F_KNO bib, F_NIMI name, F_ETUNIMI first_name, F_SUKUNIMI last_name, F_ARVO title, F_LISNO national_id, F_LISNO2 iof_id, F_BADGE card, F_SRA club, F_SRALYH club_short, F_MAA country, F_YHD organisation, F_JOUK team, F_ALISRJ subclass, F_TLS result, F_ERO behind, F_SAK penalty, F_TARK status, F_AIKA time, F_PIST points, F_OSASJ stage_rank, F_OSATLS stage_result; relay also F_EDSJ previous_rank, F_JOUKNM team_name, F_JOUKID team_id, F_RATA course, F_OSSRA runner_club, F_SEURSJ club_rank, F_VSJ leg_rank, F_OSOTS leg_title. A key used by several columns of a class gets a qualifier: @stageN for another stage, @<point> for a split point or total (e.g. result@101, stage_result@stage1), then @2, @3 if still repeated.",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "The column heading of the HTML list."
+          },
+          "field": {
+            "type": "string",
+            "description": "Internal field id, e.g. F_TLS."
+          },
+          "stage": {
+            "type": "integer",
+            "description": "1-based stage."
+          },
+          "point": {
+            "type": "string",
+            "description": "finish, total, or the control code of a split point."
+          }
+        }
+      },
       "Error": {
         "type": "object",
         "required": [

@@ -64,6 +64,9 @@ enum RouteId {
 	R_V1_RESULTS_CLASS_HTML,    // phase 4: result lists (V-TLS-1, V-TLS-20)
 	R_V1_RESULTS_LEG_HTML,      // relay leg results (V-TLS-11)
 	R_V1_RESULTS_HTML,          // several classes (?classes=, V-TLS-12)
+	R_V1_RESULTS_CLASS_JSON,    // the same as JSON (V-TLS-50 - V-TLS-53)
+	R_V1_RESULTS_LEG_JSON,
+	R_V1_RESULTS_JSON,
 	R_ROUTE_COUNT
 };
 

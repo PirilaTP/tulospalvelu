@@ -59,7 +59,10 @@ static const RouteDef ROUTES[] = {
 	// the parameter followed by a fixed suffix.
 	{ R_V1_RESULTS_CLASS_HTML, "GET", "/api/v1/results/classes/{class}.html", "getClassResultsHtml", ACCESS_ROLES, READ, DOMAIN_ANY },
 	{ R_V1_RESULTS_LEG_HTML, "GET", "/api/v1/results/classes/{class}/legs/{leg}.html", "getLegResultsHtml", ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
-	{ R_V1_RESULTS_HTML,      "GET", "/api/v1/results.html",           "getResultsHtml",      ACCESS_ROLES, READ, DOMAIN_ANY }
+	{ R_V1_RESULTS_HTML,      "GET", "/api/v1/results.html",           "getResultsHtml",      ACCESS_ROLES, READ, DOMAIN_ANY },
+	{ R_V1_RESULTS_CLASS_JSON, "GET", "/api/v1/results/classes/{class}.json", "getClassResultsJson", ACCESS_ROLES, READ, DOMAIN_ANY },
+	{ R_V1_RESULTS_LEG_JSON, "GET", "/api/v1/results/classes/{class}/legs/{leg}.json", "getLegResultsJson", ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
+	{ R_V1_RESULTS_JSON,      "GET", "/api/v1/results.json",           "getResultsJson",      ACCESS_ROLES, READ, DOMAIN_ANY }
 };
 
 typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];

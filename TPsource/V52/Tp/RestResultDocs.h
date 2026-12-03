@@ -25,6 +25,12 @@ namespace rest {
 
 #pragma pack(push, 8)
 
+// Result list routes: the format, a relay leg list, several classes.
+bool isResultDocRoute(RouteId id);
+int resultDocRouteFormat(RouteId id);
+bool resultDocRouteLeg(RouteId id);
+bool resultDocRouteMulti(RouteId id);
+
 // The request as given (names, codes), checked but not resolved.
 struct ResultDocQuery {
 	int format;                         // DOC_HTML, DOC_JSON

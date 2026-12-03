@@ -16,6 +16,8 @@
 #include "VMuotoilu.h"
 #include "../fixtures/VFixture.h"
 #include "VRestDoc.h"
+#include "RestDocJson.h"
+#include "DocSinkCheck.h"
 
 int luesarjat(void);   // Juk/vSarjat.cpp
 void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);
@@ -130,6 +132,29 @@ std::string apiHtml(const VDocParams &p)
 	return html;
 }
 
+// Compares the rows the sink got with the <td> cells of the HTML of the
+// same run (V-TLS-51); in the <pre> form every value is in the text.
+void compareRows(const std::string &html, const docsinkcheck::Recorder &rec, const char *what)
+{
+	std::vector<std::vector<std::string> > cells = docsinkcheck::htmlRows(html);
+	tp::info(tp::fmt("%s: %d sink rows, %d HTML table rows, %d columns", what, (int)rec.rows.size(),
+		(int)cells.size(), (int)rec.titles.size()));
+	CHECK(rec.rows.size() > 0);
+	if (!cells.empty()) {
+		REQUIRE(cells.size() == rec.rows.size());
+		for (size_t i = 0; i < cells.size(); i++)
+			CHECK(cells[i] == rec.rows[i]);
+		std::vector<std::vector<std::string> > th = docsinkcheck::htmlRows(html, "th");
+		if (!th.empty())
+			CHECK(th.back() == rec.titles);
+	}
+	else {
+		for (size_t i = 0; i < rec.rows.size(); i++)
+			for (size_t k = 0; k < rec.rows[i].size(); k++)
+				CHECK(html.find(rec.rows[i][k]) != std::string::npos);
+	}
+}
+
 } // namespace
 
 TEST_CASE("V-TST-4b relay API HTML equals the program's HTML print")
@@ -154,4 +179,29 @@ TEST_CASE("V-TST-4b relay API HTML equals the program's HTML print")
 	CHECK(apiLeg == progLeg);
 	CHECK(apiTeams != apiLeg);
 	CHECK(apiTeams.find("OK A") != std::string::npos);
+}
+
+TEST_CASE("V-TLS-51 relay JSON values are the HTML cells of the same run")
+{
+	fixture();
+	VDocParams p;
+	p.classes.push_back(0);
+	p.restricted = false;
+	for (int leg = -1; leg <= 1; leg += 2) {
+		p.leg = leg;
+		p.sink = 0;
+		std::string plain = apiHtml(p);
+		docsinkcheck::Recorder rec;
+		p.sink = &rec;
+		std::string html = apiHtml(p);
+		CHECK(html == plain);
+		CHECK(rec.names.size() == 1);
+		compareRows(html, rec, leg < 0 ? "teams" : "leg 2");
+		rest::DocJsonSink js(vDocFields());
+		p.sink = &js;
+		apiHtml(p);
+		CHECK(js.rowCount() == rec.rows.size());
+		std::string json = js.json(rest::DocJsonMeta());
+		CHECK(json.find("OK A") != std::string::npos);
+	}
 }

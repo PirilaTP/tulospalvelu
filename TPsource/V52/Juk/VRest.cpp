@@ -38,6 +38,7 @@
 #include "RestDocs.h"
 #include "RestResultDocs.h"
 #include "VRestDoc.h"
+#include "RestDocJson.h"
 
 using namespace rest;
 
@@ -1127,16 +1128,24 @@ std::string vDocVersion(const std::vector<int> &classes)
 	return docVersion(v, fmt, 0);
 }
 
+extern wchar_t tulostus_lisateksti_tul[201];   // extra text of the list (HkMuotoilu.h / VMuotoilu.h)
+
 struct DocLockCtx {
 	std::vector<int> classes;
 	std::string before;
 	std::string after;
+	std::string title;       // competition name and extra text, read under the lock (JSON)
+	std::string text;
 };
 
 void docOnLock(void *ctx, bool after)
 {
 	DocLockCtx *c = (DocLockCtx *)ctx;
 	(after ? c->after : c->before) = vDocVersion(c->classes);
+	if (!after) {
+		c->title = utf8FromWide(kilpailu);
+		c->text = utf8FromWide(tulostus_lisateksti_tul);
+	}
 }
 
 volatile long vDocSeq = 0;
@@ -1146,17 +1155,22 @@ public:
 	DocBuildResult build(const DocJob &job)
 	{
 		ResultDocSpec s;
-		if (!ResultDocSpec::decode(job.spec, s) || s.format != DOC_HTML)
+		if (!ResultDocSpec::decode(job.spec, s) || (s.format != DOC_HTML && s.format != DOC_JSON))
 			return DocBuildResult::fail(500, "internal_error", "Unknown document.");
+		// JSON: see Hk/HkRest.cpp (V-TLS-51).
+		bool json = s.format == DOC_JSON;
+		DocJsonSink sink(vDocFields());
 		VDocParams p;
 		p.classes = s.classes;
 		p.leg = s.leg;
 		p.piste = s.point;
 		p.fromRank = s.fromRank;
 		p.toRank = s.toRank;
-		p.fragment = s.fragment;
+		p.fragment = json || s.fragment;
 		p.restricted = s.restricted;
 		p.language = s.language;
+		if (json)
+			p.sink = &sink;
 		std::string dir = restApiDocumentsConfig().tempDir;
 		CreateDirectoryA(dir.c_str(), 0);
 		char name[64];
@@ -1174,9 +1188,27 @@ public:
 		SYSTEMTIME st;
 		GetLocalTime(&st);
 		DocBuildResult r;
-		r.body = addDocStatusLine(html, docStatusText(s.language, st.wYear, st.wMonth, st.wDay, st.wHour,
-			st.wMinute, st.wSecond));
-		r.contentType = resultDocContentType(DOC_HTML);
+		if (json) {
+			DocJsonMeta m;
+			m.title = ctx.title;
+			if (!ctx.text.empty())
+				m.texts.push_back(ctx.text);
+			LocalTime lt;
+			lt.valid = true;
+			lt.year = st.wYear;
+			lt.month = st.wMonth;
+			lt.day = st.wDay;
+			lt.msOfDay = ((st.wHour * 60LL + st.wMinute) * 60LL + st.wSecond) * 1000LL;
+			m.generated = isoLocalTime(lt, restUtcOffsetMinutes());
+			m.status = "preliminary";       // V-SRJ-13 is not in the program (decision 109)
+			m.version = ctx.before;
+			m.leg = s.leg >= 0 ? s.leg + 1 : 0;
+			r.body = sink.json(m);
+		}
+		else
+			r.body = addDocStatusLine(html, docStatusText(s.language, st.wYear, st.wMonth, st.wDay, st.wHour,
+				st.wMinute, st.wSecond));
+		r.contentType = resultDocContentType(s.format);
 		r.version = ctx.before;
 		r.changedDuringCapture = ctx.before != ctx.after;
 		r.captureMs = t.captureMs;
@@ -1211,7 +1243,7 @@ HandlerResult VData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleSe
 	if (!q.point.empty())
 		return HandlerResult::fail(400, "not_supported", "point is not supported for relay lists yet.");
 	int leg = 0;
-	if (id == R_V1_RESULTS_LEG_HTML) {
+	if (resultDocRouteLeg(id)) {
 		leg = parseLeg(&q.leg);
 		if (leg <= 0)
 			return HandlerResult::fail(400, "invalid_parameter", "leg must be 1..99.");

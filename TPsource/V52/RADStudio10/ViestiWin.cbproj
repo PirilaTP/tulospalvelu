@@ -651,6 +651,9 @@
         <CppCompile Include="..\Juk\VRestDoc.cpp">
             <BuildOrder>179</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestDocJson.cpp">
+            <BuildOrder>180</BuildOrder>
+        </CppCompile>
         <None Include="..\INCLUDE\tputil.h">
             <BuildOrder>14</BuildOrder>
         </None>

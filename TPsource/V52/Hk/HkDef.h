@@ -309,6 +309,8 @@ typedef struct {
 	wchar_t title[30];
 	} actFldTp;
 
+namespace tp { class DocSink; }   // Tp/DocSink.h
+
 class tulostusparamtp {
 public:
 	PRFILE *lstf;
@@ -362,6 +364,7 @@ public:
 	wchar_t erotin;
 	int automaali[9];
 	bool vainluku;       // read-only mode, nothing is saved or sent (V-TLS-2)
+	tp::DocSink *docsink; // structured copy of an HTML list (V-TLS-51), else 0
 	INT16 *sarjalista;
 	wchar_t *pistelista;
 	wchar_t *sukuprajaus;

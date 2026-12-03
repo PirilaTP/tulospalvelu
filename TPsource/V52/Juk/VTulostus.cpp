@@ -33,6 +33,7 @@
 // Before VDeclare.h: Juk/VDef.h defines __fastcall away, which breaks
 // the MSVC standard headers that <vector> includes.
 #include "PrintReadOnly.h"
+#include "DocSink.h"
 #include "VDeclare.h"
 #include "VMuotoilu.h"
 
@@ -2446,6 +2447,12 @@ static INT htmltulos(kilptietue *kilp, tulostusparamtp *tulprm, int osuus, INT s
 		}
 
 	sjlen = fld[F_SJ].len;
+	if (tulprm->docsink) {
+		if (tulprm->docsink->wantColumns())
+			for (int i_knt = 0; i_knt < n_knt; i_knt++)
+				tulprm->docsink->column(kntjrj[i_knt], fld[kntjrj[i_knt]].ots, 0, tulprm->piste);
+		tulprm->docsink->rowBegin();
+		}
 
 	if (tulprm->lahtoajat) {
 		AIKATOWSTRS(was, kilp->ostiet[osuus].ylahto, t0);
@@ -2578,10 +2585,14 @@ static INT htmltulos(kilptietue *kilp, tulostusparamtp *tulprm, int osuus, INT s
 				wcscpy(wst, whksj);
 				break;
 			}
+		if (tulprm->docsink)
+			tulprm->docsink->cell(i_knt, wst);
 		putfld(tulprm, wst, pfld->pos, pfld->len, pfld->oik, l);
 		}
 	if (tulprm->tulmuot.tauluhtml)
 		wcscat(tulprm->sline, L"</tr>");
+	if (tulprm->docsink)
+		tulprm->docsink->rowEnd();
 	endline(tulprm, 0);
 	return(0);
 }
@@ -2894,6 +2905,13 @@ static int htmlkaikki_jkrivi(kilptietue *kilp, tulostusparamtp *tulprm, int sj,
 	// aika- ja sijoituskentät
 	aikakentta_jk(as, stsj, kilp, tulprm, sj);
 
+	if (tulprm->docsink) {
+		if (tulprm->docsink->wantColumns())
+			for (int ifld = 0; ifld < n_knt; ifld++)
+				tulprm->docsink->column(kntjrj_2[ifld][0], kntjrj_2[ifld][0] < 0 ? L"" : fld[kntjrj_2[ifld][0]].ots, 0,
+					tulprm->piste);
+		tulprm->docsink->rowBegin();
+		}
 	for (int ifld = 0; ifld < n_knt; ifld++) {
 		int opt = 0;
 		memset(st, 0, sizeof(st));
@@ -2950,6 +2968,8 @@ static int htmlkaikki_jkrivi(kilptietue *kilp, tulostusparamtp *tulprm, int sj,
 					}
 				break;
 			}
+		if (tulprm->docsink)
+			tulprm->docsink->cell(ifld, st);
 		if (kntjrj_2[ifld][0] < 0) {
 			if (tulprm->tulmuot.tauluhtml)
 				putcell(tulprm, L" ", 0, 1, 0, class_str, tulprm->tulmuot.tauluhtml);
@@ -2961,6 +2981,8 @@ static int htmlkaikki_jkrivi(kilptietue *kilp, tulostusparamtp *tulprm, int sj,
 				xpos = fld[kntjrj_2[ifld][0]].pos + mrg + fld[kntjrj_2[ifld][0]].len;
 			}
 		}
+	if (tulprm->docsink)
+		tulprm->docsink->rowEnd();
 	if (mrg == 3) {
 		putfld(tulprm, L"</b>", xpos, 4, 0, 0);
 		}
@@ -4905,6 +4927,10 @@ static void htmlsarjaotsikot(int *srj, tulostusparamtp *tulprm, int ei_lukum, in
 						wcscat(wline, L" km)");
 					}
 				LisaaLahtoaika(wline, tulprm, *srj);
+				if (tulprm->docsink) {
+					tulprm->docsink->classBegin(*srj, snimi);
+					tulprm->docsink->header("title", wline);
+					}
 				wcscat(wline, L"</span>\n");
 				tulprm->writehtml(wline);
 //				putfld(tulprm, wline, 0, 180, 0, 0);
@@ -4941,6 +4967,11 @@ static void htmlsarjaotsikot(int *srj, tulostusparamtp *tulprm, int ei_lukum, in
 							}
 						}
 					if (wline[0]) {
+						if (tulprm->docsink) {
+							int los = kilpparam.partio ? Sarjat[*srj].osuusluku-1 : 0;
+							tulprm->docsink->counts(ntulos[*srj][los][tulprm->piste]+nkesk[*srj][los]+nhyl[*srj][los],
+								nkesktot, nhyltot, navoin[*srj][tulprm->osuus] ? navoin[*srj][tulprm->osuus] : -1);
+							}
 						wcscat(wline, L"\n");
 						tulprm->writehtml(wline);
 //						putfld(tulprm, wline,0,70,0,0);
@@ -4979,6 +5010,10 @@ static void htmlsarjaotsikot(int *srj, tulostusparamtp *tulprm, int ei_lukum, in
 				if (!Sarjat[*srj].psarjanimi[0] && !tulprm->hajontatulokset && !tulprm->piste && Sarjat[*srj].matka[tulprm->osuus][0]) {
 					swprintf(wline+wcslen(wline),L"    (%s km)", Sarjat[*srj].Matka(tulprm->osuus));
 					}
+				if (tulprm->docsink) {
+					tulprm->docsink->classBegin(*srj, snimi);
+					tulprm->docsink->header("title", wline);
+					}
 				wcscat(wline, L"</span>\n");
 				tulprm->writehtml(wline);
 //				putfld(tulprm, wline,0,40,0, 0);
@@ -4989,6 +5024,8 @@ static void htmlsarjaotsikot(int *srj, tulostusparamtp *tulprm, int ei_lukum, in
 					int hTul, hKesk, hHyl, hAvoin;
 					int hRinn = otsikkoLuvut(*srj, tulprm, &hTul, &hKesk, &hHyl, &hAvoin);
 					if (!ei_lukum && (hRinn || hAvoin != nilm[*srj])) {
+						if (tulprm->docsink)
+							tulprm->docsink->counts(hTul+hKesk+hHyl, hKesk, hHyl, hAvoin != 0 ? hAvoin : -1);
 						if (hAvoin != 0 ) {
 							if (tulprm->language > 0)
 								swprintf(wline,L"<p>Results :%d  DNF :%d  DQ :%d  Open :%d\n",

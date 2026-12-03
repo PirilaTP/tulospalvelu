@@ -439,3 +439,34 @@ TEST_CASE("RestService result lists: wait, build, then cached; 304; stale; error
 	CHECK(t2.response.status == 500);
 	s.setDocStore(0);
 }
+
+TEST_CASE("RestService result lists: JSON is its own document (V-TLS-50)")
+{
+	DocData d;
+	RestService s(docConfig(), AppInfo(), ApiDescriptions(), &d);
+	DocSettings ds;
+	DocStore store(ds);
+	s.setDocStore(&store);
+	CHECK(s.handle(req("/api/v1/version"), "10.0.0.1", T0, 120).response.body.find("\"json\":true") !=
+		std::string::npos);
+	Html b;
+	g_clock = T0;
+	HttpRequest rj = req("/api/v1/results/classes/H21.json?download=false");
+	ServiceResult w = s.handle(rj, "10.0.0.1", T0, 120);
+	REQUIRE(w.docWait);
+	CHECK(w.docFilename == "tulokset_H21.json");
+	ServiceResult wh = s.handle(req("/api/v1/results/classes/H21.html"), "10.0.0.1", T0, 120);
+	REQUIRE(wh.docWait);
+	CHECK(wh.docKey != w.docKey);
+	REQUIRE(store.runOnce(b, clockNow));
+	REQUIRE(store.runOnce(b, clockNow));
+	DocOutcome o = store.poll(w.docKey, w.docTicket, w.docSinceMs, T0 + 5);
+	REQUIRE(o.state == DOC_READY);
+	RestService::finishDocument(w, rj, o);
+	CHECK(w.response.status == 200);
+	CHECK(*rh(w.response, "Content-Type") == "application/json; charset=utf-8");
+	CHECK(*rh(w.response, "Content-Disposition") == "inline; filename=\"tulokset_H21.json\"");
+	CHECK(s.handle(req("/api/v1/results/classes/H21.json?fragment=true"), "10.0.0.1", T0, 120).response.status ==
+		400);
+	s.setDocStore(0);
+}

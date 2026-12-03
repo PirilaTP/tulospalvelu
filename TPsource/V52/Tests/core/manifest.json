@@ -710,6 +710,34 @@
       ]
     },
     {
+      "id": "hk-doc-json",
+      "program": "TpCoreHk",
+      "test_case": "V-TLS-51 HK JSON values are the HTML cells of the same run",
+      "kind": "control",
+      "expected": "PASS: the sink does not change the HTML; its rows and column titles equal the HTML table cells; the JSON has the names and no card column for the public",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "juk-doc-json",
+      "program": "TpCoreJuk",
+      "test_case": "V-TLS-51 relay JSON values are the HTML cells of the same run",
+      "kind": "control",
+      "expected": "PASS: for team and leg results the sink does not change the HTML and its rows equal the HTML table cells",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/juk/vtst3_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
       "id": "juk-doc-html",
       "program": "TpCoreJuk",
       "test_case": "V-TST-4b relay API HTML equals the program's HTML print",

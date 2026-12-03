@@ -17,6 +17,7 @@
 #pragma pack(push, 1)
 #include "RestAtomic.h"
 #include "RestAuth.h"
+#include "RestDocJson.h"
 #include "RestCache.h"
 #include "RestChanges.h"
 #include "RestCompetitors.h"

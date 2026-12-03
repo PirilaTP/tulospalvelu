@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7). |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -2107,4 +2107,96 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
      ohiteta.
 111. **Viestin joukkuetulokset muodostetaan viimeisen osuuden mukaan.** `classes/{class}.html`
      käyttää samaa oletusta (`viimos` `V`) kuin sovelluksen luettelotuloste. Kaikkien osuuksien
-     tulokset (`legs=all`, `viimos` `K`) tulevat erässä 3b.
+     tulokset (`legs=all`, `viimos` `K`) tulevat erässä 3c (luku 12.8).
+
+### 12.8 Erä 3b: JSON-tulosluettelot (tehty 2026-12-03)
+
+Luku kuvaa tehtyä koodia (laji A). Erän 3 loput rajausparametrit, `legs=all` ja `typed` siirtyvät
+erään 3c (laji E).
+
+**Päätepisteet** (roolit `public`+, OpenAPI-tagi `documents`, skeema `ResultListDocument`):
+
+| Polku | Sisältö |
+|---|---|
+| `GET /api/v1/results/classes/{class}.json` | Sarjan tulosluettelo JSONina. Viestissä joukkuetulokset kuten HTML:ssä. |
+| `GET /api/v1/results/classes/{class}/legs/{leg}.json` | Viesti: osuuden tulokset. |
+| `GET /api/v1/results.json?classes=a,b` | Useita sarjoja pyydetyssä järjestyksessä. |
+
+- Parametrit ovat samat kuin HTML-luettelossa. Poikkeus on `fragment`, joka on vain HTML:lle
+  (JSON-luettelossa 400 `invalid_parameter`).
+- Vastauksen otsakkeet ovat samat kuin HTML-luettelossa, ja `Content-Type` on
+  `application/json; charset=utf-8`. Tiedostonimi on muotoa `tulokset_H21.json`.
+- `features.documents.json` on `true`, kun dokumentit ovat käytössä.
+- JSON ja HTML ovat välimuistissa eri dokumentteja (avaimessa on muoto, V-TVM-1).
+
+**Sama putki (V-TLS-51).** JSON muodostetaan samalla tulostusputken ajolla kuin HTML:
+- `tulostusparamtp`:hen tuli kenttä `docsink` (`Tp/DocSink.h`). Kun se on asetettu, HTML-tulostus
+  antaa sille saman tiedon, jonka se kirjoittaa HTML:ksi:
+  - sarjan otsikon osat (nimi, alisarja, matka, väliajan matka, tilanteen aika, lukumäärät),
+  - taulukon sarakkeet (kenttä, otsikko, vaihe, piste),
+  - jokaisen solun arvon samasta kenttäsilmukasta ja samasta `strval`-tuloksesta.
+- Kytkentäkohdat:
+  - HK: `htmltulos` sekä `kirjhtmlotsikot` ja `kirjhtmlotsikot_resp`.
+  - Viesti: `htmltulos` (osuustulokset), `htmlkaikki_jkrivi` (joukkuetulokset) ja
+    `htmlsarjaotsikot`.
+- Sovelluksen omat tulosteet eivät aseta kenttää (`nollaa` tyhjentää sen), joten niiden tulos ei
+  muutu.
+- `Tp/RestDocJson` (`DocJsonSink`) kokoaa tiedot ja kirjoittaa V-TLS-52:n rakenteen:
+  - `document`: `title`, `texts`, `generated`, `status`, `version`.
+  - `classes[]`, joissa `name`, viestin osuuslistassa `leg`, `header`, `columns[]` ja `sections[]`.
+- Sovittimet (`Hk/HkRest.cpp`, `Juk/VRest.cpp`) ajavat putken katkelmana (`fragment`) ja hylkäävät
+  ajon HTML:n.
+- HK:ssa väliaikasarakkeen piste on rastikoodi (`classDefs`). Kokonaistuloksen piste on `total`.
+- Kilpailun nimi ja lisäteksti luetaan lukon alla samassa kohdassa kuin versio.
+
+**Sarakeavaimet (V-TLS-53)** ovat sovittimien kenttätaulukoissa (`hkDocFields`, `vDocFields`), ja
+ne on dokumentoitu OpenAPI-skeemassa `ResultListColumn`. Jos sama avain on sarjassa useammalla
+sarakkeella:
+- avaimeen lisätään `@stageN`, kun sarake on muulta kuin viimeiseltä vaiheelta,
+- avaimeen lisätään `@<piste>`, kun sarake on väliajalta tai kokonaistulos,
+- jos avain toistuu vielä sen jälkeen, perään tulee `@2`, `@3` ja niin edelleen.
+
+Esimerkkejä: `result@101`, `stage_result@stage1`.
+
+**Testit:**
+- `Tests/rest/RestDocJsonTest.cpp`:
+  - tekstin siistiminen
+  - rakenne ja otsikon osat
+  - tyhjät solut ja tasauksen poisto
+  - toistuvien kenttien avaimet
+  - useat sarjat ja viestin osuus
+  - `.json`-reitit ja parametrit
+- `RestResultDocsTest`: JSON-pyyntö palvelutasolla (oma avain, otsakkeet, `fragment` hylätään).
+- Ydintestit `hk-doc-json` ja `juk-doc-json`:
+  - Vastaanottaja ei muuta HTML:ää.
+  - Sen rivit ja sarakeotsikot ovat samat kuin saman ajon HTML-taulukon solut. Tämä tarkistettiin
+    HK:ssa sekä viestin joukkue- ja osuustuloksissa (4 riviä, 6/5/11 saraketta).
+  - Julkisessa JSONissa ei ole korttisaraketta.
+- Tulokset:
+  - REST-testit: MSVC 266/266, g++ kolmella tavalla 248/248.
+  - Ydintestit: 35 läpi, 19 tunnettua auditointivirhettä, 8 ohitettua (ASan-/Debug-ohjelmat).
+  - Muuttuneet yksiköt kääntyvät bcc32:lla. Käännös löysi sovittimista puuttuvan
+    `tulostus_lisateksti_tul`-esittelyn.
+  - Koko GUI-käännös (`build-gui.ps1`) onnistui, ja HkKisaWin ja ViestiWin linkittyvät. Tämä
+    todentaa myös erän 3a linkityksen (luku 12.7).
+
+**Ei vielä tehty:**
+- Erä 3c: loput V-TLS-10:n parametrit, `legs=all` ja `typed` (V-TLS-54). Ne hylätään toistaiseksi
+  koodilla 400 `not_supported`.
+- Yhteinen kaappaus HTML:lle ja JSONille (V-TVM-10, S). Kumpikin muodostetaan nyt omalla
+  ajollaan.
+- Viestin otsikossa on vain HTML-otsikkorivin teksti (`title`) ja lukumäärät; matka ei ole
+  erillisenä kenttänä.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+112. **JSON-vastaanottaja eikä uusi kohde `J`.** V-TLS-51 ehdottaa kohdetta `J`. Viestissä kirjain
+     `J` on jo käytössä toisessa tulosteessa, ja uusi kohde olisi vaatinut kaikkien `kohde == 'H'`
+     -haarojen kahdentamisen. Vastaanottaja saa arvot HTML-kohteen ajosta samoista kohdista, joten
+     JSON ja HTML eivät voi erota.
+113. **Solun tasausvälilyönnit poistetaan.** Arvo on solun näkyvä teksti, sama kuin selaimessa.
+114. **Jokaisella rivillä on jokainen sarake.** Arvo on tyhjä merkkijono, jos HTML:n solu on tyhjä
+     tai puuttuu.
+115. **Osioita on toistaiseksi yksi ilman otsikkoa.** Kummankaan ohjelman HTML-tulostus ei kirjoita
+     väliotsikoita (esimerkiksi "Keskeyttäneet"). Keskeyttäneet ja hylätyt ovat samassa taulukossa
+     tilakentän kanssa.

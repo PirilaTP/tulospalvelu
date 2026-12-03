@@ -24,6 +24,7 @@
 #include <vector>
 #include "HkDeclare.h"
 #include "PrintReadOnly.h"
+#include "DocSink.h"
 #include "HkMuotoilu.h"
 
 #ifndef _CONSOLE
@@ -4255,6 +4256,8 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 		wmemcpy(prs, st, wcslen(st));
 		}
 	bool resp = taulufl && html_resp(tulprm), sraTehty = false;
+	if (tulprm->docsink)
+		tulprm->docsink->rowBegin();
 
 	// Responsiivisessa tulosteessa seura näytetään kapealla näytöllä nimen alla
 	memset(sra, 0, sizeof(sra));
@@ -4365,6 +4368,8 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 			st[0] = 0;
 		else
 			kilp->strval(tulprm, st, htmlkenttapit(resp, id, fld->len), (pistefl == 2 && id == F_OSATLS) ? F_PIST : id, race, pst, sj1, opt);
+		if (tulprm->docsink)
+			tulprm->docsink->cell(i_knt, st);
 		if (taulufl) {
 /*			if (fld->oik)
 				wcscat(prs, L"<td align=right>");
@@ -4416,6 +4421,8 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 		}
 	else
 		wcscat(prs, L"</tr>\n");
+	if (tulprm->docsink)
+		tulprm->docsink->rowEnd();
 	if (tulprm->kohde == L'I')
 		tulprm->writeline(prs);
 	else
@@ -5028,6 +5035,16 @@ static int tlsSeuraava(int *p, int *d, int ixjarj, int *srj, int piste, int *lj,
 	return(valmis);
 }
 
+// The columns of the HTML table for the structured copy (Tp/DocSink.h).
+static void docColumns(tulostusparamtp *tulprm)
+{
+	if (!tulprm->docsink || !tulprm->docsink->wantColumns())
+		return;
+	for (int i_knt = 0; i_knt < tulprm->n_aFlds; i_knt++)
+		tulprm->docsink->column(tulprm->aFld[i_knt].id, tulprm->aFld[i_knt].title, tulprm->aFld[i_knt].race,
+			tulprm->aFld[i_knt].point);
+}
+
 // Responsiivisen html-tulosteen sarjaotsikot (tulmuot.cssfl == CSS_RESP)
 static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 {
@@ -5067,10 +5084,14 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 	swprintf(prs, sizeof(prs)/2, L"<section class=sarja id=\"%s\">\n<h3 class=sarjanimi>",
 		htmlid(id, Sarjat[*srj].sarjanimi, sizeof(id)/2));
 	wcscat(prs, htmlesc(esc, SarjaNimi(stas, sizeof(stas)/2, *srj, true, NULL), sizeof(esc)/2));
+	if (tulprm->docsink)
+		tulprm->docsink->classBegin(*srj, stas);
 	AlisarjaOts(stas, 80, tulprm);
 	if (wcslen(stas) > 0) {
 		wcscat(prs, L" - ");
 		wcscat(prs, htmlesc(esc, stas, sizeof(esc)/2));
+		if (tulprm->docsink)
+			tulprm->docsink->header("subclass", stas);
 		}
 #ifdef MAKI
 	if (!makitulokset)
@@ -5080,6 +5101,7 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 			(tulprm->tulmuot.matkafl == 2 || Sarjat[*srj].psarjanimi[0] == 0)) ||
 			piste > kilpparam.valuku) && Sarjat[*srj].matka[k_pv][0]) {
 			wcscat(prs, L"<span class=matka>");
+			size_t m0 = wcslen(prs);
 			if (k_pv == 1 && tulprm->yhttuljarj) {
 				wcscat(prs, Sarjat[*srj].matka[0]);
 				wcscat(prs, L" + ");
@@ -5101,13 +5123,18 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 					  }
 				 }
 			wcscat(prs, stas);
+			if (tulprm->docsink)
+				tulprm->docsink->header("distance", prs + m0);
 			wcscat(prs, L"</span>");
 			}
 		if (piste > 0 && piste <= kilpparam.valuku && Sarjat[*srj].va_matka[k_pv][piste-1]) {
 			wcscat(prs, L"<span class=matka>");
+			size_t m0 = wcslen(prs);
 			wcscat(prs, Sarjat[*srj].va_matka[k_pv][piste-1]);
 			if (Sarjat[*srj].va_matka[k_pv][piste-1][wcslen(Sarjat[*srj].va_matka[k_pv][piste-1])-1] <= L'9')
 				wcscat(prs, L" km");
+			if (tulprm->docsink)
+				tulprm->docsink->header("split_distance", prs + m0);
 			wcscat(prs, L"</span>");
 			}
 		}
@@ -5118,8 +5145,11 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 	lkmfl = tulprm->tulmuot.lkmfl && !tulprm->piilotatulos && !Sarjat[*srj].piilotatulos;
 	if (tulprm->tulostettava != L'P' && (na || lkmfl)) {
 		wcscpy(prs, L"<p class=sarjatiedot>");
-		if (na)
+		if (na) {
 			swprintf(prs+wcslen(prs), 100, L"%s %s", txts[tulprm->language][2], wkello());
+			if (tulprm->docsink)
+				tulprm->docsink->header("status_time", wkello());
+			}
 		if (lkmfl) {
 			swprintf(prs+wcslen(prs), 200, L"%s%s: %d, %s: %d, %s: %d", na ? L" &middot; " : L"",
 				txts[tulprm->language][3], ntulos[*srj][0]+nkesk[*srj]+nhyl[*srj],
@@ -5127,6 +5157,8 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 				txts[tulprm->language][5], nhyl[*srj]);
 			if (na)
 				swprintf(prs+wcslen(prs), 50, L", %s: %d", txts[tulprm->language][9], na);
+			if (tulprm->docsink)
+				tulprm->docsink->counts(ntulos[*srj][0]+nkesk[*srj]+nhyl[*srj], nkesk[*srj], nhyl[*srj], na ? na : -1);
 			}
 		wcscat(prs, L"</p>\n");
 		tulprm->writehtml(prs);
@@ -5163,6 +5195,7 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 			}
 		tulprm->writehtml(L"<tbody>\n");
 		}
+	docColumns(tulprm);
 	potsfl = FALSE;
 }
 
@@ -5241,10 +5274,14 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 		tulprm->writehtml(L"<H3 class=sarjanimi>");
 		}
 	tulprm->writehtml(SarjaNimi(prs, sizeof(prs)/2, *srj, true, NULL));
+	if (tulprm->docsink)
+		tulprm->docsink->classBegin(*srj, prs);
 	AlisarjaOts(stas+3, 80, tulprm);
 	if (wcslen(stas+3) > 0) {
 		wmemcpy(stas, L" - ", 3);
 		tulprm->writehtml(stas);
+		if (tulprm->docsink)
+			tulprm->docsink->header("subclass", stas+3);
 		}
 #ifdef MAKI
 	if (makitulokset)
@@ -5255,10 +5292,13 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 		if (((piste == 0 && tulprm->tulmuot.matkafl &&
 			(tulprm->tulmuot.matkafl == 2 || Sarjat[*srj].psarjanimi[0] == 0)) ||
 			piste > kilpparam.valuku) && Sarjat[*srj].matka[k_pv][0]) {
+			wchar_t dist[120] = L"";
 			tulprm->writehtml(L" : ");
 			if (k_pv == 1 && tulprm->yhttuljarj) {
 				tulprm->writehtml(Sarjat[*srj].matka[0]);
 				tulprm->writehtml(L" + ");
+				wcsncpy(dist, Sarjat[*srj].matka[0], 40);
+				wcscat(dist, L" + ");
 				}
 			wcscpy(stas, Sarjat[*srj].matka[k_pv]);
 			if (stas[wcslen(stas)-1] <= L'9') {
@@ -5277,6 +5317,10 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 					  }
 				 }
 			tulprm->writehtml(stas);
+			if (tulprm->docsink) {
+				wcsncat(dist, stas, 70);
+				tulprm->docsink->header("distance", dist);
+				}
 			}
 
 		if (piste > 0 && piste <= kilpparam.valuku && Sarjat[*srj].va_matka[k_pv][piste-1]) {
@@ -5284,14 +5328,24 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 			tulprm->writehtml(Sarjat[*srj].va_matka[k_pv][piste-1]);
 			if (Sarjat[*srj].va_matka[k_pv][piste-1][wcslen(Sarjat[*srj].va_matka[k_pv][piste-1])-1] <= L'9')
 				tulprm->writehtml(L" km");
+			if (tulprm->docsink) {
+				wchar_t vd[60] = L"";
+				wcsncpy(vd, Sarjat[*srj].va_matka[k_pv][piste-1], 50);
+				if (vd[0] && vd[wcslen(vd)-1] <= L'9')
+					wcscat(vd, L" km");
+				tulprm->docsink->header("split_distance", vd);
+				}
 			}
 		tulprm->writehtml(L"</H3>\n");
 		}
 	na = n_avoin(*srj);
 	prs[0] = 0;
 	if (tulprm->tulostettava != L'P') {
-		if (na)
+		if (na) {
 			swprintf(prs, L"<p>%s %s</p>\n", txts[tulprm->language][2], wkello());
+			if (tulprm->docsink)
+				tulprm->docsink->header("status_time", wkello());
+			}
 		if (tulprm->tulmuot.lkmfl && !tulprm->piilotatulos && !Sarjat[*srj].piilotatulos) {
 			tulprm->writehtml(L"<p class=sarjatiedot>\n");
 			swprintf(prs+wcslen(prs), L" %s: %d, %s: %d, %s: %d",
@@ -5300,6 +5354,8 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 				txts[tulprm->language][5], nhyl[*srj]);
 			if (na)
 				swprintf(prs+wcslen(prs), L" %s: %d", txts[tulprm->language][9], na);
+			if (tulprm->docsink)
+				tulprm->docsink->counts(ntulos[*srj][0]+nkesk[*srj]+nhyl[*srj], nkesk[*srj], nhyl[*srj], na ? na : -1);
 			wcscat(prs, L"</p>\n");
 			}
 		wcscat(prs, L"\n");
@@ -5367,6 +5423,7 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 			tulprm->writehtml(prs);
 			}
 		}
+	docColumns(tulprm);
 	potsfl = FALSE;
 }
 

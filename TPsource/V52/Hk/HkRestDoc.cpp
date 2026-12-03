@@ -10,6 +10,7 @@
 #include "HkDeclare.h"
 #include "HkMuotoilu.h"
 #include "HkRestDoc.h"
+#include "RestDocJson.h"
 
 void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);   // Hk/HkTulostus.cpp
 void htmlloppu(tulostusparamtp *tulprm);
@@ -44,7 +45,40 @@ unsigned long fnv(unsigned long h, const void *p, size_t n)
 // Large: kept off the worker's stack. Used only under print_CriticalSection.
 tulostusparamtp docPrm;
 
+// Column keys of the JSON list (V-TLS-53), documented in doc/api/openapi.yaml.
+const rest::DocFieldName FIELDS[] = {
+	{ F_SJ, "rank", "F_SJ" },
+	{ F_KNO, "bib", "F_KNO" },
+	{ F_NIMI, "name", "F_NIMI" },
+	{ F_ETUNIMI, "first_name", "F_ETUNIMI" },
+	{ F_SUKUNIMI, "last_name", "F_SUKUNIMI" },
+	{ F_ARVO, "title", "F_ARVO" },
+	{ F_LISNO, "national_id", "F_LISNO" },
+	{ F_LISNO2, "iof_id", "F_LISNO2" },
+	{ F_BADGE, "card", "F_BADGE" },
+	{ F_SRA, "club", "F_SRA" },
+	{ F_SRALYH, "club_short", "F_SRALYH" },
+	{ F_MAA, "country", "F_MAA" },
+	{ F_YHD, "organisation", "F_YHD" },
+	{ F_JOUK, "team", "F_JOUK" },
+	{ F_ALISRJ, "subclass", "F_ALISRJ" },
+	{ F_TLS, "result", "F_TLS" },
+	{ F_ERO, "behind", "F_ERO" },
+	{ F_SAK, "penalty", "F_SAK" },
+	{ F_TARK, "status", "F_TARK" },
+	{ F_AIKA, "time", "F_AIKA" },
+	{ F_PIST, "points", "F_PIST" },
+	{ F_OSASJ, "stage_rank", "F_OSASJ" },
+	{ F_OSATLS, "stage_result", "F_OSATLS" },
+	{ 0, 0, 0 }
+};
+
 } // namespace
+
+const rest::DocFieldName *hkDocFields(void)
+{
+	return FIELDS;
+}
 
 unsigned long hkHtmlFormatHash(void)
 {
@@ -81,6 +115,7 @@ bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &htm
 	prm.merkit = L'8';            // UTF-8 (V-TLS-21)
 	prm.yksihtml = true;          // one page: class links are anchors (V-TLS-23)
 	prm.vainluku = true;          // nothing is saved or sent (V-TLS-2)
+	prm.docsink = p.sink;
 	prm.piste = p.piste;
 	prm.language = p.language;
 	prm.rajaus = (p.fromRank || p.toRank) ? L'P' : L'L';
@@ -111,6 +146,7 @@ bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &htm
 	t.captureMs = (long)(GetTickCount() - t0);
 	closeprfile(prm.lstf);
 	prm.lstf = NULL;
+	prm.docsink = 0;
 	LeaveCriticalSection(&print_CriticalSection);
 
 	FILE *f = _wfopen(tempFile, L"rb");

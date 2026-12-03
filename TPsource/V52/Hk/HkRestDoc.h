@@ -14,6 +14,9 @@
 #include <string>
 #include <vector>
 
+namespace tp { class DocSink; }
+namespace rest { struct DocFieldName; }
+
 #pragma pack(push, 8)
 
 struct HkDocParams {
@@ -25,8 +28,9 @@ struct HkDocParams {
 	bool fragment;              // no htmlalku / htmlloppu
 	bool restricted;            // card and licence columns left out (V-TLS-6)
 	int language;               // tulostusparamtp::language
+	tp::DocSink *sink;          // also gets the structured list (JSON, V-TLS-51), or 0
 	HkDocParams() : piste(0), fromRank(0), toRank(0), mobile(false), fragment(false), restricted(true),
-		language(0) {}
+		language(0), sink(0) {}
 };
 
 struct HkDocTimes {
@@ -43,6 +47,9 @@ typedef void (*HkDocLockFn)(void *ctx, bool after);
 // deleted. False with a message if the file could not be written or read.
 bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &html, HkDocTimes &t,
 	HkDocLockFn onLock, void *ctx, std::string &error);
+
+// Field table of the JSON list: F_* to the column keys (V-TLS-53).
+const rest::DocFieldName *hkDocFields(void);
 
 // Hash of the HTML format settings (filetulosmuot, fileflds, mobile
 // variants): changes when the formatting changes (V-TVM-3).

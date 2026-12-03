@@ -15,6 +15,9 @@
 
 #pragma pack(push, 8)
 
+namespace tp { class DocSink; }
+namespace rest { struct DocFieldName; }
+
 struct VDocParams {
 	std::vector<int> classes;   // srj, in this order
 	int leg;                    // -1 = team results, else 0-based leg (osuus)
@@ -24,7 +27,9 @@ struct VDocParams {
 	bool fragment;
 	bool restricted;            // card and licence columns left out (V-TLS-6)
 	int language;
-	VDocParams() : leg(-1), piste(0), fromRank(0), toRank(0), fragment(false), restricted(true), language(0) {}
+	tp::DocSink *sink;          // also gets the structured list (JSON, V-TLS-51), or 0
+	VDocParams() : leg(-1), piste(0), fromRank(0), toRank(0), fragment(false), restricted(true), language(0),
+		sink(0) {}
 };
 
 struct VDocTimes {
@@ -37,6 +42,9 @@ typedef void (*VDocLockFn)(void *ctx, bool after);
 // final leg (viimos 'V') or the results of one leg.
 bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html, VDocTimes &t,
 	VDocLockFn onLock, void *ctx, std::string &error);
+
+// Field table of the JSON list: F_* to the column keys (V-TLS-53).
+const rest::DocFieldName *vDocFields(void);
 
 // Hash of the HTML format settings (filetulosmuot, fileflds, filefldsk).
 unsigned long vHtmlFormatHash(void);
