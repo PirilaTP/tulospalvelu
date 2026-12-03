@@ -810,10 +810,13 @@ int haeseurvapaa(int seurvapaa)
 	return(i);
 	}
 
-void lisaToimet(kilptietue *kilp, kilptietue *ekilp, int kcmp, int *m_pv, int *m_ajat)
+// Called from tallenna, which runs under tall_CriticalSection. The page
+// print takes print_CriticalSection, so it is queued and printed by its
+// own thread without tall (H-091: no lock order tall -> print).
+void lisaToimet(int d, kilptietue *kilp, kilptietue *ekilp, int kcmp, int *m_pv, int *m_ajat)
 {
 	if (wcswcind(ekilp->tark(), L"VE") >= 0 && kilp->tark() == L'-') {
-		sivuTuloste(kilp);
+		sivuTulosteJonoon(d);
 		}
 }
 
@@ -1400,7 +1403,7 @@ void kilptietue::tallenna(INT d, INT comtarfl, INT kielto, INT pakota_lah, kilpt
 				}
 			}
 		if (lisaToimetOn) {
-			lisaToimet(this, &kilp, kcmp, m_pv, m_ajat);
+			lisaToimet(d, this, &kilp, kcmp, m_pv, m_ajat);
 			}
 		if (keskeyta > 2) {
 			writeerror_w(L"Indeksointivirhe, Ohjelma keskeytet‰‰n", 0, true);

@@ -426,6 +426,9 @@ wchar_t *sekTulos(wchar_t *st, int t, int pyor);
 wchar_t *aikatowstr_cols_n(wchar_t *as, INT32 tl, int t0, wchar_t sep, int len);
 wchar_t *eroaikatowstr(wchar_t *as, int ero, int len);
 void sivuTuloste(kilptietue *kilp);
+// H-091: continuous page print from a save, done by its own thread
+void sivuTulosteJonoon(int d);
+int sivuTulosteJonossa(void);
 void tulostaParhaat(int srj, int lkm);
 
 #ifdef DBGFILE

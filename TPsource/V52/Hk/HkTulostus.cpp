@@ -21,6 +21,7 @@
 #pragma hdrstop
 #include <time.h>
 #include <algorithm>
+#include <vector>
 #include "HkDeclare.h"
 #include "PrintReadOnly.h"
 #include "HkMuotoilu.h"
@@ -963,6 +964,75 @@ void sivuTuloste(kilptietue *kilp)
 	endpage(&tulprm);
 	enddoc(&tulprm);
 	LeaveCriticalSection(&print_CriticalSection);
+}
+
+// H-091: the continuous page print (lisaToimet) is started from tallenna,
+// which holds tall_CriticalSection, while sivuTuloste takes
+// print_CriticalSection. The result list printing takes the locks in the
+// order print -> tall, so the two orders could deadlock. The records to
+// print are queued here, and one thread prints them holding only
+// print_CriticalSection. The record is read again when it is printed.
+static CRITICAL_SECTION sivuJonoCS;
+static HANDLE sivuJonoEvent = NULL;
+static std::vector<int> sivuJono;
+static volatile LONG sivuJonoTila = 0;     // 0 none, 1 starting, 2 running
+static volatile LONG sivuJonossa = 0;      // queued or being printed
+
+static void sivuTulosteTh(void *)
+{
+	for (;;) {
+		WaitForSingleObject(sivuJonoEvent, INFINITE);
+		for (;;) {
+			int d;
+			EnterCriticalSection(&sivuJonoCS);
+			if (sivuJono.empty()) {
+				LeaveCriticalSection(&sivuJonoCS);
+				break;
+				}
+			d = sivuJono.front();
+			sivuJono.erase(sivuJono.begin());
+			LeaveCriticalSection(&sivuJonoCS);
+			// print_CriticalSection first, so that sivuTuloste reads the
+			// printer settings under it.
+			EnterCriticalSection(&print_CriticalSection);
+			{
+				kilptietue kilp;
+				kilp.GETREC(d);
+				sivuTuloste(&kilp);
+			}
+			LeaveCriticalSection(&print_CriticalSection);
+			InterlockedDecrement(&sivuJonossa);
+			}
+		}
+}
+
+static void sivuJonoAlusta(void)
+{
+	if (InterlockedCompareExchange(&sivuJonoTila, 1, 0) == 0) {
+		InitializeCriticalSection(&sivuJonoCS);
+		sivuJonoEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
+		_beginthread(sivuTulosteTh, 0, NULL);
+		InterlockedExchange(&sivuJonoTila, 2);
+		}
+	while (sivuJonoTila != 2)
+		Sleep(0);
+}
+
+// Queues record d for the page print. Does not take print_CriticalSection.
+void sivuTulosteJonoon(int d)
+{
+	sivuJonoAlusta();
+	InterlockedIncrement(&sivuJonossa);
+	EnterCriticalSection(&sivuJonoCS);
+	sivuJono.push_back(d);
+	LeaveCriticalSection(&sivuJonoCS);
+	SetEvent(sivuJonoEvent);
+}
+
+// Records queued or being printed.
+int sivuTulosteJonossa(void)
+{
+	return((int)sivuJonossa);
 }
 
 void autostatus(int kynnys, int korkein, wchar_t rajaus, int viimsija);

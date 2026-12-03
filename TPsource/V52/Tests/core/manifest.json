@@ -639,6 +639,35 @@
       ]
     },
     {
+      "id": "H-091",
+      "program": "TpCoreHk",
+      "test_case": "H-091 HK save with continuous page print does not take print_CriticalSection",
+      "kind": "control",
+      "finding": "H-091",
+      "expected": "PASS (fixed): with print_CriticalSection held by another thread, a save under tall_CriticalSection that changes the status E -> '-' with the continuous page print on finishes and queues one page print, which the print thread does after the lock is free. Before the fix the save blocked (order tall -> print).",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "H-091-control",
+      "program": "TpCoreHk",
+      "test_case": "H-091 control: no page print without the status change",
+      "kind": "control",
+      "expected": "PASS: a save that keeps the status E (club changed) queues no page print",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
       "id": "hk-print-readonly",
       "program": "TpCoreHk",
       "test_case": "V-TST-4a HK result list in read-only mode changes nothing",

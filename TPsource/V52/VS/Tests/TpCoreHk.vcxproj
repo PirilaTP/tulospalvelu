@@ -162,6 +162,7 @@
     <!-- V-TST-3: the REST read model against the program's ranks -->
     <ClCompile Include="..\..\Tests\core\HkRestRankTests.cpp" />
     <ClCompile Include="..\..\Tests\core\HkPrintReadOnlyTests.cpp" />
+    <ClCompile Include="..\..\Tests\core\HkSivuTulosteTests.cpp" />
     <ClCompile Include="..\..\Hk\HkSeuranta.cpp" />
     <ClCompile Include="..\..\Tp\RestAtomic.cpp" />
     <ClCompile Include="..\..\Tp\RestChanges.cpp" />
