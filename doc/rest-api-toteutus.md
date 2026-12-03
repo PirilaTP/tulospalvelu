@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9). |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -2290,3 +2290,120 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
      sarakejärjestystä, eikä niitä ole vielä kytketty JSON-vastaanottajaan.
 120. **`subclass` jää toteuttamatta**, koska alisarja on ohjelmassa sukupuolen ja iän rajaus
      (`sex`, `age_class`).
+
+### 12.10 Erä 4: IOF XML -tulosluettelo (tehty 2026-12-03)
+
+Luku kuvaa tehtyä koodia (laji A), ellei toisin mainita.
+
+**Päätepiste `GET /api/v1/results/iof.xml`** (V-TLS-40–45). Molemmissa ohjelmissa se on sama
+reitti, ja vähimmäisrooli on `public`.
+
+| Osa | Toteutus |
+|---|---|
+| Sisältö | Ohjelman oma IOF XML -vienti (`xmlIOF30ots/srjots/tulos/loppu`) lukutilassa dokumenttityösäikeessä (V-TLS-2, V-TLS-4): HK:ssa `PersonResult`, viestissä `TeamResult` kaikkine osuuksineen. Asetukset ovat samat kuin `list()`issä tiedostotulosteelle "IOF XML" (kohde `I`, tiedostolaji `X`): lopettaneet (ikkunan oletus), tulosjärjestys, UTF-8. Uudet yksiköt `hkTulosIof` (`Hk/HkRestDoc.cpp`) ja `vTulosIof` (`Juk/VRestDoc.cpp`). |
+| Sarjat | Koko kilpailu: kaikki sarjat, joissa on ilmoittautuneita, ohjelman sarjajärjestyksessä ja ilman sarjayhdistelmiä. Sarja, jonka tulokset on piilotettu (`piilotatulos`), jää pois muilta kuin `commentator`-roolilta (V-TLS-6). |
+| Parametrit | `splits=true\|false` (oletus `true`), `stage` (kuten muissa luetteloissa: vain ladattu vaihe, viestissä 1) ja `download`. Sarja-, osuus- ja muut luettelorajaukset (`classes`, `club`, `point`, `lang` jne.) hylätään koodilla 400 `invalid_parameter` (V-TLS-40). |
+| Väliajat | `splits=true` vastaa viennin valintaa "tulokset ja väliajat" (`tulostettava` `E`): `SplitTime` jokaiselle rastille kortin luennasta. Viestissä `list()` tulostaa silloin joukkueet kaikkine osuuksineen (`viimos` `K`). Jos sarjassa on roolilta piilotettu väliaikapiste, koko sarja kirjoitetaan ilman `SplitTime`-elementtejä (V-TLS-6). |
+| `status` | `Snapshot` (V-TLS-41). Ohjelma ei tiedä, milloin tulokset on vahvistettu (V-SRJ-13, ratkaisu 109). Ohjelman oma vienti kirjoittaa edelleen `Complete`. Uusi kenttä `tulostusparamtp::dociofstatus`. |
+| `createTime`, `creator` | Kuten ohjelman viennissä: paikallinen aika aikavyöhykkeineen ja `HkKisaWin <build>` tai `ViestiWin <build>`. |
+| Henkilötunnisteet | `Person/Id` (HK `type="IOF"` ja `type="local"`, viestissä tyypitön kansallinen tunniste, K11) vain `commentator`-roolille. Uusi kenttä `tulostusparamtp::docnoids`. Syntymäaikaa vienti ei kirjoita (V-TLS-6, V-TLS-45). |
+| Välimuisti | Oma dokumentti (`DOC_IOF`) samassa jonossa kuin muut, prioriteetti HTML:n, JSON:n ja PDF:n jälkeen (V-TVM-7). Tihein muodostusväli on `documents.iof_min_interval_s` (V-TLS-43, V-TVM-5). Versio lasketaan kaikista mukana olevista sarjoista (`hkDocVersion`, `vDocVersion`). Vastauksessa on ETag ja Last-Modified, ja tiedostonimi on `tulokset.xml`. |
+| Ominaisuudet | `GET /api/v1/version`: `features.documents.iof_xml` on `true`, kun dokumentit ovat käytössä. |
+| Kuvaus | OpenAPI-polku `/api/v1/results/iof.xml` (`getResultsIofXml`). `doc/api/gen` tuotettu uudelleen. |
+| Määrittely | `ResultDocSpec` sai kentät `splits` ja `noSplits` (avaimessa `;sp=…;ns=…`, V-TVM-1). |
+
+**Havainnot nykyisestä koodista (laji A) ja korjaukset (laji D).** Skeemavalidointi ja testit
+löysivät ohjelman omasta IOF XML -viennistä seuraavat asiat. Korjaukset 1–3 muuttavat myös
+ohjelman omaa tiedostovientiä (ratkaisu 123).
+
+1. **Radan nousu toisena `Length`-elementtinä** (HK sarjan ja kilpailijan `Course`, viestin
+   osuuden `Course`). IOF XML 3.0 sallii yhden `Length`-elementin, ja nousu on `Climb`. Korjattu:
+   nousu kirjoitetaan `Climb`-elementtiin (`TAGClimb` oli jo tagitaulukossa).
+2. **Viestin osuusajat ilman päivämäärää.** `StartTime` ja `FinishTime` kirjoitettiin muodossa
+   `10:00:00` (`ISOtime(0, 0, …)`), mutta skeema vaatii `xs:dateTime`-arvon. Myös tapahtuman
+   `Date` kirjoitettiin `kilpparam.Date`-tekstinä sellaisenaan, ja se on käyttäjän syöttämä teksti.
+   Korjattu: kun `DateNoFromSt` tulkitsee tekstin, tapahtuman päivä on muotoa `vvvv-kk-pp` ja
+   ajoissa on päivä, kuten HK:ssa. Aika, joka on ennen joukkueen ensimmäistä lähtöä, saa
+   seuraavan päivän (keskiyön ylitys, vrt. HK:n `FinishTime`). Ajan perään tulee paikallisen
+   aikavyöhykkeen siirtymä (esim. `+02:00`) samoin kuin pull requestin #44 HK-viennissä. Siirtymä
+   on muodostushetken eikä kilpailupäivän, kuten `createTime`-arvossa. Jos tekstiä ei voi tulkita,
+   vienti toimii kuten ennen.
+   - Pull request #44 (avoin) korjaa samat ajat toisin, ja yhdistäminen tuottaa tekstiristiriidan.
+     PR liittää ajan eteen `kilpparam.Date`-tekstin sellaisenaan ja perään aikavyöhykkeen. Tämä
+     korjaus on PR:n ja erän 4 yhdistelmä. Ristiriidat on kirjattu PR:n kommenttiin.
+   - Ydintestien vertailu näytteisiin asettaa jokaisen ajan siirtymäksi `+02:00`, joten näytteet
+     eivät riipu koneen aikavyöhykkeestä tai kesäajasta.
+3. **Viestin `TimeBehind` väärän osuuden kärjestä.** `pkarki` on indeksoitu yhteisosuudella
+   (`yosuus[os]`), mutta vienti luki indeksistä `yosuus[os]+1` eli seuraavan osuuden kärjen.
+   Testiaineistossa 1. osuuden voittajan ero oli −1000 s, ja viimeisellä osuudella ero oli koko
+   aika. Korjattu indeksi.
+   - Pull request #44 korjaa saman virheen laskemalla nopeimmat ajat tietueista, koska `pkarki`
+     voi osoittaa väärään joukkueeseen hajontaradoilla. Kun koodi yhdistettiin kokeeksi ja tähän
+     kohtaan otettiin PR:n laskenta, ydintestit menivät läpi ja arvot olivat samat. Ehdotus:
+     yhdistettäessä otetaan PR:n laskenta, ja tämä indeksikorjaus jää pois.
+4. **`xmlIOF30ots` kirjoittaa `KOODI`n ohjelman asetukseen** `kilpparam.kilpkoodi`, jos se on
+   tyhjä. Lukutilassa asetusta ei enää muuteta (V-TLS-2). Viestin otsake käyttää silloin samaa
+   oletusta paikallisesti. Ohjelman oma vienti toimii kuten ennen.
+5. **Ei korjattu:** ohjelman vienti kirjoittaa XML-esittelyyn aina `encoding="UTF-8"`, mutta
+   tiedosto avataan tulostusikkunassa valitulla merkistöllä (`merkit`). Jos ikkunassa valitaan muu
+   kuin UTF-8, esittely ei vastaa tiedostoa. Rajapinta kirjoittaa aina UTF-8:aa. Tämä on luettu
+   koodista; sitä ei ole ajettu.
+
+**Testit:**
+- Ydintestit `hk-doc-iof` ja `juk-doc-iof` (V-TST-4 c):
+  - Rajapinnan XML on sama kuin ohjelman oma IOF-vienti samoilla valinnoilla (`xmlots` +
+    `tulostasarja` + `xmlloppu`). Ainoat erot ovat otsakkeen `status` (`Snapshot`/`Complete`)
+    ja aika.
+  - Kun väliajat ovat pois, myös `splits=false` vastaa ohjelman vientiä.
+  - `KILP.DAT`, viestissä myös muistin tietueet, ja `kilpparam.kilpkoodi` pysyvät ennallaan.
+  - Henkilötunnisteet puuttuvat `public`-roolilta, eikä muu sisältö muutu.
+  - Testiaineistossa on rata (`Length`/`Climb`) ja viestissä osuusajat päivämäärineen.
+  - Viestin `TimeBehind`-arvot ovat oikeat: kunkin osuuden kärjellä ero on 0, eikä negatiivisia
+    arvoja ole.
+  - Normalisoitu luettelo (aika ja ohjelman versio vakioina) on sama kuin tiedosto
+    `Tests/iof/hk_resultlist.xml` tai `juk_resultlist.xml`.
+- Skeemavalidointi `Tests/iof/ValidateIof.java` (V-TLS-44, päätös 12.4/4):
+  - Tarvitsee vain JDK:n: `java` tai `jbang Tests/iof/ValidateIof.java Tests/iof/*.xml`.
+  - Validoi edellä mainitut näytteet IOF XML 3.0 -skeemaa vasten. Ydintestit varmistavat, että
+    rajapinta kirjoittaa juuri nämä näytteet.
+  - Skeemaa ei ole tallennettu repositorioon, koska sen repositoriossa ei ole lisenssiä. Se
+    ladataan kiinnitetystä commitista `34c116ad` (github.com/international-orienteering-federation/datastandard-v3),
+    sen SHA-256 tarkistetaan, ja se pidetään hakemistossa `~/.cache/tulospalvelu/`.
+  - CI ajaa validoinnin `rest-linux`-työssä.
+  - Ennen korjauksia validointi hylkäsi viestin luettelon (päivämäärättömät ajat). HK:n luettelo
+    hylättiin, kun kiintopisteestä puuttui `laika` (`FinishTime` ilman aikaa); tämä oli
+    kiintopisteen vika.
+- `RestResultDocsTest`: reitti, parametrit ja hylätyt rajaukset, tiedostonimi ja `Content-Type`,
+  `splits`/`noSplits` määrittelyssä ja avaimessa, palvelun vastaus (`application/xml`,
+  `Content-Disposition`, `features.documents.iof_xml`).
+- Tulokset:
+  - REST-testit: MSVC 271/271, g++ kolmella tavalla 253/253.
+  - Ydintestit: 39 läpi, 19 tunnettua auditointivirhettä, 8 ohitettua (ASan- ja Debug-ohjelmia ei
+    käännetty).
+  - `kuvaukset.py tarkista` OK.
+  - `build-gui.ps1` kääntää kaikki neljä GUI-projektia (172 s), ja HkMaali, ViestiMaali ja
+    ViestiLuenta kääntyvät MSVC:llä.
+
+**Ei todennettu:**
+- `SplitTime`-elementtejä ei ole testiaineistossa. Ne syntyvät kortin luennasta (`getem`,
+  `tee_emva`), eikä ydintesteissä ole Emit-kiintopistettä. Elementin rakenne on viennin
+  ennallaan oleva koodi.
+- Keskiyön ylitystä (korjaus 2) ei ole testattu.
+- Päätepistettä ei ole ajettu GUI-ohjelmassa.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+121. **`status` on aina `Snapshot`.** Vahvistettua tulosta ei ohjelmassa ole (ratkaisu 109),
+     joten `Complete` jää ohjelman omalle viennille.
+122. **Mukana ovat sarjat, joissa on ilmoittautuneita, ilman sarjayhdistelmiä.** Yhdistelmän
+     kilpailijat ovat jo omissa sarjoissaan, eikä samaa kilpailijaa kirjoiteta kahdesti.
+123. **Viennin virheet 1–3 korjattiin itse vientifunktioissa**, joten ne korjautuvat myös
+     ohjelman omasta tiedostoviennistä. Pelkkä rajapinnan korjaus olisi vaatinut rinnakkaisen
+     viennin, mikä on vastoin V-TLS-1:tä. Rekisteriin (`havainnot.md`) niitä ei ole kirjattu:
+     kirjataanko ne auditointihavainnoiksi korjauksineen?
+124. **Piilotettu väliaikapiste poistaa sarjan kaikki `SplitTime`-elementit.** Kortin
+     väliaikojen rasteja ei voi luotettavasti yhdistää väliaikapisteisiin, joten osittainen
+     poisto voisi jättää piilotetun ajan näkyviin.
+125. **IOF XML -skeemaa ei tallenneta repositorioon** (ei lisenssiä), vaan se ladataan
+     kiinnitetystä commitista ja tarkistetaan tiivisteellä. Validoidut näytteet ovat
+     repositoriossa, ja ydintesti vertaa rajapinnan tulostetta niihin.

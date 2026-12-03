@@ -40,6 +40,12 @@ jobs:
         working-directory: TPsource/V52
         run: CXX="g++ -funsigned-char -fshort-wchar" OUT="$RUNNER_TEMP/RestTestWin" ./Tests/rest/run.sh
 
+      - name: IOF XML result list samples against the IOF XML 3.0 schema (V-TLS-44)
+        # The core tests check that the API writes exactly these samples. Java 17 is
+        # preinstalled; the schema is downloaded from a fixed commit and its SHA-256 checked.
+        working-directory: TPsource/V52
+        run: java Tests/iof/ValidateIof.java Tests/iof/*.xml
+
   proxy:
     name: Proxy package (portal, developer guide, applications)
     # V-PRX-25, V-PRX-26: package check and end-to-end test through Caddy

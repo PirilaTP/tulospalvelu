@@ -1036,8 +1036,11 @@ public:
 	DocBuildResult build(const DocJob &job)
 	{
 		ResultDocSpec s;
-		if (!ResultDocSpec::decode(job.spec, s) || (s.format != DOC_HTML && s.format != DOC_JSON))
+		if (!ResultDocSpec::decode(job.spec, s) || (s.format != DOC_HTML && s.format != DOC_JSON &&
+			s.format != DOC_IOF))
 			return DocBuildResult::fail(500, "internal_error", "Unknown document.");
+		if (s.format == DOC_IOF)
+			return buildIof(s);
 		// JSON: the same pipeline run; the sink gets the structured copy and
 		// the HTML of the run is dropped (V-TLS-51).
 		bool json = s.format == DOC_JSON;
@@ -1064,12 +1067,7 @@ public:
 		p.combined = s.combined;
 		if (json)
 			p.sink = &sink;
-		// Temporary file in documents.temp_dir (V-TLS-31; ASCII path).
-		std::string dir = restApiDocumentsConfig().tempDir;
-		CreateDirectoryA(dir.c_str(), 0);
-		char name[64];
-		sprintf(name, "\\doc_%ld.tmp", atomicIncrement(&hkDocSeq));
-		std::string file = dir + name;
+		std::string file = tempFile();
 		std::wstring wfile(file.begin(), file.end());
 		DocLockCtx ctx;
 		ctx.classes = s.classes;
@@ -1102,6 +1100,46 @@ public:
 			r.body = addDocStatusLine(html, docStatusText(s.language, st.wYear, st.wMonth, st.wDay, st.wHour,
 				st.wMinute, st.wSecond));
 		r.contentType = resultDocContentType(s.format);
+		r.version = ctx.before;
+		r.changedDuringCapture = ctx.before != ctx.after;
+		r.captureMs = t.captureMs;
+		r.lockMs = t.captureMs;
+		return r;
+	}
+
+private:
+	// Temporary file in documents.temp_dir (V-TLS-31; ASCII path).
+	static std::string tempFile(void)
+	{
+		std::string dir = restApiDocumentsConfig().tempDir;
+		CreateDirectoryA(dir.c_str(), 0);
+		char name[64];
+		sprintf(name, "\\doc_%ld.tmp", atomicIncrement(&hkDocSeq));
+		return dir + name;
+	}
+
+	// IOF XML 3.0 of the whole competition (V-TLS-40 - V-TLS-42); the
+	// status is Snapshot (V-TLS-41, decision 121).
+	DocBuildResult buildIof(const ResultDocSpec &s)
+	{
+		HkIofParams p;
+		p.classes = s.classes;
+		p.noSplits = s.noSplits;
+		p.splits = s.splits;
+		p.restricted = s.restricted;
+		std::string file = tempFile();
+		std::wstring wfile(file.begin(), file.end());
+		DocLockCtx ctx;
+		ctx.classes = s.classes;
+		std::string xml, err;
+		HkDocTimes t;
+		if (!hkTulosIof(p, wfile.c_str(), xml, t, docOnLock, &ctx, err)) {
+			restApiLog("error document " + err + " " + file);
+			return DocBuildResult::fail(500, "document_failed", "The IOF XML list could not be made.");
+		}
+		DocBuildResult r;
+		r.body = xml;
+		r.contentType = resultDocContentType(DOC_IOF);
 		r.version = ctx.before;
 		r.changedDuringCapture = ctx.before != ctx.after;
 		r.captureMs = t.captureMs;
@@ -1219,6 +1257,31 @@ HandlerResult HkData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleS
 			") can be listed.");
 	if (q.combined && k_pv == 0)
 		return HandlerResult::fail(400, "invalid_parameter", "combined needs a stage after the first one.");
+	if (q.format == DOC_IOF) {
+		// The whole competition (V-TLS-40): every class with entries in the
+		// program's order, without combinations. A class whose results are
+		// hidden from the role is left out; a class with a split point hidden
+		// from the role has no SplitTime (V-TLS-6).
+		spec.splits = q.splits;
+		for (int srj = 0; srj < sarjaluku; srj++) {
+			if (!nilm[srj] || (Sarjat[srj].piilotatulos && !full))
+				continue;
+			spec.classes.push_back(srj);
+			if (!q.splits)
+				continue;
+			std::vector<SplitDef> defs;
+			std::vector<CourseDef> courses;
+			classDefs(srj, k_pv, defs, courses);
+			for (size_t k = 0; k < defs.size(); k++)
+				if (defs[k].visibility < limit) {
+					spec.noSplits.push_back(srj);
+					break;
+				}
+		}
+		version = hkDocVersion(spec.classes);
+		lk20.release();
+		return HandlerResult();
+	}
 	for (size_t i = 0; i < q.districts.size(); i++) {
 		int d = findDistrict(q.districts[i]);
 		if (!d)

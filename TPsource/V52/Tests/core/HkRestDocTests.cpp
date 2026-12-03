@@ -19,11 +19,14 @@
 #include "HkRestDoc.h"
 #include "RestDocJson.h"
 #include "DocSinkCheck.h"
+#include "IofCheck.h"
 #include <stdio.h>
 #include <string>
 
 void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);
 void htmlloppu(tulostusparamtp *tulprm);
+int xmlots(tulostusparamtp *tulprm);     // Hk/HkXmlTulokset.cpp
+int xmlloppu(tulostusparamtp *tulprm);
 extern wchar_t seuranimi[][LSEURA+1];   // Hk/HkTulostus.cpp
 
 namespace {
@@ -84,6 +87,10 @@ void fixture()
 		x.sukup = (sp.bib % 2) ? L'M' : L'N';
 		x.piiri = (UINT16)sp.bib;
 		x.pv[0].badge[0] = 500000 + sp.bib;
+		x.lisno[0] = 1000 + sp.bib;                  // national id (IOF XML type local)
+		x.lisno[1] = sp.bib == 1 ? 50001 : 0;        // IOF id
+		if (sp.bib == 1)
+			wcscpy(x.pv[0].rata, L"H21");             // course (IOF XML Course)
 		char buf[KILPBUFSIZE];
 		x.pack(buf);
 		DATAREF d = 0;
@@ -178,6 +185,51 @@ void compareRows(const std::string &html, const docsinkcheck::Recorder &rec, con
 			for (size_t k = 0; k < rec.rows[i].size(); k++)
 				CHECK(html.find(rec.rows[i][k]) != std::string::npos);
 	}
+}
+
+// The program's IOF XML file export of class 0 as list() sets it (kohde
+// I, tiedlaji X: kohde X, xmlstd I, the finished, UTF-8); splits as
+// tulostettava 'E' ("Tulokset ja valiajat").
+std::string programIof(bool splits)
+{
+	tulostusparamtp &prm = g_prm;
+	prm.nollaa();
+	prm.kohde = L'X';
+	prm.xmlstd = L'I';
+	prm.tulmuot = filetulosmuot;
+	prm.p_fld = fileflds;
+	prm.n_fld = n_fileflds;
+	prm.rajaus = L'L';
+	prm.enssija = 1;
+	prm.viimsija = 99999;
+	wcscpy(prm.muottied, lsttulparam.muottied);
+	prm.merkit = L'8';
+	prm.tulostettava = splits ? L'E' : L'T';
+	prm.xmlva = splits ? L'E' : L'M';
+	prm.lstf = openprfile((wchar_t *)L"program.xml", -1, 1, 0, (char *)&prm.merkit, 0);
+	REQUIRE(prm.lstf != NULL);
+	EnterCriticalSection(&print_CriticalSection);
+	xmlots(&prm);
+	INT srj = 0, l = 0, sv = 0;
+	tulostasarja(&srj, &prm, &l, &sv, TRUE);   // console build: no keyboard polling
+	xmlloppu(&prm);
+	LeaveCriticalSection(&print_CriticalSection);
+	closeprfile(prm.lstf);
+	std::string s = readFile("program.xml");
+	if (s.size() >= 3 && (unsigned char)s[0] == 0xEF)
+		s.erase(0, 3);
+	return s;
+}
+
+std::string apiIof(const HkIofParams &p)
+{
+	std::string xml, err;
+	HkDocTimes t;
+	g_lockCalls = 0;
+	REQUIRE(hkTulosIof(p, L"api_tmp.xml", xml, t, onLock, 0, err));
+	CHECK(g_lockCalls == 2);
+	CHECK(tp::fileSize("api_tmp.xml") < 0);    // removed
+	return xml;
 }
 
 } // namespace
@@ -353,4 +405,73 @@ TEST_CASE("V-TLS-10 HK API filters: club district sex and selection")
 		CHECK(api == programHtml(sel[i]));
 	}
 	CHECK(readFile("KILP.DAT") == kilpBefore);              // V-TLS-2
+}
+
+TEST_CASE("V-TST-4c HK API IOF XML is the program's IOF export")
+{
+	fixture();
+	pvparam[0].Date = DateNo(2026, 12, 3);
+	pvparam[0].laika = 8;                                   // as HkInit.cpp
+	wcscpy(pvparam[0].RaceId, L"T1");
+	wcscpy(pvparam[0].Title, L"Testikisa");
+	kilpparam.kilpkoodi[0] = 0;
+	// One course: the class (ClassResult) and Aalto (PersonResult) have it.
+	static ratatp course;
+	memset(&course, 0, sizeof(course));
+	wcscpy(course.tunnus, L"H21");
+	course.ratapit = 5200;
+	course.nousu = 120;
+	rata = &course;
+	nrata = 1;
+	std::string kilpBefore = readFile("KILP.DAT");
+	HkIofParams p;
+	p.classes.push_back(0);
+	p.restricted = false;
+	std::string api = apiIof(p);
+	CHECK(readFile("KILP.DAT") == kilpBefore);              // V-TLS-2
+	CHECK(kilpparam.kilpkoodi[0] == 0);                     // no setting changed (V-TLS-2)
+	std::string prog = programIof(true);
+	tp::info(tp::fmt("api %d bytes, program %d bytes", (int)api.size(), (int)prog.size()));
+	// The same document except the header: the status (V-TLS-41) and the time.
+	CHECK(iofcheck::attr(api, "status") == "Snapshot");
+	CHECK(iofcheck::attr(prog, "status") == "Complete");
+	CHECK(iofcheck::normalize(api) == iofcheck::setAttr(iofcheck::normalize(prog), "status", "Snapshot"));
+	CHECK(iofcheck::count(api, "<PersonResult>") == 5);
+	CHECK(api.find("OK \xC3\x84\xC3\xA4ni") != std::string::npos);  // UTF-8
+	CHECK(api.find("<Id type=\"IOF\">50001</Id>") != std::string::npos);
+	CHECK(api.find("<Id type=\"local\">1001</Id>") != std::string::npos);
+	CHECK(api.find("<Status>DidNotFinish</Status>") != std::string::npos);
+	// The climb is Climb, not a second Length (IOF XML 3.0).
+	CHECK(iofcheck::count(api, "<Length>5200</Length>") == 2);
+	CHECK(iofcheck::count(api, "<Climb>120</Climb>") == 2);
+	CHECK(api.find("<FinishTime>2026-12-03T") != std::string::npos);
+
+	// The public role gets no person ids (V-TLS-6); nothing else changes.
+	p.restricted = true;
+	std::string pub = apiIof(p);
+	CHECK(pub.find("type=\"IOF\"") == std::string::npos);
+	CHECK(pub.find("type=\"local\"") == std::string::npos);
+	CHECK(iofcheck::normalize(pub) == iofcheck::withoutLines(iofcheck::withoutLines(iofcheck::normalize(api),
+		"type=\"IOF\""), "type=\"local\""));
+
+	// splits=false is the export without split times (tulostettava 'T');
+	// a class can be left without them (hidden split points, V-TLS-6).
+	// The data has no card reads, so all three are the same here.
+	p.splits = false;
+	CHECK(iofcheck::normalize(apiIof(p)) == iofcheck::normalize(pub));
+	p.splits = true;
+	p.noSplits.push_back(0);
+	CHECK(iofcheck::normalize(apiIof(p)) == iofcheck::normalize(pub));
+	p.noSplits.clear();
+
+	// The sample validated against the IOF XML 3.0 schema
+	// (Tests/iof/ValidateIof.java, V-TLS-44) is this list.
+	std::string norm = iofcheck::withoutCr(iofcheck::normalize(pub));
+	FILE *f = fopen("iof_actual.xml", "wb");
+	REQUIRE(f != NULL);
+	fwrite(norm.data(), 1, norm.size(), f);
+	fclose(f);
+	std::string sample = readFile("expected_iof.xml");
+	REQUIRE(sample.size() > 0);
+	CHECK(norm == iofcheck::withoutCr(sample));
 }

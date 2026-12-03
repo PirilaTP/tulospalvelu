@@ -67,6 +67,7 @@ enum RouteId {
 	R_V1_RESULTS_CLASS_JSON,    // the same as JSON (V-TLS-50 - V-TLS-53)
 	R_V1_RESULTS_LEG_JSON,
 	R_V1_RESULTS_JSON,
+	R_V1_RESULTS_IOF,           // IOF XML 3.0 of the whole competition (V-TLS-40)
 	R_ROUTE_COUNT
 };
 

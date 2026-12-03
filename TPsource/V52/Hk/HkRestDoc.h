@@ -57,6 +57,23 @@ typedef void (*HkDocLockFn)(void *ctx, bool after);
 bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &html, HkDocTimes &t,
 	HkDocLockFn onLock, void *ctx, std::string &error);
 
+// IOF XML 3.0 result list of the whole competition (V-TLS-40 - V-TLS-42,
+// batch 4), with the program's own export (xmlIOF30*, kohde X, xmlstd I).
+struct HkIofParams {
+	std::vector<int> classes;   // srj in the program's order
+	std::vector<int> noSplits;  // classes without SplitTime (hidden split points, V-TLS-6)
+	bool splits;                // SplitTime from the card reads (tulostettava 'E', V-TLS-42)
+	bool restricted;            // no Person Id (V-TLS-6)
+	const wchar_t *status;      // ResultList status (V-TLS-41)
+	HkIofParams() : splits(true), restricted(true), status(L"Snapshot") {}
+};
+
+// Writes the IOF XML of p into tempFile as hkTulosHtml does (read-only
+// mode, print_CriticalSection then tall_CriticalSection) and returns the
+// UTF-8 content in xml.
+bool hkTulosIof(const HkIofParams &p, const wchar_t *tempFile, std::string &xml, HkDocTimes &t,
+	HkDocLockFn onLock, void *ctx, std::string &error);
+
 // Field table of the JSON list: F_* to the column keys (V-TLS-53).
 const rest::DocFieldName *hkDocFields(void);
 

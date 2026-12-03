@@ -14,6 +14,8 @@
 
 void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);   // Juk/VTulostus.cpp
 void htmlloppu(tulostusparamtp *tulprm);
+int xmlots(tulostusparamtp *tulprm);                // Juk/XMLtulos.cpp
+int xmlloppu(tulostusparamtp *tulprm);
 
 // The program's own list print passes autotl FALSE (from_rank applies).
 // In a console build (only the core tests) FALSE makes tulostasarja poll
@@ -67,6 +69,30 @@ struct FieldMask {
 };
 
 tulostusparamtp docPrm;   // large; used only under print_CriticalSection
+
+// The IOF XML choice of the print dialog in tulostusparamtp::optiot
+// (Juk/XMLtulos.cpp).
+const UINT32 IOF_OPTION = 0x00400000;
+
+// Reads the UTF-8 file the pipeline wrote, without a BOM, and deletes it.
+bool readDocFile(const wchar_t *tempFile, std::string &out, std::string &error)
+{
+	FILE *f = _wfopen(tempFile, L"rb");
+	if (!f) {
+		error = "temporary file could not be read";
+		return false;
+	}
+	char buf[8192];
+	size_t n;
+	while ((n = fread(buf, 1, sizeof(buf), f)) > 0)
+		out.append(buf, n);
+	fclose(f);
+	_wremove(tempFile);
+	if (out.size() >= 3 && (unsigned char)out[0] == 0xEF && (unsigned char)out[1] == 0xBB &&
+		(unsigned char)out[2] == 0xBF)
+		out.erase(0, 3);
+	return true;
+}
 
 // Column keys of the JSON list (V-TLS-53), documented in doc/api/openapi.yaml.
 const rest::DocFieldName FIELDS[] = {
@@ -201,20 +227,64 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 	prm.docpiirit = 0;
 	mask.restore();
 	LeaveCriticalSection(&print_CriticalSection);
+	return readDocFile(tempFile, html, error);
+}
 
-	FILE *f = _wfopen(tempFile, L"rb");
-	if (!f) {
-		error = "temporary file could not be read";
+bool vTulosIof(const VIofParams &p, const wchar_t *tempFile, std::string &xml, VDocTimes &t,
+	VDocLockFn onLock, void *ctx, std::string &error)
+{
+	xml.clear();
+	t.captureMs = 0;
+	EnterCriticalSection(&print_CriticalSection);
+	tulostusparamtp &prm = docPrm;
+	prm.nollaa();
+	// As list() sets the file print of IOF XML (kohde I, tiedlaji X, the
+	// IOF option): team results of the finished, all legs in TeamResult.
+	prm.kohde = L'X';
+	prm.optiot = IOF_OPTION;
+	prm.tulmuot = filetulosmuot;
+	prm.rajaus = L'L';
+	prm.osuus = 0;
+	prm.merkit = L'8';            // UTF-8, as the XML declaration says
+	prm.vainluku = true;          // nothing is changed or sent (V-TLS-2)
+	prm.dociofstatus = p.status;
+	prm.docnoids = p.restricted;
+	prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
+	if (!prm.lstf) {
+		LeaveCriticalSection(&print_CriticalSection);
+		error = "temporary file could not be written";
 		return false;
 	}
-	char buf[8192];
-	size_t n;
-	while ((n = fread(buf, 1, sizeof(buf), f)) > 0)
-		html.append(buf, n);
-	fclose(f);
-	_wremove(tempFile);
-	if (html.size() >= 3 && (unsigned char)html[0] == 0xEF && (unsigned char)html[1] == 0xBB &&
-		(unsigned char)html[2] == 0xBF)
-		html.erase(0, 3);
-	return true;
+	DWORD t0 = GetTickCount();
+	EnterCriticalSection(&tall_CriticalSection);
+	if (onLock)
+		onLock(ctx, false);
+	xmlots(&prm);
+	for (size_t i = 0; i < p.classes.size(); i++) {
+		INT srj = (INT)p.classes[i];
+		INT l = 0, sv = 0;
+		bool splits = p.splits;
+		for (size_t k = 0; k < p.noSplits.size(); k++)
+			if (p.noSplits[k] == srj)
+				splits = false;
+		// SplitTime comes from the card reads (tulostettava 'E'); list()
+		// then lists the teams with every leg (viimos 'K').
+		prm.tulostettava = splits ? L'E' : L'T';
+		prm.viimos = splits ? L'K' : L'V';
+		prm.hksijafl = splits;
+		prm.emitva = splits;
+		prm.poistanollat = splits;
+		tulostasarja(&srj, &prm, &l, &sv, LIST_AUTOTL);
+	}
+	xmlloppu(&prm);
+	if (onLock)
+		onLock(ctx, true);
+	LeaveCriticalSection(&tall_CriticalSection);
+	t.captureMs = (long)(GetTickCount() - t0);
+	closeprfile(prm.lstf);
+	prm.lstf = NULL;
+	prm.dociofstatus = 0;
+	prm.docnoids = false;
+	LeaveCriticalSection(&print_CriticalSection);
+	return readDocFile(tempFile, xml, error);
 }

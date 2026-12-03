@@ -18,10 +18,13 @@
 #include "VRestDoc.h"
 #include "RestDocJson.h"
 #include "DocSinkCheck.h"
+#include "IofCheck.h"
 
 int luesarjat(void);   // Juk/vSarjat.cpp
 void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);
 void htmlloppu(tulostusparamtp *tulprm);
+int xmlots(tulostusparamtp *tulprm);     // Juk/XMLtulos.cpp
+int xmlloppu(tulostusparamtp *tulprm);
 
 namespace {
 
@@ -66,6 +69,9 @@ void fixture()
 		k.joukkue = 1;
 		for (int os = 0; os < 3; os++) {
 			sprintf(k.ostiet[os].nimi, "Juoksija|%d-%d", t.bib, os + 1);
+			k.ostiet[os].lisno = 2000 + 10 * t.bib + os;   // national id (IOF XML Person Id)
+			if (t.bib == 1 && os == 0)
+				strcpy(k.ostiet[os].hajonta, "AA");          // course (IOF XML Course)
 			k.ostiet[os].keskhyl = '-';
 			k.ostiet[os].va[0].aika = base + t.finish[os] * SEK;
 			k.ostiet[os].va[1].aika = TMAALI0;
@@ -155,6 +161,49 @@ void compareRows(const std::string &html, const docsinkcheck::Recorder &rec, con
 	}
 }
 
+// The program's IOF XML file export of class 0 as list() sets it (kohde
+// I, tiedlaji X with the IOF option: kohde X, optiot 0x00400000, the
+// finished, osuus 0, UTF-8); splits as tulostettava 'E', which list()
+// prints with every leg (viimos 'K').
+std::string programIof(bool splits)
+{
+	tulostusparamtp &prm = g_prm;
+	prm.nollaa();
+	prm.kohde = L'X';
+	prm.optiot = 0x00400000;
+	prm.tulmuot = filetulosmuot;
+	prm.rajaus = L'L';
+	prm.osuus = 0;
+	prm.merkit = L'8';
+	prm.tulostettava = splits ? L'E' : L'T';
+	prm.viimos = splits ? L'K' : L'V';
+	prm.hksijafl = splits;
+	prm.emitva = splits;
+	prm.poistanollat = splits;
+	prm.lstf = openprfile((wchar_t *)L"program.xml", -1, 1, 0, (char *)&prm.merkit, 0);
+	REQUIRE(prm.lstf != NULL);
+	EnterCriticalSection(&print_CriticalSection);
+	xmlots(&prm);
+	INT srj = 0, l = 0, sv = 0;
+	tulostasarja(&srj, &prm, &l, &sv, TRUE);   // console build: no keyboard polling
+	xmlloppu(&prm);
+	LeaveCriticalSection(&print_CriticalSection);
+	closeprfile(prm.lstf);
+	std::string s = readFile("program.xml");
+	if (s.size() >= 3 && (unsigned char)s[0] == 0xEF)
+		s.erase(0, 3);
+	return s;
+}
+
+std::string apiIof(const VIofParams &p)
+{
+	std::string xml, err;
+	VDocTimes t;
+	REQUIRE(vTulosIof(p, L"api_tmp.xml", xml, t, 0, 0, err));
+	CHECK(tp::fileSize("api_tmp.xml") < 0);
+	return xml;
+}
+
 } // namespace
 
 TEST_CASE("V-TST-4b relay API HTML equals the program's HTML print")
@@ -241,4 +290,83 @@ TEST_CASE("V-TLS-10 relay API filters: club legs=all and selection")
 	p.leg = -1;
 	p.rajaus = L'K';                                        // nobody did not finish
 	CHECK(apiHtml(p).find("OK A") == std::string::npos);
+}
+
+TEST_CASE("V-TST-4c relay API IOF XML is the program's IOF export")
+{
+	fixture();
+	wcscpy(kilpparam.Date, L"2026-12-03");
+	wcscpy(kilpparam.Name, L"Viestikisa");
+	kilpparam.kilpkoodi[0] = 0;
+	// One course, run by the first runner of team 1.
+	static ratatp course;
+	memset(&course, 0, sizeof(course));
+	wcscpy(course.tunnus, L"A1");
+	strcpy(course.rata, "AA");
+	course.ratapit = 4100;
+	course.nousu = 90;
+	rata = &course;
+	nrata = 1;
+	std::string mem = std::string(kilparr, (size_t)datf2.numrec * kilpparam.kilprecsize);
+	std::string kilpBefore = readFile(dataf2name);
+	VIofParams p;
+	p.classes.push_back(0);
+	p.restricted = false;
+	std::string api = apiIof(p);
+	CHECK(std::string(kilparr, (size_t)datf2.numrec * kilpparam.kilprecsize) == mem);   // V-TLS-2
+	CHECK(readFile(dataf2name) == kilpBefore);
+	CHECK(kilpparam.kilpkoodi[0] == 0);                     // no setting changed (V-TLS-2)
+	std::string prog = programIof(true);
+	tp::info(tp::fmt("api %d bytes, program %d bytes", (int)api.size(), (int)prog.size()));
+	CHECK(iofcheck::attr(api, "status") == "Snapshot");
+	CHECK(iofcheck::attr(prog, "status") == "Complete");
+	CHECK(iofcheck::normalize(api) == iofcheck::setAttr(iofcheck::normalize(prog), "status", "Snapshot"));
+	CHECK(iofcheck::count(api, "<TeamResult>") == 4);
+	CHECK(iofcheck::count(api, "<TeamMemberResult>") == 12);
+	CHECK(api.find("<Id>2010</Id>") != std::string::npos);
+	// The times have the competition date and the time zone (xs:dateTime).
+	std::string norm0 = iofcheck::normalize(api);
+	CHECK(norm0.find("<StartTime>2026-12-03T10:00:00+02:00</StartTime>") != std::string::npos);
+	CHECK(norm0.find("<FinishTime>2026-12-03T10:16:30+02:00</FinishTime>") != std::string::npos);
+	CHECK(iofcheck::count(api, "<StartTime>2026-12-03T") == 12);
+	CHECK(iofcheck::count(norm0, "+02:00</StartTime>") == 12);    // every time has the zone
+	CHECK(iofcheck::count(norm0, "+02:00</FinishTime>") == 12);
+	// Behind the leader of the same leg: team 3 (990 s) won leg 1, team 4
+	// had the best time of leg 3 (890 s) and leads after it (2900 s).
+	CHECK(iofcheck::count(api, "<TimeBehind type=\"Leg\">0</TimeBehind>") == 3);
+	CHECK(iofcheck::count(api, "<TimeBehind>0</TimeBehind>") == 3);
+	CHECK(api.find("<TimeBehind>-") == std::string::npos);
+	CHECK(api.find(">-") == std::string::npos);
+	// The climb is Climb, not a second Length (IOF XML 3.0).
+	CHECK(api.find("<Length>4100</Length>") != std::string::npos);
+	CHECK(api.find("<Climb>90</Climb>") != std::string::npos);
+
+	// The public role gets no person ids (V-TLS-6); nothing else changes.
+	p.restricted = true;
+	std::string pub = apiIof(p);
+	CHECK(pub.find("<Id>2010</Id>") == std::string::npos);
+	CHECK(iofcheck::count(pub, "<Person>") == 12);
+
+	// splits=false: the export without split times (tulostettava 'T', the
+	// team list with the final leg); the teams and members are the same.
+	p.splits = false;
+	p.restricted = false;
+	std::string nosplits = apiIof(p);
+	CHECK(iofcheck::normalize(nosplits) ==
+		iofcheck::setAttr(iofcheck::normalize(programIof(false)), "status", "Snapshot"));
+	CHECK(iofcheck::count(nosplits, "<TeamMemberResult>") == 12);
+	p.splits = true;
+	p.noSplits.push_back(0);
+	CHECK(iofcheck::normalize(apiIof(p)) == iofcheck::normalize(nosplits));
+	p.noSplits.clear();
+	p.restricted = true;
+
+	std::string norm = iofcheck::withoutCr(iofcheck::normalize(pub));
+	FILE *f = fopen("iof_actual.xml", "wb");
+	REQUIRE(f != NULL);
+	fwrite(norm.data(), 1, norm.size(), f);
+	fclose(f);
+	std::string sample = readFile("expected_iof.xml");
+	REQUIRE(sample.size() > 0);
+	CHECK(norm == iofcheck::withoutCr(sample));
 }

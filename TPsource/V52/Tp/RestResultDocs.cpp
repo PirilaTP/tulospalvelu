@@ -156,16 +156,63 @@ std::string safeName(const std::string &s)
 
 const int MAX_CLASSES = 200;
 
+// Parameters of the class and leg lists; the IOF XML list is always of the
+// whole competition and refuses them (V-TLS-40).
+const char *const LIST_PARAMS[] = {
+	"classes", "point", "from_rank", "to_rank", "style", "fragment", "lang", "club", "district", "sex",
+	"age_class", "include", "only", "start_times", "combined", "legs", "subclass", "typed", "page_break", 0
+};
+
+// /api/v1/results/iof.xml: stage, splits=true|false and download
+// (V-TLS-42, V-TLS-7); other names are ignored as in the other lists.
+bool parseIofQuery(const HttpRequest &req, ResultDocQuery &q, std::string &code, std::string &message)
+{
+	for (size_t i = 0; i < req.query.size(); i++) {
+		const std::string &n = req.query[i].name;
+		const std::string &v = req.query[i].value;
+		for (int k = 0; LIST_PARAMS[k]; k++) {
+			if (n == LIST_PARAMS[k]) {
+				message = "Parameter " + n + " is not for iof.xml: the IOF XML list is of the whole competition.";
+				return false;
+			}
+		}
+		if (n == "splits") {
+			if (!boolParam(v, q.splits)) {
+				message = "splits must be true or false.";
+				return false;
+			}
+		}
+		else if (n == "stage") {
+			if (!smallInt(v, 99, q.stage) || q.stage < 1) {
+				message = "stage must be 1..99.";
+				return false;
+			}
+		}
+		else if (n == "download") {
+			if (!boolParam(v, q.download)) {
+				message = "download must be true or false.";
+				return false;
+			}
+		}
+	}
+	code.clear();
+	message.clear();
+	return true;
+}
+
 } // namespace
 
 bool isResultDocRoute(RouteId id)
 {
 	return id == R_V1_RESULTS_CLASS_HTML || id == R_V1_RESULTS_LEG_HTML || id == R_V1_RESULTS_HTML ||
-		id == R_V1_RESULTS_CLASS_JSON || id == R_V1_RESULTS_LEG_JSON || id == R_V1_RESULTS_JSON;
+		id == R_V1_RESULTS_CLASS_JSON || id == R_V1_RESULTS_LEG_JSON || id == R_V1_RESULTS_JSON ||
+		id == R_V1_RESULTS_IOF;
 }
 
 int resultDocRouteFormat(RouteId id)
 {
+	if (id == R_V1_RESULTS_IOF)
+		return DOC_IOF;
 	return (id == R_V1_RESULTS_CLASS_JSON || id == R_V1_RESULTS_LEG_JSON || id == R_V1_RESULTS_JSON) ? DOC_JSON : DOC_HTML;
 }
 
@@ -185,6 +232,8 @@ bool parseResultDocQuery(RouteId id, const RouteMatch &m, const HttpRequest &req
 	q = ResultDocQuery();
 	code = "invalid_parameter";
 	q.format = resultDocRouteFormat(id);
+	if (q.format == DOC_IOF)
+		return parseIofQuery(req, q, code, message);
 	bool haveSelect = false;   // include or only given
 	if (!resultDocRouteMulti(id)) {
 		const std::string *c = m.param("class");
@@ -438,6 +487,9 @@ std::string ResultDocSpec::encode() const
 	s += ";di=";
 	for (size_t i = 0; i < districts.size(); i++)
 		s += (i ? "," : "") + decimal(districts[i]);
+	s += std::string(";sp=") + (splits ? "1" : "0") + ";ns=";
+	for (size_t i = 0; i < noSplits.size(); i++)
+		s += (i ? "," : "") + decimal(noSplits[i]);
 	s += ";cl=";
 	for (size_t i = 0; i < clubs.size(); i++)
 		s += (i ? "," : "") + specString(clubs[i]);
@@ -522,6 +574,16 @@ bool ResultDocSpec::decode(const std::string &s, ResultDocSpec &out)
 		if (!readInt(s, p, v))
 			return false;
 		r.districts.push_back(v);
+		if (p < s.size() && s[p] == ',')
+			p++;
+	}
+	if (!expect(s, p, ";sp=") || !readInt(s, p, v) || !expect(s, p, ";ns="))
+		return false;
+	r.splits = v != 0;
+	while (p < s.size() && s[p] != ';') {
+		if (!readInt(s, p, v))
+			return false;
+		r.noSplits.push_back(v);
 		if (p < s.size() && s[p] == ',')
 			p++;
 	}

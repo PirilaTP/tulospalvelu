@@ -933,17 +933,52 @@ int lueIOF30EventXml(wchar_t *filename, bool lueSarjat, bool lueRadat, bool lueO
 	return(er);
 }
 
+// The competition date for the IOF XML: kilpparam.Date is the text the
+// user entered; xs:date needs yyyy-mm-dd (V-TLS-44). Returns the date
+// number, 0 if the text is not a date.
+static int IOFpvmNo(void)
+{
+	wchar_t pvm[16];
+
+	wcsncpy(pvm, kilpparam.Date, 15);
+	pvm[15] = 0;
+	return(pvm[0] ? DateNoFromSt(pvm) : 0);
+}
+
+// xs:dateTime of a time of the team: the competition date and the time of
+// day, one day later when the time is before the team's first start (past
+// midnight), with the offset of the local time zone now (e.g. +02:00, as
+// createTime). Without a valid date the time of day alone, as before.
+// st has room for 40 characters.
+static wchar_t *IOFaika(wchar_t *st, INT32 tm, INT32 lahto0)
+{
+	wchar_t ds[16], *nyt;
+	int dn = IOFpvmNo();
+
+	if (dn > 1 && dn < 73110) {
+		if (tm < lahto0)
+			dn++;
+		ISOtime(st, stDateNo(ds, dn), tm);
+		nyt = ISOdatetime(0, true);           // yyyy-mm-ddThh:mm:ss+hh:mm
+		if (wcslen(nyt) == 25 && wcslen(st) + 6 < 40)
+			wcscat(st, nyt + 19);
+		return(st);
+		}
+	return(ISOtime(st, 0, tm));
+}
+
 //=============== IOF ResultList ================================
 
 int xmlIOF30ots(tulostusparamtp *tulprm)
    {
    wchar_t ln[602], level = 0;
+   int dn;
    TextFl *outfl;
 
 
    outfl = tulprm->lstf->u.Fl;
 
-	if (wcslen(kilpparam.kilpkoodi) == 0) {
+	if (wcslen(kilpparam.kilpkoodi) == 0 && !tulprm->vainluku) {   // V-TLS-2: the API changes no settings
 		wcscpy(kilpparam.kilpkoodi, L"KOODI");
 		}
 	outfl->WriteLine(L"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n");
@@ -953,14 +988,18 @@ int xmlIOF30ots(tulostusparamtp *tulprm)
 			L"\tcreateTime=\"%s\"\n"
 			L"\tcreator=\"ViestiWin %s\"\n"
 			L"\tstatus=\"%s\"",
-		XMLhae_tagName(TAGResultList, IOF3Tags, nIOF3Tags), ISOdatetime(0, true), Build(), L"Complete");
+		XMLhae_tagName(TAGResultList, IOF3Tags, nIOF3Tags), ISOdatetime(0, true), Build(),
+		tulprm->dociofstatus ? tulprm->dociofstatus : L"Complete");
 	outfl->put_wtag(ln, level++);
 
 	outfl->put_wtag(XMLhae_tagName(TAGEvent, IOF3Tags, nIOF3Tags), level++);
-	outfl->put_wxml_s(XMLhae_tagName(TAGId, IOF3Tags, nIOF3Tags), kilpparam.kilpkoodi, level);
+	outfl->put_wxml_s(XMLhae_tagName(TAGId, IOF3Tags, nIOF3Tags),
+		kilpparam.kilpkoodi[0] ? kilpparam.kilpkoodi : (wchar_t *)L"KOODI", level);
 	outfl->put_wxml_s(XMLhae_tagName(TAGName, IOF3Tags, nIOF3Tags), kilpparam.Name, level);
 	outfl->put_wtag(XMLhae_tagName(TAGStartTime, IOF3Tags, nIOF3Tags), level++);
-	outfl->put_wxml_s(XMLhae_tagName(TAGDate, IOF3Tags, nIOF3Tags), kilpparam.Date, level);
+	dn = IOFpvmNo();
+	outfl->put_wxml_s(XMLhae_tagName(TAGDate, IOF3Tags, nIOF3Tags),
+		(dn > 1 && dn < 73110) ? stDateNo(0, dn) : kilpparam.Date, level);
 //	outfl->put_wxml_s(XMLhae_tagName(TAGTime, IOF3Tags, nIOF3Tags), , level);
 	outfl->put_wantitag(XMLhae_tagName(TAGStartTime, IOF3Tags, nIOF3Tags), --level);
 /*
@@ -1013,7 +1052,7 @@ int xmlIOF30srjloppu(tulostusparamtp *tulprm)
 
 void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
    {
-   wchar_t ln[100], ln1[50];
+   wchar_t ln[100], ln1[50], tbuf[40];
    INT piste = 0, level = 1;
    INT32 tl;
    TextFl *tul_tied;
@@ -1040,7 +1079,7 @@ void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 	   tul_tied->put_wtag(XMLhae_tagName(TAGTeamMemberResult, IOF3Tags, nIOF3Tags), level++);
 
 	   tul_tied->put_wtag(XMLhae_tagName(TAGPerson, IOF3Tags, nIOF3Tags), level++);
-	   if (kilp.ostiet[os].lisno)
+	   if (kilp.ostiet[os].lisno && !tulprm->docnoids)
 		  tul_tied->put_wxml_d(XMLhae_tagName(TAGId, IOF3Tags, nIOF3Tags), kilp.ostiet[os].lisno, level);
 	   tul_tied->put_wtag(XMLhae_tagName(TAGName, IOF3Tags, nIOF3Tags), level++);
 	   tul_tied->put_wxml_s(XMLhae_tagName(TAGFamily, IOF3Tags, nIOF3Tags), kilp.SukuNimi(ln, 40, os), level);
@@ -1053,13 +1092,13 @@ void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 	   swprintf(ln, L"%d-%d", kilp.kilpno, os+1);
 	   tul_tied->put_wxml_s(XMLhae_tagName(TAGBibNumber, IOF3Tags, nIOF3Tags), ln, level);
 	   if (kilp.Lahto(os) != TMAALI0)
-			tul_tied->put_wxml_s(XMLhae_tagName(TAGStartTime, IOF3Tags, nIOF3Tags), ISOtime(0, 0, kilp.Lahto(os)), level);
+			tul_tied->put_wxml_s(XMLhae_tagName(TAGStartTime, IOF3Tags, nIOF3Tags), IOFaika(tbuf, kilp.Lahto(os), kilp.Lahto(0)), level);
 	   if (kilp.Maali(os, 0) != TMAALI0)
-			tul_tied->put_wxml_s(XMLhae_tagName(TAGFinishTime, IOF3Tags, nIOF3Tags), ISOtime(0, 0, kilp.Maali(os, 0)), level);
+			tul_tied->put_wxml_s(XMLhae_tagName(TAGFinishTime, IOF3Tags, nIOF3Tags), IOFaika(tbuf, kilp.Maali(os, 0), kilp.Lahto(0)), level);
 	   if ((tl = kilp.osTulos(os, 0, true)) != 0) {
 		   tul_tied->put_wxml_s(XMLhae_tagName(TAGTime, IOF3Tags, nIOF3Tags), sekTulos(NULL, tl, kilpparam.pyor[3]), level);
 		   tul_tied->put_wxml_s(XMLhae_tagName(TAGTimeBehind, IOF3Tags, nIOF3Tags),
-			   sekTulos(NULL, tl-pkarki[kilp.sarja][Sarjat[kilp.sarja].yosuus[os]+1][kilpparam.valuku+1], kilpparam.pyor[3]), level, L"type=\"Leg\"");
+			   sekTulos(NULL, tl-pkarki[kilp.sarja][Sarjat[kilp.sarja].yosuus[os]][kilpparam.valuku+1], kilpparam.pyor[3]), level, L"type=\"Leg\"");
 		   tul_tied->put_wxml_d(XMLhae_tagName(TAGPosition, IOF3Tags, nIOF3Tags), kilp.osSija(os), level, L"type=\"Leg\"");
 		   }
 	   tul_tied->put_wxml_s(XMLhae_tagName(TAGStatus, IOF3Tags, nIOF3Tags), IOFStatus(&kilp, os), level);
@@ -1067,7 +1106,7 @@ void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 	   tul_tied->put_wtag(XMLhae_tagName(TAGOverallResult, IOF3Tags, nIOF3Tags), level++);
 	   if ((tl = kilp.Tulos(os, 0)) != 0) {
 		   tul_tied->put_wxml_s(XMLhae_tagName(TAGTime, IOF3Tags, nIOF3Tags), sekTulos(NULL, tl, kilpparam.pyor[3]), level);
-		   tul_tied->put_wxml_s(XMLhae_tagName(TAGTimeBehind, IOF3Tags, nIOF3Tags), sekTulos(NULL, tl-pkarki[kilp.sarja][Sarjat[kilp.sarja].yosuus[os]+1][0], kilpparam.pyor[3]), level);
+		   tul_tied->put_wxml_s(XMLhae_tagName(TAGTimeBehind, IOF3Tags, nIOF3Tags), sekTulos(NULL, tl-pkarki[kilp.sarja][Sarjat[kilp.sarja].yosuus[os]][0], kilpparam.pyor[3]), level);
 		   tul_tied->put_wxml_d(XMLhae_tagName(TAGPosition, IOF3Tags, nIOF3Tags), kilp.Sija(os, 0), level);
 		   }
 	   tul_tied->put_wxml_s(XMLhae_tagName(TAGStatus, IOF3Tags, nIOF3Tags), IOFStatus(&kilp, os), level);
@@ -1081,7 +1120,7 @@ void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 		   tul_tied->put_wxml_s(XMLhae_tagName(TAGName, IOF3Tags, nIOF3Tags), rt->tunnus, level);
 		   tul_tied->put_wxml_d(XMLhae_tagName(TAGLength, IOF3Tags, nIOF3Tags), rt->ratapit, level);
 		   if (rt->nousu)
-			   tul_tied->put_wxml_d(XMLhae_tagName(TAGLength, IOF3Tags, nIOF3Tags), rt->nousu, level);
+			   tul_tied->put_wxml_d(XMLhae_tagName(TAGClimb, IOF3Tags, nIOF3Tags), rt->nousu, level);
 		   tul_tied->put_wantitag(XMLhae_tagName(TAGCourse, IOF3Tags, nIOF3Tags), --level);
 		   }
 	   if (tulprm->tulostettava == L'E') {

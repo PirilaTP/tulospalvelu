@@ -955,6 +955,47 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/DocumentUnavailable' }
+  /api/v1/results/iof.xml:
+    get:
+      tags: [documents]
+      operationId: getResultsIofXml
+      summary: 'IOF XML 3.0 ResultList of the whole competition (V-TLS-40 - V-TLS-45).'
+      description: >-
+        The program's own IOF XML export (individual competition PersonResult, relay TeamResult with
+        every leg), made in read-only mode on the document worker (V-TLS-2, V-TLS-4). Always the whole
+        competition: every class with entries in the program's order, without class combinations; a
+        class whose results are hidden from the role is left out (V-TLS-6). Class, leg and other list
+        filters are answered 400. ResultList status is Snapshot: the program does not record when
+        results are official (V-TLS-41, V-SRJ-13). Person ids (IOF and national) for the commentator
+        role only; no birth dates (V-TLS-6). Made at most once in documents.iof_min_interval_s and
+        only when the competition has changed (V-TLS-43). Validated against the IOF XML 3.0 schema in
+        the tests (V-TLS-44).
+      x-roles: [public]
+      parameters:
+        - name: splits
+          in: query
+          required: false
+          description: >-
+            true (default): SplitTime of every control from the card reads, as the program's export
+            with split times; not for a class with a split point hidden from the role (V-TLS-6). false:
+            no SplitTime.
+          schema: { type: boolean }
+        - { $ref: '#/components/parameters/DocStage' }
+        - { $ref: '#/components/parameters/DocDownload' }
+      responses:
+        '200':
+          description: >-
+            The IOF XML 3.0 ResultList (namespace http://www.orienteering.org/datastandard/3.0).
+            Headers as for the HTML list; the file name is tulokset.xml.
+          content:
+            application/xml:
+              schema: { type: string }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/DocumentUnavailable' }
 components:
   securitySchemes:
     bearer:

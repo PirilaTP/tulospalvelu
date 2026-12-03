@@ -151,7 +151,7 @@ TEST_CASE("ResultDocSpec: encode and decode; key")
 	s.language = 1;
 	s.restricted = false;
 	std::string e = s.encode();
-	CHECK(e == "f=0;c=3,0;l=1;p=2;r=1-20;m=1;g=1;k=1;x=0;s=0;a=0;t=0;y=0;o=0;sx=;ag=;di=;cl=");
+	CHECK(e == "f=0;c=3,0;l=1;p=2;r=1-20;m=1;g=1;k=1;x=0;s=0;a=0;t=0;y=0;o=0;sx=;ag=;di=;sp=0;ns=;cl=");
 	ResultDocSpec d;
 	REQUIRE(ResultDocSpec::decode(e, d));
 	CHECK(d.encode() == e);
@@ -549,7 +549,7 @@ TEST_CASE("ResultDocSpec: filters in the spec and the key (V-TVM-1)")
 	s.clubs.push_back("OK \xC3\x84\xC3\xA4ni;x");
 	s.clubs.push_back("IF,Berg%");
 	std::string e = s.encode();
-	CHECK(e.find(";s=4;a=1;t=1;y=1;o=1;sx=MN;ag=1,35;di=3;cl=OK%20%C3%84%C3%A4ni%3Bx,IF%2CBerg%25") !=
+	CHECK(e.find(";s=4;a=1;t=1;y=1;o=1;sx=MN;ag=1,35;di=3;sp=0;ns=;cl=OK%20%C3%84%C3%A4ni%3Bx,IF%2CBerg%25") !=
 		std::string::npos);
 	ResultDocSpec d;
 	REQUIRE(ResultDocSpec::decode(e, d));
@@ -578,4 +578,94 @@ TEST_CASE("ResultDocSpec: filters in the spec and the key (V-TVM-1)")
 	o = base;
 	o.legsAll = true;
 	CHECK(resultDocKey(o) != k);
+}
+
+TEST_CASE("IOF XML route: whole competition, stage and splits only (V-TLS-40, V-TLS-42)")
+{
+	RouteMatch m = matchRoute("GET", "/api/v1/results/iof.xml");
+	REQUIRE(m.status == MATCH_OK);
+	CHECK(m.route->id == R_V1_RESULTS_IOF);
+	CHECK(isResultDocRoute(R_V1_RESULTS_IOF));
+	CHECK(resultDocRouteFormat(R_V1_RESULTS_IOF) == DOC_IOF);
+	CHECK_FALSE(resultDocRouteMulti(R_V1_RESULTS_IOF));
+	CHECK_FALSE(resultDocRouteLeg(R_V1_RESULTS_IOF));
+	CHECK(matchRoute("POST", "/api/v1/results/iof.xml").status == MATCH_METHOD_NOT_ALLOWED);
+
+	ResultDocQuery q;
+	std::string code, msg;
+	REQUIRE(parse("/api/v1/results/iof.xml", q, code, msg));
+	CHECK(q.format == DOC_IOF);
+	CHECK(q.classes.empty());
+	CHECK(q.splits);                        // SplitTime by default
+	CHECK(q.stage == 0);
+	REQUIRE(parse("/api/v1/results/iof.xml?splits=false&stage=1&download=false&key=x", q, code, msg));
+	CHECK_FALSE(q.splits);
+	CHECK(q.stage == 1);
+	CHECK_FALSE(q.download);
+	CHECK_FALSE(parse("/api/v1/results/iof.xml?splits=all", q, code, msg));
+	CHECK(code == "invalid_parameter");
+	CHECK_FALSE(parse("/api/v1/results/iof.xml?stage=0", q, code, msg));
+	// Class, leg and other list filters: 400 (V-TLS-40).
+	const char *refused[] = { "classes=H21", "club=OK", "point=101", "from_rank=1", "lang=en", "legs=all",
+		"only=dnf", "typed=true", "fragment=true" };
+	for (size_t i = 0; i < sizeof(refused) / sizeof(refused[0]); i++) {
+		CHECK_FALSE(parse(std::string("/api/v1/results/iof.xml?") + refused[i], q, code, msg));
+		CHECK(code == "invalid_parameter");
+		CHECK(msg.find("whole competition") != std::string::npos);
+	}
+
+	std::vector<std::string> none;
+	CHECK(resultDocFilename(none, "", "", DOC_IOF) == "tulokset.xml");
+	CHECK(std::string(resultDocContentType(DOC_IOF)) == "application/xml; charset=utf-8");
+
+	// The splits and the classes without them are in the spec and the key.
+	ResultDocSpec s;
+	s.format = DOC_IOF;
+	s.classes.push_back(0);
+	s.classes.push_back(1);
+	s.splits = true;
+	s.noSplits.push_back(1);
+	std::string e = s.encode();
+	CHECK(e.find(";sp=1;ns=1;cl=") != std::string::npos);
+	ResultDocSpec d;
+	REQUIRE(ResultDocSpec::decode(e, d));
+	CHECK(d.encode() == e);
+	CHECK(d.splits);
+	REQUIRE(d.noSplits.size() == 1);
+	CHECK(d.noSplits[0] == 1);
+	ResultDocSpec o = s;
+	o.splits = false;
+	CHECK(resultDocKey(o) != resultDocKey(s));
+	o = s;
+	o.noSplits.clear();
+	CHECK(resultDocKey(o) != resultDocKey(s));
+}
+
+TEST_CASE("RestService IOF XML list: its own document, application/xml")
+{
+	DocData d;
+	RestService s(docConfig(), AppInfo(), ApiDescriptions(), &d);
+	CHECK(s.handle(req("/api/v1/version"), "10.0.0.1", T0, 120).response.body.find("\"iof_xml\":false") !=
+		std::string::npos);
+	DocSettings ds;
+	DocStore store(ds);
+	s.setDocStore(&store);
+	CHECK(s.handle(req("/api/v1/version"), "10.0.0.1", T0, 120).response.body.find("\"iof_xml\":true") !=
+		std::string::npos);
+	Html b;
+	g_clock = T0;
+	HttpRequest ri = req("/api/v1/results/iof.xml");
+	ServiceResult w = s.handle(ri, "10.0.0.1", T0, 120);
+	REQUIRE(w.docWait);
+	CHECK(w.docFilename == "tulokset.xml");
+	REQUIRE(store.runOnce(b, clockNow));
+	DocOutcome o = store.poll(w.docKey, w.docTicket, w.docSinceMs, T0 + 5);
+	REQUIRE(o.state == DOC_READY);
+	RestService::finishDocument(w, ri, o);
+	CHECK(w.response.status == 200);
+	CHECK(*rh(w.response, "Content-Type") == "application/xml; charset=utf-8");
+	CHECK(*rh(w.response, "Content-Disposition") == "attachment; filename=\"tulokset.xml\"");
+	CHECK(rh(w.response, "Last-Modified") != 0);
+	CHECK(s.handle(req("/api/v1/results/iof.xml?classes=H21"), "10.0.0.1", T0, 120).response.status == 400);
+	s.setDocStore(0);
 }

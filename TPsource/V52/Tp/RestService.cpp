@@ -183,7 +183,8 @@ void RestService::writeVersion(JsonWriter &w, RoleSet roles, long long nowMs, in
 		.field("websocket", cfg_.websocket.maxClients > 0)
 		.field("entry", cfg_.entry.enabled)
 		.key("documents").beginObject()
-			.field("html", documents_ != 0).field("json", documents_ != 0).field("pdf", false).field("iof_xml", false)
+			.field("html", documents_ != 0).field("json", documents_ != 0).field("pdf", false)
+			.field("iof_xml", documents_ != 0)
 		.endObject()
 		.field("safety", true)
 		.field("sportident", app_.sportident)
@@ -519,7 +520,8 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 				case R_V1_RESULTS_HTML:
 				case R_V1_RESULTS_CLASS_JSON:
 				case R_V1_RESULTS_LEG_JSON:
-				case R_V1_RESULTS_JSON: {
+				case R_V1_RESULTS_JSON:
+				case R_V1_RESULTS_IOF: {
 					// Result lists (requirements 5.11): built by the document
 					// worker; this call only looks the document up (V-TLS-4).
 					if (!data_ || !data_->ready()) {

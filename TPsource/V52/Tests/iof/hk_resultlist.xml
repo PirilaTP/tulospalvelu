@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ResultList xmlns="http://www.orienteering.org/datastandard/3.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	iofVersion="3.0"
+	createTime="2026-12-03T12:00:00+02:00"
+	creator="HkKisaWin test"
+	status="Snapshot">
+	<Event>
+		<Id>T1</Id>
+		<Name>Testikisa</Name>
+		<StartTime>
+			<Date>2026-12-03</Date>
+		</StartTime>
+	</Event>
+	<ClassResult>
+		<Class>
+			<Id>H21</Id>
+			<Name>H21</Name>
+		</Class>
+		<Course>
+			<Length>5200</Length>
+			<Climb>120</Climb>
+		</Course>
+	<PersonResult>
+		<Person>
+			<Name>
+				<Family>Dahl</Family>
+				<Given>Testi</Given>
+			</Name>
+		</Person>
+		<Organisation>
+			<Id />
+			<Name>OK B</Name>
+		</Organisation>
+		<Result>
+			<BibNumber>4</BibNumber>
+			<StartTime>2026-12-03T22:03:00</StartTime>
+			<FinishTime>2026-12-03T22:39:40</FinishTime>
+			<Time>2200</Time>
+			<TimeBehind>0</TimeBehind>
+			<Position>1</Position>
+			<Status>Finished</Status>
+		</Result>
+	</PersonResult>
+	<PersonResult>
+		<Person>
+			<Name>
+				<Family>Berg</Family>
+				<Given>Testi</Given>
+			</Name>
+		</Person>
+		<Organisation>
+			<Id />
+			<Name>IF Berg</Name>
+		</Organisation>
+		<Result>
+			<BibNumber>2</BibNumber>
+			<StartTime>2026-12-03T22:01:00</StartTime>
+			<FinishTime>2026-12-03T22:39:20</FinishTime>
+			<Time>2300</Time>
+			<TimeBehind>100</TimeBehind>
+			<Position>2</Position>
+			<Status>Finished</Status>
+		</Result>
+	</PersonResult>
+	<PersonResult>
+		<Person>
+			<Name>
+				<Family>Cede</Family>
+				<Given>Testi</Given>
+			</Name>
+		</Person>
+		<Organisation>
+			<Id />
+			<Name>OK A</Name>
+		</Organisation>
+		<Result>
+			<BibNumber>3</BibNumber>
+			<StartTime>2026-12-03T22:02:00</StartTime>
+			<FinishTime>2026-12-03T22:41:10</FinishTime>
+			<Time>2350</Time>
+			<TimeBehind>150</TimeBehind>
+			<Position>3</Position>
+			<Status>Finished</Status>
+		</Result>
+	</PersonResult>
+	<PersonResult>
+		<Person>
+			<Name>
+				<Family>Aalto</Family>
+				<Given>Testi</Given>
+			</Name>
+		</Person>
+		<Organisation>
+			<Id />
+			<Name>OK Ääni</Name>
+		</Organisation>
+		<Result>
+			<BibNumber>1</BibNumber>
+			<StartTime>2026-12-03T22:00:00</StartTime>
+			<FinishTime>2026-12-03T22:40:00</FinishTime>
+			<Time>2400</Time>
+			<TimeBehind>200</TimeBehind>
+			<Position>4</Position>
+			<Status>Finished</Status>
+			<Course>
+				<Name>H21</Name>
+				<Length>5200</Length>
+				<Climb>120</Climb>
+			</Course>
+		</Result>
+	</PersonResult>
+	<PersonResult>
+		<Person>
+			<Name>
+				<Family>Eklo</Family>
+				<Given>Testi</Given>
+			</Name>
+		</Person>
+		<Organisation>
+			<Id />
+			<Name>OK C</Name>
+		</Organisation>
+		<Result>
+			<BibNumber>5</BibNumber>
+			<StartTime>2026-12-03T22:04:00</StartTime>
+			<Status>DidNotFinish</Status>
+		</Result>
+	</PersonResult>
+	</ClassResult>
+</ResultList>

@@ -766,6 +766,42 @@
       ]
     },
     {
+      "id": "hk-doc-iof",
+      "program": "TpCoreHk",
+      "test_case": "V-TST-4c HK API IOF XML is the program's IOF export",
+      "kind": "control",
+      "expected": "PASS: the API IOF XML equals the program's IOF export except the status Snapshot; no person ids for the public; KILP.DAT and the settings unchanged; the normalised list equals Tests/iof/hk_resultlist.xml (validated by Tests/iof/ValidateIof.java)",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        },
+        {
+          "src": "iof/hk_resultlist.xml",
+          "dst": "expected_iof.xml"
+        }
+      ]
+    },
+    {
+      "id": "juk-doc-iof",
+      "program": "TpCoreJuk",
+      "test_case": "V-TST-4c relay API IOF XML is the program's IOF export",
+      "kind": "control",
+      "expected": "PASS: the API IOF XML (TeamResult) equals the program's IOF export except the status Snapshot; no person ids for the public; KILP.DAT and the settings unchanged; the normalised list equals Tests/iof/juk_resultlist.xml (validated by Tests/iof/ValidateIof.java)",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/juk/vtst3_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        },
+        {
+          "src": "iof/juk_resultlist.xml",
+          "dst": "expected_iof.xml"
+        }
+      ]
+    },
+    {
       "id": "juk-doc-html",
       "program": "TpCoreJuk",
       "test_case": "V-TST-4b relay API HTML equals the program's HTML print",

@@ -25,7 +25,8 @@ namespace rest {
 
 #pragma pack(push, 8)
 
-// Result list routes: the format, a relay leg list, several classes.
+// Result list routes: the format (DOC_IOF for /api/v1/results/iof.xml,
+// batch 4), a relay leg list, several classes.
 bool isResultDocRoute(RouteId id);
 int resultDocRouteFormat(RouteId id);
 bool resultDocRouteLeg(RouteId id);
@@ -70,9 +71,12 @@ struct ResultDocQuery {
 	int stage;                          // stage=N; 0 = not given
 	bool combined;                      // combined=true
 	bool legsAll;                       // legs=all (relay team results)
+	// Batch 4: IOF XML of the whole competition (V-TLS-40 - V-TLS-42); it
+	// takes stage, splits and download only.
+	bool splits;                        // splits=true|false: SplitTime (the default true)
 	ResultDocQuery() : format(DOC_HTML), fromRank(0), toRank(0), mobile(false), fragment(false),
 		download(true), select(SEL_FINISHED), splitsAll(false), startTimes(false), stage(0), combined(false),
-		legsAll(false) {}
+		legsAll(false), splits(true) {}
 };
 
 // Reads the parameters of a result list operation. False with an error
@@ -105,9 +109,12 @@ struct ResultDocSpec {
 	bool startTimes;
 	bool combined;
 	bool legsAll;
+	// Batch 4: IOF XML (classes = every class with entries)
+	bool splits;                        // SplitTime (V-TLS-42)
+	std::vector<int> noSplits;          // classes with a split point hidden from the role (V-TLS-6)
 	ResultDocSpec() : format(DOC_HTML), leg(-1), point(0), fromRank(0), toRank(0), mobile(false),
 		fragment(false), language(0), restricted(true), select(SEL_FINISHED), splitsAll(false),
-		startTimes(false), combined(false), legsAll(false) {}
+		startTimes(false), combined(false), legsAll(false), splits(false) {}
 	std::string encode() const;
 	static bool decode(const std::string &s, ResultDocSpec &out);
 };

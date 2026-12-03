@@ -594,6 +594,8 @@ public:
 	tp::DocSink *docsink; // structured copy of an HTML list (V-TLS-51), else 0
 	wchar_t (*docseurat)[LSEURA+1]; // club list of the API (V-TLS-10), empty row last; 0: seuranimi
 	INT *docpiirit;       // district flags of the API (V-TLS-10); 0: piirifl
+	const wchar_t *dociofstatus; // IOF ResultList status of the API (V-TLS-41); 0: Complete
+	bool docnoids;        // the API leaves Person Id out of the IOF list (V-TLS-6)
 	INT16 sarjalista[MAXSARJALUKU+MAXYHD];
 	wchar_t pistelista[VAIKALUKU+2];
 	bool paa_alkuteksti;

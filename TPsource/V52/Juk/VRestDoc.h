@@ -50,6 +50,21 @@ typedef void (*VDocLockFn)(void *ctx, bool after);
 bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html, VDocTimes &t,
 	VDocLockFn onLock, void *ctx, std::string &error);
 
+// IOF XML 3.0 result list of the whole competition, TeamResult (V-TLS-40 -
+// V-TLS-42, batch 4), with the program's own export (xmlIOF30*, kohde X,
+// optiot 0x00400000).
+struct VIofParams {
+	std::vector<int> classes;   // srj in the program's order
+	std::vector<int> noSplits;  // classes without SplitTime (hidden split points, V-TLS-6)
+	bool splits;                // SplitTime from the card reads (tulostettava 'E', V-TLS-42)
+	bool restricted;            // no Person Id (V-TLS-6)
+	const wchar_t *status;      // ResultList status (V-TLS-41)
+	VIofParams() : splits(true), restricted(true), status(L"Snapshot") {}
+};
+
+bool vTulosIof(const VIofParams &p, const wchar_t *tempFile, std::string &xml, VDocTimes &t,
+	VDocLockFn onLock, void *ctx, std::string &error);
+
 // Field table of the JSON list: F_* to the column keys (V-TLS-53).
 const rest::DocFieldName *vDocFields(void);
 
