@@ -29,7 +29,7 @@ static const unsigned int AUTH_FAILURES_PER_MIN = 10;
 
 RestService::RestService(const RestConfig &cfg, const AppInfo &app, const ApiDescriptions &docs,
 	DataProvider *data)
-	: cfg_(cfg), auth_(cfg.authSettings()), app_(app), docs_(docs), data_(data), documents_(0),
+	: cfg_(cfg), auth_(cfg.authSettings()), app_(app), docs_(docs), data_(data), documents_(0), pdfAvailable_(false),
 	  limiter_((unsigned int)cfg.rateLimitPerMinPerKey), authFailures_(AUTH_FAILURES_PER_MIN),
 	  lastPruneMs_(0), cache_((size_t)(cfg.cache.maxBytes > 0 ? cfg.cache.maxBytes : 0)),
 	  rejectLog_((unsigned int)cfg.log.maxRejectLinesPerMin),
@@ -183,7 +183,7 @@ void RestService::writeVersion(JsonWriter &w, RoleSet roles, long long nowMs, in
 		.field("websocket", cfg_.websocket.maxClients > 0)
 		.field("entry", cfg_.entry.enabled)
 		.key("documents").beginObject()
-			.field("html", documents_ != 0).field("json", documents_ != 0).field("pdf", false)
+			.field("html", documents_ != 0).field("json", documents_ != 0).field("pdf", documents_ != 0 && pdfAvailable_)
 			.field("iof_xml", documents_ != 0)
 		.endObject()
 		.field("safety", true)
@@ -472,8 +472,13 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 						.field("dropped_slow", wsDropped_)
 						.field("messages", wsMessages_)
 						.endObject();
-					if (documents_)
+					if (documents_) {
 						documents_->writeStats(w);
+						w.key("pdf_printer").beginObject()
+							.field("available", pdfAvailable_)
+							.field("printer", cfg_.documents.pdfPrinter)
+							.endObject();
+					}
 					if (data_)
 						data_->writeApiStats(w);
 					w.endObject();
@@ -521,7 +526,10 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 				case R_V1_RESULTS_CLASS_JSON:
 				case R_V1_RESULTS_LEG_JSON:
 				case R_V1_RESULTS_JSON:
-				case R_V1_RESULTS_IOF: {
+				case R_V1_RESULTS_IOF:
+				case R_V1_RESULTS_CLASS_PDF:
+				case R_V1_RESULTS_LEG_PDF:
+				case R_V1_RESULTS_PDF: {
 					// Result lists (requirements 5.11): built by the document
 					// worker; this call only looks the document up (V-TLS-4).
 					if (!data_ || !data_->ready()) {
@@ -537,6 +545,11 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 					std::string code, msg;
 					if (!parseResultDocQuery(r.id, m, req, q, code, msg)) {
 						sendError(res, &req, 400, code, msg);
+						break;
+					}
+					if (q.format == DOC_PDF && !pdfAvailable_) {
+						sendError(res, &req, 503, "pdf_unavailable",
+							"The PDF printer " + cfg_.documents.pdfPrinter + " is not available.");
 						break;
 					}
 					ResultDocSpec spec;

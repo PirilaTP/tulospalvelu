@@ -15,7 +15,7 @@
 
 #pragma pack(push, 8)
 
-namespace tp { class DocSink; }
+namespace tp { class DocSink; class GdiCapture; }
 namespace rest { struct DocFieldName; }
 
 struct VDocParams {
@@ -35,12 +35,15 @@ struct VDocParams {
 	std::vector<int> districts;       // piiritulokset: 1-based district numbers
 	bool startTimes;            // lahtoajat
 	bool legsAll;               // team results with every leg (viimos 'K')
+	bool pageBreak;             // PDF: every class on a new page (V-TLS-12, batch 5)
 	VDocParams() : leg(-1), piste(0), fromRank(0), toRank(0), fragment(false), restricted(true), language(0),
-		sink(0), rajaus(L'L'), unchecked(false), startTimes(false), legsAll(false) {}
+		sink(0), rajaus(L'L'), unchecked(false), startTimes(false), legsAll(false), pageBreak(false) {}
 };
 
 struct VDocTimes {
 	long captureMs;
+	long replayMs;              // PDF: the replay on the printer, no locks
+	VDocTimes() : captureMs(0), replayMs(0) {}
 };
 
 typedef void (*VDocLockFn)(void *ctx, bool after);
@@ -64,6 +67,17 @@ struct VIofParams {
 
 bool vTulosIof(const VIofParams &p, const wchar_t *tempFile, std::string &xml, VDocTimes &t,
 	VDocLockFn onLock, void *ctx, std::string &error);
+
+// As hkTulosPdf (Hk/HkRestDoc.h) for the relay: the program's printer
+// list (kohde P, tulosmuot, prtflds) captured under the locks and replayed
+// on the PDF printer without them (V-TLS-30, V-TVM-8).
+bool vTulosPdf(const VDocParams &p, const wchar_t *printer, const wchar_t *tempFile, std::string &pdf,
+	VDocTimes &t, VDocLockFn onLock, void *ctx, std::string &error, bool &unavailable,
+	tp::GdiCapture *captured = 0);
+
+// Hash of the printer format (tulosmuot, prtflds, prtfldsk, the fonts;
+// V-TVM-3).
+unsigned long vPrintFormatHash(void);
 
 // Field table of the JSON list: F_* to the column keys (V-TLS-53).
 const rest::DocFieldName *vDocFields(void);

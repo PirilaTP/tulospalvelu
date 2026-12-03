@@ -225,6 +225,9 @@ public:
 	// Result document store (phase 4, V-TLS-5); not owned, may be NULL.
 	// Its statistics go into GET /api/v1/status/api (V-TVM-14).
 	void setDocStore(DocStore *store) { documents_ = store; }
+	// Whether the PDF printer (documents.pdf_printer) could be opened at the
+	// start: features.documents.pdf and status/api (V-TLS-32).
+	void setPdfAvailable(bool available) { pdfAvailable_ = available; }
 	const RestConfig &config() const { return cfg_; }
 
 	// Handles one parsed request. peer is the socket's remote address,
@@ -288,6 +291,7 @@ private:
 	ApiDescriptions docs_;
 	DataProvider *data_;
 	DocStore *documents_;
+	bool pdfAvailable_;
 	RateLimiter limiter_;
 	RateLimiter authFailures_;  // per client address, AUTH_FAILURES_PER_MIN
 	long long lastPruneMs_;

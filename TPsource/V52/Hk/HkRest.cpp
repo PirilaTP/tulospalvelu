@@ -986,7 +986,8 @@ std::string hkDocVersion(const std::vector<int> &classes)
 			if (yhd >= 0 && yhd < nsarjayhd && yhdsarjat[yhd][m])
 				v.push_back(std::make_pair(m, ch ? (long long)ch->classVersion(m) : 0LL));
 	}
-	long long fmt = (hkFormatFiles.current(restNowMs()) << 32) ^ (long long)hkHtmlFormatHash();
+	long long fmt = (hkFormatFiles.current(restNowMs()) << 32) ^ (long long)hkHtmlFormatHash() ^
+		((long long)hkPrintFormatHash() << 16);
 	return docVersion(v, fmt, k_pv);
 }
 
@@ -1041,6 +1042,8 @@ public:
 			return DocBuildResult::fail(500, "internal_error", "Unknown document.");
 		if (s.format == DOC_IOF)
 			return buildIof(s);
+		if (s.format == DOC_PDF)
+			return buildPdf(s);
 		// JSON: the same pipeline run; the sink gets the structured copy and
 		// the HTML of the run is dropped (V-TLS-51).
 		bool json = s.format == DOC_JSON;
@@ -1116,6 +1119,55 @@ private:
 		char name[64];
 		sprintf(name, "\\doc_%ld.tmp", atomicIncrement(&hkDocSeq));
 		return dir + name;
+	}
+
+	// PDF through the program's printer pipeline (V-TLS-30 - V-TLS-34,
+	// V-TVM-8): captured under the locks, replayed on the PDF printer
+	// without them. A printer that fails: 503 pdf_unavailable (V-TLS-32).
+	DocBuildResult buildPdf(const ResultDocSpec &s)
+	{
+		HkDocParams p;
+		p.classes = s.classes;
+		
+		p.piste = s.point;
+		p.fromRank = s.fromRank;
+		p.toRank = s.toRank;
+		p.restricted = s.restricted;
+		p.language = s.language;
+		static const wchar_t SEL[] = { L'L', L'T', L'K', L'H', L'E', L'A', L'T' };
+		p.rajaus = (s.select >= 0 && s.select <= SEL_UNCHECKED) ? SEL[s.select] : L'L';
+		p.unchecked = s.select == SEL_UNCHECKED;
+		for (size_t i = 0; i < s.clubs.size(); i++)
+			p.clubs.push_back(wideFromUtf8(s.clubs[i]));
+		p.districts = s.districts;
+		p.sex = wideFromUtf8(s.sex);
+		p.ageClasses = s.ageClasses;
+		p.splitsAll = s.splitsAll;
+		p.combined = s.combined;
+		p.pageBreak = s.pageBreak;
+		std::string file = tempFile();
+		std::wstring wfile(file.begin(), file.end());
+		std::wstring printer = wideFromUtf8(restApiDocumentsConfig().pdfPrinter);
+		DocLockCtx ctx;
+		ctx.classes = s.classes;
+		std::string pdf, err;
+		HkDocTimes t;
+		bool unavailable = false;
+		if (!hkTulosPdf(p, printer.c_str(), wfile.c_str(), pdf, t, docOnLock, &ctx, err, unavailable)) {
+			restApiLog("error document pdf " + err + " " + file);
+			if (unavailable)
+				return DocBuildResult::fail(503, "pdf_unavailable", "The PDF could not be made: " + err + ".");
+			return DocBuildResult::fail(500, "document_failed", "The PDF could not be made.");
+		}
+		DocBuildResult r;
+		r.body = pdf;
+		r.contentType = resultDocContentType(DOC_PDF);
+		r.version = ctx.before;
+		r.changedDuringCapture = ctx.before != ctx.after;
+		r.captureMs = t.captureMs;
+		r.replayMs = t.replayMs;
+		r.lockMs = t.captureMs;
+		return r;
 	}
 
 	// IOF XML 3.0 of the whole competition (V-TLS-40 - V-TLS-42); the
@@ -1244,6 +1296,7 @@ HandlerResult HkData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleS
 	spec.sex = q.sex;
 	spec.splitsAll = q.splitsAll;
 	spec.combined = q.combined;
+	spec.pageBreak = q.pageBreak;
 	spec.clubs = q.clubs;
 	for (size_t i = 0; i < q.ageClasses.size(); i++)
 		spec.ageClasses.push_back(ageClassCode(q.ageClasses[i]));

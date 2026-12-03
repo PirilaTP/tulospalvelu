@@ -166,6 +166,7 @@
     <ClCompile Include="..\..\Tests\core\HkRestDocTests.cpp" />
     <ClCompile Include="..\..\Hk\HkRestDoc.cpp" />
     <ClCompile Include="..\..\Tp\RestDocJson.cpp" />
+    <ClCompile Include="..\..\Tp\PdfOutput.cpp" />
     <ClCompile Include="..\..\Tp\RestJson.cpp" />
     <ClCompile Include="..\..\Hk\HkSeuranta.cpp" />
     <ClCompile Include="..\..\Tp\RestAtomic.cpp" />

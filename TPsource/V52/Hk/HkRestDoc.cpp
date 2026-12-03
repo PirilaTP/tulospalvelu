@@ -11,11 +11,17 @@
 #include "HkMuotoilu.h"
 #include "HkRestDoc.h"
 #include "RestDocJson.h"
+#include "PdfOutput.h"
 
 void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);   // Hk/HkTulostus.cpp
 void htmlloppu(tulostusparamtp *tulprm);
 int xmlots(tulostusparamtp *tulprm);                // Hk/HkXmlTulokset.cpp
 int xmlloppu(tulostusparamtp *tulprm);
+void kirjPaaAlku(tulostusparamtp *tulprm, int *l);  // Hk/HkTulostus.cpp
+void kirjSivuAla(tulostusparamtp *tulprm, int *l);
+void kirjLoppu(tulostusparamtp *tulprm, int *l);
+extern INT potsfl;
+extern lisatxttp lisatxt[4];
 
 // The program's own list print passes autotl FALSE (from_rank applies).
 // In a console build (only the core tests) FALSE makes tulostasarja poll
@@ -52,6 +58,86 @@ unsigned long fnv(unsigned long h, const void *p, size_t n)
 
 // Large: kept off the worker's stack. Used only under print_CriticalSection.
 tulostusparamtp docPrm;
+
+// The restricted columns switched off in a global field list and restored
+// (as in Juk/VRestDoc.cpp); used under print_CriticalSection.
+struct FieldMask {
+	std::vector<std::pair<FldFrmtTp *, int> > saved;
+	void hide(FldFrmtTp *flds, int n)
+	{
+		for (int i = 0; i < n; i++)
+			if (restrictedField(flds[i].id) && flds[i].len > 0) {
+				saved.push_back(std::make_pair(&flds[i], flds[i].len));
+				flds[i].len = 0;
+			}
+	}
+	void restore()
+	{
+		for (size_t i = 0; i < saved.size(); i++)
+			saved[i].first->len = saved[i].second;
+		saved.clear();
+	}
+};
+
+// Buffers of the club, district, sex and age filters; they must live as
+// long as the pipeline runs.
+struct FilterBuffers {
+	std::vector<wchar_t> clubRows;
+	std::vector<INT> districtFlags;
+	std::wstring sex;
+	std::vector<INT16> ages;
+};
+
+// Rank range and filters (V-TLS-10) as the print dialog sets them (list()
+// in HkTulostus.cpp); the club and district lists go through the
+// parameters, the program's own lists are not touched.
+void setFilters(tulostusparamtp &prm, const HkDocParams &p, FilterBuffers &b)
+{
+	prm.piste = p.piste;
+	prm.language = p.language;
+	prm.rajaus = (p.fromRank || p.toRank) ? L'P' : p.rajaus;
+	prm.enssija = p.fromRank ? p.fromRank : 1;
+	prm.viimsija = p.toRank ? p.toRank : 99999;
+	prm.tarkastamattomat = p.unchecked;
+	prm.sj_raja = 0;              // no "best N of every class" with a club or district list
+	b.clubRows.assign(DOC_CLUB_ROWS * (LSEURA + 1), 0);
+	if (!p.clubs.empty()) {
+		for (size_t i = 0; i < p.clubs.size() && i + 1 < DOC_CLUB_ROWS; i++)
+			wcsncpy(&b.clubRows[i * (LSEURA + 1)], p.clubs[i].c_str(), LSEURA);
+		prm.seuratulokset = true;
+		prm.docseurat = (wchar_t (*)[LSEURA + 1])&b.clubRows[0];
+	}
+	b.districtFlags.assign(200, 0);
+	if (!p.districts.empty()) {
+		for (size_t i = 0; i < p.districts.size(); i++)
+			if (p.districts[i] >= 1 && p.districts[i] <= 200)
+				b.districtFlags[p.districts[i] - 1] = 1;
+		prm.piiritulokset = true;
+		prm.docpiirit = &b.districtFlags[0];
+	}
+	b.sex = p.sex;
+	b.ages.assign(p.ageClasses.begin(), p.ageClasses.end());
+	b.ages.push_back(0);
+	if (!b.sex.empty() || p.ageClasses.size()) {
+		prm.optiot |= DOC_OPTALISRJ;
+		prm.sukuprajaus = b.sex.empty() ? NULL : (wchar_t *)b.sex.c_str();
+		prm.ikasarjat = p.ageClasses.empty() ? NULL : &b.ages[0];
+	}
+	prm.kaikkiva = p.splitsAll;
+	if (p.combined) {
+		prm.yhttuljarj = true;
+		prm.yhttulpaino = true;
+	}
+}
+
+// The pointers to the buffers, cleared when the buffers end.
+void clearFilters(tulostusparamtp &prm)
+{
+	prm.docseurat = 0;
+	prm.docpiirit = 0;
+	prm.sukuprajaus = 0;
+	prm.ikasarjat = 0;
+}
 
 // Reads the UTF-8 file the pipeline wrote, without a BOM, and deletes it.
 bool readDocFile(const wchar_t *tempFile, std::string &out, std::string &error)
@@ -118,6 +204,49 @@ unsigned long hkHtmlFormatHash(void)
 	return h;
 }
 
+namespace {
+
+unsigned long fontHash(unsigned long h, const GDIfontTp &f)
+{
+	// The settings only: the handle and the metrics change with the printer.
+	int v[6] = { f.fontfamily, f.pitch, f.size, f.bold, f.italic, f.line };
+	return fnv(h, v, sizeof(v));
+}
+
+// The page texts (kirjPaaAlku, kirjSivuAla, kirjLoppu; HkTulostus.cpp).
+unsigned long pageTextHash(unsigned long h)
+{
+	for (int i = 0; i < 4; i++) {
+		const lisatxttp &t = lisatxt[i];
+		int v[3] = { t.ytila, t.ypos, t.n_txt };
+		h = fnv(h, v, sizeof(v));
+		if (t.txts && t.n_txt > 0)
+			h = fnv(h, t.txts, t.n_txt * sizeof(txtTp));
+	}
+	return h;
+}
+
+} // namespace
+
+unsigned long hkPrintFormatHash(void)
+{
+	unsigned long h = 2166136261UL;
+	h = fnv(h, &tulosmuot, sizeof(tulosmuot));
+	h = fnv(h, prtflds, (n_prtflds + 1) * sizeof(FldFrmtTp));
+	h = fnv(h, &lsttulparam.tulmuot.amarg, sizeof(lsttulparam.tulmuot.amarg));
+	h = fnv(h, &lsttulparam.tulmuot.ymarg, sizeof(lsttulparam.tulmuot.ymarg));
+	h = fnv(h, &lsttulparam.tulmuot.marg, sizeof(lsttulparam.tulmuot.marg));
+	bool texts[4] = { lsttulparam.paa_alkuteksti, lsttulparam.sivu_alkuteksti, lsttulparam.sivu_alateksti,
+		lsttulparam.lopputeksti };
+	h = fnv(h, texts, sizeof(texts));
+	h = pageTextHash(h);
+	h = fontHash(h, DefFnt);
+	h = fontHash(h, TitleFnt);
+	h = fontHash(h, HeaderFnt);
+	h = fontHash(h, CourFnt);
+	return h;
+}
+
 bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &html, HkDocTimes &t,
 	HkDocLockFn onLock, void *ctx, std::string &error)
 {
@@ -144,44 +273,8 @@ bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &htm
 	prm.yksihtml = true;          // one page: class links are anchors (V-TLS-23)
 	prm.vainluku = true;          // nothing is saved or sent (V-TLS-2)
 	prm.docsink = p.sink;
-	prm.piste = p.piste;
-	prm.language = p.language;
-	prm.rajaus = (p.fromRank || p.toRank) ? L'P' : p.rajaus;
-	prm.enssija = p.fromRank ? p.fromRank : 1;
-	prm.viimsija = p.toRank ? p.toRank : 99999;
-	// Filters (V-TLS-10) as the print dialog sets them (list() in
-	// HkTulostus.cpp); the club and district lists go through the
-	// parameters, the program's own lists are not touched.
-	prm.tarkastamattomat = p.unchecked;
-	prm.sj_raja = 0;              // no "best N of every class" with a club or district list
-	std::vector<wchar_t> clubRows((DOC_CLUB_ROWS) * (LSEURA + 1), 0);
-	if (!p.clubs.empty()) {
-		for (size_t i = 0; i < p.clubs.size() && i + 1 < DOC_CLUB_ROWS; i++)
-			wcsncpy(&clubRows[i * (LSEURA + 1)], p.clubs[i].c_str(), LSEURA);
-		prm.seuratulokset = true;
-		prm.docseurat = (wchar_t (*)[LSEURA + 1])&clubRows[0];
-	}
-	std::vector<INT> districtFlags(200, 0);
-	if (!p.districts.empty()) {
-		for (size_t i = 0; i < p.districts.size(); i++)
-			if (p.districts[i] >= 1 && p.districts[i] <= 200)
-				districtFlags[p.districts[i] - 1] = 1;
-		prm.piiritulokset = true;
-		prm.docpiirit = &districtFlags[0];
-	}
-	std::wstring sex = p.sex;
-	std::vector<INT16> ages(p.ageClasses.begin(), p.ageClasses.end());
-	ages.push_back(0);
-	if (!sex.empty() || p.ageClasses.size()) {
-		prm.optiot |= DOC_OPTALISRJ;
-		prm.sukuprajaus = sex.empty() ? NULL : (wchar_t *)sex.c_str();
-		prm.ikasarjat = p.ageClasses.empty() ? NULL : &ages[0];
-	}
-	prm.kaikkiva = p.splitsAll;
-	if (p.combined) {
-		prm.yhttuljarj = true;
-		prm.yhttulpaino = true;
-	}
+	FilterBuffers buf;
+	setFilters(prm, p, buf);
 	prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
 	if (!prm.lstf) {
 		LeaveCriticalSection(&print_CriticalSection);
@@ -208,12 +301,157 @@ bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &htm
 	closeprfile(prm.lstf);
 	prm.lstf = NULL;
 	prm.docsink = 0;
-	prm.docseurat = 0;            // the buffers end here
-	prm.docpiirit = 0;
-	prm.sukuprajaus = 0;
-	prm.ikasarjat = 0;
+	clearFilters(prm);            // the buffers end here
 	LeaveCriticalSection(&print_CriticalSection);
 	return readDocFile(tempFile, html, error);
+}
+
+bool hkTulosPdf(const HkDocParams &p, const wchar_t *printer, const wchar_t *tempFile, std::string &pdf,
+	HkDocTimes &t, HkDocLockFn onLock, void *ctx, std::string &error, bool &unavailable, tp::GdiCapture *captured)
+{
+	pdf.clear();
+	t.captureMs = 0;
+	t.replayMs = 0;
+	unavailable = false;
+	tp::GdiCapture cap;
+
+	// 1. Capture (V-TVM-8): the pipeline runs as the program's printer
+	// list (list() with kohde P), drawing into the command list and
+	// measuring text on the PDF printer's information context.
+	EnterCriticalSection(&print_CriticalSection);
+	PRFILE *pf = openprfileGDIrec(printer, &cap, 1);
+	if (!pf) {
+		LeaveCriticalSection(&print_CriticalSection);
+		unavailable = true;
+		error = "the PDF printer could not be opened";
+		return false;
+	}
+	// The printer rows (prttulos) read the global field lists by field id,
+	// not tulprm->p_fld: the restricted columns are switched off there for
+	// the build and restored below, under print_CriticalSection (V-TLS-6).
+	FieldMask mask;
+	if (p.restricted) {
+		mask.hide(prtflds, n_prtflds);
+		mask.hide(prtfldsm, n_prtfldsm);
+		mask.hide(prtflds1, n_prtflds1);
+	}
+	// Print state shared with the program's own prints (globals of
+	// HkTulostus.cpp): kept as they were.
+	int inGDIdoc0 = inGDIdoc, potsfl0 = potsfl;
+	GDIfontTp currFnt0 = CurrFnt;
+	tulostusparamtp &prm = docPrm;
+	prm.nollaa();
+	prm.lstf = pf;
+	initgdiprinter(&prm);
+	prm.kohde = L'P';
+	prm.tulmuot = tulosmuot;
+	prm.paa_alkuteksti = lsttulparam.paa_alkuteksti;
+	prm.sivu_alkuteksti = lsttulparam.sivu_alkuteksti;
+	prm.sivu_alateksti = lsttulparam.sivu_alateksti;
+	prm.lopputeksti = lsttulparam.lopputeksti;
+	prm.tulmuot.amarg = lsttulparam.tulmuot.amarg;
+	prm.tulmuot.ymarg = lsttulparam.tulmuot.ymarg;
+	prm.tulmuot.marg = lsttulparam.tulmuot.marg;
+	prm.p_fld = prtflds;
+	prm.n_fld = n_prtflds;
+	prm.vainluku = true;          // nothing is saved or sent (V-TLS-2)
+	FilterBuffers buf;
+	setFilters(prm, p, buf);
+	inGDIdoc = 0;
+	DWORD t0 = GetTickCount();
+	EnterCriticalSection(&tall_CriticalSection);
+	if (onLock)
+		onLock(ctx, false);
+	INT l = 0, sv = 0;
+	initpage(&prm, NULL);
+	if (prm.paa_alkuteksti) {
+		kirjPaaAlku(&prm, &l);
+		potsfl = TRUE;
+	}
+	else if (paaots[0] && wcscmpU(paaots, sarjaots)) {
+		if (prm.tulmuot.esirivit) {
+			newline(&prm, prm.tulmuot.esirivit);
+			l = prm.tulmuot.esirivit;
+		}
+		paaots_on(&prm);
+		putfld(&prm, otsTeksti(NULL, paaots, 80, k_pv), 0, 80, 0, 0);
+		endline(&prm, -1);
+		paaots_pois(&prm);
+		if (tulostus_lisateksti_tul[0]) {
+			aliots_on(&prm);
+			putfld(&prm, tulostus_lisateksti_tul, 0, (int)wcslen(tulostus_lisateksti_tul), 0, 0);
+			endline(&prm, -1);
+			aliots_pois(&prm);
+		}
+		potsfl = TRUE;
+		l += 2;
+	}
+	bool pageClosed = false;
+	for (size_t i = 0; i < p.classes.size(); i++) {
+		INT srj = (INT)p.classes[i];
+		if (pageClosed)
+			initpage(&prm, NULL);
+		pageClosed = false;
+		if (nilm[srj])
+			tulostasarja(&srj, &prm, &l, &sv, LIST_AUTOTL);
+		// page_break=class (V-TLS-12): as the dialog's "every class on
+		// its own page".
+		if (p.pageBreak && l != 0 && i + 1 < p.classes.size()) {
+			if (prm.sivu_alateksti)
+				kirjSivuAla(&prm, &l);
+			endpage(&prm);
+			pageClosed = true;
+			l = 0;
+		}
+	}
+	if (l != 0) {
+		if (prm.sivu_alateksti)
+			kirjSivuAla(&prm, &l);
+		if (prm.lopputeksti)
+			kirjLoppu(&prm, &l);
+		endpage(&prm);
+	}
+	else if (prm.lopputeksti) {
+		kirjLoppu(&prm, &l);
+		endpage(&prm);
+	}
+	enddocGDI(pf);
+	if (onLock)
+		onLock(ctx, true);
+	LeaveCriticalSection(&tall_CriticalSection);
+	t.captureMs = (long)(GetTickCount() - t0);
+	closeprfile(pf);
+	prm.lstf = NULL;
+	clearFilters(prm);
+	inGDIdoc = inGDIdoc0;
+	potsfl = potsfl0;
+	CurrFnt = currFnt0;
+	mask.restore();
+	LeaveCriticalSection(&print_CriticalSection);
+	if (captured)
+		*captured = cap;
+
+	// 2. Replay outside the locks (V-TVM-8): the commands on the PDF
+	// printer into tempFile (V-TLS-30, V-TLS-31).
+	DWORD t1 = GetTickCount();
+	if (cap.aborted() || cap.pages() == 0) {
+		error = "the print made no pages";
+		return false;
+	}
+	if (!tp::replayGdi(cap, printer, tempFile, error)) {
+		_wremove(tempFile);
+		unavailable = true;
+		return false;
+	}
+	t.replayMs = (long)(GetTickCount() - t1);
+	if (!readDocFile(tempFile, pdf, error))
+		return false;
+	if (pdf.size() < 5 || pdf.compare(0, 5, "%PDF-") != 0) {
+		error = "the PDF printer did not write a PDF file";
+		unavailable = true;
+		return false;
+	}
+	return true;
 }
 
 bool hkTulosIof(const HkIofParams &p, const wchar_t *tempFile, std::string &xml, HkDocTimes &t,

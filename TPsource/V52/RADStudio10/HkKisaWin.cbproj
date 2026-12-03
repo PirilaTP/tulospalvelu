@@ -1067,6 +1067,9 @@
         <CppCompile Include="..\Tp\RestDocJson.cpp">
             <BuildOrder>182</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\PdfOutput.cpp">
+            <BuildOrder>183</BuildOrder>
+        </CppCompile>
         <None Include="..\Hk\BuildNo.h">
             <BuildOrder>103</BuildOrder>
         </None>

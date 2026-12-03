@@ -300,6 +300,50 @@ void closeprfile(PRFILE *pf)
 			prf[i] = NULL;
 	}
 
+// REST API (V-TVM-8): a GDI print file of printer whose drawing goes to
+// rec. ic != 0: an information context, which measures text without
+// starting the driver; else a device context (direct print, recorded too).
+// The same settings as openprfile gives a GDI printer.
+PRFILE *openprfileGDIrec(const wchar_t *printer, GdiRecorder *rec, int ic)
+{
+	int nprf;
+	HDC hdc;
+	PRFILE *pf;
+
+	for (nprf = 0; nprf < PRLKM; nprf++)
+		if (prf[nprf] == NULL)
+			break;
+	if (nprf == PRLKM || !rec)
+		return(NULL);
+	hdc = ic ? CreateICW(NULL, printer, NULL, NULL) : CreateDCW(NULL, printer, NULL, NULL);
+	if (!hdc)
+		return(NULL);
+	if ((pf = (PRFILE *)malloc(sizeof(PRFILE))) == NULL) {
+		DeleteDC(hdc);
+		return(NULL);
+		}
+	memset(pf, 0, sizeof(PRFILE));
+	prf[nprf] = pf;
+	pf->prno = 2;
+	pf->u.wp.hPrinter = hdc;
+	pf->u.wp.fname = (wchar_t *)printer;
+	pf->u.wp.rec = rec;
+	SetBkMode(hdc, TRANSPARENT);
+	pf->u.wp.xPage = GetDeviceCaps(hdc, HORZRES);
+	pf->u.wp.yPage = GetDeviceCaps(hdc, VERTRES);
+	pf->u.wp.xppi = GetDeviceCaps(hdc, LOGPIXELSX);
+	pf->u.wp.yppi = GetDeviceCaps(hdc, LOGPIXELSY);
+	pf->u.wp.GDIparam.bottommargin = GetDeviceCaps(hdc, PHYSICALOFFSETY);
+	pf->u.wp.GDIparam.leftmargin = GetDeviceCaps(hdc, PHYSICALOFFSETX);
+	pf->u.wp.GDIparam.topmargin = GDItopmarginDef * pf->u.wp.yppi / 72;
+	if (pf->u.wp.GDIparam.topmargin < pf->u.wp.GDIparam.bottommargin)
+		pf->u.wp.GDIparam.topmargin = pf->u.wp.GDIparam.bottommargin;
+	pf->u.wp.GDIparam.normalWeight = GDInormalWeightDef;
+	pf->u.wp.GDIparam.boldWeight = GDIboldWeightDef;
+	memcpy(pf->u.wp.GDIparam.fontName, GDIfontNames, sizeof(pf->u.wp.GDIparam.fontName));
+	return(pf);
+}
+
 static int SendCharsToPrinter(char *line, int len, PRFILE *pf)
 	{
 	DWORD dwBytesWritten;
@@ -467,6 +511,22 @@ wchar_t *prfname(PRFILE *pf)
 
 #ifdef GDIPRINTER
 
+// TextOutW, or to the recorder of a captured print (REST API, V-TVM-8).
+static BOOL gdiText(PRFILE *pf, int x, int y, wchar_t *st)
+{
+	int n = (int)wcslen(st);
+
+	if (pf->u.wp.rec) {
+		pf->u.wp.rec->textOut(x, y, st, n);
+		if (!pf->u.wp.rec->draw())
+			return(TRUE);
+		}
+	return(TextOutW((HDC)pf->u.wp.hPrinter, x, y, st, n));
+}
+
+// The device call is made unless the print is only captured.
+#define GDI_DRAWS(pf) (!(pf)->u.wp.rec || (pf)->u.wp.rec->draw())
+
 void getParamsGDI(PRFILE *pf, GDIparamtp *GDIparam)
 	{
 	if (!pf || pf->prno != 2 || !pf->u.wp.hPrinter)
@@ -591,6 +651,8 @@ int selectfontGDI(PRFILE *pf, GDIfontTp *fnt)
 		hObj = SelectObject((HDC)pf->u.wp.hPrinter, hFont);
 		if (!hObj)
 			hFont = NULL;
+		else if (pf->u.wp.rec)
+			pf->u.wp.rec->selectFont(hFont);
 		fnt->hfont = hFont;
 		pf->u.wp.GDIparam.Currentfont = *fnt;
 		}
@@ -641,7 +703,7 @@ int putfldGDI(char *str, int pos, int oik, int vpos, PRFILE *pf)
 		pos -= szMetric.cx;
 		}
 
-	TextOutW((HDC)pf->u.wp.hPrinter, pos, vpos, st, wcslen(st));
+	gdiText(pf, pos, vpos, st);
 
 	return(vpos*72/pf->u.wp.yppi);
 	}
@@ -684,7 +746,7 @@ int putwfldGDI(wchar_t *str, int pos, int oik, int vpos, PRFILE *pf)
 					GetTextExtentPoint32W((HDC)pf->u.wp.hPrinter, st, wcslen(st), &szMetric);
 					} while (i > 0 && pos + szMetric.cx > pf->u.wp.xPage - pf->u.wp.GDIparam.leftmargin
 						 - pf->u.wp.GDIparam.rightmargin);
-				ret = TextOutW((HDC)pf->u.wp.hPrinter, pos, vpos, st, wcslen(st));
+				ret = gdiText(pf, pos, vpos, st);
 				if (!ret)
 					break;
 				wmemmove(st, st+i+1, wcslen(st+i+1)+1);
@@ -701,7 +763,7 @@ int putwfldGDI(wchar_t *str, int pos, int oik, int vpos, PRFILE *pf)
 		}
 
 	if (ret)
-		ret = TextOutW((HDC)pf->u.wp.hPrinter, pos, vpos, st, wcslen(st));
+		ret = gdiText(pf, pos, vpos, st);
 
 	return(ret ? (vpos - pf->u.wp.top) * 72 / pf->u.wp.yppi : -9999);
 	}
@@ -731,13 +793,15 @@ int startdocGDI(PRFILE *pf)
 	memset( &di, 0, sizeof(DOCINFO) );
     di.cbSize = sizeof(DOCINFO); 
 	di.lpszDocName = L"Tulospalvelu";
-	 di.lpszOutput = (LPCWSTR) NULL;
+	 di.lpszOutput = (LPCWSTR) (pf->u.wp.rec ? pf->u.wp.rec->output() : NULL);
 	di.lpszDatatype = (LPCWSTR) NULL;
 	di.fwType = 0;
  
 	 // Begin a print job by calling the StartDoc function.
 
-	 nError = StartDocW((HDC)pf->u.wp.hPrinter, &di); 
+	 if (pf->u.wp.rec)
+		 pf->u.wp.rec->startDoc();
+	 nError = GDI_DRAWS(pf) ? StartDocW((HDC)pf->u.wp.hPrinter, &di) : 1;
 	 if (nError == SP_ERROR)
 	 { 
 		  writeerror_w(L"Virhe kirjoitintulostusta käynnistettäessä", 0);
@@ -774,7 +838,9 @@ int startpageGDI(PRFILE *pf)
     // Inform the driver that the application is about to begin 
     // sending data. 
  
-    nError = StartPage((HDC)pf->u.wp.hPrinter); 
+	if (pf->u.wp.rec)
+		pf->u.wp.rec->startPage();
+    nError = GDI_DRAWS(pf) ? StartPage((HDC)pf->u.wp.hPrinter) : 1;
 	 if (nError <= 0)
     { 
 		  writeerror_w(L"Virhe sivun tulostusta käynnistettäessä", 0);
@@ -802,7 +868,9 @@ int endpageGDI(PRFILE *pf)
 	   return(0);
 
    pf->u.wp.PageOpen = 0;
-   if ((ret = EndPage((HDC)pf->u.wp.hPrinter)) <= 0) {
+   if (pf->u.wp.rec)
+	   pf->u.wp.rec->endPage();
+   if ((ret = GDI_DRAWS(pf) ? EndPage((HDC)pf->u.wp.hPrinter) : 1) <= 0) {
       EndDoc((HDC)pf->u.wp.hPrinter);
       DeleteDC((HDC)pf->u.wp.hPrinter);
       pf->u.wp.hPrinter = 0;
@@ -821,7 +889,9 @@ int enddocGDI(PRFILE *pf)
 		endpageGDI(pf);
     pf->u.wp.PageOpen = 0;
 	pf->u.wp.DocOpen = 0;
-    if (EndDoc((HDC)pf->u.wp.hPrinter) <= 0) {
+    if (pf->u.wp.rec)
+		pf->u.wp.rec->endDoc();
+    if ((GDI_DRAWS(pf) ? EndDoc((HDC)pf->u.wp.hPrinter) : 1) <= 0) {
 		DeleteDC((HDC)pf->u.wp.hPrinter );
 		pf->u.wp.hPrinter = 0;
 		return(1);
@@ -837,7 +907,9 @@ int abortdocGDI(PRFILE *pf)
 	   return(1);
     pf->u.wp.PageOpen = 0;
 	pf->u.wp.DocOpen = 0;
-   if (AbortDoc((HDC)pf->u.wp.hPrinter) <= 0) {
+   if (pf->u.wp.rec)
+	   pf->u.wp.rec->abortDoc();
+   if ((GDI_DRAWS(pf) ? AbortDoc((HDC)pf->u.wp.hPrinter) : 1) <= 0) {
       DeleteDC((HDC)pf->u.wp.hPrinter );
       pf->u.wp.hPrinter = 0;
       return(1);

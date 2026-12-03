@@ -654,6 +654,9 @@
         <CppCompile Include="..\Tp\RestDocJson.cpp">
             <BuildOrder>180</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\PdfOutput.cpp">
+            <BuildOrder>181</BuildOrder>
+        </CppCompile>
         <None Include="..\INCLUDE\tputil.h">
             <BuildOrder>14</BuildOrder>
         </None>

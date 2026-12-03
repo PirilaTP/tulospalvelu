@@ -19,6 +19,7 @@
 #include "RestDocJson.h"
 #include "DocSinkCheck.h"
 #include "IofCheck.h"
+#include "PdfOutput.h"
 
 int luesarjat(void);   // Juk/vSarjat.cpp
 void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);
@@ -369,4 +370,126 @@ TEST_CASE("V-TST-4c relay API IOF XML is the program's IOF export")
 	std::string sample = readFile("expected_iof.xml");
 	REQUIRE(sample.size() > 0);
 	CHECK(norm == iofcheck::withoutCr(sample));
+}
+
+extern INT potsfl;
+void paaots_on(tulostusparamtp *tulprm);     // Juk/VTulostus.cpp
+void paaots_pois(tulostusparamtp *tulprm);
+
+namespace {
+
+const wchar_t *PDF_PRINTER = L"Microsoft Print to PDF";
+
+std::wstring withoutPrintTime(const std::wstring &s)
+{
+	std::wstring out;
+	size_t p = 0;
+	while (p < s.size()) {
+		size_t e = s.find(L'\n', p);
+		e = e == std::wstring::npos ? s.size() : e + 1;
+		std::wstring line = s.substr(p, e - p);
+		if (line.find(L"Tulostettu") == std::wstring::npos)
+			out += line;
+		p = e;
+	}
+	return out;
+}
+
+// The program's own printer list of the team results of class 0 as list()
+// makes it (kohde P: tulosmuot, prtflds, osuus 0, viimos V), drawn on the
+// PDF printer into file and recorded as well (a direct GDI print).
+tp::GdiCapture programPdf(const wchar_t *file)
+{
+	tp::GdiCapture direct(true, file);
+	tulostusparamtp &prm = g_prm;
+	prm.nollaa();
+	prm.lstf = openprfileGDIrec(PDF_PRINTER, &direct, 0);
+	REQUIRE(prm.lstf != NULL);
+	EnterCriticalSection(&print_CriticalSection);
+	prm.printer = GDIPRINTER;
+	prm.tulmuot = tulosmuot;
+	initgdiprinter(&prm);
+	prm.kohde = L'P';
+	prm.p_fld = prtflds;
+	prm.rajaus = L'L';
+	prm.enssija = 1;
+	prm.viimsija = 9999;
+	prm.sj_raja = 0;
+	prm.osuus = 0;
+	prm.viimos = L'V';
+	INT l = 0, sv = 0, srj = 0;
+	initpage(&prm, NULL);
+	if (paaots[0] && wcscmpU(paaots, sarjaots)) {
+		paaots_on(&prm);
+		putfld(&prm, paaots, 0, 80, 0, 0);
+		endline(&prm, -1);
+		paaots_pois(&prm);
+		potsfl = TRUE;
+		l += 2;
+	}
+	tulostasarja(&srj, &prm, &l, &sv, TRUE);   // console build: no keyboard polling
+	if (l != 0)
+		endpage(&prm);
+	enddocGDI(prm.lstf);
+	LeaveCriticalSection(&print_CriticalSection);
+	closeprfile(prm.lstf);
+	prm.lstf = NULL;
+	return direct;
+}
+
+} // namespace
+
+TEST_CASE("V-TST-4e relay API PDF: capture and replay equal the program's printer list")
+{
+	fixture();
+	if (!tp::pdfPrinterAvailable(PDF_PRINTER)) {
+		tp::reportSkip("Microsoft Print to PDF is not installed");
+		return;
+	}
+	wcscpy(paaots, L"Viestikisa");
+	std::string mem = std::string(kilparr, (size_t)datf2.numrec * kilpparam.kilprecsize);
+	std::string kilpBefore = readFile(dataf2name);
+	int inGDIdoc0 = inGDIdoc;
+	VDocParams p;
+	p.classes.push_back(0);
+	p.restricted = false;
+	std::string pdf, err;
+	VDocTimes t;
+	bool unavailable = true;
+	tp::GdiCapture cap;
+	bool built = vTulosPdf(p, PDF_PRINTER, L"api_tmp.pdf", pdf, t, 0, 0, err, unavailable, &cap);
+	INFO("error: " << err);
+	REQUIRE(built);
+	CHECK_FALSE(unavailable);
+	CHECK(tp::fileSize("api_tmp.pdf") < 0);
+	CHECK(std::string(kilparr, (size_t)datf2.numrec * kilpparam.kilprecsize) == mem);   // V-TLS-2
+	CHECK(readFile(dataf2name) == kilpBefore);
+	CHECK(inGDIdoc == inGDIdoc0);
+	CHECK(pdf.compare(0, 5, "%PDF-") == 0);
+	int apiPages = tp::pdfPageCount(pdf);
+	tp::info(tp::fmt("api pdf %d bytes, %d pages, %d commands, capture %ld ms, replay %ld ms", (int)pdf.size(),
+		apiPages, (int)cap.commands().size(), t.captureMs, t.replayMs));
+	CHECK(apiPages == cap.pages());
+	CHECK(apiPages >= 1);
+	std::wstring text = cap.pageText();
+	CHECK(text.find(L"OK A") != std::wstring::npos);
+	CHECK(text.find(L"Viestikisa") != std::wstring::npos);
+
+	tp::GdiCapture direct = programPdf(L"direct.pdf");
+	REQUIRE(tp::waitForPdf(L"direct.pdf", 30000));
+	std::string directPdf = readFile("direct.pdf");
+	CHECK(tp::pdfPageCount(directPdf) == apiPages);
+	CHECK(direct.pages() == cap.pages());
+	CHECK(withoutPrintTime(direct.pageText()) == withoutPrintTime(text));
+
+	// Leg results are their own list (V-TLS-11).
+	p.leg = 1;
+	tp::GdiCapture leg;
+	REQUIRE(vTulosPdf(p, PDF_PRINTER, L"api_tmp.pdf", pdf, t, 0, 0, err, unavailable, &leg));
+	CHECK(leg.pageText() != text);
+	CHECK(leg.pageText().find(L"OK A") != std::wstring::npos);
+
+	unavailable = false;
+	CHECK_FALSE(vTulosPdf(p, L"No such printer 1234", L"api_tmp.pdf", pdf, t, 0, 0, err, unavailable));
+	CHECK(unavailable);
 }

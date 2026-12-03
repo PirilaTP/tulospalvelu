@@ -204,6 +204,14 @@ bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error, D
 		if (docWorker->start()) {
 			service->setDocStore(docStore);
 			restApiLog("documents worker started");
+			// PDF result lists need the printer of documents.pdf_printer
+			// (V-TLS-30, V-TLS-32): an information context starts no driver.
+			HDC ic = CreateICW(NULL, widen(cfg.documents.pdfPrinter).c_str(), NULL, NULL);
+			service->setPdfAvailable(ic != NULL);
+			if (ic)
+				DeleteDC(ic);
+			restApiLog(std::string(ic ? "documents pdf printer " : "warning documents pdf_unavailable printer ") +
+				cfg.documents.pdfPrinter + (ic ? " available" : " not found: PDF lists answer 503"));
 		}
 		else
 			restApiLog("error documents worker not started: result lists answer 503");

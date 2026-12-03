@@ -63,7 +63,10 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_RESULTS_CLASS_JSON, "GET", "/api/v1/results/classes/{class}.json", "getClassResultsJson", ACCESS_ROLES, READ, DOMAIN_ANY },
 	{ R_V1_RESULTS_LEG_JSON, "GET", "/api/v1/results/classes/{class}/legs/{leg}.json", "getLegResultsJson", ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
 	{ R_V1_RESULTS_JSON,      "GET", "/api/v1/results.json",           "getResultsJson",      ACCESS_ROLES, READ, DOMAIN_ANY },
-	{ R_V1_RESULTS_IOF,       "GET", "/api/v1/results/iof.xml",        "getResultsIofXml",    ACCESS_ROLES, READ, DOMAIN_ANY }
+	{ R_V1_RESULTS_IOF,       "GET", "/api/v1/results/iof.xml",        "getResultsIofXml",    ACCESS_ROLES, READ, DOMAIN_ANY },
+	{ R_V1_RESULTS_CLASS_PDF, "GET", "/api/v1/results/classes/{class}.pdf", "getClassResultsPdf", ACCESS_ROLES, READ, DOMAIN_ANY },
+	{ R_V1_RESULTS_LEG_PDF,  "GET", "/api/v1/results/classes/{class}/legs/{leg}.pdf", "getLegResultsPdf", ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
+	{ R_V1_RESULTS_PDF,       "GET", "/api/v1/results.pdf",            "getResultsPdf",       ACCESS_ROLES, READ, DOMAIN_ANY }
 };
 
 typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];

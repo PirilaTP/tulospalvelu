@@ -60,7 +60,7 @@ bool boolParam(const std::string &s, bool &out)
 
 // V-TLS-10 parameters not implemented in this version (batch 3c, 12.9).
 const char *const NOT_YET[] = {
-	"subclass", "typed", "page_break", 0
+	"subclass", "typed", 0
 };
 
 // A string inside the job spec: bytes other than ASCII letters, digits,
@@ -206,24 +206,27 @@ bool isResultDocRoute(RouteId id)
 {
 	return id == R_V1_RESULTS_CLASS_HTML || id == R_V1_RESULTS_LEG_HTML || id == R_V1_RESULTS_HTML ||
 		id == R_V1_RESULTS_CLASS_JSON || id == R_V1_RESULTS_LEG_JSON || id == R_V1_RESULTS_JSON ||
-		id == R_V1_RESULTS_IOF;
+		id == R_V1_RESULTS_IOF || id == R_V1_RESULTS_CLASS_PDF || id == R_V1_RESULTS_LEG_PDF ||
+		id == R_V1_RESULTS_PDF;
 }
 
 int resultDocRouteFormat(RouteId id)
 {
 	if (id == R_V1_RESULTS_IOF)
 		return DOC_IOF;
+	if (id == R_V1_RESULTS_CLASS_PDF || id == R_V1_RESULTS_LEG_PDF || id == R_V1_RESULTS_PDF)
+		return DOC_PDF;
 	return (id == R_V1_RESULTS_CLASS_JSON || id == R_V1_RESULTS_LEG_JSON || id == R_V1_RESULTS_JSON) ? DOC_JSON : DOC_HTML;
 }
 
 bool resultDocRouteLeg(RouteId id)
 {
-	return id == R_V1_RESULTS_LEG_HTML || id == R_V1_RESULTS_LEG_JSON;
+	return id == R_V1_RESULTS_LEG_HTML || id == R_V1_RESULTS_LEG_JSON || id == R_V1_RESULTS_LEG_PDF;
 }
 
 bool resultDocRouteMulti(RouteId id)
 {
-	return id == R_V1_RESULTS_HTML || id == R_V1_RESULTS_JSON;
+	return id == R_V1_RESULTS_HTML || id == R_V1_RESULTS_JSON || id == R_V1_RESULTS_PDF;
 }
 
 bool parseResultDocQuery(RouteId id, const RouteMatch &m, const HttpRequest &req, ResultDocQuery &q,
@@ -264,7 +267,7 @@ bool parseResultDocQuery(RouteId id, const RouteMatch &m, const HttpRequest &req
 		}
 		if (n == "classes") {
 			if (!resultDocRouteMulti(id)) {
-				message = "classes is for /api/v1/results.html and .json only.";
+				message = "classes is for /api/v1/results.html, .json and .pdf only.";
 				return false;
 			}
 			splitList(v, q.classes);
@@ -290,6 +293,10 @@ bool parseResultDocQuery(RouteId id, const RouteMatch &m, const HttpRequest &req
 				return false;
 			}
 			q.mobile = v == "mobile";
+			if (q.mobile && q.format == DOC_PDF) {
+				message = "style=mobile is for HTML lists; the PDF uses the program's printer format.";
+				return false;
+			}
 		}
 		else if (n == "fragment") {
 			if (!boolParam(v, q.fragment)) {
@@ -428,6 +435,17 @@ bool parseResultDocQuery(RouteId id, const RouteMatch &m, const HttpRequest &req
 				return false;
 			}
 		}
+		else if (n == "page_break") {
+			if (v != "class" && v != "auto") {
+				message = "page_break must be class or auto.";
+				return false;
+			}
+			if (q.format != DOC_PDF) {
+				message = "page_break is for PDF lists only.";
+				return false;
+			}
+			q.pageBreak = v == "class";
+		}
 		else if (n == "legs") {
 			if (v != "all") {
 				message = "legs must be all.";
@@ -487,6 +505,7 @@ std::string ResultDocSpec::encode() const
 	s += ";di=";
 	for (size_t i = 0; i < districts.size(); i++)
 		s += (i ? "," : "") + decimal(districts[i]);
+	s += std::string(";pb=") + (pageBreak ? "1" : "0");
 	s += std::string(";sp=") + (splits ? "1" : "0") + ";ns=";
 	for (size_t i = 0; i < noSplits.size(); i++)
 		s += (i ? "," : "") + decimal(noSplits[i]);
@@ -577,6 +596,9 @@ bool ResultDocSpec::decode(const std::string &s, ResultDocSpec &out)
 		if (p < s.size() && s[p] == ',')
 			p++;
 	}
+	if (!expect(s, p, ";pb=") || !readInt(s, p, v))
+		return false;
+	r.pageBreak = v != 0;
 	if (!expect(s, p, ";sp=") || !readInt(s, p, v) || !expect(s, p, ";ns="))
 		return false;
 	r.splits = v != 0;

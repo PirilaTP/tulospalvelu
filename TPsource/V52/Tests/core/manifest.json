@@ -784,6 +784,34 @@
       ]
     },
     {
+      "id": "hk-doc-pdf",
+      "program": "TpCoreHk",
+      "test_case": "V-TST-4e HK API PDF: capture and replay equal the program's printer list",
+      "kind": "control",
+      "expected": "PASS: the PDF of the capture and replay has the same pages and the same text at the same places as the program's direct print on Microsoft Print to PDF; KILP.DAT and the program's print state unchanged; no card column for the public; an unknown printer is unavailable (SKIP without Microsoft Print to PDF)",
+      "timeout": 90,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "juk-doc-pdf",
+      "program": "TpCoreJuk",
+      "test_case": "V-TST-4e relay API PDF: capture and replay equal the program's printer list",
+      "kind": "control",
+      "expected": "PASS: the PDF of the capture and replay has the same pages and text as the program's direct print on Microsoft Print to PDF; the records and KILP.DAT unchanged; leg results are their own list; an unknown printer is unavailable (SKIP without Microsoft Print to PDF)",
+      "timeout": 90,
+      "data": [
+        {
+          "src": "data/juk/vtst3_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
       "id": "juk-doc-iof",
       "program": "TpCoreJuk",
       "test_case": "V-TST-4c relay API IOF XML is the program's IOF export",

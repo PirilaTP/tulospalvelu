@@ -20,6 +20,7 @@
 #include "RestDocJson.h"
 #include "DocSinkCheck.h"
 #include "IofCheck.h"
+#include "PdfOutput.h"
 #include <stdio.h>
 #include <string>
 
@@ -28,6 +29,7 @@ void htmlloppu(tulostusparamtp *tulprm);
 int xmlots(tulostusparamtp *tulprm);     // Hk/HkXmlTulokset.cpp
 int xmlloppu(tulostusparamtp *tulprm);
 extern wchar_t seuranimi[][LSEURA+1];   // Hk/HkTulostus.cpp
+extern INT potsfl;
 
 namespace {
 
@@ -474,4 +476,169 @@ TEST_CASE("V-TST-4c HK API IOF XML is the program's IOF export")
 	std::string sample = readFile("expected_iof.xml");
 	REQUIRE(sample.size() > 0);
 	CHECK(norm == iofcheck::withoutCr(sample));
+}
+
+namespace {
+
+const wchar_t *PDF_PRINTER = L"Microsoft Print to PDF";
+
+// The page text without the line of the print time ("Tulostettu ... klo
+// ..."), which differs between two prints.
+std::wstring withoutPrintTime(const std::wstring &s)
+{
+	std::wstring out;
+	size_t p = 0;
+	while (p < s.size()) {
+		size_t e = s.find(L'\n', p);
+		e = e == std::wstring::npos ? s.size() : e + 1;
+		std::wstring line = s.substr(p, e - p);
+		if (line.find(L"Tulostettu") == std::wstring::npos)
+			out += line;
+		p = e;
+	}
+	return out;
+}
+
+// The text of a capture into a UTF-8 file (the sandbox is kept when the
+// test fails).
+void saveText(const char *name, const std::wstring &w)
+{
+	int n = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), 0, 0, 0, 0);
+	std::string s(n > 0 ? n : 0, '\0');
+	if (n > 0)
+		WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), &s[0], n, 0, 0);
+	FILE *f = fopen(name, "wb");
+	if (f) {
+		fwrite(s.data(), 1, s.size(), f);
+		fclose(f);
+	}
+}
+
+// The program's own printer list of class 0 as list() makes it (kohde P:
+// tulosmuot, prtflds, the page texts, the main title), drawn on the PDF
+// printer into file and recorded as well (a direct GDI print).
+tp::GdiCapture programPdf(const wchar_t *file)
+{
+	tp::GdiCapture direct(true, file);
+	tulostusparamtp &prm = g_prm;
+	prm.nollaa();
+	prm.lstf = openprfileGDIrec(PDF_PRINTER, &direct, 0);
+	REQUIRE(prm.lstf != NULL);
+	EnterCriticalSection(&print_CriticalSection);
+	initgdiprinter(&prm);
+	prm.kohde = L'P';
+	prm.tulmuot = tulosmuot;
+	prm.paa_alkuteksti = lsttulparam.paa_alkuteksti;
+	prm.sivu_alkuteksti = lsttulparam.sivu_alkuteksti;
+	prm.sivu_alateksti = lsttulparam.sivu_alateksti;
+	prm.lopputeksti = lsttulparam.lopputeksti;
+	prm.tulmuot.amarg = lsttulparam.tulmuot.amarg;
+	prm.tulmuot.ymarg = lsttulparam.tulmuot.ymarg;
+	prm.tulmuot.marg = lsttulparam.tulmuot.marg;
+	prm.p_fld = prtflds;
+	prm.n_fld = n_prtflds;
+	prm.rajaus = L'L';
+	prm.enssija = 1;
+	prm.viimsija = 99999;
+	prm.sj_raja = 0;
+	INT l = 0, sv = 0, srj = 0;
+	initpage(&prm, NULL);
+	if (paaots[0] && wcscmpU(paaots, sarjaots)) {
+		paaots_on(&prm);
+		putfld(&prm, otsTeksti(NULL, paaots, 80, k_pv), 0, 80, 0, 0);
+		endline(&prm, -1);
+		paaots_pois(&prm);
+		potsfl = TRUE;
+		l += 2;
+	}
+	tulostasarja(&srj, &prm, &l, &sv, TRUE);   // console build: no keyboard polling
+	if (l != 0)
+		endpage(&prm);
+	enddocGDI(prm.lstf);
+	LeaveCriticalSection(&print_CriticalSection);
+	closeprfile(prm.lstf);
+	prm.lstf = NULL;
+	return direct;
+}
+
+} // namespace
+
+TEST_CASE("V-TST-4e HK API PDF: capture and replay equal the program's printer list")
+{
+	fixture();
+	if (!tp::pdfPrinterAvailable(PDF_PRINTER)) {
+		tp::reportSkip("Microsoft Print to PDF is not installed");
+		return;
+	}
+	wcscpy(paaots, L"Testikisa");
+	std::string kilpBefore = readFile("KILP.DAT");
+	int inGDIdoc0 = inGDIdoc;
+	GDIfontTp curr0 = CurrFnt;
+	HkDocParams p;
+	p.classes.push_back(0);
+	p.restricted = false;
+	std::string pdf, err;
+	HkDocTimes t;
+	bool unavailable = true;
+	tp::GdiCapture cap;
+	g_lockCalls = 0;
+	bool built = hkTulosPdf(p, PDF_PRINTER, L"api_tmp.pdf", pdf, t, onLock, 0, err, unavailable, &cap);
+	INFO("error: " << err);
+	REQUIRE(built);
+	CHECK(err.empty());
+	CHECK_FALSE(unavailable);
+	CHECK(g_lockCalls == 2);
+	CHECK(tp::fileSize("api_tmp.pdf") < 0);                // removed
+	CHECK(readFile("KILP.DAT") == kilpBefore);              // V-TLS-2
+	CHECK(inGDIdoc == inGDIdoc0);                           // the program's print state is kept
+	CHECK(memcmp(&CurrFnt, &curr0, sizeof(CurrFnt)) == 0);
+	REQUIRE(pdf.size() > 100);
+	CHECK(pdf.compare(0, 5, "%PDF-") == 0);
+	int apiPages = tp::pdfPageCount(pdf);
+	tp::info(tp::fmt("api pdf %d bytes, %d pages, %d commands, capture %ld ms, replay %ld ms", (int)pdf.size(),
+		apiPages, (int)cap.commands().size(), t.captureMs, t.replayMs));
+	CHECK(apiPages == cap.pages());
+	CHECK(apiPages >= 1);
+	std::wstring text = cap.pageText();
+	CHECK(text.find(L"Aalto") != std::wstring::npos);
+	CHECK(text.find(L"OK \x00c4\x00e4ni") != std::wstring::npos);   // Unicode as wide text (V-TLS-30)
+	CHECK(text.find(L"Testikisa") != std::wstring::npos);
+
+	// The program's own print of the same list on the same printer: the
+	// same pages and the same text at the same places (V-TST-4 e).
+	tp::GdiCapture direct = programPdf(L"direct.pdf");
+	REQUIRE(tp::waitForPdf(L"direct.pdf", 30000));         // written by the spooler after EndDoc
+	std::string directPdf = readFile("direct.pdf");
+	REQUIRE(directPdf.size() > 100);
+	tp::info(tp::fmt("direct pdf %d bytes, %d pages", (int)directPdf.size(), tp::pdfPageCount(directPdf)));
+	CHECK(tp::pdfPageCount(directPdf) == apiPages);
+	CHECK(direct.pages() == cap.pages());
+	saveText("api_text.txt", text);
+	saveText("direct_text.txt", direct.pageText());
+	CHECK(text.find(L"Tulostettu") != std::wstring::npos);
+	CHECK(direct.pageText().find(L"Tulostettu") != std::wstring::npos);
+	CHECK(withoutPrintTime(direct.pageText()) == withoutPrintTime(text));
+
+	// The card column, when on, is in the full list only (V-TLS-6).
+	int badge = -1;
+	for (int i = 0; i < n_prtflds; i++)
+		if (prtflds[i].id == F_BADGE)
+			badge = i;
+	if (badge >= 0 && prtflds[badge].pos > 0) {
+		prtflds[badge].len = 8;
+		tp::GdiCapture full, pub;
+		REQUIRE(hkTulosPdf(p, PDF_PRINTER, L"api_tmp.pdf", pdf, t, 0, 0, err, unavailable, &full));
+		p.restricted = true;
+		REQUIRE(hkTulosPdf(p, PDF_PRINTER, L"api_tmp.pdf", pdf, t, 0, 0, err, unavailable, &pub));
+		saveText("full_text.txt", full.pageText());
+		saveText("public_text.txt", pub.pageText());
+		CHECK(full.pageText().find(L"500001") != std::wstring::npos);
+		CHECK(pub.pageText().find(L"500001") == std::wstring::npos);
+		CHECK(prtflds[badge].len == 8);                     // the program's list is unchanged
+	}
+
+	// A printer that does not exist: unavailable (503 pdf_unavailable).
+	unavailable = false;
+	CHECK_FALSE(hkTulosPdf(p, L"No such printer 1234", L"api_tmp.pdf", pdf, t, 0, 0, err, unavailable));
+	CHECK(unavailable);
 }

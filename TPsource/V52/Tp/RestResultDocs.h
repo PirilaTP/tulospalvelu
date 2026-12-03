@@ -74,9 +74,11 @@ struct ResultDocQuery {
 	// Batch 4: IOF XML of the whole competition (V-TLS-40 - V-TLS-42); it
 	// takes stage, splits and download only.
 	bool splits;                        // splits=true|false: SplitTime (the default true)
+	// Batch 5: PDF (V-TLS-12)
+	bool pageBreak;                     // page_break=class: every class on a new page
 	ResultDocQuery() : format(DOC_HTML), fromRank(0), toRank(0), mobile(false), fragment(false),
 		download(true), select(SEL_FINISHED), splitsAll(false), startTimes(false), stage(0), combined(false),
-		legsAll(false), splits(true) {}
+		legsAll(false), splits(true), pageBreak(false) {}
 };
 
 // Reads the parameters of a result list operation. False with an error
@@ -112,9 +114,10 @@ struct ResultDocSpec {
 	// Batch 4: IOF XML (classes = every class with entries)
 	bool splits;                        // SplitTime (V-TLS-42)
 	std::vector<int> noSplits;          // classes with a split point hidden from the role (V-TLS-6)
+	bool pageBreak;                     // batch 5, PDF: every class on a new page (V-TLS-12)
 	ResultDocSpec() : format(DOC_HTML), leg(-1), point(0), fromRank(0), toRank(0), mobile(false),
 		fragment(false), language(0), restricted(true), select(SEL_FINISHED), splitsAll(false),
-		startTimes(false), combined(false), legsAll(false), splits(false) {}
+		startTimes(false), combined(false), legsAll(false), splits(false), pageBreak(false) {}
 	std::string encode() const;
 	static bool decode(const std::string &s, ResultDocSpec &out);
 };

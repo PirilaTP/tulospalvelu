@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10). |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -2407,3 +2407,94 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
 125. **IOF XML -skeemaa ei tallenneta repositorioon** (ei lisenssiä), vaan se ladataan
      kiinnitetystä commitista ja tarkistetaan tiivisteellä. Validoidut näytteet ovat
      repositoriossa, ja ydintesti vertaa rajapinnan tulostetta niihin.
+
+### 12.11 Erä 5: PDF-tulosluettelot (tehty 2026-12-03)
+
+Luku kuvaa tehtyä koodia (laji A), ellei toisin mainita.
+
+**Päätepisteet** (V-TLS-30–34, V-TLS-12). Molemmissa ohjelmissa:
+- `GET /api/v1/results/classes/{class}.pdf`
+- viestissä `…/legs/{leg}.pdf`
+- `GET /api/v1/results.pdf?classes=`
+
+Parametrit ovat samat kuin HTML-luettelossa paitsi `style` ja `fragment`, jotka ovat vain HTML:lle
+(400). Uusi parametri `page_break=class|auto` on vain PDF:lle: `class` aloittaa jokaisen sarjan
+uudelta sivulta kuten tulostusikkunan valinta, ja `auto` (oletus) sivuttaa kuten ohjelman
+kirjoitintuloste.
+
+**Kaappaus ja toisto (V-TVM-8, päätös 12.4/5).**
+
+| Osa | Toteutus |
+|---|---|
+| `GdiRecorder` (`include/tputil.h`) | Rajapintaluokka. `PRFILE`-rakenteen GDI-osa sai kentän `rec`. Kun se on asetettu, `Wrttext.cpp`:n GDI-funktiot antavat piirtokutsut (`StartDoc`, `StartPage`, fontin valinta, `TextOut`, `EndPage`, `EndDoc`, `AbortDoc`) tallentimelle eivätkä kutsu laitetta. Tekstin mittaus (`GetTextExtentPoint32W`, fontin valinta) tehdään edelleen kirjoittimen kontekstissa. Ilman tallenninta koodi toimii kuten ennen. |
+| `openprfileGDIrec` (`tputilv2/Wrttext.cpp`) | Avaa GDI-tulostetiedoston kirjoittimen **tietokontekstiin** (`CreateICW`), jolloin ajuria ei käynnistetä ja mitään ei tulosteta. Asetukset ovat samat kuin `openprfile` antaa GDI-kirjoittimelle. Testit käyttävät samaa funktiota laitekontekstilla. |
+| `Tp/PdfOutput` (uusi, V-TLS-34) | `GdiCapture` tallentaa komentolistan; fontit tallennetaan `LOGFONTW`-tietoina, koska ohjelman fonttikahvoja käytetään myöhemmin muillakin kirjoittimilla. `replayGdi` toistaa listan PDF-kirjoittimelle tiedostoon (`DOCINFO.lpszOutput`), joten tallennusikkunaa ei avata. Vain tämä kerros tuntee ajurin; oma PDF-kirjoitin (V-TLS-35) voi korvata sen myöhemmin. |
+| `hkTulosPdf`, `vTulosPdf` | Putki ajetaan kuten `list()` kirjoitintulosteelle (kohde `P`): `tulosmuot`, kirjoittimen kentät, marginaalit, HK:ssa sivutekstit, pääotsikko, sivutus ja lopputekstit. Kaappaus tehdään `print_CriticalSection`in ja `tall_CriticalSection`in alla lukutilassa (V-TLS-2), ja toisto lukkojen jälkeen. Rajausparametrit ovat samat kuin HTML:ssä (yhteinen `setFilters`). |
+| Ohjelman tulostustila | `inGDIdoc`, `potsfl` ja `CurrFnt` tallennetaan ennen ajoa ja palautetaan sen jälkeen, joten rajapinta ei sotke ohjelman omaa jatkuvaa sivutulostetta. |
+| Rajoitetut sarakkeet (V-TLS-6) | Kirjoitinrivit (`prttulos`) lukevat globaaleja kenttälistoja kenttätunnuksen mukaan (`prtflds`, `prtfldsm`, `prtflds1`; viestissä `prtflds`, `prtfldsk`), eivät `tulprm->p_fld`:tä. Kortin ja lisenssinumeroiden sarakkeet piilotetaan listoista ajon ajaksi ja palautetaan `print_CriticalSection`in alla, kuten viestin HTML-luettelossa. |
+| Valmis tiedosto | Microsoft Print to PDF kirjoittaa tiedoston taustatulostuksen kautta vasta `EndDoc`-kutsun jälkeen. `waitForPdf` odottaa, kunnes tiedoston voi avata ilman jakoa ja se päättyy `%%EOF`-merkintään (enintään 30 s). |
+| Saatavuus (V-TLS-32) | Käynnistyksessä `restApiStart` avaa kirjoittimen (`documents.pdf_printer`) tietokontekstiin ja kirjaa tuloksen lokiin. Tieto näkyy kentissä `features.documents.pdf` ja `status/api` `pdf_printer` (`available`, `printer`). Jos kirjoitinta ei löytynyt, PDF-pyyntöön vastataan heti 503 `pdf_unavailable` jonoon menemättä. Myös toiston virhe on 503 `pdf_unavailable`, ja syy kirjataan lokiin. |
+| Välimuisti | Versioon on lisätty kirjoitinmuotoilun tiiviste: `tulosmuot`, kirjoittimen kentät, fonttien asetukset, HK:ssa marginaalit ja sivutekstit (`lisatxt`). Muoto `DOC_PDF` käyttää jo erässä 2 tehtyä prioriteettia ja tiheintä muodostusväliä `documents.min_interval_pdf_s`. Määrittelyssä on uusi kenttä `pageBreak` (`;pb=`). Tilastoihin kirjautuvat kaappaus- ja toistoaika erikseen. |
+
+**Havainnot nykyisestä koodista (laji A):**
+- Kirjoitinputki lukee kenttälistan globaalista taulukosta (`prttulos`: `fld = prtflds`), vaikka
+  `tulostusparamtp` välittää myös `p_fld`-osoittimen. Siksi rajoitettu kopio ei riitä.
+- Fonttien kahvat (`GDIfontTp.hfont`) säilytetään globaaleissa fonttitaulukoissa koko ajon ajan, ja
+  fontin koko lasketaan ensimmäisen käyttökerran kirjoittimen tarkkuudella. Jos ohjelma tulostaa
+  kirjoittimille, joiden tarkkuus eroaa, koot voivat erota. Tämä koskee jo nykyistä ohjelmaa;
+  rajapinta ei muuta fonttitaulukoita (Microsoft Print to PDF on 600 dpi).
+- `list()` ei nollaa `inGDIdoc`-lippua kirjoitintulosteen jälkeen (`enddocGDI` suoraan). Asia ei
+  näy käytössä, koska `startpageGDI` aloittaa dokumentin tarvittaessa.
+- Viestin `list()` ei kopioi sivutekstien lippuja (`paa_alkuteksti` ym.) kirjoitintulosteeseen
+  (rivit on kommentoitu pois). Siksi myös rajapinnan viesti-PDF on ilman niitä.
+
+**Testit:**
+- Ydintestit `hk-doc-pdf` ja `juk-doc-pdf` (V-TST-4 e) Microsoft Print to PDF -kirjoittimella:
+  - Kaappauksen ja toiston PDF:ssä on yhtä monta sivua kuin ohjelman suorassa kirjoitintulosteessa
+    samalle kirjoittimelle. Suoran tulosteen komennot tallennetaan läpikulkutilassa.
+  - Teksti ja sen paikat (x, y laitteen yksiköissä) ovat samat, lukuun ottamatta tulostusajan riviä.
+  - `KILP.DAT` (viestissä myös muistin tietueet) ja ohjelman tulostustila pysyvät ennallaan.
+  - Unicode-nimet kulkevat leveinä merkkijonoina.
+  - HK: kortin numero näkyy täydessä listassa mutta ei julkisessa, ja ohjelman kenttälista palautuu.
+  - Viesti: osuustulokset ovat oma luettelonsa.
+  - Tuntematon kirjoitin antaa `unavailable`-tuloksen.
+  - Ilman PDF-kirjoitinta testit ilmoittavat SKIP.
+- `RestResultDocsTest`: PDF-reitit, `page_break`, PDF:lle kielletyt `style` ja `fragment`,
+  tiedostonimi ja `Content-Type`, määrittelyn `pageBreak`, ja palvelun 503 `pdf_unavailable` ilman
+  kirjoitinta sekä `features.documents.pdf`. `RestServiceTest`: `status/api` `pdf_printer`.
+- Tulokset:
+  - REST-testit: MSVC 273/273, g++ kolmella tavalla 255/255.
+  - Ydintestit: 41 läpi, 19 tunnettua auditointivirhettä, 8 ohitettua (ASan- ja Debug-ohjelmia ei
+    käännetty).
+  - Konsoliohjelmat kääntyvät MSVC:llä, ja `build-gui.ps1` kääntää kaikki neljä GUI-projektia
+    (173 s). `PdfOutput.cpp` on lisätty HkKisaWin- ja ViestiWin-projekteihin ja ydintestien
+    projekteihin.
+  - Mittaus testiaineistolla (yksi sarja, yksi sivu): kaappaus lukon alla 15–16 ms, toisto
+    0,5–1,4 s.
+
+**Ei todennettu:**
+- V-TLS-33, osittain: PDF-työ kulkee Windowsin taustatulostuksen kautta, joten se voi näkyä hetken
+  Microsoft Print to PDF -kirjoittimen jonossa. Se ei kuitenkaan mene käyttäjän paperikirjoittimelle
+  eikä estä ohjelman omaa tulostusta, koska toisto tehdään ilman ohjelman lukkoja ja omalla
+  laitekontekstillaan.
+- Useamman sivun ja `page_break=class`-sivutuksen PDF:ää ei ole testiaineistossa (yksi sarja).
+- Kirjoittimen asennusta ohjelman ollessa käynnissä ei havaita: saatavuus tarkistetaan
+  käynnistyksessä.
+- `documents.pdf.format_file` (V-TLS-3) ei ole käytössä HTML:ssä eikä PDF:ssä: muotoilu on ohjelman
+  nykyinen.
+- PDF:ää ei ole haettu GUI-ohjelmasta.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+126. **Kaappaus tehdään `Wrttext.cpp`:n GDI-funktioissa** (`GdiRecorder` `PRFILE`-rakenteessa), ei
+     uutena kirjoitintyyppinä. Putken koodi pysyy samana, ja muutos on yhdessä tiedostossa.
+     `tputil.h`:n muutos vaatii kaikkien ohjelmien uudelleenkäännöksen (tehty).
+127. **Rajoitetut sarakkeet piilotetaan globaaleista kirjoitinkentistä ajon ajaksi**
+     `print_CriticalSection`in alla, koska kirjoitinputki ei käytä `p_fld`:tä. Ohjelman oma
+     tulostus odottaa samaa lukkoa, joten se ei näe muutettuja kenttiä.
+128. **PDF:n saatavuus tarkistetaan käynnistyksessä.** Jos kirjoitinta ei löytynyt, PDF-pyyntöön
+     vastataan heti 503 `pdf_unavailable`. Kirjoittimen asennus vaatii rajapinnan uudelleen
+     käynnistyksen.
+129. **Valmiin tiedoston odotus on enintään 30 s.** Taustatulostus kirjoittaa tiedoston `EndDoc`in
+     jälkeen; työsäie odottaa sen ilman ohjelman lukkoja. Raja on sama kuin `documents.timeout_s`:n
+     oletus.

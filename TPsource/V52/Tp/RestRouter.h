@@ -68,6 +68,9 @@ enum RouteId {
 	R_V1_RESULTS_LEG_JSON,
 	R_V1_RESULTS_JSON,
 	R_V1_RESULTS_IOF,           // IOF XML 3.0 of the whole competition (V-TLS-40)
+	R_V1_RESULTS_CLASS_PDF,     // PDF through the program's printer pipeline (V-TLS-30)
+	R_V1_RESULTS_LEG_PDF,
+	R_V1_RESULTS_PDF,
 	R_ROUTE_COUNT
 };
 

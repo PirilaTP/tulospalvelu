@@ -1129,7 +1129,8 @@ std::string vDocVersion(const std::vector<int> &classes)
 	std::vector<std::pair<int, long long> > v;
 	for (size_t i = 0; i < classes.size(); i++)
 		v.push_back(std::make_pair(classes[i], ch ? (long long)ch->classVersion(classes[i]) : 0LL));
-	long long fmt = (vFormatFiles.current(restNowMs()) << 32) ^ (long long)vHtmlFormatHash();
+	long long fmt = (vFormatFiles.current(restNowMs()) << 32) ^ (long long)vHtmlFormatHash() ^
+		((long long)vPrintFormatHash() << 16);
 	return docVersion(v, fmt, 0);
 }
 
@@ -1163,6 +1164,8 @@ public:
 			return DocBuildResult::fail(500, "internal_error", "Unknown document.");
 		if (s.format == DOC_IOF)
 			return buildIof(s);
+		if (s.format == DOC_PDF)
+			return buildPdf(s);
 		// JSON: see Hk/HkRest.cpp (V-TLS-51).
 		bool json = s.format == DOC_JSON;
 		DocJsonSink sink(vDocFields());
@@ -1236,6 +1239,52 @@ private:
 		char name[64];
 		sprintf(name, "\\doc_%ld.tmp", atomicIncrement(&vDocSeq));
 		return dir + name;
+	}
+
+	// PDF through the program's printer pipeline (V-TLS-30 - V-TLS-34,
+	// V-TVM-8): captured under the locks, replayed on the PDF printer
+	// without them. A printer that fails: 503 pdf_unavailable (V-TLS-32).
+	DocBuildResult buildPdf(const ResultDocSpec &s)
+	{
+		VDocParams p;
+		p.classes = s.classes;
+		p.leg = s.leg;
+		p.piste = s.point;
+		p.fromRank = s.fromRank;
+		p.toRank = s.toRank;
+		p.restricted = s.restricted;
+		p.language = s.language;
+		static const wchar_t SEL[] = { L'L', L'H', L'K', L'Y', L'E', L'A', L'T' };
+		p.rajaus = (s.select >= 0 && s.select <= SEL_UNCHECKED) ? SEL[s.select] : L'L';
+		p.unchecked = s.select == SEL_UNCHECKED;
+		for (size_t i = 0; i < s.clubs.size(); i++)
+			p.clubs.push_back(wideFromUtf8(s.clubs[i]));
+		p.districts = s.districts;
+		p.startTimes = s.startTimes;
+		p.pageBreak = s.pageBreak;
+		std::string file = tempFile();
+		std::wstring wfile(file.begin(), file.end());
+		std::wstring printer = wideFromUtf8(restApiDocumentsConfig().pdfPrinter);
+		DocLockCtx ctx;
+		ctx.classes = s.classes;
+		std::string pdf, err;
+		VDocTimes t;
+		bool unavailable = false;
+		if (!vTulosPdf(p, printer.c_str(), wfile.c_str(), pdf, t, docOnLock, &ctx, err, unavailable)) {
+			restApiLog("error document pdf " + err + " " + file);
+			if (unavailable)
+				return DocBuildResult::fail(503, "pdf_unavailable", "The PDF could not be made: " + err + ".");
+			return DocBuildResult::fail(500, "document_failed", "The PDF could not be made.");
+		}
+		DocBuildResult r;
+		r.body = pdf;
+		r.contentType = resultDocContentType(DOC_PDF);
+		r.version = ctx.before;
+		r.changedDuringCapture = ctx.before != ctx.after;
+		r.captureMs = t.captureMs;
+		r.replayMs = t.replayMs;
+		r.lockMs = t.captureMs;
+		return r;
 	}
 
 	// IOF XML 3.0 of the whole competition, TeamResult (V-TLS-40 -
@@ -1351,6 +1400,7 @@ HandlerResult VData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleSe
 	spec.select = q.select;
 	spec.startTimes = q.startTimes;
 	spec.legsAll = q.legsAll;
+	spec.pageBreak = q.pageBreak;
 	spec.clubs = q.clubs;
 	classNames.clear();
 	rest::CsGuard lk20(&tall_CriticalSection);

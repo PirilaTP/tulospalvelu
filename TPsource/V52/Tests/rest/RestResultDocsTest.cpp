@@ -73,7 +73,7 @@ TEST_CASE("results routes: {class}.html suffix in the path")
 	CHECK(*m.param("leg") == "2");
 	CHECK(matchRoute("GET", "/api/v1/results/classes/.html").status == MATCH_NOT_FOUND);
 	CHECK(matchRoute("GET", "/api/v1/results/classes/H21").status == MATCH_NOT_FOUND);
-	CHECK(matchRoute("GET", "/api/v1/results/classes/H21.pdf").status == MATCH_NOT_FOUND);
+	CHECK(matchRoute("GET", "/api/v1/results/classes/H21.txt").status == MATCH_NOT_FOUND);
 	CHECK(matchRoute("GET", "/api/v1/results.html").route->id == R_V1_RESULTS_HTML);
 	CHECK(matchRoute("POST", "/api/v1/results.html").status == MATCH_METHOD_NOT_ALLOWED);
 	// The other routes are not affected.
@@ -151,7 +151,7 @@ TEST_CASE("ResultDocSpec: encode and decode; key")
 	s.language = 1;
 	s.restricted = false;
 	std::string e = s.encode();
-	CHECK(e == "f=0;c=3,0;l=1;p=2;r=1-20;m=1;g=1;k=1;x=0;s=0;a=0;t=0;y=0;o=0;sx=;ag=;di=;sp=0;ns=;cl=");
+	CHECK(e == "f=0;c=3,0;l=1;p=2;r=1-20;m=1;g=1;k=1;x=0;s=0;a=0;t=0;y=0;o=0;sx=;ag=;di=;pb=0;sp=0;ns=;cl=");
 	ResultDocSpec d;
 	REQUIRE(ResultDocSpec::decode(e, d));
 	CHECK(d.encode() == e);
@@ -549,7 +549,7 @@ TEST_CASE("ResultDocSpec: filters in the spec and the key (V-TVM-1)")
 	s.clubs.push_back("OK \xC3\x84\xC3\xA4ni;x");
 	s.clubs.push_back("IF,Berg%");
 	std::string e = s.encode();
-	CHECK(e.find(";s=4;a=1;t=1;y=1;o=1;sx=MN;ag=1,35;di=3;sp=0;ns=;cl=OK%20%C3%84%C3%A4ni%3Bx,IF%2CBerg%25") !=
+	CHECK(e.find(";s=4;a=1;t=1;y=1;o=1;sx=MN;ag=1,35;di=3;pb=0;sp=0;ns=;cl=OK%20%C3%84%C3%A4ni%3Bx,IF%2CBerg%25") !=
 		std::string::npos);
 	ResultDocSpec d;
 	REQUIRE(ResultDocSpec::decode(e, d));
@@ -626,7 +626,7 @@ TEST_CASE("IOF XML route: whole competition, stage and splits only (V-TLS-40, V-
 	s.splits = true;
 	s.noSplits.push_back(1);
 	std::string e = s.encode();
-	CHECK(e.find(";sp=1;ns=1;cl=") != std::string::npos);
+	CHECK(e.find(";pb=0;sp=1;ns=1;cl=") != std::string::npos);
 	ResultDocSpec d;
 	REQUIRE(ResultDocSpec::decode(e, d));
 	CHECK(d.encode() == e);
@@ -667,5 +667,89 @@ TEST_CASE("RestService IOF XML list: its own document, application/xml")
 	CHECK(*rh(w.response, "Content-Disposition") == "attachment; filename=\"tulokset.xml\"");
 	CHECK(rh(w.response, "Last-Modified") != 0);
 	CHECK(s.handle(req("/api/v1/results/iof.xml?classes=H21"), "10.0.0.1", T0, 120).response.status == 400);
+	s.setDocStore(0);
+}
+
+TEST_CASE("PDF routes and parameters (V-TLS-12, V-TLS-30)")
+{
+	RouteMatch m = matchRoute("GET", "/api/v1/results/classes/H21.pdf");
+	REQUIRE(m.status == MATCH_OK);
+	CHECK(m.route->id == R_V1_RESULTS_CLASS_PDF);
+	CHECK(*m.param("class") == "H21");
+	m = matchRoute("GET", "/api/v1/results/classes/H21/legs/2.pdf");
+	REQUIRE(m.status == MATCH_OK);
+	CHECK(m.route->id == R_V1_RESULTS_LEG_PDF);
+	CHECK(matchRoute("GET", "/api/v1/results.pdf").route->id == R_V1_RESULTS_PDF);
+	CHECK(isResultDocRoute(R_V1_RESULTS_CLASS_PDF));
+	CHECK(resultDocRouteFormat(R_V1_RESULTS_PDF) == DOC_PDF);
+	CHECK(resultDocRouteLeg(R_V1_RESULTS_LEG_PDF));
+	CHECK(resultDocRouteMulti(R_V1_RESULTS_PDF));
+
+	ResultDocQuery q;
+	std::string code, msg;
+	REQUIRE(parse("/api/v1/results/classes/H21.pdf", q, code, msg));
+	CHECK(q.format == DOC_PDF);
+	CHECK_FALSE(q.pageBreak);
+	REQUIRE(parse("/api/v1/results.pdf?classes=H21,D21&page_break=class&club=OK", q, code, msg));
+	CHECK(q.pageBreak);
+	CHECK(q.classes.size() == 2);
+	REQUIRE(parse("/api/v1/results.pdf?classes=H21&page_break=auto", q, code, msg));
+	CHECK_FALSE(q.pageBreak);
+	CHECK_FALSE(parse("/api/v1/results.pdf?classes=H21&page_break=never", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results.html?classes=H21&page_break=class", q, code, msg));
+	CHECK(msg.find("PDF") != std::string::npos);
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.pdf?style=mobile", q, code, msg));
+	CHECK_FALSE(parse("/api/v1/results/classes/H21.pdf?fragment=true", q, code, msg));
+
+	std::vector<std::string> one(1, "H21");
+	CHECK(resultDocFilename(one, "2", "", DOC_PDF) == "tulokset_H21_osuus2.pdf");
+	CHECK(std::string(resultDocContentType(DOC_PDF)) == "application/pdf");
+
+	ResultDocSpec s;
+	s.format = DOC_PDF;
+	s.classes.push_back(0);
+	s.pageBreak = true;
+	std::string e = s.encode();
+	CHECK(e.find(";pb=1;") != std::string::npos);
+	ResultDocSpec d;
+	REQUIRE(ResultDocSpec::decode(e, d));
+	CHECK(d.pageBreak);
+	CHECK(d.encode() == e);
+	ResultDocSpec o = s;
+	o.pageBreak = false;
+	CHECK(resultDocKey(o) != resultDocKey(s));
+}
+
+TEST_CASE("RestService PDF lists: 503 pdf_unavailable without the printer (V-TLS-32)")
+{
+	DocData d;
+	RestService s(docConfig(), AppInfo(), ApiDescriptions(), &d);
+	DocSettings ds;
+	DocStore store(ds);
+	s.setDocStore(&store);
+	// The printer was not found at the start.
+	CHECK(s.handle(req("/api/v1/version"), "10.0.0.1", T0, 120).response.body.find("\"pdf\":false") !=
+		std::string::npos);
+	ServiceResult u = s.handle(req("/api/v1/results/classes/H21.pdf"), "10.0.0.1", T0, 120);
+	CHECK(u.response.status == 503);
+	CHECK(u.response.body.find("pdf_unavailable") != std::string::npos);
+	CHECK_FALSE(u.docWait);
+
+	s.setPdfAvailable(true);
+	CHECK(s.handle(req("/api/v1/version"), "10.0.0.1", T0, 120).response.body.find("\"pdf\":true") !=
+		std::string::npos);
+	Html b;
+	g_clock = T0;
+	HttpRequest rp = req("/api/v1/results/classes/H21.pdf?page_break=class");
+	ServiceResult w = s.handle(rp, "10.0.0.1", T0, 120);
+	REQUIRE(w.docWait);
+	CHECK(w.docFilename == "tulokset_H21.pdf");
+	REQUIRE(store.runOnce(b, clockNow));
+	DocOutcome o = store.poll(w.docKey, w.docTicket, w.docSinceMs, T0 + 5);
+	REQUIRE(o.state == DOC_READY);
+	RestService::finishDocument(w, rp, o);
+	CHECK(w.response.status == 200);
+	CHECK(*rh(w.response, "Content-Type") == "application/pdf");
+	CHECK(*rh(w.response, "Content-Disposition") == "attachment; filename=\"tulokset_H21.pdf\"");
 	s.setDocStore(0);
 }

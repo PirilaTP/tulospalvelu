@@ -1443,7 +1443,7 @@
         ],
         "operationId": "getClassResultsHtml",
         "summary": "Result list of a class as HTML (V-TLS-1, V-TLS-20); relay: team results (V-TLS-11).",
-        "description": "Built by the program's print pipeline in read-only mode (V-TLS-2) on the document worker and cached (V-TVM-*). The first request for a document waits at most documents.timeout_s. Filters as in the program's print dialog (V-TLS-10); a filter one program does not have is answered 400 not_supported. Not implemented: subclass, typed, page_break (400 not_supported).",
+        "description": "Built by the program's print pipeline in read-only mode (V-TLS-2) on the document worker and cached (V-TVM-*). The first request for a document waits at most documents.timeout_s. Filters as in the program's print dialog (V-TLS-10); a filter one program does not have is answered 400 not_supported. Not implemented: subclass, typed (400 not_supported).",
         "x-roles": [
           "public"
         ],
@@ -1762,7 +1762,7 @@
         ],
         "operationId": "getClassResultsJson",
         "summary": "Result list of a class as JSON (V-TLS-50); relay: team results (V-TLS-11).",
-        "description": "Same parameters as the HTML list except fragment (HTML only); legs=all is HTML only. Not implemented: subclass, typed, page_break (400 not_supported).",
+        "description": "Same parameters as the HTML list except fragment (HTML only); legs=all is HTML only. Not implemented: subclass, typed (400 not_supported).",
         "x-roles": [
           "public"
         ],
@@ -2065,6 +2065,316 @@
         }
       }
     },
+    "/api/v1/results/classes/{class}.pdf": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "getClassResultsPdf",
+        "summary": "Result list of a class as PDF (V-TLS-30); relay: team results (V-TLS-11).",
+        "description": "The program's printer pipeline is captured as a command list under the program's locks, text measured on the PDF printer's information context, and replayed on the PDF printer without the locks (V-TVM-8). 503 pdf_unavailable when the printer is not installed or the print fails (V-TLS-32); features.documents.pdf tells whether it was found at the start. Parameters as for the HTML list except style and fragment (HTML only).",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Class"
+          },
+          {
+            "$ref": "#/components/parameters/DocPoint"
+          },
+          {
+            "$ref": "#/components/parameters/DocFromRank"
+          },
+          {
+            "$ref": "#/components/parameters/DocToRank"
+          },
+          {
+            "$ref": "#/components/parameters/DocDownload"
+          },
+          {
+            "$ref": "#/components/parameters/DocLang"
+          },
+          {
+            "$ref": "#/components/parameters/DocClub"
+          },
+          {
+            "$ref": "#/components/parameters/DocDistrict"
+          },
+          {
+            "$ref": "#/components/parameters/DocSex"
+          },
+          {
+            "$ref": "#/components/parameters/DocAgeClass"
+          },
+          {
+            "$ref": "#/components/parameters/DocInclude"
+          },
+          {
+            "$ref": "#/components/parameters/DocOnly"
+          },
+          {
+            "$ref": "#/components/parameters/DocSplits"
+          },
+          {
+            "$ref": "#/components/parameters/DocStartTimes"
+          },
+          {
+            "$ref": "#/components/parameters/DocStage"
+          },
+          {
+            "$ref": "#/components/parameters/DocCombined"
+          },
+          {
+            "$ref": "#/components/parameters/DocPageBreak"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result list as the program's own printer list (tulosmuot, printer fields, fonts, margins, page texts and paging), made through the GDI printer pipeline on the PDF printer (documents.pdf_printer, V-TLS-30). Headers as for the HTML list.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/DocumentUnavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/results/classes/{class}/legs/{leg}.pdf": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "getLegResultsPdf",
+        "summary": "Relay: leg results of a class as PDF (V-TLS-11, V-TLS-30).",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Class"
+          },
+          {
+            "$ref": "#/components/parameters/Leg"
+          },
+          {
+            "$ref": "#/components/parameters/DocPoint"
+          },
+          {
+            "$ref": "#/components/parameters/DocFromRank"
+          },
+          {
+            "$ref": "#/components/parameters/DocToRank"
+          },
+          {
+            "$ref": "#/components/parameters/DocDownload"
+          },
+          {
+            "$ref": "#/components/parameters/DocLang"
+          },
+          {
+            "$ref": "#/components/parameters/DocClub"
+          },
+          {
+            "$ref": "#/components/parameters/DocDistrict"
+          },
+          {
+            "$ref": "#/components/parameters/DocSex"
+          },
+          {
+            "$ref": "#/components/parameters/DocAgeClass"
+          },
+          {
+            "$ref": "#/components/parameters/DocInclude"
+          },
+          {
+            "$ref": "#/components/parameters/DocOnly"
+          },
+          {
+            "$ref": "#/components/parameters/DocSplits"
+          },
+          {
+            "$ref": "#/components/parameters/DocStartTimes"
+          },
+          {
+            "$ref": "#/components/parameters/DocStage"
+          },
+          {
+            "$ref": "#/components/parameters/DocCombined"
+          },
+          {
+            "$ref": "#/components/parameters/DocPageBreak"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result list as the program's own printer list (tulosmuot, printer fields, fonts, margins, page texts and paging), made through the GDI printer pipeline on the PDF printer (documents.pdf_printer, V-TLS-30). Headers as for the HTML list.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/DocumentUnavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/results.pdf": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "getResultsPdf",
+        "summary": "Result lists of several classes as one PDF (V-TLS-12, V-TLS-30).",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "name": "classes",
+            "in": "query",
+            "required": true,
+            "description": "Comma separated class names or ids, in the order of the document.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DocPoint"
+          },
+          {
+            "$ref": "#/components/parameters/DocFromRank"
+          },
+          {
+            "$ref": "#/components/parameters/DocToRank"
+          },
+          {
+            "$ref": "#/components/parameters/DocDownload"
+          },
+          {
+            "$ref": "#/components/parameters/DocLang"
+          },
+          {
+            "$ref": "#/components/parameters/DocClub"
+          },
+          {
+            "$ref": "#/components/parameters/DocDistrict"
+          },
+          {
+            "$ref": "#/components/parameters/DocSex"
+          },
+          {
+            "$ref": "#/components/parameters/DocAgeClass"
+          },
+          {
+            "$ref": "#/components/parameters/DocInclude"
+          },
+          {
+            "$ref": "#/components/parameters/DocOnly"
+          },
+          {
+            "$ref": "#/components/parameters/DocSplits"
+          },
+          {
+            "$ref": "#/components/parameters/DocStartTimes"
+          },
+          {
+            "$ref": "#/components/parameters/DocStage"
+          },
+          {
+            "$ref": "#/components/parameters/DocCombined"
+          },
+          {
+            "$ref": "#/components/parameters/DocLegs"
+          },
+          {
+            "$ref": "#/components/parameters/DocPageBreak"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result list as the program's own printer list (tulosmuot, printer fields, fonts, margins, page texts and paging), made through the GDI printer pipeline on the PDF printer (documents.pdf_printer, V-TLS-30). Headers as for the HTML list.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/DocumentUnavailable"
+          }
+        }
+      }
+    },
     "/api/v1/results/iof.xml": {
       "get": {
         "tags": [
@@ -2251,6 +2561,19 @@
           "type": "string",
           "enum": [
             "all"
+          ]
+        }
+      },
+      "DocPageBreak": {
+        "name": "page_break",
+        "in": "query",
+        "required": false,
+        "description": "PDF only: class starts every class on a new page (V-TLS-12); auto (default) pages as the program's printer list.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "class",
+            "auto"
           ]
         }
       },
@@ -2623,7 +2946,7 @@
         }
       },
       "DocumentUnavailable": {
-        "description": "Data not loaded yet (not_ready), result lists not available (not_available), the document queue full with nothing cached (busy) or the document not built within documents.timeout_s (timeout); see Retry-After.",
+        "description": "Data not loaded yet (not_ready), result lists not available (not_available), the document queue full with nothing cached (busy), the document not built within documents.timeout_s (timeout; see Retry-After) or the PDF printer not available (pdf_unavailable, V-TLS-32).",
         "content": {
           "application/json": {
             "schema": {
@@ -5205,6 +5528,18 @@
                     }
                   }
                 }
+              }
+            }
+          },
+          "pdf_printer": {
+            "type": "object",
+            "description": "The PDF printer of documents.pdf_printer, checked at the start (V-TLS-32). Present when the document store is in use.",
+            "properties": {
+              "available": {
+                "type": "boolean"
+              },
+              "printer": {
+                "type": "string"
               }
             }
           },

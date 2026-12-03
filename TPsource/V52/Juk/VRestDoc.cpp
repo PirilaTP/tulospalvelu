@@ -11,11 +11,17 @@
 #include "RestDocJson.h"   // before VDeclare.h (VDef.h redefines __fastcall)
 #include "VDeclare.h"
 #include "VMuotoilu.h"
+#include "PdfOutput.h"         // after VDeclare.h: needs tputil.h
 
 void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);   // Juk/VTulostus.cpp
 void htmlloppu(tulostusparamtp *tulprm);
 int xmlots(tulostusparamtp *tulprm);                // Juk/XMLtulos.cpp
 int xmlloppu(tulostusparamtp *tulprm);
+void kirjSivuAla(tulostusparamtp *tulprm, int *l);  // Juk/VTulostus.cpp
+void kirjLoppu(tulostusparamtp *tulprm, int *l);
+void paaots_on(tulostusparamtp *tulprm);
+void paaots_pois(tulostusparamtp *tulprm);
+extern INT potsfl;
 
 // The program's own list print passes autotl FALSE (from_rank applies).
 // In a console build (only the core tests) FALSE makes tulostasarja poll
@@ -73,6 +79,64 @@ tulostusparamtp docPrm;   // large; used only under print_CriticalSection
 // The IOF XML choice of the print dialog in tulostusparamtp::optiot
 // (Juk/XMLtulos.cpp).
 const UINT32 IOF_OPTION = 0x00400000;
+
+// Buffers of the club and district filters, alive while the pipeline runs.
+struct FilterBuffers {
+	std::vector<wchar_t> clubRows;
+	std::vector<INT> districtFlags;
+};
+
+// Rank range and filters (V-TLS-10) as the print dialog sets them (list()
+// in VTulostus.cpp); club and district lists through the parameters.
+void setFilters(tulostusparamtp &prm, const VDocParams &p, FilterBuffers &b)
+{
+	prm.piste = p.piste;
+	prm.language = p.language;
+	prm.rajaus = (p.fromRank || p.toRank) ? L'P' : p.rajaus;
+	prm.tarkastamattomat = p.unchecked;
+	prm.sj_raja = 0;              // no "best N of every class" with a club or district list
+	prm.lahtoajat = p.startTimes;
+	b.clubRows.assign(DOC_CLUB_ROWS * (LSEURA + 1), 0);
+	if (!p.clubs.empty()) {
+		for (size_t i = 0; i < p.clubs.size() && i + 1 < DOC_CLUB_ROWS; i++) {
+			wchar_t *row = &b.clubRows[i * (LSEURA + 1)];
+			wcsncpy(row, p.clubs[i].c_str(), LSEURA);
+			upcasewstr(row);       // the pipeline compares upper case names
+		}
+		prm.seuratulokset = true;
+		prm.docseurat = (wchar_t (*)[LSEURA + 1])&b.clubRows[0];
+	}
+	b.districtFlags.assign(200, 0);
+	if (!p.districts.empty()) {
+		for (size_t i = 0; i < p.districts.size(); i++)
+			if (p.districts[i] >= 1 && p.districts[i] <= 200)
+				b.districtFlags[p.districts[i] - 1] = 1;
+		prm.piiritulokset = true;
+		prm.docpiirit = &b.districtFlags[0];
+	}
+	prm.enssija = p.fromRank ? p.fromRank : 1;
+	prm.viimsija = p.toRank ? p.toRank : 9999;
+}
+
+void clearFilters(tulostusparamtp &prm)
+{
+	prm.docseurat = 0;
+	prm.docpiirit = 0;
+}
+
+// Team results (osuus 0, the final leg or every leg, V-TLS-11) or the
+// results of one leg.
+void setLeg(tulostusparamtp &prm, const VDocParams &p)
+{
+	if (p.leg < 0) {
+		prm.osuus = 0;            // team results (list default)
+		prm.viimos = p.legsAll ? L'K' : L'V';   // legs=all (V-TLS-11)
+	}
+	else {
+		prm.osuus = p.leg;
+		prm.viimos = 0;
+	}
+}
 
 // Reads the UTF-8 file the pipeline wrote, without a BOM, and deletes it.
 bool readDocFile(const wchar_t *tempFile, std::string &out, std::string &error)
@@ -160,34 +224,8 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 	prm.yksihtml = true;
 	prm.vainluku = true;          // nothing is changed or sent (V-TLS-2)
 	prm.docsink = p.sink;
-	prm.piste = p.piste;
-	prm.language = p.language;
-	prm.rajaus = (p.fromRank || p.toRank) ? L'P' : p.rajaus;
-	// Filters (V-TLS-10) as the print dialog sets them (list() in
-	// VTulostus.cpp); club and district lists through the parameters.
-	prm.tarkastamattomat = p.unchecked;
-	prm.sj_raja = 0;              // no "best N of every class" with a club or district list
-	prm.lahtoajat = p.startTimes;
-	std::vector<wchar_t> clubRows(DOC_CLUB_ROWS * (LSEURA + 1), 0);
-	if (!p.clubs.empty()) {
-		for (size_t i = 0; i < p.clubs.size() && i + 1 < DOC_CLUB_ROWS; i++) {
-			wchar_t *row = &clubRows[i * (LSEURA + 1)];
-			wcsncpy(row, p.clubs[i].c_str(), LSEURA);
-			upcasewstr(row);       // the pipeline compares upper case names
-		}
-		prm.seuratulokset = true;
-		prm.docseurat = (wchar_t (*)[LSEURA + 1])&clubRows[0];
-	}
-	std::vector<INT> districtFlags(200, 0);
-	if (!p.districts.empty()) {
-		for (size_t i = 0; i < p.districts.size(); i++)
-			if (p.districts[i] >= 1 && p.districts[i] <= 200)
-				districtFlags[p.districts[i] - 1] = 1;
-		prm.piiritulokset = true;
-		prm.docpiirit = &districtFlags[0];
-	}
-	prm.enssija = p.fromRank ? p.fromRank : 1;
-	prm.viimsija = p.toRank ? p.toRank : 9999;
+	FilterBuffers buf;
+	setFilters(prm, p, buf);
 	prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
 	if (!prm.lstf) {
 		mask.restore();
@@ -204,14 +242,7 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 	for (size_t i = 0; i < p.classes.size(); i++) {
 		INT srj = (INT)p.classes[i];
 		INT l = 0, sv = 0;
-		if (p.leg < 0) {
-			prm.osuus = 0;            // team results (list default)
-			prm.viimos = p.legsAll ? L'K' : L'V';   // legs=all (V-TLS-11)
-		}
-		else {
-			prm.osuus = p.leg;
-			prm.viimos = 0;
-		}
+		setLeg(prm, p);
 		tulostasarja(&srj, &prm, &l, &sv, LIST_AUTOTL);
 	}
 	if (!p.fragment)
@@ -223,11 +254,152 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 	closeprfile(prm.lstf);
 	prm.lstf = NULL;
 	prm.docsink = 0;
-	prm.docseurat = 0;            // the buffers end here
-	prm.docpiirit = 0;
+	clearFilters(prm);            // the buffers end here
 	mask.restore();
 	LeaveCriticalSection(&print_CriticalSection);
 	return readDocFile(tempFile, html, error);
+}
+
+bool vTulosPdf(const VDocParams &p, const wchar_t *printer, const wchar_t *tempFile, std::string &pdf,
+	VDocTimes &t, VDocLockFn onLock, void *ctx, std::string &error, bool &unavailable, tp::GdiCapture *captured)
+{
+	pdf.clear();
+	t.captureMs = 0;
+	t.replayMs = 0;
+	unavailable = false;
+	tp::GdiCapture cap;
+
+	// 1. Capture (V-TVM-8): as the program's printer list (list() with
+	// kohde P), drawing into the command list and measuring text on the PDF
+	// printer's information context.
+	EnterCriticalSection(&print_CriticalSection);
+	PRFILE *pf = openprfileGDIrec(printer, &cap, 1);
+	if (!pf) {
+		LeaveCriticalSection(&print_CriticalSection);
+		unavailable = true;
+		error = "the PDF printer could not be opened";
+		return false;
+	}
+	// The printer rows read the global field lists: restricted columns off
+	// there and restored below (V-TLS-6).
+	FieldMask mask;
+	if (p.restricted) {
+		mask.hide(prtflds, n_prtflds);
+		mask.hide(prtfldsk, n_prtfldsk);
+	}
+	int inGDIdoc0 = inGDIdoc, potsfl0 = potsfl;
+	GDIfontTp currFnt0 = CurrFnt;
+	tulostusparamtp &prm = docPrm;
+	prm.nollaa();
+	prm.lstf = pf;
+	prm.printer = GDIPRINTER;
+	prm.tulmuot = tulosmuot;
+	initgdiprinter(&prm);
+	prm.kohde = L'P';
+	prm.p_fld = prtflds;
+	prm.vainluku = true;          // nothing is changed or sent (V-TLS-2)
+	FilterBuffers buf;
+	setFilters(prm, p, buf);
+	inGDIdoc = 0;
+	DWORD t0 = GetTickCount();
+	EnterCriticalSection(&tall_CriticalSection);
+	if (onLock)
+		onLock(ctx, false);
+	INT l = 0, sv = 0;
+	initpage(&prm, NULL);
+	if (paaots[0] && wcscmpU(paaots, sarjaots)) {
+		if (prm.tulmuot.esirivit) {
+			newline(&prm, prm.tulmuot.esirivit);
+			l = prm.tulmuot.esirivit;
+		}
+		paaots_on(&prm);
+		putfld(&prm, paaots, 0, 80, 0, 0);
+		endline(&prm, -1);
+		paaots_pois(&prm);
+		potsfl = TRUE;
+		l += 2;
+	}
+	bool pageClosed = false;
+	for (size_t i = 0; i < p.classes.size(); i++) {
+		INT srj = (INT)p.classes[i];
+		if (pageClosed)
+			initpage(&prm, NULL);
+		pageClosed = false;
+		if (nilm[srj]) {
+			setLeg(prm, p);
+			tulostasarja(&srj, &prm, &l, &sv, LIST_AUTOTL);
+		}
+		if (p.pageBreak && l != 0 && i + 1 < p.classes.size()) {
+			if (prm.sivu_alateksti)
+				kirjSivuAla(&prm, &l);
+			endpage(&prm);
+			pageClosed = true;
+			l = 0;
+		}
+	}
+	if (l != 0) {
+		if (prm.sivu_alateksti)
+			kirjSivuAla(&prm, &l);
+		if (prm.lopputeksti)
+			kirjLoppu(&prm, &l);
+		endpage(&prm);
+	}
+	else if (prm.lopputeksti) {
+		kirjLoppu(&prm, &l);
+		endpage(&prm);
+	}
+	enddocGDI(pf);
+	if (onLock)
+		onLock(ctx, true);
+	LeaveCriticalSection(&tall_CriticalSection);
+	t.captureMs = (long)(GetTickCount() - t0);
+	closeprfile(pf);
+	prm.lstf = NULL;
+	clearFilters(prm);
+	inGDIdoc = inGDIdoc0;
+	potsfl = potsfl0;
+	CurrFnt = currFnt0;
+	mask.restore();
+	LeaveCriticalSection(&print_CriticalSection);
+	if (captured)
+		*captured = cap;
+
+	// 2. Replay outside the locks (V-TVM-8, V-TLS-30, V-TLS-31).
+	DWORD t1 = GetTickCount();
+	if (cap.aborted() || cap.pages() == 0) {
+		error = "the print made no pages";
+		return false;
+	}
+	if (!tp::replayGdi(cap, printer, tempFile, error)) {
+		_wremove(tempFile);
+		unavailable = true;
+		return false;
+	}
+	t.replayMs = (long)(GetTickCount() - t1);
+	if (!readDocFile(tempFile, pdf, error))
+		return false;
+	if (pdf.size() < 5 || pdf.compare(0, 5, "%PDF-") != 0) {
+		error = "the PDF printer did not write a PDF file";
+		unavailable = true;
+		return false;
+	}
+	return true;
+}
+
+unsigned long vPrintFormatHash(void)
+{
+	unsigned long h = 2166136261UL;
+	h = fnv(h, &tulosmuot, sizeof(tulosmuot));
+	h = fnv(h, prtflds, (n_prtflds + 1) * sizeof(FldFrmtTp));
+	h = fnv(h, prtfldsk, (n_prtfldsk + 1) * sizeof(FldFrmtTp));
+	const GDIfontTp *fonts[4] = { &DefFnt, &TitleFnt, &HeaderFnt, &CourFnt };
+	for (int i = 0; i < 4; i++) {
+		// The settings only: the handle and the metrics change with the printer.
+		int v[6] = { fonts[i]->fontfamily, fonts[i]->pitch, fonts[i]->size, fonts[i]->bold, fonts[i]->italic,
+			fonts[i]->line };
+		h = fnv(h, v, sizeof(v));
+	}
+	return h;
 }
 
 bool vTulosIof(const VIofParams &p, const wchar_t *tempFile, std::string &xml, VDocTimes &t,

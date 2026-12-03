@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace tp { class DocSink; }
+namespace tp { class DocSink; class GdiCapture; }
 namespace rest { struct DocFieldName; }
 
 #pragma pack(push, 8)
@@ -38,12 +38,16 @@ struct HkDocParams {
 	std::vector<int> ageClasses;      // ikasarjat codes
 	bool splitsAll;             // kaikkiva
 	bool combined;              // yhttuljarj (stage results with the totals)
+	bool pageBreak;             // PDF: every class on a new page (V-TLS-12, batch 5)
 	HkDocParams() : piste(0), fromRank(0), toRank(0), mobile(false), fragment(false), restricted(true),
-		language(0), sink(0), rajaus(L'L'), unchecked(false), splitsAll(false), combined(false) {}
+		language(0), sink(0), rajaus(L'L'), unchecked(false), splitsAll(false), combined(false),
+		pageBreak(false) {}
 };
 
 struct HkDocTimes {
 	long captureMs;             // locks held
+	long replayMs;              // PDF: the replay on the printer, no locks
+	HkDocTimes() : captureMs(0), replayMs(0) {}
 };
 
 // Called with both locks held, before (after = false) and after the
@@ -56,6 +60,22 @@ typedef void (*HkDocLockFn)(void *ctx, bool after);
 // deleted. False with a message if the file could not be written or read.
 bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &html, HkDocTimes &t,
 	HkDocLockFn onLock, void *ctx, std::string &error);
+
+// PDF of p through the program's printer list (kohde P, tulosmuot,
+// prtflds; V-TLS-30, batch 5) on the PDF printer. The pipeline is captured
+// as a command list under print_CriticalSection and tall_CriticalSection,
+// measuring text on the printer's information context, and replayed into
+// tempFile without the locks (V-TVM-8). False with a message; unavailable
+// is set when the printer could not be used (503 pdf_unavailable,
+// V-TLS-32). Classes without entries are skipped as in list(). captured,
+// if given, gets a copy of the command list (tests).
+bool hkTulosPdf(const HkDocParams &p, const wchar_t *printer, const wchar_t *tempFile, std::string &pdf,
+	HkDocTimes &t, HkDocLockFn onLock, void *ctx, std::string &error, bool &unavailable,
+	tp::GdiCapture *captured = 0);
+
+// Hash of the printer format (tulosmuot, prtflds, the fonts, the page
+// texts): changes when the formatting changes (V-TVM-3).
+unsigned long hkPrintFormatHash(void);
 
 // IOF XML 3.0 result list of the whole competition (V-TLS-40 - V-TLS-42,
 // batch 4), with the program's own export (xmlIOF30*, kohde X, xmlstd I).
