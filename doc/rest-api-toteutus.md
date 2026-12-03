@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6). |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -1988,3 +1988,123 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
 105. **Virhettä ei tallenneta välimuistiin.** Seuraava pyyntö muodostaa dokumentin uudelleen.
 106. **H-091:n korjauksen sivutuloste tulostuu hetken tallennuksen jälkeen**, ja ohjelman
      lopetuksessa jonoon jääneet sivut jäävät tulostamatta.
+
+### 12.7 Erä 3a: HTML-tulosluettelot (tehty 2026-12-03)
+
+Luku kuvaa tehtyä koodia (laji A). Erä 3 on jaettu kahteen osaan:
+- 3a (tämä luku): HTML-luettelot ja niiden koko putki.
+- 3b (seuraava): JSON-kohde (V-TLS-50–55) ja loput V-TLS-10:n rajausparametrit.
+
+**Päätepisteet** (roolit `public`+, OpenAPI-tagi `documents`):
+
+| Polku | Sisältö |
+|---|---|
+| `GET /api/v1/results/classes/{class}.html` | Sarjan tulosluettelo. Viestissä joukkuetulokset viimeisen osuuden mukaan (`osuus` 0, `viimos` `V`, kuten luettelotulosteen oletus). |
+| `GET /api/v1/results/classes/{class}/legs/{leg}.html` | Viesti: osuuden tulokset (V-TLS-11). |
+| `GET /api/v1/results.html?classes=a,b` | Useita sarjoja pyydetyssä järjestyksessä yhdellä sivulla (V-TLS-12). |
+
+Parametrit:
+- Käytössä: `point` (HK: maali tai väliaikapisteen koodi), `from_rank`, `to_rank`, `style=mobile`
+  (HK), `fragment`, `download` ja `lang` (`fi`/`en`).
+- Muut V-TLS-10:n parametrit hylätään toistaiseksi koodilla 400 `not_supported`, jotta niitä ei
+  ohiteta hiljaa: `stage`, `combined`, `club`, `district`, `subclass`, `age_class`, `sex`, `splits`,
+  `include`, `start_times`, `legs`, `typed` ja `page_break`.
+- Reitityksessä polun osa voi nyt olla muotoa `{name}.pääte`.
+
+**Kulku:**
+1. `RestService` tarkistaa parametrit (`Tp/RestResultDocs`).
+2. Sovitin selvittää sarjat, osuuden, pisteen ja roolin rajaukset sekä version (`prepareDocument`).
+3. Palvelu katsoo dokumentin `DocStore`sta:
+   - Tuore tai vanha versio vastataan heti. Vanhassa ovat otsakkeet `X-Stale` ja `Age`.
+   - Jos jono on täynnä, vastaus on 503 `busy` ja `Retry-After`.
+   - Muuten pyyntö palaa palvelimelle odottamaan (`docWait`). Palvelin kyselee välimuistia
+     palvelulukon ulkopuolella, joten muut pyynnöt etenevät. Odotuksen jälkeen palvelin kutsuu
+     `RestService::finishDocument`.
+4. Työsäie (`RestApp` käynnistää sen, kun sovitin antaa muodostajan) muodostaa HTML:n.
+
+Vastauksen otsakkeet:
+- `ETag`, `Last-Modified` (muodostusaika), `Cache-Control: no-cache` ja `X-Result-Version`.
+- `Content-Type` ja `Content-Disposition`, jossa on tiedostonimi muotoa `tulokset_H21.html` ja
+  `inline`, kun `download=false` (V-TLS-7).
+- `If-None-Match` → 304. `features.documents.html` on `true`, kun luettelot ovat käytössä.
+
+**Muodostus** (`Hk/HkRestDoc.cpp`, `Juk/VRestDoc.cpp`):
+- Muodostus käyttää sovelluksen omaa HTML-tiedostotulostusta: `htmlalku`, `tulostasarja` ja
+  `htmlloppu`. Lisäksi HK:ssa muotoilu tulee asetuksista `filetulosmuot` ja `fileflds` (mobiilissa
+  `mobiltulosmuot` ja `mobilflds`), viestissä `filetulosmuot`ista. Merkistö on UTF-8, ja sarjat ovat
+  samalla sivulla (`yksihtml`).
+- Putki ajetaan lukutilassa (`vainluku`, erä 1). Lukot otetaan järjestyksessä
+  `print_CriticalSection` → `tall_CriticalSection`, ja tallennuslukkoa pidetään koko kaappauksen ajan.
+- Versio luetaan lukon alla ennen kaappausta ja sen jälkeen (V-TVM-13).
+- HTML kirjoitetaan väliaikaistiedostoon `documents.temp_dir`iin (`doc_N.tmp`), luetaan muistiin ja
+  poistetaan. Edellisen ajon jäänteet siivotaan käynnistyksessä (V-TLS-31).
+- Rajapinta lisää sivun alkuun rivin, jossa ovat muodostusaika ja tieto, että tulokset ovat
+  alustavia (V-TLS-8). Lisäksi `<head>`-osan merkistö korjataan muotoon utf-8, jos mukautettu
+  `HTMLALK*.TXT` nimeää toisen (V-TLS-21).
+- Julkisuussäännöt (V-TLS-6), ilman roolia `commentator`:
+  - `piilotatulos`-sarja → 403 `results_hidden`.
+  - Piilotettu väliaikapiste → 404 `point_not_found`.
+  - Kortin ja lisenssien sarakkeet jätetään pois. HK:ssa ne poistetaan kenttälistan kopiosta.
+    Viestissä HTML-funktiot lukevat globaalia listaa, joten sarakkeet nollataan tilapäisesti
+    `print_CriticalSection`in alla ja palautetaan muodostuksen jälkeen.
+- Versio (V-TVM-2) koostuu kolmesta osasta. Ensimmäinen ovat sarjojen muutoslaskurit (yhdistelmässä
+  jäsensarjojen laskurit). Toinen on muotoiluversio (V-TVM-3), joka muodostuu `HTMLALK?.TXT`- ja
+  `HTMLLOP?.TXT`-tiedostojen muutosajoista (`FormatVersion`, tarkistus enintään
+  `format_check_interval_s` välein) ja HTML-muotoiluasetusten tiivisteestä. Kolmas on vaihe.
+- Vaiheen vaihto tyhjentää HK:n dokumenttivälimuistin.
+
+**Havainto nykyisestä koodista (laji A):**
+- Konsolikäännöksessä `tulostasarja` lukee näppäimistöä (`readkbd`), kun `autotl` on FALSE.
+  Ydintestien ympäristössä ei ole konsolia, joten `readkbd` palauttaa alustamattoman merkin, ja
+  silmukka voi jäädä pyörimään (testi jumiutui kerran).
+- Tämä koodi ei ole mukana GUI-ohjelmassa. Rajapinta käyttää GUI:ssa FALSE-arvoa kuten sovelluksen
+  oma luettelotuloste (silloin `from_rank` toimii) ja konsolikäännöksessä eli testeissä TRUE-arvoa.
+- Viestin `htmlalku` ei kirjoita `<title>`-elementtiä.
+
+**Testit:**
+- `Tests/core/HkRestDocTests.cpp` ja `VRestDocTests.cpp` (V-TST-4 b):
+  - Rajapinnan HTML on tavulleen sama kuin sovelluksen HTML-tulostus samoilla valinnoilla (HK 2029
+    tavua; viestissä joukkue- ja osuustulokset).
+  - `KILP.DAT` ja muistin tietueet eivät muutu.
+  - Julkisessa versiossa ei ole kortin numeroita, eikä sovelluksen kenttälista muutu.
+  - Rajattu sijaväli toimii, ja katkelmassa (`fragment`) ei ole `<html>`-elementtiä.
+  - Muotoilutiiviste muuttuu, kun muotoilu muuttuu.
+- `Tests/rest/RestResultDocsTest.cpp` (g++ ja MSVC):
+  - reitit, joiden polun osassa on pääte
+  - parametrit ja hylätyt parametrit
+  - `ResultDocSpec`in koodaus ja avain
+  - tiedostonimi, HTTP-päiväys, otsakkeet, 304 ja vanha versio
+  - tilarivi ja merkistö
+  - palvelutaso valemuodostajalla: odotus, valmistuminen, lokirivi lopullisella tilalla,
+    välimuistista vastaaminen, 304, roolikohtainen avain, vanha versio, 404, 400, aikaraja ja virhe
+- Tulokset:
+  - REST-testit: MSVC 258/258, g++ kolmella tavalla 240/240.
+  - Ydintestit: 33 PASS, 19 XFAIL, 8 SKIP; uudet tapaukset 4/4 läpi.
+  - bcc32: kaikki muuttuneet ja uudet käännösyksiköt kääntyvät erikseen käännettyinä. Kääntäjä
+    löysi viestin sovittimesta virheen, jota MSVC ei näe: viestissä sarjan nimi on `char`-merkkijono
+    (`Sarjanimi()`). Korjattu.
+  - Kokonaista GUI-käännöstä (`build-gui.ps1`) ei saatu ajettua. IDE jäi kahdesti odottamaan
+    valintaikkunaa ennen käännöksen alkua (`log=0B`). Linkitys on siis todentamatta.
+
+**Ei vielä tehty tai todennettu:**
+- HTML-luetteloita ei ole vielä haettu käynnissä olevasta ohjelmasta, eikä GUI-ohjelmia ole linkitetty.
+- `documents.html.format_file` (oma muotoilutiedosto) puuttuu.
+- `point` puuttuu viestistä. `combined` ja `stage` (yhteistulokset) puuttuvat.
+- Tieto virallisesta tuloksesta: sovelluksessa ei ole V-SRJ-13:n merkintää, joten luettelo on aina
+  "alustava".
+- Kuormitustesti (V-KUO-5a).
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+107. **Kaappaus väliaikaistiedostoon.** Sovelluksen tulostus kirjoittaa `PRFILE`/`TextFl`-tiedostoon,
+     joten muistiin kaappaamisen sijaan käytetään väliaikaistiedostoa. Lukon pitoaikaan sisältyy
+     puskuroitu tiedostokirjoitus.
+108. **Tallennuslukkoa pidetään koko kaappauksen ajan.** Putken omat lyhyet vapautukset eivät silloin
+     päästä tallennuksia väliin, ja versio on yhtenäinen (V-TVM-13).
+109. **Luettelo on aina "alustava".** Sovelluksessa ei ole tietoa, joka tekisi siitä virallisen
+     (V-SRJ-13 puuttuu).
+110. **Toteuttamattomat V-TLS-10:n parametrit hylätään koodilla 400 `not_supported`** eikä niitä
+     ohiteta.
+111. **Viestin joukkuetulokset muodostetaan viimeisen osuuden mukaan.** `classes/{class}.html`
+     käyttää samaa oletusta (`viimos` `V`) kuin sovelluksen luettelotuloste. Kaikkien osuuksien
+     tulokset (`legs=all`, `viimos` `K`) tulevat erässä 3b.

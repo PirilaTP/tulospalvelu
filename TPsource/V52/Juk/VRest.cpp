@@ -35,6 +35,9 @@
 #include "RestPassings.h"
 #include "RestSafety.h"
 #include "VSeuranta.h"
+#include "RestDocs.h"
+#include "RestResultDocs.h"
+#include "VRestDoc.h"
 
 using namespace rest;
 
@@ -627,6 +630,8 @@ public:
 		return true;
 	}
 	void eventContext(PassingsContext &c);
+	HandlerResult prepareDocument(RouteId id, const ResultDocQuery &q, RoleSet roles, ResultDocSpec &spec,
+		std::string &version, std::vector<std::string> &classNames);
 
 	int commentatorMinLevel;
 	volatile bool started;
@@ -1092,6 +1097,155 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 	return HandlerResult::fail(503, "not_available", "Not implemented in this version.");
 }
 
+
+// ------------------------------------------------------------ result lists
+//
+// Phase 4 (requirements 5.11): HTML result lists from the program's print
+// pipeline (Juk/VRestDoc.cpp), built by the document worker (RestApp).
+
+long long fileMtime(const std::string &path)
+{
+	WIN32_FILE_ATTRIBUTE_DATA a;
+	if (!GetFileAttributesExA(path.c_str(), GetFileExInfoStandard, &a))
+		return -1;
+	return ((long long)a.ftLastWriteTime.dwHighDateTime << 32) | (long long)a.ftLastWriteTime.dwLowDateTime;
+}
+
+// Format version (V-TVM-3): page head and foot files; the format settings
+// are hashed (vHtmlFormatHash).
+FormatVersion vFormatFiles(fileMtime, 30000);
+
+// Version of a document's inputs (V-TVM-2): the class counters (all legs),
+// the format.
+std::string vDocVersion(const std::vector<int> &classes)
+{
+	ChangeTracker *ch = vChanges;
+	std::vector<std::pair<int, long long> > v;
+	for (size_t i = 0; i < classes.size(); i++)
+		v.push_back(std::make_pair(classes[i], ch ? (long long)ch->classVersion(classes[i]) : 0LL));
+	long long fmt = (vFormatFiles.current(restNowMs()) << 32) ^ (long long)vHtmlFormatHash();
+	return docVersion(v, fmt, 0);
+}
+
+struct DocLockCtx {
+	std::vector<int> classes;
+	std::string before;
+	std::string after;
+};
+
+void docOnLock(void *ctx, bool after)
+{
+	DocLockCtx *c = (DocLockCtx *)ctx;
+	(after ? c->after : c->before) = vDocVersion(c->classes);
+}
+
+volatile long vDocSeq = 0;
+
+class VDocBuilder : public DocBuilder {
+public:
+	DocBuildResult build(const DocJob &job)
+	{
+		ResultDocSpec s;
+		if (!ResultDocSpec::decode(job.spec, s) || s.format != DOC_HTML)
+			return DocBuildResult::fail(500, "internal_error", "Unknown document.");
+		VDocParams p;
+		p.classes = s.classes;
+		p.leg = s.leg;
+		p.piste = s.point;
+		p.fromRank = s.fromRank;
+		p.toRank = s.toRank;
+		p.fragment = s.fragment;
+		p.restricted = s.restricted;
+		p.language = s.language;
+		std::string dir = restApiDocumentsConfig().tempDir;
+		CreateDirectoryA(dir.c_str(), 0);
+		char name[64];
+		sprintf(name, "\\doc_%ld.tmp", atomicIncrement(&vDocSeq));
+		std::string file = dir + name;
+		std::wstring wfile(file.begin(), file.end());
+		DocLockCtx ctx;
+		ctx.classes = s.classes;
+		std::string html, err;
+		VDocTimes t;
+		if (!vTulosHtml(p, wfile.c_str(), html, t, docOnLock, &ctx, err)) {
+			restApiLog("error document " + err + " " + file);
+			return DocBuildResult::fail(500, "document_failed", "The result list could not be made.");
+		}
+		SYSTEMTIME st;
+		GetLocalTime(&st);
+		DocBuildResult r;
+		r.body = addDocStatusLine(html, docStatusText(s.language, st.wYear, st.wMonth, st.wDay, st.wHour,
+			st.wMinute, st.wSecond));
+		r.contentType = resultDocContentType(DOC_HTML);
+		r.version = ctx.before;
+		r.changedDuringCapture = ctx.before != ctx.after;
+		r.captureMs = t.captureMs;
+		r.lockMs = t.captureMs;
+		return r;
+	}
+};
+
+VDocBuilder vDocBuilder;
+
+void cleanDocTemp(void)
+{
+	std::string dir = restApiDocumentsConfig().tempDir;
+	WIN32_FIND_DATAA fd;
+	HANDLE h = FindFirstFileA((dir + "\\doc_*.tmp").c_str(), &fd);
+	if (h == INVALID_HANDLE_VALUE)
+		return;
+	do {
+		DeleteFileA((dir + "\\" + fd.cFileName).c_str());
+	} while (FindNextFileA(h, &fd));
+	FindClose(h);
+}
+
+// Resolves a result list request (V-TLS-6, V-TLS-10, V-TLS-11). Relay
+// lists: team results or the results of one leg, at the finish.
+HandlerResult VData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleSet roles, ResultDocSpec &spec,
+	std::string &version, std::vector<std::string> &classNames)
+{
+	bool full = (expandRoles(roles) & ROLE_COMMENTATOR) != 0;
+	if (q.mobile)
+		return HandlerResult::fail(400, "not_supported", "style=mobile is for the individual competition only.");
+	if (!q.point.empty())
+		return HandlerResult::fail(400, "not_supported", "point is not supported for relay lists yet.");
+	int leg = 0;
+	if (id == R_V1_RESULTS_LEG_HTML) {
+		leg = parseLeg(&q.leg);
+		if (leg <= 0)
+			return HandlerResult::fail(400, "invalid_parameter", "leg must be 1..99.");
+	}
+	spec = ResultDocSpec();
+	spec.format = q.format;
+	spec.leg = leg - 1;
+	spec.fromRank = q.fromRank;
+	spec.toRank = q.toRank;
+	spec.fragment = q.fragment;
+	spec.restricted = !full;
+	classNames.clear();
+	rest::CsGuard lk20(&tall_CriticalSection);
+	std::vector<std::string> names;
+	wchar_t nb[LPSARJA + 41];
+	for (int srj = 0; srj < sarjaluku; srj++)
+		names.push_back(utf8FromWide(Sarjat[srj].Sarjanimi(nb, false)));
+	for (size_t i = 0; i < q.classes.size(); i++) {
+		int srj = findClass(names, q.classes[i]);
+		if (srj < 0)
+			return HandlerResult::fail(404, "class_not_found", "Unknown class: " + q.classes[i]);
+		if (Sarjat[srj].piilotatulos && !full)
+			return HandlerResult::fail(403, "results_hidden", "The results of this class are not public.");
+		if (leg > Sarjat[srj].ntosuus)
+			return HandlerResult::fail(404, "leg_not_found", "The class has no such leg.");
+		spec.classes.push_back(srj);
+		classNames.push_back(names[srj]);
+	}
+	spec.language = q.lang.empty() ? lsttulparam.language : (q.lang == "en" ? 1 : 0);
+	version = vDocVersion(spec.classes);
+	lk20.release();
+	return HandlerResult();
+}
+
 VData *vData = 0;
 
 } // namespace
@@ -1112,7 +1266,7 @@ void vRestStart(void)
 #endif
 	app.startedAtMs = restNowMs();
 	std::wstring err;
-	if (!restApiStart(vData, app, err)) {
+	if (!restApiStart(vData, app, err, &vDocBuilder)) {
 		restApiStop();
 		delete vData;
 		vData = 0;
@@ -1120,6 +1274,18 @@ void vRestStart(void)
 		return;
 	}
 	vData->commentatorMinLevel = restApiCommentatorMinLevel();
+	{
+		// Result lists (V-TVM-3, V-TLS-31): see Hk/HkRest.cpp.
+		DocumentsConfig dc = restApiDocumentsConfig();
+		std::vector<std::string> files;
+		files.push_back("HTMLALKY.TXT");
+		files.push_back("HTMLLOPY.TXT");
+		files.push_back("HTMLALKM.TXT");
+		files.push_back("HTMLLOPM.TXT");
+		vFormatFiles.setFiles(files);
+		vFormatFiles.setInterval((long)dc.formatCheckIntervalS * 1000);
+		cleanDocTemp();
+	}
 	if (!vChanges) {
 		ChangeTracker *ch = new ChangeTracker(MAXSARJALUKU, MAXOSUUSLUKU, maxrec + 1);
 		ch->markAllDirty();   // initial load (V-VM-15, batch 3)

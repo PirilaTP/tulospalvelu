@@ -177,13 +177,13 @@ void RestService::writeVersion(JsonWriter &w, RoleSet roles, long long nowMs, in
 	else
 		w.field("asyncapi_version", docs_.asyncapiVersion);
 	w.field("websocket_protocol", REST_WS_PROTOCOL);
-	// Features of this build and configuration (V-VER-4). Phase 1 has no
-	// WebSocket, safety picture or documents yet.
+	// Features of this build and configuration (V-VER-4). Result lists:
+	// HTML when the document store is set (phase 4).
 	w.key("features").beginObject()
 		.field("websocket", cfg_.websocket.maxClients > 0)
 		.field("entry", cfg_.entry.enabled)
 		.key("documents").beginObject()
-			.field("html", false).field("json", false).field("pdf", false).field("iof_xml", false)
+			.field("html", documents_ != 0).field("json", false).field("pdf", false).field("iof_xml", false)
 		.endObject()
 		.field("safety", true)
 		.field("sportident", app_.sportident)
@@ -514,6 +514,56 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 					res.ws.client = client;
 					break;
 				}
+				case R_V1_RESULTS_CLASS_HTML:
+				case R_V1_RESULTS_LEG_HTML:
+				case R_V1_RESULTS_HTML: {
+					// Result lists (requirements 5.11): built by the document
+					// worker; this call only looks the document up (V-TLS-4).
+					if (!data_ || !data_->ready()) {
+						sendError(res, &req, 503, "not_ready", "Competition data is not loaded yet.");
+						res.response.setHeader("Retry-After", "5");
+						break;
+					}
+					if (!documents_) {
+						sendError(res, &req, 503, "not_available", "Result lists are not available.");
+						break;
+					}
+					ResultDocQuery q;
+					std::string code, msg;
+					if (!parseResultDocQuery(r.id, m, req, q, code, msg)) {
+						sendError(res, &req, 400, code, msg);
+						break;
+					}
+					ResultDocSpec spec;
+					std::string version;
+					std::vector<std::string> names;
+					HandlerResult hr = data_->prepareDocument(r.id, q, a.roles, spec, version, names);
+					if (hr.status != 200) {
+						sendError(res, &req, hr.status, hr.error, hr.message);
+						break;
+					}
+					std::string fname = resultDocFilename(names, q.leg, q.point, q.format);
+					DocLookup l = documents_->lookup(resultDocKey(spec), spec.format, spec.encode(), version, nowMs);
+					res.response = HttpResponse();
+					baseHeaders(res.response, &req);
+					if (l.kind == DOC_FRESH || l.kind == DOC_STALE) {
+						writeDocResponse(res.response, req, l.doc, fname, q.download, l.kind == DOC_STALE, l.ageMs);
+					}
+					else if (l.kind == DOC_BUSY) {
+						sendError(res, &req, 503, "busy", "The document queue is full; try again.");
+						res.response.setHeader("Retry-After", itos(l.retryAfterS));
+					}
+					else {
+						res.docWait = true;
+						res.docStore = documents_;
+						res.docKey = resultDocKey(spec);
+						res.docTicket = l.ticket;
+						res.docSinceMs = nowMs;
+						res.docFilename = fname;
+						res.docDownload = q.download;
+					}
+					break;
+				}
 				default: {
 					if (!data_ || !data_->ready()) {
 						sendError(res, &req, 503, "not_ready", "Competition data is not loaded yet.");
@@ -598,11 +648,44 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 	}
 
 	res.headOnly = head;
+	if (res.docWait) {
+		// Logged by finishDocument with the final status.
+		res.docLogLine = client + " " + req.method + " " +
+			shortenTarget(redactTarget(req.target), (size_t)cfg_.log.maxTarget);
+		return res;
+	}
 	char st[8];
 	sprintf(st, "%d", res.response.status);
 	logRequest(res, nowMs, res.response.status, client + " " + req.method + " " +
 		shortenTarget(redactTarget(req.target), (size_t)cfg_.log.maxTarget) + " " + st);
 	return res;
+}
+
+void RestService::finishDocument(ServiceResult &res, const HttpRequest &req, const DocOutcome &o)
+{
+	HttpResponse &r = res.response;
+	res.docWait = false;
+	if (o.state == DOC_READY) {
+		writeDocResponse(r, req, o.doc, res.docFilename, res.docDownload, false, 0);
+	}
+	else {
+		int st = 503;
+		std::string code = "timeout", msg = "The document was not ready in time; try again.";
+		if (o.state == DOC_FAILED) {
+			st = o.status;
+			code = o.error;
+			msg = o.message;
+		}
+		r.status = st;
+		r.setHeader("Content-Type", "application/json; charset=utf-8");
+		r.setHeader("Cache-Control", "no-store");
+		if (st == 503)
+			r.setHeader("Retry-After", "5");
+		r.body = errorBody(code, msg);
+	}
+	char s[8];
+	sprintf(s, "%d", r.status);
+	res.log.push_back(res.docLogLine + " " + s);
 }
 
 // ------------------------------------------------------------ WebSocket

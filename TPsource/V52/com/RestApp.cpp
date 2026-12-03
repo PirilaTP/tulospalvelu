@@ -12,6 +12,7 @@
 #include "RestApp.h"
 #include "RestModel.h"
 #include "RestServer.h"
+#include "RestDocWorker.h"
 #include "RestLock.h"
 #include "RestLog.h"
 
@@ -36,6 +37,8 @@ namespace rest {
 
 static RestService *service = 0;
 static RestServer *server = 0;
+static DocStore *docStore = 0;      // phase 4: result lists
+static DocWorker *docWorker = 0;
 
 static CRITICAL_SECTION logLock;
 static bool logLockInit = false;
@@ -150,7 +153,7 @@ static ApiDescriptions loadDescriptions(void)
 	return d;
 }
 
-bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error)
+bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error, DocBuilder *builder)
 {
 	error.clear();
 	if (!restRequested || server)
@@ -193,11 +196,29 @@ bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error)
 		restApiLog(warning);
 
 	service = new RestService(cfg, app, loadDescriptions(), data);
+	if (builder) {
+		// Result lists (phase 4): one worker thread builds the documents
+		// (V-TLS-4, decision 12.4/3).
+		docStore = new DocStore(DocSettings::from(cfg.documents));
+		docWorker = new DocWorker(docStore, builder);
+		if (docWorker->start()) {
+			service->setDocStore(docStore);
+			restApiLog("documents worker started");
+		}
+		else
+			restApiLog("error documents worker not started: result lists answer 503");
+	}
 	server = new RestServer(service, serverLog, 0);
 	std::string err;
 	if (!server->start(err)) {
 		delete server;
 		server = 0;
+		if (docWorker && docWorker->stop(5000)) {
+			delete docWorker;
+			delete docStore;
+		}
+		docWorker = 0;
+		docStore = 0;
 		delete service;
 		service = 0;
 		// \x00e4 = a with diaeresis; the file stays ASCII (merkistot.md)
@@ -216,6 +237,22 @@ bool restApiStop(void)
 			restApiLog("error api_not_stopped: the service and the data stay in memory");
 		delete server;   // an abandoned server keeps its memory for the running threads
 		server = 0;
+	}
+	// The document worker after the server: no request waits for it any
+	// more. A build that does not end (stuck printer driver) keeps the
+	// store, the builder and the data in memory (as the server above).
+	if (docWorker) {
+		if (docWorker->stop(5000)) {
+			delete docWorker;
+			if (clean)
+				delete docStore;
+		}
+		else {
+			restApiLog("error documents worker not stopped: its data stay in memory");
+			clean = false;
+		}
+		docWorker = 0;
+		docStore = 0;
 	}
 	if (service && clean) {
 		delete service;
@@ -257,6 +294,20 @@ SafetyConfig restApiSafetyConfig(void)
 		return service->config().safety;
 	RestConfig defaults;
 	return defaults.safety;
+}
+
+DocumentsConfig restApiDocumentsConfig(void)
+{
+	if (service)
+		return service->config().documents;
+	RestConfig defaults;
+	return defaults.documents;
+}
+
+void restApiClearDocuments(void)
+{
+	if (docStore)
+		docStore->clear();
 }
 
 } // namespace rest

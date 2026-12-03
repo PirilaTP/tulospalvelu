@@ -31,6 +31,9 @@
 #include "RestCompetitors.h"
 #include "RestPassings.h"
 #include "RestSafety.h"
+#include "RestDocs.h"
+#include "RestResultDocs.h"
+#include "HkRestDoc.h"
 
 using namespace rest;
 
@@ -589,6 +592,8 @@ public:
 		return true;
 	}
 	void eventContext(PassingsContext &c);
+	HandlerResult prepareDocument(RouteId id, const ResultDocQuery &q, RoleSet roles, ResultDocSpec &spec,
+		std::string &version, std::vector<std::string> &classNames);
 
 	int commentatorMinLevel;
 	volatile bool started;
@@ -938,6 +943,183 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 	return HandlerResult::fail(503, "not_available", "Not implemented in this version.");
 }
 
+
+// ------------------------------------------------------------ result lists
+//
+// Phase 4 (requirements 5.11): HTML result lists from the program's print
+// pipeline (Hk/HkRestDoc.cpp), built by the document worker (RestApp).
+
+// Modification time of a file, -1 if it does not exist.
+long long fileMtime(const std::string &path)
+{
+	WIN32_FILE_ATTRIBUTE_DATA a;
+	if (!GetFileAttributesExA(path.c_str(), GetFileExInfoStandard, &a))
+		return -1;
+	return ((long long)a.ftLastWriteTime.dwHighDateTime << 32) | (long long)a.ftLastWriteTime.dwLowDateTime;
+}
+
+// Format version (V-TVM-3): the page head and foot files of the HTML print
+// (htmlalku, htmlloppu); the format settings themselves are hashed.
+FormatVersion hkFormatFiles(fileMtime, 30000);
+
+// Version of a document's inputs (V-TVM-2): the classes (members of a
+// combination), the format and the stage. The class counters are read
+// without a lock; Sarjat and yhdsarjat under tall_CriticalSection.
+std::string hkDocVersion(const std::vector<int> &classes)
+{
+	ChangeTracker *ch = hkChanges;
+	std::vector<std::pair<int, long long> > v;
+	for (size_t i = 0; i < classes.size(); i++) {
+		int srj = classes[i];
+		if (srj < sarjaluku) {
+			v.push_back(std::make_pair(srj, ch ? (long long)ch->classVersion(srj) : 0LL));
+			continue;
+		}
+		int yhd = srj - sarjaluku;
+		for (int m = 0; m < sarjaluku; m++)
+			if (yhd >= 0 && yhd < nsarjayhd && yhdsarjat[yhd][m])
+				v.push_back(std::make_pair(m, ch ? (long long)ch->classVersion(m) : 0LL));
+	}
+	long long fmt = (hkFormatFiles.current(restNowMs()) << 32) ^ (long long)hkHtmlFormatHash();
+	return docVersion(v, fmt, k_pv);
+}
+
+struct DocLockCtx {
+	std::vector<int> classes;
+	std::string before;
+	std::string after;
+};
+
+// Under both locks before and after the capture (V-TVM-13).
+void docOnLock(void *ctx, bool after)
+{
+	DocLockCtx *c = (DocLockCtx *)ctx;
+	(after ? c->after : c->before) = hkDocVersion(c->classes);
+}
+
+volatile long hkDocSeq = 0;
+
+class HkDocBuilder : public DocBuilder {
+public:
+	DocBuildResult build(const DocJob &job)
+	{
+		ResultDocSpec s;
+		if (!ResultDocSpec::decode(job.spec, s) || s.format != DOC_HTML)
+			return DocBuildResult::fail(500, "internal_error", "Unknown document.");
+		HkDocParams p;
+		p.classes = s.classes;
+		p.piste = s.point;
+		p.fromRank = s.fromRank;
+		p.toRank = s.toRank;
+		p.mobile = s.mobile;
+		p.fragment = s.fragment;
+		p.restricted = s.restricted;
+		p.language = s.language;
+		// Temporary file in documents.temp_dir (V-TLS-31; ASCII path).
+		std::string dir = restApiDocumentsConfig().tempDir;
+		CreateDirectoryA(dir.c_str(), 0);
+		char name[64];
+		sprintf(name, "\\doc_%ld.tmp", atomicIncrement(&hkDocSeq));
+		std::string file = dir + name;
+		std::wstring wfile(file.begin(), file.end());
+		DocLockCtx ctx;
+		ctx.classes = s.classes;
+		std::string html, err;
+		HkDocTimes t;
+		if (!hkTulosHtml(p, wfile.c_str(), html, t, docOnLock, &ctx, err)) {
+			restApiLog("error document " + err + " " + file);
+			return DocBuildResult::fail(500, "document_failed", "The result list could not be made.");
+		}
+		SYSTEMTIME st;
+		GetLocalTime(&st);
+		DocBuildResult r;
+		r.body = addDocStatusLine(html, docStatusText(s.language, st.wYear, st.wMonth, st.wDay, st.wHour,
+			st.wMinute, st.wSecond));
+		r.contentType = resultDocContentType(DOC_HTML);
+		r.version = ctx.before;
+		r.changedDuringCapture = ctx.before != ctx.after;
+		r.captureMs = t.captureMs;
+		r.lockMs = t.captureMs;
+		return r;
+	}
+};
+
+HkDocBuilder hkDocBuilder;
+
+// Removes temporary files left by an earlier run (V-TLS-31).
+void cleanDocTemp(void)
+{
+	std::string dir = restApiDocumentsConfig().tempDir;
+	WIN32_FIND_DATAA fd;
+	HANDLE h = FindFirstFileA((dir + "\\doc_*.tmp").c_str(), &fd);
+	if (h == INVALID_HANDLE_VALUE)
+		return;
+	do {
+		DeleteFileA((dir + "\\" + fd.cFileName).c_str());
+	} while (FindNextFileA(h, &fd));
+	FindClose(h);
+}
+
+// Resolves a result list request (V-TLS-6, V-TLS-10).
+HandlerResult HkData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleSet roles, ResultDocSpec &spec,
+	std::string &version, std::vector<std::string> &classNames)
+{
+	(void)id;
+	bool full = (expandRoles(roles) & ROLE_COMMENTATOR) != 0;
+	int limit = 9;
+	visibilityLimit(roles, commentatorMinLevel, 0, limit);
+	int code = 0;
+	for (size_t k = 0; k < q.point.size(); k++) {
+		if (q.point[k] < '0' || q.point[k] > '9' || k > 5)
+			return HandlerResult::fail(400, "invalid_parameter", "point must be finish or a control code.");
+		code = code * 10 + (q.point[k] - '0');
+	}
+	spec = ResultDocSpec();
+	spec.format = q.format;
+	spec.fromRank = q.fromRank;
+	spec.toRank = q.toRank;
+	spec.mobile = q.mobile;
+	spec.fragment = q.fragment;
+	spec.restricted = !full;
+	classNames.clear();
+	rest::CsGuard lk20(&tall_CriticalSection);
+	if (vaiheenvaihto)
+		return HandlerResult::fail(503, "not_ready", "Stage change in progress.");
+	std::vector<std::string> names;
+	for (int srj = 0; srj < sarjaluku + nsarjayhd; srj++)
+		names.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
+	for (size_t i = 0; i < q.classes.size(); i++) {
+		int srj = findClass(names, q.classes[i]);
+		if (srj < 0)
+			return HandlerResult::fail(404, "class_not_found", "Unknown class: " + q.classes[i]);
+		if (Sarjat[srj].piilotatulos && !full)
+			return HandlerResult::fail(403, "results_hidden", "The results of this class are not public.");
+		if (code) {
+			std::vector<SplitDef> defs;
+			std::vector<CourseDef> courses;
+			classDefs(srj, k_pv, defs, courses);
+			int piste = 0;
+			for (size_t k = 0; k < defs.size(); k++)
+				if (defs[k].code == code && defs[k].visibility >= limit) {
+					piste = (int)k + 1;
+					break;
+				}
+			if (!piste)
+				return HandlerResult::fail(404, "point_not_found", "The class has no such split point.");
+			if (spec.point && spec.point != piste)
+				return HandlerResult::fail(400, "invalid_parameter",
+					"The split point is not the same split in all the classes.");
+			spec.point = piste;
+		}
+		spec.classes.push_back(srj);
+		classNames.push_back(names[srj]);
+	}
+	spec.language = q.lang.empty() ? lsttulparam.language : (q.lang == "en" ? 1 : 0);
+	version = hkDocVersion(spec.classes);
+	lk20.release();
+	return HandlerResult();
+}
+
 HkData *hkData = 0;
 
 } // namespace
@@ -958,7 +1140,7 @@ void hkRestStart(void)
 #endif
 	app.startedAtMs = restNowMs();
 	std::wstring err;
-	if (!restApiStart(hkData, app, err)) {
+	if (!restApiStart(hkData, app, err, &hkDocBuilder)) {
 		restApiStop();
 		delete hkData;
 		hkData = 0;
@@ -966,6 +1148,19 @@ void hkRestStart(void)
 		return;
 	}
 	hkData->commentatorMinLevel = restApiCommentatorMinLevel();
+	{
+		// Result lists: page head and foot files of the HTML print, checked at
+		// most once per format_check_interval_s (V-TVM-3); old temporary files.
+		DocumentsConfig dc = restApiDocumentsConfig();
+		std::vector<std::string> files;
+		files.push_back("HTMLALKY.TXT");
+		files.push_back("HTMLLOPY.TXT");
+		files.push_back("HTMLALKM.TXT");
+		files.push_back("HTMLLOPM.TXT");
+		hkFormatFiles.setFiles(files);
+		hkFormatFiles.setInterval((long)dc.formatCheckIntervalS * 1000);
+		cleanDocTemp();
+	}
 	if (!hkChanges) {
 		// Record numbers 0..maxrec (PUTREC accepts d <= maxrec).
 		ChangeTracker *ch = new ChangeTracker(MAXSARJALUKU, 1, maxrec + 1);
@@ -1029,6 +1224,7 @@ void hkRestStageChanged(void)
 	ch->markAllDirty();
 	if (log)
 		log->reset();
+	restApiClearDocuments();   // result lists of the old stage
 }
 
 // Change hooks of the save path (HkDeclare.h, V-VM-13). They must never

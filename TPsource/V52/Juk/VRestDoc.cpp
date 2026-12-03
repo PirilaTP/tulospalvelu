@@ -1,0 +1,152 @@
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Copyright (C) 2015 Pekka Pirila
+// Licensed under the GNU General Public License v3 or later; see Tp/RestApp.h.
+//
+// HTML result lists for the REST API (phase 4 batch 3); see VRestDoc.h.
+
+#include <stdio.h>
+#include <string>
+#include <vector>
+#include "VRestDoc.h"
+#include "VDeclare.h"
+#include "VMuotoilu.h"
+
+void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);   // Juk/VTulostus.cpp
+void htmlloppu(tulostusparamtp *tulprm);
+
+// The program's own list print passes autotl FALSE (from_rank applies).
+// In a console build (only the core tests) FALSE makes tulostasarja poll
+// the keyboard, which has no console there; TRUE is used instead.
+#ifdef _CONSOLE
+#define LIST_AUTOTL TRUE
+#else
+#define LIST_AUTOTL FALSE
+#endif
+
+namespace {
+
+bool restrictedField(int id)
+{
+	return id == F_BADGE || id == F_LISNO;
+}
+
+unsigned long fnv(unsigned long h, const void *p, size_t n)
+{
+	const unsigned char *b = (const unsigned char *)p;
+	for (size_t i = 0; i < n; i++) {
+		h ^= b[i];
+		h *= 16777619UL;
+	}
+	return h;
+}
+
+// The relay HTML functions read the global field lists. The restricted
+// columns are switched off there for the build and restored afterwards,
+// under print_CriticalSection (V-TLS-6).
+struct FieldMask {
+	std::vector<std::pair<FldFrmtTp *, int> > saved;
+	void hide(FldFrmtTp *flds, int n)
+	{
+		for (int i = 0; i < n; i++)
+			if (restrictedField(flds[i].id) && flds[i].len > 0) {
+				saved.push_back(std::make_pair(&flds[i], flds[i].len));
+				flds[i].len = 0;
+			}
+	}
+	void restore()
+	{
+		for (size_t i = 0; i < saved.size(); i++)
+			saved[i].first->len = saved[i].second;
+		saved.clear();
+	}
+};
+
+tulostusparamtp docPrm;   // large; used only under print_CriticalSection
+
+} // namespace
+
+unsigned long vHtmlFormatHash(void)
+{
+	unsigned long h = 2166136261UL;
+	h = fnv(h, &filetulosmuot, sizeof(filetulosmuot));
+	h = fnv(h, fileflds, (n_fileflds + 1) * sizeof(FldFrmtTp));
+	h = fnv(h, filefldsk, (n_filefldsk + 1) * sizeof(FldFrmtTp));
+	return h;
+}
+
+bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html, VDocTimes &t,
+	VDocLockFn onLock, void *ctx, std::string &error)
+{
+	html.clear();
+	t.captureMs = 0;
+	EnterCriticalSection(&print_CriticalSection);
+	FieldMask mask;
+	if (p.restricted) {
+		mask.hide(fileflds, n_fileflds);
+		mask.hide(filefldsk, n_filefldsk);
+	}
+	tulostusparamtp &prm = docPrm;
+	prm.nollaa();
+	prm.kohde = L'H';
+	prm.tulmuot = filetulosmuot;
+	prm.merkit = L'8';            // UTF-8 (V-TLS-21)
+	prm.yksihtml = true;
+	prm.vainluku = true;          // nothing is changed or sent (V-TLS-2)
+	prm.piste = p.piste;
+	prm.language = p.language;
+	prm.rajaus = (p.fromRank || p.toRank) ? L'P' : L'L';
+	prm.enssija = p.fromRank ? p.fromRank : 1;
+	prm.viimsija = p.toRank ? p.toRank : 9999;
+	prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
+	if (!prm.lstf) {
+		mask.restore();
+		LeaveCriticalSection(&print_CriticalSection);
+		error = "temporary file could not be written";
+		return false;
+	}
+	DWORD t0 = GetTickCount();
+	EnterCriticalSection(&tall_CriticalSection);
+	if (onLock)
+		onLock(ctx, false);
+	if (!p.fragment)
+		htmlalku(kilpailu, kilpailu, 0, &prm);
+	for (size_t i = 0; i < p.classes.size(); i++) {
+		INT srj = (INT)p.classes[i];
+		INT l = 0, sv = 0;
+		if (p.leg < 0) {
+			prm.osuus = 0;            // team results (list default)
+			prm.viimos = L'V';
+		}
+		else {
+			prm.osuus = p.leg;
+			prm.viimos = 0;
+		}
+		tulostasarja(&srj, &prm, &l, &sv, LIST_AUTOTL);
+	}
+	if (!p.fragment)
+		htmlloppu(&prm);
+	if (onLock)
+		onLock(ctx, true);
+	LeaveCriticalSection(&tall_CriticalSection);
+	t.captureMs = (long)(GetTickCount() - t0);
+	closeprfile(prm.lstf);
+	prm.lstf = NULL;
+	mask.restore();
+	LeaveCriticalSection(&print_CriticalSection);
+
+	FILE *f = _wfopen(tempFile, L"rb");
+	if (!f) {
+		error = "temporary file could not be read";
+		return false;
+	}
+	char buf[8192];
+	size_t n;
+	while ((n = fread(buf, 1, sizeof(buf), f)) > 0)
+		html.append(buf, n);
+	fclose(f);
+	_wremove(tempFile);
+	if (html.size() >= 3 && (unsigned char)html[0] == 0xEF && (unsigned char)html[1] == 0xBB &&
+		(unsigned char)html[2] == 0xBF)
+		html.erase(0, 3);
+	return true;
+}

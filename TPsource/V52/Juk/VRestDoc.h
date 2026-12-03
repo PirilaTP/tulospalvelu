@@ -1,0 +1,46 @@
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Copyright (C) 2015 Pekka Pirila
+// Licensed under the GNU General Public License v3 or later; see Tp/RestApp.h.
+//
+// REST API, phase 4 batch 3: HTML result lists of ViestiWin from the
+// program's own print pipeline (V-TLS-1, V-TLS-2, V-TLS-11, V-TLS-20).
+// Used by the document builder in Juk/VRest.cpp; separate so that the core
+// tests (TpCoreJuk) can run it. Include after VDeclare.h.
+
+#ifndef VRESTDOC_H
+#define VRESTDOC_H
+
+#include <string>
+#include <vector>
+
+#pragma pack(push, 8)
+
+struct VDocParams {
+	std::vector<int> classes;   // srj, in this order
+	int leg;                    // -1 = team results, else 0-based leg (osuus)
+	int piste;                  // 0 = finish of the leg, i = split i
+	int fromRank;
+	int toRank;
+	bool fragment;
+	bool restricted;            // card and licence columns left out (V-TLS-6)
+	int language;
+	VDocParams() : leg(-1), piste(0), fromRank(0), toRank(0), fragment(false), restricted(true), language(0) {}
+};
+
+struct VDocTimes {
+	long captureMs;
+};
+
+typedef void (*VDocLockFn)(void *ctx, bool after);
+
+// As hkTulosHtml (Hk/HkRestDoc.h) for the relay: team results with the
+// final leg (viimos 'V') or the results of one leg.
+bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html, VDocTimes &t,
+	VDocLockFn onLock, void *ctx, std::string &error);
+
+// Hash of the HTML format settings (filetulosmuot, fileflds, filefldsk).
+unsigned long vHtmlFormatHash(void);
+
+#pragma pack(pop)
+
+#endif

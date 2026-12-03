@@ -165,6 +165,8 @@
     <!-- V-TST-3: the REST read model against the program's ranks -->
     <ClCompile Include="..\..\Tests\core\VRestRankTests.cpp" />
     <ClCompile Include="..\..\Tests\core\VPrintReadOnlyTests.cpp" />
+    <ClCompile Include="..\..\Tests\core\VRestDocTests.cpp" />
+    <ClCompile Include="..\..\Juk\VRestDoc.cpp" />
     <ClCompile Include="..\..\Juk\VSeuranta.cpp" />
     <ClCompile Include="..\..\Tp\RestAtomic.cpp" />
     <ClCompile Include="..\..\Tp\RestChanges.cpp" />

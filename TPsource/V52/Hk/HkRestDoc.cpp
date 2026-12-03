@@ -1,0 +1,131 @@
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Copyright (C) 2015 Pekka Pirila
+// Licensed under the GNU General Public License v3 or later; see Tp/RestApp.h.
+//
+// HTML result lists for the REST API (phase 4 batch 3); see HkRestDoc.h.
+
+#include <stdio.h>
+#include <string>
+#include <vector>
+#include "HkDeclare.h"
+#include "HkMuotoilu.h"
+#include "HkRestDoc.h"
+
+void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);   // Hk/HkTulostus.cpp
+void htmlloppu(tulostusparamtp *tulprm);
+
+// The program's own list print passes autotl FALSE (from_rank applies).
+// In a console build (only the core tests) FALSE makes tulostasarja poll
+// the keyboard, which has no console there; TRUE is used instead.
+#ifdef _CONSOLE
+#define LIST_AUTOTL TRUE
+#else
+#define LIST_AUTOTL FALSE
+#endif
+
+namespace {
+
+// Columns that the public role does not see (V-TLS-6).
+bool restrictedField(int id)
+{
+	return id == F_BADGE || id == F_LISNO || id == F_LISNO2;
+}
+
+unsigned long fnv(unsigned long h, const void *p, size_t n)
+{
+	const unsigned char *b = (const unsigned char *)p;
+	for (size_t i = 0; i < n; i++) {
+		h ^= b[i];
+		h *= 16777619UL;
+	}
+	return h;
+}
+
+// Large: kept off the worker's stack. Used only under print_CriticalSection.
+tulostusparamtp docPrm;
+
+} // namespace
+
+unsigned long hkHtmlFormatHash(void)
+{
+	unsigned long h = 2166136261UL;
+	h = fnv(h, &filetulosmuot, sizeof(filetulosmuot));
+	h = fnv(h, fileflds, (n_fileflds + 1) * sizeof(FldFrmtTp));
+	h = fnv(h, &mobiltulosmuot, sizeof(mobiltulosmuot));
+	h = fnv(h, mobilflds, (n_mobilflds + 1) * sizeof(FldFrmtTp));
+	return h;
+}
+
+bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &html, HkDocTimes &t,
+	HkDocLockFn onLock, void *ctx, std::string &error)
+{
+	html.clear();
+	t.captureMs = 0;
+	// The program's field list for the target, with the restricted columns
+	// switched off in a copy (the global list is not touched).
+	const FldFrmtTp *src = p.mobile ? mobilflds : fileflds;
+	int nfld = p.mobile ? n_mobilflds : n_fileflds;
+	std::vector<FldFrmtTp> flds(src, src + nfld + 1);
+	if (p.restricted)
+		for (int i = 0; i < nfld; i++)
+			if (restrictedField(flds[i].id))
+				flds[i].len = 0;      // a column is printed when len > 0
+
+	EnterCriticalSection(&print_CriticalSection);
+	tulostusparamtp &prm = docPrm;
+	prm.nollaa();
+	prm.kohde = p.mobile ? L'M' : L'H';
+	prm.tulmuot = p.mobile ? mobiltulosmuot : filetulosmuot;
+	prm.p_fld = &flds[0];
+	prm.n_fld = nfld;
+	prm.merkit = L'8';            // UTF-8 (V-TLS-21)
+	prm.yksihtml = true;          // one page: class links are anchors (V-TLS-23)
+	prm.vainluku = true;          // nothing is saved or sent (V-TLS-2)
+	prm.piste = p.piste;
+	prm.language = p.language;
+	prm.rajaus = (p.fromRank || p.toRank) ? L'P' : L'L';
+	prm.enssija = p.fromRank ? p.fromRank : 1;
+	prm.viimsija = p.toRank ? p.toRank : 99999;
+	prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
+	if (!prm.lstf) {
+		LeaveCriticalSection(&print_CriticalSection);
+		error = "temporary file could not be written";
+		return false;
+	}
+	DWORD t0 = GetTickCount();
+	EnterCriticalSection(&tall_CriticalSection);
+	if (onLock)
+		onLock(ctx, false);
+	if (!p.fragment)
+		htmlalku(kilpailu, kilpailu, 0, &prm);
+	for (size_t i = 0; i < p.classes.size(); i++) {
+		INT srj = (INT)p.classes[i];
+		INT l = 0, sv = 0;
+		tulostasarja(&srj, &prm, &l, &sv, LIST_AUTOTL);
+	}
+	if (!p.fragment)
+		htmlloppu(&prm);
+	if (onLock)
+		onLock(ctx, true);
+	LeaveCriticalSection(&tall_CriticalSection);
+	t.captureMs = (long)(GetTickCount() - t0);
+	closeprfile(prm.lstf);
+	prm.lstf = NULL;
+	LeaveCriticalSection(&print_CriticalSection);
+
+	FILE *f = _wfopen(tempFile, L"rb");
+	if (!f) {
+		error = "temporary file could not be read";
+		return false;
+	}
+	char buf[8192];
+	size_t n;
+	while ((n = fread(buf, 1, sizeof(buf), f)) > 0)
+		html.append(buf, n);
+	fclose(f);
+	_wremove(tempFile);
+	if (html.size() >= 3 && (unsigned char)html[0] == 0xEF && (unsigned char)html[1] == 0xBB &&
+		(unsigned char)html[2] == 0xBF)
+		html.erase(0, 3);
+	return true;
+}

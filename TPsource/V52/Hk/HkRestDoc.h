@@ -1,0 +1,53 @@
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Copyright (C) 2015 Pekka Pirila
+// Licensed under the GNU General Public License v3 or later; see Tp/RestApp.h.
+//
+// REST API, phase 4 batch 3: HTML result lists of HkKisaWin from the
+// program's own print pipeline (V-TLS-1, V-TLS-2, V-TLS-20). Used by the
+// document builder in Hk/HkRest.cpp; separate so that the core tests
+// (TpCoreHk) can run it without the REST server. Include after
+// HkDeclare.h.
+
+#ifndef HKRESTDOC_H
+#define HKRESTDOC_H
+
+#include <string>
+#include <vector>
+
+#pragma pack(push, 8)
+
+struct HkDocParams {
+	std::vector<int> classes;   // srj, in this order (combinations allowed)
+	int piste;                  // 0 = finish, i = split i (tulostusparamtp::piste)
+	int fromRank;               // 0 = from the first
+	int toRank;                 // 0 = to the last
+	bool mobile;                // kohde M with the mobile format
+	bool fragment;              // no htmlalku / htmlloppu
+	bool restricted;            // card and licence columns left out (V-TLS-6)
+	int language;               // tulostusparamtp::language
+	HkDocParams() : piste(0), fromRank(0), toRank(0), mobile(false), fragment(false), restricted(true),
+		language(0) {}
+};
+
+struct HkDocTimes {
+	long captureMs;             // locks held
+};
+
+// Called with both locks held, before (after = false) and after the
+// pipeline (after = true): the caller reads the versions there (V-TVM-13).
+typedef void (*HkDocLockFn)(void *ctx, bool after);
+
+// Writes the HTML of p into tempFile with the print pipeline in read-only
+// mode, holding print_CriticalSection and then tall_CriticalSection
+// (H-091 fixed), and returns the UTF-8 file content in html. The file is
+// deleted. False with a message if the file could not be written or read.
+bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &html, HkDocTimes &t,
+	HkDocLockFn onLock, void *ctx, std::string &error);
+
+// Hash of the HTML format settings (filetulosmuot, fileflds, mobile
+// variants): changes when the formatting changes (V-TVM-3).
+unsigned long hkHtmlFormatHash(void);
+
+#pragma pack(pop)
+
+#endif

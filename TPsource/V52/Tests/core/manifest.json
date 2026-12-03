@@ -668,6 +668,62 @@
       ]
     },
     {
+      "id": "hk-doc-html",
+      "program": "TpCoreHk",
+      "test_case": "V-TST-4b HK API HTML equals the program's HTML print",
+      "kind": "control",
+      "expected": "PASS: hkTulosHtml gives the same bytes as htmlalku + tulostasarja + htmlloppu with the file format, UTF-8, and leaves KILP.DAT unchanged",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "hk-doc-restricted",
+      "program": "TpCoreHk",
+      "test_case": "V-TLS-6 HK API HTML leaves the card column out for the public",
+      "kind": "control",
+      "expected": "PASS: with the card column on in the file format, the public document has no card numbers and the program's field list is unchanged",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "hk-doc-options",
+      "program": "TpCoreHk",
+      "test_case": "HK API HTML: rank range and fragment",
+      "kind": "control",
+      "expected": "PASS: from_rank/to_rank give the best two; fragment has no html element; the format hash changes with the format",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "juk-doc-html",
+      "program": "TpCoreJuk",
+      "test_case": "V-TST-4b relay API HTML equals the program's HTML print",
+      "kind": "control",
+      "expected": "PASS: vTulosHtml gives the same bytes as the program's HTML print for team and leg results, and changes neither KILP.DAT nor the records in memory",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/juk/vtst3_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
       "id": "hk-print-readonly",
       "program": "TpCoreHk",
       "test_case": "V-TST-4a HK result list in read-only mode changes nothing",

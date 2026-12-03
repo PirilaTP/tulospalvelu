@@ -1,0 +1,157 @@
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Copyright (C) 2015 Pekka Pirila
+// Licensed under the GNU General Public License v3 or later; see Tp/RestApp.h.
+
+// V-TST-4 (b), relay: the HTML result list of the REST API (vTulosHtml,
+// Juk/VRestDoc.cpp) is the same as the program's own HTML file print with
+// the same choices (team results: osuus 0, viimos 'V'; leg results: the
+// leg, viimos 0), and the API run changes nothing (V-TLS-2).
+
+#include "../doctest.h"
+#include "../fixtures/TpCore.h"
+#include <stdio.h>
+#include <string>
+#include <vector>
+#include "VDeclare.h"
+#include "VMuotoilu.h"
+#include "../fixtures/VFixture.h"
+#include "VRestDoc.h"
+
+int luesarjat(void);   // Juk/vSarjat.cpp
+void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);
+void htmlloppu(tulostusparamtp *tulprm);
+
+namespace {
+
+struct TeamSpec {
+	int bib;
+	const char *club;
+	long finish[3];
+};
+
+const TeamSpec TEAMS[] = {
+	{ 1, "OK A", { 1000, 2000, 3000 } },
+	{ 2, "OK B", { 1010, 1990, 2950 } },
+	{ 3, "OK C", { 990,  2050, 3100 } },
+	{ 4, "OK D", { 1050, 2010, 2900 } },
+};
+const int NTEAMS = (int)(sizeof(TEAMS) / sizeof(TEAMS[0]));
+
+void fixture()
+{
+	REQUIRE(tp::sandboxOk());
+	tpv::initBase();
+	REQUIRE(tp::fileSize("KilpSrj.xml") > 0);
+	wcscpy(sarjaxmlfname, L"KilpSrj.xml");
+	REQUIRE(luesarjat() == 0);
+	tpv::computeRecordSizes();
+	REQUIRE(sarjaluku == 1);
+	emitfl = 0;
+	sisaanluenta = 0;
+	vaajat = 0;
+	minkilpno = 1;
+	maxkilpno = 200;
+	wcscpy(kilpailu, L"Viestikisa");
+	REQUIRE(makefile(&datf2, dataf2name, kilpparam.kilprecsize) == 0);
+	long base = Sarjat[0].lahto;
+	for (int i = 0; i < NTEAMS; i++) {
+		const TeamSpec &t = TEAMS[i];
+		kilptietue k;
+		k.nollaa();
+		k.kilpno = (INT16)t.bib;
+		k.sarja = 0;
+		strcpy(k.seura, t.club);
+		k.joukkue = 1;
+		for (int os = 0; os < 3; os++) {
+			sprintf(k.ostiet[os].nimi, "Juoksija|%d-%d", t.bib, os + 1);
+			k.ostiet[os].keskhyl = '-';
+			k.ostiet[os].va[0].aika = base + t.finish[os] * SEK;
+			k.ostiet[os].va[1].aika = TMAALI0;
+			k.ostiet[os].va[2].aika = TMAALI0;
+		}
+		char buf[KILPRECSIZE];
+		DATAREF d = 0;
+		addrec(&datf2, &d, k.pack(buf));
+		REQUIRE(d == (DATAREF)(i + 1));
+	}
+	REQUIRE(teejarj() == 0);
+}
+
+std::string readFile(const char *name)
+{
+	std::string s;
+	FILE *f = fopen(name, "rb");
+	if (!f)
+		return s;
+	char b[4096];
+	size_t n;
+	while ((n = fread(b, 1, sizeof(b), f)) > 0)
+		s.append(b, n);
+	fclose(f);
+	return s;
+}
+
+tulostusparamtp g_prm;
+
+std::string programHtml(int leg)
+{
+	tulostusparamtp &prm = g_prm;
+	prm.nollaa();
+	prm.kohde = L'H';
+	prm.tulmuot = filetulosmuot;
+	prm.merkit = L'8';
+	prm.yksihtml = true;
+	prm.rajaus = L'L';
+	prm.enssija = 1;
+	prm.viimsija = 9999;
+	prm.osuus = leg < 0 ? 0 : leg;
+	prm.viimos = leg < 0 ? L'V' : 0;
+	prm.lstf = openprfile((wchar_t *)L"program.html", -1, 1, 0, (char *)&prm.merkit, 0);
+	REQUIRE(prm.lstf != NULL);
+	EnterCriticalSection(&print_CriticalSection);
+	htmlalku(kilpailu, kilpailu, 0, &prm);
+	INT srj = 0, l = 0, sv = 0;
+	tulostasarja(&srj, &prm, &l, &sv, TRUE);   // console build: no keyboard polling
+	htmlloppu(&prm);
+	LeaveCriticalSection(&print_CriticalSection);
+	closeprfile(prm.lstf);
+	std::string s = readFile("program.html");
+	if (s.size() >= 3 && (unsigned char)s[0] == 0xEF)
+		s.erase(0, 3);
+	return s;
+}
+
+std::string apiHtml(const VDocParams &p)
+{
+	std::string html, err;
+	VDocTimes t;
+	REQUIRE(vTulosHtml(p, L"api_tmp.html", html, t, 0, 0, err));
+	CHECK(tp::fileSize("api_tmp.html") < 0);
+	return html;
+}
+
+} // namespace
+
+TEST_CASE("V-TST-4b relay API HTML equals the program's HTML print")
+{
+	fixture();
+	std::string mem = std::string(kilparr, (size_t)datf2.numrec * kilpparam.kilprecsize);
+	std::string kilpBefore = readFile(dataf2name);
+	VDocParams p;
+	p.classes.push_back(0);
+	p.restricted = false;
+	std::string apiTeams = apiHtml(p);
+	p.leg = 1;
+	std::string apiLeg = apiHtml(p);
+	CHECK(std::string(kilparr, (size_t)datf2.numrec * kilpparam.kilprecsize) == mem);   // V-TLS-2
+	CHECK(readFile(dataf2name) == kilpBefore);
+	std::string progTeams = programHtml(-1);
+	std::string progLeg = programHtml(1);
+	tp::info(tp::fmt("teams api %d / program %d bytes, leg api %d / program %d bytes", (int)apiTeams.size(),
+		(int)progTeams.size(), (int)apiLeg.size(), (int)progLeg.size()));
+	CHECK(apiTeams.size() > 200);
+	CHECK(apiTeams == progTeams);
+	CHECK(apiLeg == progLeg);
+	CHECK(apiTeams != apiLeg);
+	CHECK(apiTeams.find("OK A") != std::string::npos);
+}

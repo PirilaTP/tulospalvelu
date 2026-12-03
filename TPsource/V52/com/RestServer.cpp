@@ -198,6 +198,26 @@ static ServiceResult callService(RestServer::Impl *srv, const HttpRequest *req, 
 	return res;
 }
 
+// A result document that is still being built (phase 4, V-TLS-4): polls
+// the document store without the service lock until the worker is done,
+// the store's timeout has passed or the server stops, then completes the
+// answer. Other connections are served meanwhile.
+static void waitDocument(RestServer::Impl *srv, const HttpRequest &req, ServiceResult &res)
+{
+	DocOutcome o;
+	for (;;) {
+		o = res.docStore->poll(res.docKey, res.docTicket, res.docSinceMs, nowMs());
+		if (o.state != DOC_PENDING)
+			break;
+		if (srv->isStopping()) {
+			o.state = DOC_TIMEOUT;
+			break;
+		}
+		Sleep(5);
+	}
+	RestService::finishDocument(res, req, o);
+}
+
 // Sends a result; returns false if the connection must be closed.
 static bool sendResult(RestServer::Impl *srv, RestConn *c, ServiceResult &res)
 {
@@ -394,6 +414,8 @@ static unsigned __stdcall connThread(void *arg)
 	for (;;) {
 		while (st == HTTP_COMPLETE) {
 			ServiceResult res = callService(srv, &parser.request(), 0, 0, c->peer);
+			if (res.docWait)
+				waitDocument(srv, parser.request(), res);
 			if (res.webSocket) {
 				// The connection is a WebSocket from here on (V-WS-1).
 				wsRun(srv, c, res, parser);

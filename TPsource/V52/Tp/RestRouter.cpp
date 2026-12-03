@@ -54,7 +54,12 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_SAFETY_SUMMARY,   "GET", "/api/v1/safety/summary",         "getSafetySummary",    ACCESS_ROLES, ROLE_SAFETY, DOMAIN_ANY },
 	{ R_V1_SAFETY_IN_FOREST, "GET", "/api/v1/safety/in-forest",       "getSafetyInForest",   ACCESS_ROLES, ROLE_SAFETY, DOMAIN_ANY },
 	{ R_V1_SAFETY_LAST_SEEN, "GET", "/api/v1/safety/last-seen",       "getSafetyLastSeen",   ACCESS_ROLES, ROLE_SAFETY, DOMAIN_ANY },
-	{ R_V1_SAFETY_CHANGEOVER, "GET", "/api/v1/safety/changeover",     "getSafetyChangeover", ACCESS_ROLES, ROLE_SAFETY, DOMAIN_RELAY_ONLY }
+	{ R_V1_SAFETY_CHANGEOVER, "GET", "/api/v1/safety/changeover",     "getSafetyChangeover", ACCESS_ROLES, ROLE_SAFETY, DOMAIN_RELAY_ONLY },
+	// Phase 4: result lists (requirements 5.11). A segment "{class}.html" is
+	// the parameter followed by a fixed suffix.
+	{ R_V1_RESULTS_CLASS_HTML, "GET", "/api/v1/results/classes/{class}.html", "getClassResultsHtml", ACCESS_ROLES, READ, DOMAIN_ANY },
+	{ R_V1_RESULTS_LEG_HTML, "GET", "/api/v1/results/classes/{class}/legs/{leg}.html", "getLegResultsHtml", ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
+	{ R_V1_RESULTS_HTML,      "GET", "/api/v1/results.html",           "getResultsHtml",      ACCESS_ROLES, READ, DOMAIN_ANY }
 };
 
 typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];
@@ -96,12 +101,17 @@ static bool matchPattern(const char *pattern, const std::vector<std::string> &se
 	params.clear();
 	for (size_t i = 0; i < pat.size(); i++) {
 		const std::string &ps = pat[i];
-		if (ps.size() > 2 && ps[0] == '{' && ps[ps.size() - 1] == '}') {
-			if (segs[i].empty())
+		size_t close = ps.find('}');
+		if (ps.size() > 2 && ps[0] == '{' && close != std::string::npos && close > 1) {
+			// "{name}" or "{name}.suffix": the value is what precedes the
+			// fixed suffix and must not be empty.
+			std::string suffix = ps.substr(close + 1);
+			const std::string &s = segs[i];
+			if (s.size() <= suffix.size() || s.compare(s.size() - suffix.size(), suffix.size(), suffix) != 0)
 				return false;
 			PathParam pp;
-			pp.name = ps.substr(1, ps.size() - 2);
-			pp.value = segs[i];
+			pp.name = ps.substr(1, close - 1);
+			pp.value = s.substr(0, s.size() - suffix.size());
 			params.push_back(pp);
 		}
 		else if (ps != segs[i])

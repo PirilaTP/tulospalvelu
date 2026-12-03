@@ -33,6 +33,7 @@
 #include <vector>
 #include "RestCache.h"
 #include "RestDocs.h"
+#include "RestResultDocs.h"
 #include "RestConfig.h"
 #include "RestHttp.h"
 #include "RestJson.h"
@@ -154,6 +155,21 @@ public:
 	// stage date, decimals and relay. showCard and utcOffsetMin are set by
 	// the service.
 	virtual void eventContext(PassingsContext &c) { (void)c; }
+	// Result lists (phase 4, requirements 5.11): resolves the query into the
+	// builder's spec (classes, leg, point, role restrictions), the current
+	// version of the document's inputs (docVersion, V-TVM-2) and the class
+	// names for the file name. Status != 200: answered with that error.
+	virtual HandlerResult prepareDocument(RouteId id, const ResultDocQuery &q, RoleSet roles,
+		ResultDocSpec &spec, std::string &version, std::vector<std::string> &classNames)
+	{
+		(void)id;
+		(void)q;
+		(void)roles;
+		(void)spec;
+		(void)version;
+		(void)classNames;
+		return HandlerResult::fail(503, "not_available", "Result lists are not available.");
+	}
 };
 
 // State of one WebSocket connection, kept by the socket layer and changed
@@ -183,7 +199,19 @@ struct ServiceResult {
 	bool webSocket;
 	std::string wsHead;
 	WsSession ws;
-	ServiceResult() : closeConnection(false), headOnly(false), webSocket(false) {}
+	// Result document still being built (DocStore DOC_WAIT): the socket
+	// layer polls docStore outside the service lock and then calls
+	// RestService::finishDocument. response already has the base headers.
+	bool docWait;
+	DocStore *docStore;
+	std::string docKey;
+	long long docTicket;
+	long long docSinceMs;
+	std::string docFilename;
+	bool docDownload;
+	std::string docLogLine;          // request line without the status
+	ServiceResult() : closeConnection(false), headOnly(false), webSocket(false), docWait(false),
+		docStore(0), docTicket(0), docSinceMs(0), docDownload(true) {}
 };
 
 class RestService {
@@ -236,6 +264,9 @@ public:
 	static std::string isoTime(long long ms, int utcOffsetMin);
 	// {"error": code, "message": message}
 	static std::string errorBody(const std::string &code, const std::string &message);
+	// Completes a result document request that waited (docWait) with the
+	// outcome of DocStore::poll and appends its access log line.
+	static void finishDocument(ServiceResult &res, const HttpRequest &req, const DocOutcome &o);
 
 private:
 	void baseHeaders(HttpResponse &r, const HttpRequest *req) const;

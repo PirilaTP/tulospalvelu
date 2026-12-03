@@ -61,6 +61,9 @@ enum RouteId {
 	R_V1_SAFETY_IN_FOREST,      // V-TUR-2..4
 	R_V1_SAFETY_LAST_SEEN,      // V-TUR-6
 	R_V1_SAFETY_CHANGEOVER,     // V-TUR-10..15 (relay)
+	R_V1_RESULTS_CLASS_HTML,    // phase 4: result lists (V-TLS-1, V-TLS-20)
+	R_V1_RESULTS_LEG_HTML,      // relay leg results (V-TLS-11)
+	R_V1_RESULTS_HTML,          // several classes (?classes=, V-TLS-12)
 	R_ROUTE_COUNT
 };
 

@@ -41,8 +41,12 @@ namespace rest {
 // Reads the configuration, creates the service and starts the server.
 // data and app must stay valid until restApiStop(). Returns false with a
 // message for the user if the API could not be started; the program goes
-// on without it.
-bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error);
+// on without it. With a document builder (phase 4) the result lists are
+// served: a document store and its worker thread are created
+// (com/RestDocWorker, V-TLS-4); the builder must stay valid as long as
+// data.
+bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error,
+	DocBuilder *builder = 0);
 // Returns false if the server could not end all its threads in time
 // (review of #113, finding 3): the service is then left in memory and the
 // caller must not free the data provider.
@@ -58,6 +62,10 @@ int restApiEventsBufferSize(void);
 CacheConfig restApiCacheConfig(void);
 // safety.* of the running configuration (defaults if not running).
 SafetyConfig restApiSafetyConfig(void);
+// documents.* of the running configuration (defaults if not running).
+DocumentsConfig restApiDocumentsConfig(void);
+// Drops the cached result documents (stage change, V-VM-16).
+void restApiClearDocuments(void);
 
 // Appends a line to restapi.log (thread safe).
 void restApiLog(const std::string &line);

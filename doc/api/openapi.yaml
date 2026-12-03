@@ -37,6 +37,8 @@ tags:
     description: Live events over a WebSocket (phase 3, AsyncAPI description).
   - name: safety
     description: Safety picture of the competitors in the forest (phase 3, role safety).
+  - name: documents
+    description: Result lists made by the program's print pipeline (phase 4, requirements 5.11).
 security:
   - bearer: []
   - apiKey: []
@@ -685,6 +687,109 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/results/classes/{class}.html:
+    get:
+      tags: [documents]
+      operationId: getClassResultsHtml
+      summary: 'Result list of a class as HTML (V-TLS-1, V-TLS-20); relay: team results (V-TLS-11).'
+      description: >-
+        Built by the program's print pipeline in read-only mode (V-TLS-2) on the document worker and
+        cached (V-TVM-*). The first request for a document waits at most documents.timeout_s.
+        Not implemented yet (answered 400 not_supported): stage, combined, club, district, subclass,
+        age_class, sex, splits, include, start_times, legs, typed, page_break.
+      x-roles: [public]
+      parameters:
+        - { $ref: '#/components/parameters/Class' }
+        - { $ref: '#/components/parameters/DocPoint' }
+        - { $ref: '#/components/parameters/DocFromRank' }
+        - { $ref: '#/components/parameters/DocToRank' }
+        - { $ref: '#/components/parameters/DocStyle' }
+        - { $ref: '#/components/parameters/DocFragment' }
+        - { $ref: '#/components/parameters/DocDownload' }
+        - { $ref: '#/components/parameters/DocLang' }
+      responses:
+        '200':
+          description: >-
+            The result list as the program's own HTML file print. Headers: ETag, Last-Modified (build
+            time), Cache-Control no-cache, X-Result-Version, Content-Disposition; Age and X-Stale: true
+            when an older version is returned while a new one is built (V-TVM-4).
+          content:
+            text/html:
+              schema: { type: string }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/DocumentUnavailable' }
+  /api/v1/results/classes/{class}/legs/{leg}.html:
+    get:
+      tags: [documents]
+      operationId: getLegResultsHtml
+      summary: 'Relay: leg results of a class as HTML (V-TLS-11).'
+      x-roles: [public]
+      parameters:
+        - { $ref: '#/components/parameters/Class' }
+        - { $ref: '#/components/parameters/Leg' }
+        - { $ref: '#/components/parameters/DocPoint' }
+        - { $ref: '#/components/parameters/DocFromRank' }
+        - { $ref: '#/components/parameters/DocToRank' }
+        - { $ref: '#/components/parameters/DocStyle' }
+        - { $ref: '#/components/parameters/DocFragment' }
+        - { $ref: '#/components/parameters/DocDownload' }
+        - { $ref: '#/components/parameters/DocLang' }
+      responses:
+        '200':
+          description: >-
+            The result list as the program's own HTML file print. Headers: ETag, Last-Modified (build
+            time), Cache-Control no-cache, X-Result-Version, Content-Disposition; Age and X-Stale: true
+            when an older version is returned while a new one is built (V-TVM-4).
+          content:
+            text/html:
+              schema: { type: string }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/DocumentUnavailable' }
+  /api/v1/results.html:
+    get:
+      tags: [documents]
+      operationId: getResultsHtml
+      summary: 'Result lists of several classes in one HTML page (V-TLS-12, V-TLS-23).'
+      x-roles: [public]
+      parameters:
+        - name: classes
+          in: query
+          required: true
+          description: Comma separated class names or ids, in the order of the page.
+          schema: { type: string }
+        - { $ref: '#/components/parameters/DocPoint' }
+        - { $ref: '#/components/parameters/DocFromRank' }
+        - { $ref: '#/components/parameters/DocToRank' }
+        - { $ref: '#/components/parameters/DocStyle' }
+        - { $ref: '#/components/parameters/DocFragment' }
+        - { $ref: '#/components/parameters/DocDownload' }
+        - { $ref: '#/components/parameters/DocLang' }
+      responses:
+        '200':
+          description: >-
+            The result list as the program's own HTML file print. Headers: ETag, Last-Modified (build
+            time), Cache-Control no-cache, X-Result-Version, Content-Disposition; Age and X-Stale: true
+            when an older version is returned while a new one is built (V-TVM-4).
+          content:
+            text/html:
+              schema: { type: string }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/DocumentUnavailable' }
 components:
   securitySchemes:
     bearer:
@@ -696,6 +801,46 @@ components:
       in: header
       name: X-Api-Key
   parameters:
+    DocPoint:
+      name: point
+      in: query
+      required: false
+      description: finish (default) or the code of a split point (V-TLS-10).
+      schema: { type: string }
+    DocFromRank:
+      name: from_rank
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1 }
+    DocToRank:
+      name: to_rank
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1 }
+    DocStyle:
+      name: style
+      in: query
+      required: false
+      description: mobile uses the program's mobile HTML format (V-TLS-20). Individual competition only.
+      schema: { type: string, enum: [default, mobile] }
+    DocFragment:
+      name: fragment
+      in: query
+      required: false
+      description: true returns only the result tables without the html and head parts (V-TLS-22).
+      schema: { type: boolean }
+    DocDownload:
+      name: download
+      in: query
+      required: false
+      description: false shows the document in the browser (Content-Disposition inline, V-TLS-7).
+      schema: { type: boolean }
+    DocLang:
+      name: lang
+      in: query
+      required: false
+      description: Language of the fixed texts; default the program's language.
+      schema: { type: string, enum: [fi, en] }
     MaxTimeMin:
       name: max_time_min
       in: query
@@ -856,6 +1001,14 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
     Unavailable:
       description: Data not loaded yet (not_ready) or the document not in this build (not_available).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    DocumentUnavailable:
+      description: >-
+        Data not loaded yet (not_ready), result lists not available (not_available), the document
+        queue full with nothing cached (busy) or the document not built within documents.timeout_s
+        (timeout); see Retry-After.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }

@@ -1058,6 +1058,12 @@
         <CppCompile Include="..\com\RestDocWorker.cpp">
             <BuildOrder>179</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestResultDocs.cpp">
+            <BuildOrder>180</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Hk\HkRestDoc.cpp">
+            <BuildOrder>181</BuildOrder>
+        </CppCompile>
         <None Include="..\Hk\BuildNo.h">
             <BuildOrder>103</BuildOrder>
         </None>
