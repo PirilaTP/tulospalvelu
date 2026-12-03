@@ -394,7 +394,7 @@ void laheta(int dkilp, int entno, int os, int piste, int comtarfl, int kielto,
 	LeaveCriticalSection(&outb_CriticalSection);
    }
 
-#if defined(MAALI) && !defined(LUENTA)
+#if defined(MAALI)
 extern int odota;
 
 void laheta_aika(aikatp *dtm, aikatp *itm, int kielto, int pakota_lah)
@@ -757,7 +757,7 @@ static void tark_tls(int cn)
 	  }
    }
 
-#if defined(EMITLEIMAT) && defined(MAALI) && !defined(LUENTA)
+#if defined(MAALI) && (defined(EMITLEIMAT) || defined(LUENTA))
 void lahkvaihto(INT ekno, INT eos, INT kno, INT os, INT kielto)
    {
    INT  cn ;
