@@ -1,10 +1,11 @@
 /* REST API descriptions embedded in HkKisaWin and ViestiWin (V-SPEC-2).
-   The YAML files are the hand-edited sources; the JSON files are generated
-   from them by doc/api/tools/kuvaukset.py, which also validates both
-   (V-TST-7). Read at start-up by com/RestApp.cpp. C comments only: the
+   The YAML files are the hand-edited sources; the JSON files and the page
+   of GET /api/docs (V-SPEC-6) are generated from them by
+   doc/api/tools/kuvaukset.py, which also validates both (V-TST-7). Read at start-up by com/RestApp.cpp. C comments only: the
    classic brcc32 (ViestiWin) does not accept // comments. */
 
 REST_OPENAPI_YAML  RCDATA "../../../doc/api/openapi.yaml"
 REST_OPENAPI_JSON  RCDATA "../../../doc/api/gen/openapi.json"
 REST_ASYNCAPI_YAML RCDATA "../../../doc/api/asyncapi.yaml"
 REST_ASYNCAPI_JSON RCDATA "../../../doc/api/gen/asyncapi.json"
+REST_DOCS_HTML     RCDATA "../../../doc/api/gen/docs.html"

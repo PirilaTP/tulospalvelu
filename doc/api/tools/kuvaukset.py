@@ -3,11 +3,12 @@
 # Copyright (C) 2015 Pekka Pirila
 # Licensed under the GNU General Public License v3 or later.
 """Validates the REST API descriptions and generates their JSON forms
-(requirements V-SPEC-2, V-TST-6, V-TST-7).
+(requirements V-SPEC-2, V-SPEC-6, V-TST-6, V-TST-7).
 
 Sources: doc/api/openapi.yaml, doc/api/asyncapi.yaml (the only hand-edited
-form). Generated: doc/api/gen/openapi.json, doc/api/gen/asyncapi.json. The
-programs embed the YAML sources and the generated JSON as RCDATA resources
+form). Generated: doc/api/gen/openapi.json, doc/api/gen/asyncapi.json and
+the page of GET /api/docs, doc/api/gen/docs.html (V-SPEC-6). The programs
+embed the YAML sources and the generated files as RCDATA resources
 (TPsource/V52/Tp/RestApi.rc), so a running program serves the descriptions
 of its own build.
 
@@ -21,7 +22,7 @@ Checks, all of which must pass:
   d) info.version of both equals REST_API_VERSION in Tp/RestService.h;
   e) installed tool versions equal tools/requirements.lock (same result
      on every machine);
-  f) (tarkista) the generated JSON files equal a fresh generation.
+  f) (tarkista) the generated files equal a fresh generation.
 
 Usage, from the repository root:
   python -I doc/api/tools/kuvaukset.py tarkista   # checks only; build and CI
@@ -285,6 +286,83 @@ def check_version(name, doc, errors):
         errors.append('%s.yaml: info.version %r differs from REST_API_VERSION %r' % (name, ver, code))
 
 
+APP_MARK = '<!--tp:application-->'
+METHODS = ('get', 'put', 'post', 'delete', 'patch', 'head', 'options')
+DOCS_STYLE = ('body{font-family:system-ui,sans-serif;margin:1em;max-width:70em;color:#222}'
+              'table{border-collapse:collapse;width:100%;margin-bottom:1.5em}'
+              'th,td{border:1px solid #ccc;padding:.3em .5em;text-align:left;vertical-align:top}'
+              'th{background:#eee}td.m{font-family:monospace;white-space:nowrap}'
+              'p.d{color:#555;margin:.2em 0 .5em}')
+
+
+def docs_page(openapi, asyncapi):
+    """V-SPEC-6: the self-contained page of GET /api/docs, built from the
+    descriptions at build time and embedded as a resource. The program puts
+    its name and version in place of APP_MARK at run time."""
+    from html import escape
+
+    def first_line(op):
+        text = op.get('summary') or (op.get('description') or '').strip().split('\n')[0]
+        return escape(text)
+
+    info = openapi.get('info') or {}
+    out = ['<!DOCTYPE html>', '<html lang="en"><head><meta charset="utf-8">',
+           '<meta name="viewport" content="width=device-width, initial-scale=1">',
+           '<title>%s</title>' % escape(info.get('title', '')),
+           '<style>%s</style></head><body>' % DOCS_STYLE,
+           '<h1>%s</h1>' % escape(info.get('title', '')),
+           '<p>%s, API %s</p>' % (APP_MARK, escape(str(info.get('version', '')))),
+           '<p>Descriptions: <a href="/api/v1/openapi.json">OpenAPI (JSON)</a>, '
+           '<a href="/api/v1/openapi.yaml">OpenAPI (YAML)</a>, '
+           '<a href="/api/v1/asyncapi.json">AsyncAPI (JSON)</a>, '
+           '<a href="/api/v1/asyncapi.yaml">AsyncAPI (YAML)</a>.</p>',
+           '<p>Roles: the key needs one of the listed roles; "none" needs no key. A safety '
+           'key also has the role commentator, and a commentator key the role public. A '
+           'request without a key has the anonymous roles of the configuration.</p>']
+    groups = {}
+    for p, item in (openapi.get('paths') or {}).items():
+        for method in METHODS:
+            op = item.get(method)
+            if not op:
+                continue
+            tag = (op.get('tags') or ['other'])[0]
+            roles = ', '.join(op.get('x-roles') or []) or 'none'
+            groups.setdefault(tag, []).append(
+                '<tr><td class="m">%s</td><td class="m">%s</td><td>%s</td><td>%s</td></tr>'
+                % (method.upper(), escape(p), escape(roles), first_line(op)))
+    tags = [t for t in (openapi.get('tags') or []) if t.get('name') in groups]
+    tags += [{'name': n} for n in groups if n not in [t['name'] for t in tags]]
+    out.append('<h2>Operations</h2>')
+    for t in tags:
+        out.append('<h3>%s</h3>' % escape(t['name']))
+        if t.get('description'):
+            out.append('<p class="d">%s</p>' % escape(t['description'].strip()))
+        out.append('<table><tr><th>Method</th><th>Path</th><th>Roles</th><th>Summary</th></tr>')
+        out.extend(groups[t['name']])
+        out.append('</table>')
+
+    ainfo = asyncapi.get('info') or {}
+    out.append('<h2>WebSocket messages</h2>')
+    for ch in (asyncapi.get('channels') or {}).values():
+        out.append('<p>%s: <code>%s</code>, AsyncAPI %s.</p>'
+                   % (escape(ainfo.get('title', '')), escape(ch.get('address', '')),
+                      escape(str(ainfo.get('version', '')))))
+    out.append('<table><tr><th>Message</th><th>Direction</th><th>Summary</th></tr>')
+    messages = (asyncapi.get('components') or {}).get('messages') or {}
+    direction = {}
+    for op in (asyncapi.get('operations') or {}).values():
+        way = 'server to client' if op.get('action') == 'send' else 'client to server'
+        for m in op.get('messages') or []:
+            direction[m.get('$ref', '').split('/')[-1]] = way
+    for mid, msg in messages.items():
+        msg = deref(asyncapi, msg)
+        out.append('<tr><td class="m">%s</td><td>%s</td><td>%s</td></tr>'
+                   % (escape(mid), direction.get(mid, ''), first_line(msg)))
+    out.append('</table>')
+    out.append('</body></html>')
+    return '\n'.join(out) + '\n'
+
+
 def main(argv):
     mode = argv[1] if len(argv) > 1 else 'tarkista'
     if mode not in ('tarkista', 'tuota'):
@@ -296,6 +374,7 @@ def main(argv):
 
     errors = []
     generated = {}
+    docs = {}
     for name in SOURCES:
         raw, doc = load(name, errors)
         if doc is None:
@@ -305,11 +384,13 @@ def main(argv):
         check_null_keys(name, doc, errors)
         check_examples(name, doc, errors)
         check_version(name, doc, errors)
-        generated[name] = to_json(doc)
+        generated[name + '.json'] = to_json(doc)
+        docs[name] = doc
 
     if not errors:
+        generated['docs.html'] = docs_page(docs['openapi'], docs['asyncapi'])
         for name, text in generated.items():
-            path = os.path.join(GEN, name + '.json')
+            path = os.path.join(GEN, name)
             if mode == 'tuota':
                 os.makedirs(GEN, exist_ok=True)
                 with open(path, 'w', encoding='utf-8', newline='\n') as f:
@@ -321,7 +402,7 @@ def main(argv):
                 except OSError:
                     current = None
                 if current != text:
-                    errors.append('doc/api/gen/%s.json is out of date; run: '
+                    errors.append('doc/api/gen/%s is out of date; run: '
                                   'python -I doc/api/tools/kuvaukset.py tuota' % name)
 
     for e in errors:

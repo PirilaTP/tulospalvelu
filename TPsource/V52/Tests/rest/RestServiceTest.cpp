@@ -232,6 +232,26 @@ TEST_CASE("docs.public = no requires a key for descriptions, not for health") {
 	CHECK(s.handle(get("/api/health"), "10.0.0.1", NOW, 0).response.status == 200);
 }
 
+TEST_CASE("/api/docs: the generated page with the program name, else the route table (V-SPEC-6)") {
+	FakeData d;
+	ApiDescriptions g = docs();
+	g.docsHtml = "<p>" DOCS_APP_MARK ", API 1.0.0</p>";
+	AppInfo a = app();
+	a.application = "Hk<Win>";
+	RestService s(config(), a, g, &d);
+	ServiceResult r = s.handle(get("/api/docs"), "10.0.0.1", NOW, 0);
+	CHECK(r.response.status == 200);
+	CHECK(r.response.body == "<p>Hk&lt;Win&gt; 5.21, API 1.0.0</p>");
+	const std::string *t = hdr(r.response, "Content-Type");
+	REQUIRE(t);
+	CHECK(*t == "text/html; charset=utf-8");
+
+	RestService m(config(), app(), docs(), &d);   // no generated page in the build
+	r = m.handle(get("/api/docs"), "10.0.0.1", NOW, 0);
+	CHECK(r.response.status == 200);
+	CHECK(r.response.body.find("/api/v1/safety/history") != std::string::npos);
+}
+
 TEST_CASE("health reports not_ready and stale (V-VER-7)") {
 	FakeData d;
 	RestService s(config(), app(), docs(), &d);

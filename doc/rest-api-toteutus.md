@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6 aloitettu, osa 6a tehty (12.12). |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6 aloitettu, osat 6a ja 6b tehty (12.12). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -98,7 +98,7 @@ tai käyttää yhtä palvelua säiettä kohden (`RateLimiter` on palvelukohtaine
 | `/api`, `/api/v1` | avoin | valmis (linkit, V-SPEC-7) |
 | `/api/version`, `/api/v1/version` | avoin | valmis (V-VER-1; `git_commit`, `started_at`, `uptime_s` vain `operations`-roolille, kun `docs.public_details = no`) |
 | `/api/health` | avoin | valmis (`not_ready`, `stale`, `no_data_provider` → 503) |
-| `/api/docs` | avoin | valmis, minimaalinen sivu reittitaulukosta (V-SPEC-6) |
+| `/api/docs` | avoin | valmis, sivu kuvauksista käännösvaiheessa (V-SPEC-6, 12.12.2) |
 | `/api/v1/openapi.{json,yaml}`, `/api/v1/asyncapi.{json,yaml}` | avoin | valmis, jos sisältö annetaan `ApiDescriptions`issa; muuten 503 `not_available` |
 | `/api/v1/competition` | public | valmis (HK, viesti) |
 | `/api/v1/classes` | public | valmis (HK, viesti) |
@@ -479,8 +479,9 @@ puuttuivat vastaukset 401 ja 429 (käsittelyketju palauttaa ne, luku 2.2), Async
 puuttui kuvausteksti, ja `Error`-skeeman `description` hajosi YAML:ssa pilkkujen kohdalta
 ylimääräisiksi avaimiksi.
 
-Jäljellä: `servers`-kenttien ja `info.x-application`in täyttö ajon aikana (V-SPEC-3), `/api/docs`
-kuvauksesta muodostettuna (V-SPEC-6) ja WebSocket-tapahtumatyyppien vertailu (V-TST-6, vaihe 3).
+Jäljellä: `servers`-kenttien ja `info.x-application`in täyttö ajon aikana (V-SPEC-3) ja
+WebSocket-tapahtumatyyppien vertailu (V-TST-6, vaihe 3). `/api/docs` kuvauksesta muodostettuna
+(V-SPEC-6) tehtiin vaiheessa 4 (12.12.2).
 
 ### 6.4 Testit Windowsilla
 
@@ -2595,3 +2596,90 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
      painikkeella valitsemaa muuta tiedostoa rajapinta ei tunne. Tiedostonimen voisi lisätä
      asetuksiin, jos sille on tarvetta.
 133. **Vain `http`- ja `https`-linkit annetaan.**
+
+#### 12.12.2 Osa 6b: ohjesivu ja sopimustestit (tehty 2026-12-04)
+
+Luku kuvaa tehtyä koodia (laji A).
+
+**Ohjesivu (V-SPEC-6).** `GET /api/docs` palauttaa sivun, joka muodostetaan kuvauksista
+käännösvaiheessa.
+- `doc/api/tools/kuvaukset.py tuota` kirjoittaa sivun tiedostoon `doc/api/gen/docs.html`, ja
+  `tarkista` hylkää vanhentuneen sivun samoin kuin vanhentuneen JSON-tiedoston.
+- Sivulla ovat:
+  - API:n versio ja linkit neljään kuvaukseen;
+  - operaatiot ryhmittäin (OpenAPI-tagit): metodi, polku, roolit (`x-roles`, avoimilla "none")
+    ja yhteenveto;
+  - WebSocket-viestit (AsyncAPI): nimi, suunta ja yhteenveto.
+- Sivulla ei ole skriptejä eikä ulkoisia tiedostoja; tyylit ovat sivun sisällä.
+- Sivu sulautetaan resurssina (`REST_DOCS_HTML`, `Tp/RestApi.rc`). Ohjelma korvaa merkin
+  `<!--tp:application-->` nimellään ja versiollaan (HTML-koodattuna). Jos resurssi puuttuu,
+  ohjelma muodostaa entisen minimaalisen sivun reittitaulukosta, ja käynnistysloki varoittaa
+  puuttuvista kuvauksista.
+- `.gitattributes`: `doc/api/gen/*.html` on LF-muotoinen kaikilla koneilla, kuten JSON-tiedostot.
+
+**Sopimustestit (V-TST-2, V-PRX-9).** `Tests/contract/contract.py` testaa käynnissä olevaa
+ohjelmaa, ja `Tests/contract/run-contract.ps1` ajaa sen molemmissa profiileissa: suoraan
+(`127.0.0.1:8080`) ja Caddyn kautta (`127.0.0.1:8090`, proxy-paketti kuten kuormitustestissä).
+Testiaineisto tehdään kuormitustestin generaattorilla (200 kilpailijaa tai joukkuetta, 100
+sarjaa).
+- Ohjelman tarjoama `openapi.json` on tavu tavulta sama kuin `doc/api/gen/openapi.json`, eli
+  sama, jonka `kuvaukset.py` on validoinut (V-TST-7).
+- Jokaiselle vastaukselle tarkistetaan, että tilakoodi ja sisältötyyppi on kuvattu.
+- JSON-vastaus validoidaan tilakoodin skeemaa vasten (`jsonschema`, lukitut työkalut).
+  Kuvaamattomat kentät raportoidaan varoituksina: testi validoi vastauksen toiseen kertaan
+  kuvauksen kopiota vasten, jossa jokaisella objektiskeemalla on `unevaluatedProperties: false`.
+- PDF, XML, HTML, CSV ja YAML tarkistetaan muodoltaan.
+- Virhetapaukset:
+  - avaimeton pyyntö: 401;
+  - väärän roolin avain: 403;
+  - tuntematon sarja: 404;
+  - virheellinen parametri: 400;
+  - toisen kilpailutyypin operaatio: 400;
+  - `If-None-Match` ETagilla: 304.
+- WebSocket: päivitys (101) aliprotokollalla, `hello` ja tilauksen vastaus `subscribed`
+  validoidaan `asyncapi.json`:n skeemoja vasten.
+- Jokaisen kilpailutyyppiin kuuluvan operaation on vastattava ainakin kerran onnistuneesti.
+  Ainoa poikkeus on tunnettu puute `status/connections` (503 `not_available`, luku 1), joka
+  raportoidaan varoituksena.
+- Raportit kirjoitetaan hakemistoon `Tests/contract/results/`, joka ei ole versionhallinnassa.
+
+**Sopimustestin löytämä virhe (korjattu).** Kun PDF-tulosluetteloa haettiin GUI-ohjelmasta,
+vastaus oli 500 `internal_error` "Unknown document." Syy oli sovittimen dokumenttityösäikeessä:
+`HkDocBuilder::build` ja `VDocBuilder::build` hylkäsivät muodot, jotka eivät olleet HTML, JSON
+tai IOF, ennen kuin PDF-haaraan päästiin. Erän 5 testit kutsuivat PDF-funktioita suoraan, ja
+luvussa 12.11 PDF-hakua GUI-ohjelmasta oli merkitty todentamattomaksi. Korjauksen jälkeen
+kaikki kolme PDF-reittiä palauttavat PDF-tiedoston molemmissa ohjelmissa ja profiileissa.
+
+**Tulokset 2026-12-04 (commit ca0879b ja tämän osan muutokset):**
+
+| Ohjelma | Profiili | Pyyntöjä | Onnistuneet operaatiot | Toisen kilpailutyypin | Virheitä | Varoituksia |
+|---|---|---|---|---|---|---|
+| HkKisaWin | suoraan | 57 | 32 / 41 | 8 | 0 | 1 (`status/connections`) |
+| HkKisaWin | Caddy | 57 | 32 / 41 | 8 | 0 | 1 |
+| ViestiWin | suoraan | 63 | 39 / 41 | 1 | 0 | 1 |
+| ViestiWin | Caddy | 63 | 39 / 41 | 1 | 0 | 1 |
+
+Kuvaamattomia kenttiä ei löytynyt.
+
+**Muut testit:**
+- `RestServiceTest`: ohjesivun merkki korvataan HTML-koodatulla nimellä, ja ilman resurssia
+  sivu muodostetaan reittitaulukosta.
+- `RestSpecTest`: `docs.html` listaa jokaisen reitin ja WebSocket-viestit, siinä ei ole
+  skriptejä, ja API:n versio on oikea.
+- REST-testit: MSVC 280/280, g++ kolmella tavalla 262/262. `kuvaukset.py tarkista` OK.
+- `build-gui.ps1` kääntää kaikki neljä GUI-projektia.
+
+**Ei todennettu ja rajaukset:**
+- Sopimustestiä ei ajeta CI:ssä, koska se tarvitsee GUI-ohjelman ja työpöydän, kuten
+  kuormitustestikin. Se ajetaan ennen julkaisua käsin.
+- Testi kattaa jokaisen operaation oletusparametreilla ja muutamalla muunnelmalla, ei kaikkia
+  parametriyhdistelmiä. Parametrien jäsennys on testattu yksikkötesteissä.
+- Kuvauksessa ei ole tilakoodia 500, jonka mikä tahansa operaatio voi palauttaa
+  käsittelijän poikkeuksessa (V-LUO-1).
+
+Oma ratkaisu, joka omistajan pitää vahvistaa:
+
+134. **Sopimustesti ajetaan käynnissä olevaa ohjelmaa vasten eikä CI:ssä.** Vain oikea ohjelma
+     antaa oikeat vastaukset (lukumallit, tulostusputki, PDF-kirjoitin), ja V-PRX-9 vaatii ajon
+     edustapalvelimen kautta. CI:ssä on sen sijaan `RestSpecTest` (reitit ja kuvaus samat) ja
+     `kuvaukset.py tarkista`.

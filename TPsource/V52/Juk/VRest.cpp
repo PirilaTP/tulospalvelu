@@ -1177,7 +1177,7 @@ public:
 	{
 		ResultDocSpec s;
 		if (!ResultDocSpec::decode(job.spec, s) || (s.format != DOC_HTML && s.format != DOC_JSON &&
-			s.format != DOC_IOF))
+			s.format != DOC_IOF && s.format != DOC_PDF))
 			return DocBuildResult::fail(500, "internal_error", "Unknown document.");
 		if (s.format == DOC_IOF)
 			return buildIof(s);

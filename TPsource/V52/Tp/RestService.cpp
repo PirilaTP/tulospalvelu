@@ -229,9 +229,22 @@ static void appendHtmlEscaped(std::string &out, const char *s)
 	}
 }
 
-// Self-contained page without external scripts (V-SPEC-6, minimal form).
+// Self-contained page without external scripts (V-SPEC-6): the page
+// generated from the descriptions, or without it a minimal page from the
+// route table.
 std::string RestService::docsPage() const
 {
+	if (!docs_.docsHtml.empty()) {
+		std::string app;
+		appendHtmlEscaped(app, app_.application.c_str());
+		app += " ";
+		appendHtmlEscaped(app, app_.appVersion.c_str());
+		std::string h = docs_.docsHtml;
+		size_t p = h.find(DOCS_APP_MARK);
+		if (p != std::string::npos)
+			h.replace(p, sizeof(DOCS_APP_MARK) - 1, app);
+		return h;
+	}
 	std::string h = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
 		"<title>tulospalvelu REST API</title></head><body>\n<h1>tulospalvelu REST API</h1>\n<p>";
 	appendHtmlEscaped(h, app_.application.c_str());

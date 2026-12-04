@@ -150,9 +150,11 @@ static ApiDescriptions loadDescriptions(void)
 	d.openapiJson = resourceText("REST_OPENAPI_JSON");
 	d.asyncapiYaml = resourceText("REST_ASYNCAPI_YAML");
 	d.asyncapiJson = resourceText("REST_ASYNCAPI_JSON");
+	d.docsHtml = resourceText("REST_DOCS_HTML");
 	d.openapiVersion = jsonInfoVersion(d.openapiJson);
 	d.asyncapiVersion = jsonInfoVersion(d.asyncapiJson);
-	if (d.openapiYaml.empty() || d.openapiJson.empty() || d.asyncapiYaml.empty() || d.asyncapiJson.empty())
+	if (d.openapiYaml.empty() || d.openapiJson.empty() || d.asyncapiYaml.empty() || d.asyncapiJson.empty()
+		|| d.docsHtml.empty())
 		restApiLog("warning descriptions missing from this build (Tp/RestApi.rc)");
 	else
 		restApiLog("descriptions openapi " + d.openapiVersion + ", asyncapi " + d.asyncapiVersion);

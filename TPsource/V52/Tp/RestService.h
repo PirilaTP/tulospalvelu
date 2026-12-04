@@ -64,11 +64,17 @@ struct AppInfo {
 
 // Embedded description documents (V-SPEC-1, V-SPEC-2). An empty body
 // means the build did not embed it; the operation then answers 503.
+#define DOCS_APP_MARK "<!--tp:application-->"
+
 struct ApiDescriptions {
 	std::string openapiYaml;
 	std::string openapiJson;
 	std::string asyncapiYaml;
 	std::string asyncapiJson;
+	// The page of GET /api/docs, generated from the descriptions at build
+	// time (doc/api/gen/docs.html, V-SPEC-6). The program name and version
+	// replace the mark DOCS_APP_MARK. Empty: a page from the route table.
+	std::string docsHtml;
 	std::string openapiVersion;   // info.version
 	std::string asyncapiVersion;
 };

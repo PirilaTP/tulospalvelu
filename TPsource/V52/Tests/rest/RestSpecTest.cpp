@@ -210,3 +210,21 @@ TEST_CASE("generated JSON descriptions are embedded with the right version (V-TS
 	CHECK(oj.find("\"/api/v1/competition\"") != std::string::npos);
 	CHECK(rest::isValidUtf8(oj));
 }
+
+TEST_CASE("generated /api/docs page lists every route and has no scripts (V-SPEC-6)") {
+	std::string h;
+	REQUIRE(readFile(REST_SPEC_DIR "/gen/docs.html", h));
+	CHECK(rest::isValidUtf8(h));
+	CHECK(h.find(DOCS_APP_MARK) != std::string::npos);
+	CHECK(h.find("<script") == std::string::npos);
+	CHECK(h.find("API " REST_API_VERSION) != std::string::npos);
+	size_t n;
+	const RouteDef *rt = routeTable(n);
+	for (size_t i = 0; i < n; i++) {
+		std::string cell = std::string("<td class=\"m\">") + rt[i].pattern + "</td>";
+		CHECK_MESSAGE(h.find(cell) != std::string::npos, rt[i].pattern);
+	}
+	const char *messages[] = { "hello", "subscribe", "passing", "gap", "error" };
+	for (size_t i = 0; i < sizeof(messages) / sizeof(messages[0]); i++)
+		CHECK(h.find(std::string("<td class=\"m\">") + messages[i] + "</td>") != std::string::npos);
+}
