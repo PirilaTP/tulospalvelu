@@ -339,12 +339,99 @@ static void testTaydennaEiMuutu(void)
 	CHECK(emitmerge_taydenna(&f1, &f2, ei, N) == -1);
 }
 
+// Adapter for a butterfly course: 31, 32, 33, 32, 34 (control 32 is visited twice).
+// A check matches the punches of the card in order against the course.
+template <class C>
+struct TestiSovitinB {
+	long delta;
+	TestiSovitinB() : delta(0) {}
+	bool kelvollinen(void) { return true; }
+	int tarkista(TestiEm<C> *em, int *oik)
+	{
+		static const int rata[5] = {31, 32, 33, 32, 34};
+		int pos = 0;
+		for (int i = 0; i < N; i++)
+			if (em->ctrltime[i] && em->ctrlcode[i] >= (C) 31 && em->ctrlcode[i] <= (C) 34 &&
+				pos < 5 && em->ctrlcode[i] == (C) rata[pos])
+				pos++;
+		*oik = pos;
+		return pos == 5 ? 0 : pos + 1;
+	}
+	int lukija(TestiEm<C> *em)
+	{
+		for (int i = 0; i < N; i++)
+			if (em->ctrlcode[i] == (C) 250) return i;
+		return 0;
+	}
+	bool kelpaa(TestiEm<C> *em, int j)
+	{
+		return em->ctrlcode[j] >= (C) 31 && em->ctrlcode[j] <= (C) 34;
+	}
+	long siirto(TestiEm<C> *, TestiEm<C> *) { return delta; }
+};
+
+// Butterfly course: the same control twice must not be taken as "already on card 1"
+// just because the code is there.
+template <class C>
+static void testPerhosrata(void)
+{
+	TestiSovitinB<C> k;
+
+	// Card 1 lacks the second visit of 32.
+	TestiEm<C> a1, a2;
+	a1.aseta(0, 31, 100); a1.aseta(1, 32, 200); a1.aseta(2, 33, 300); a1.aseta(3, 34, 500); a1.aseta(4, 250, 600);
+	a2.aseta(0, 31, 100); a2.aseta(1, 32, 200); a2.aseta(2, 33, 300); a2.aseta(3, 32, 400); a2.aseta(4, 34, 500);
+	a2.aseta(5, 250, 700);
+	CHECK(emitmerge_taydenna(&a1, &a2, k, N) == 1);
+	CHECK(a1.ctrlcode[1] == (C) 32 && a1.ctrltime[1] == 200);
+	CHECK(a1.ctrlcode[3] == (C) 32 && a1.ctrltime[3] == 400);
+	CHECK(a1.ctrlcode[4] == (C) 34 && a1.ctrltime[4] == 500);
+	CHECK(a1.ctrlcode[5] == (C) 250);
+
+	// Card 1 lacks the first visit of 32 (it has only the second one).
+	TestiEm<C> b1, b2;
+	b1.aseta(0, 31, 100); b1.aseta(1, 33, 300); b1.aseta(2, 32, 400); b1.aseta(3, 34, 500); b1.aseta(4, 250, 600);
+	b2 = a2;
+	CHECK(emitmerge_taydenna(&b1, &b2, k, N) == 1);
+	CHECK(b1.ctrlcode[1] == (C) 32 && b1.ctrltime[1] == 200);
+	CHECK(b1.ctrlcode[3] == (C) 32 && b1.ctrltime[3] == 400);
+
+	// Same, card 2 clock is 50 s ahead: the shift comes from the other controls.
+	TestiEm<C> c1, c2;
+	TestiSovitinB<C> kc;
+	kc.delta = -50;
+	c1 = b1;
+	c1 = TestiEm<C>();
+	c1.aseta(0, 31, 100); c1.aseta(1, 33, 300); c1.aseta(2, 32, 400); c1.aseta(3, 34, 500); c1.aseta(4, 250, 600);
+	c2.aseta(0, 31, 150); c2.aseta(1, 32, 250); c2.aseta(2, 33, 350); c2.aseta(3, 32, 450); c2.aseta(4, 34, 550);
+	c2.aseta(5, 250, 750);
+	CHECK(emitmerge_taydenna(&c1, &c2, kc, N) == 1);
+	CHECK(c1.ctrlcode[1] == (C) 32 && c1.ctrltime[1] == 200);
+
+	// Card 1 has the first visit, card 2 has only the second one: it is a different visit
+	// (400 s later than card 1's), so it is added.
+	TestiEm<C> e1, e2;
+	e1.aseta(0, 31, 100); e1.aseta(1, 32, 200); e1.aseta(2, 33, 300); e1.aseta(3, 34, 500); e1.aseta(4, 250, 600);
+	e2.aseta(0, 31, 100); e2.aseta(1, 33, 300); e2.aseta(2, 32, 400); e2.aseta(3, 34, 500); e2.aseta(4, 250, 700);
+	CHECK(emitmerge_taydenna(&e1, &e2, k, N) == 1);
+	CHECK(e1.ctrlcode[3] == (C) 32 && e1.ctrltime[3] == 400);
+
+	// Card 2 lacks the same visit: nothing to add.
+	TestiEm<C> f1, f2;
+	f1.aseta(0, 31, 100); f1.aseta(1, 32, 200); f1.aseta(2, 33, 300); f1.aseta(3, 34, 500); f1.aseta(4, 250, 600);
+	f2 = f1;
+	f2.ctrltime[4] = 700;
+	CHECK(emitmerge_taydenna(&f1, &f2, k, N) == 0);
+	CHECK(f1.ctrlcode[3] == (C) 34 && f1.ctrltime[3] == 500);
+}
+
 template <class C>
 static void ajaKaikki(void)
 {
 	testLaajennus<C>();
 	testTaydenna<C>();
 	testTaydennaEiMuutu<C>();
+	testPerhosrata<C>();
 	testKeskelle<C>();
 	testAlkuun<C>();
 	testLoppuun<C>();

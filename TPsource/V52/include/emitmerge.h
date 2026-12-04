@@ -107,7 +107,8 @@ inline int emitmerge_tulos(int er)
 // Taydentaa kortin 1 (em1) puuttuvia rasteja kortin 2 (em2) leimoilla. Vain
 // puuttuvat rastit lisataan: jos sama rasti on molemmilla korteilla, kortin 1
 // aikaleima sailyy. Jokainen kortin 2 leima kokeillaan kortin 1 kopioon ja
-// pidetaan vain, jos tasmaavien rastien maara kasvaa. Kortin 2 ajat siirretaan
+// pidetaan vain, jos tasmaavien rastien maara kasvaa. Rasti, jolla on kaksi kayntia
+// (perhosrata), tunnistetaan kortilla 1 ajan mukaan, ei vain koodin. Kortin 2 ajat siirretaan
 // kortin 1 kelloon: ensisijaisesti molemmilla korteilla olevan (lahimman) rastin
 // aikojen erotuksella, muuten korttien lukijarivien avulla (emitmerge_siirto).
 //
@@ -133,6 +134,9 @@ int emitmerge_taydenna(EM *em1, EM *em2, K &k, int n, int *tilat = 0, long *ajat
 	int lukija1, lukija2, i, j, a, er, ennen = 0, oik = 0, lisatty = 0;
 	int na = 0, aidx[MAXANK], paras, etaisyys;
 	long delta0, delta, adel[MAXANK], t;
+	int m1[MAXANK], bj = -1, bi = -1, n1, n2, ii, nref = 0;
+	bool kaytetty[MAXANK];
+	long refd[MAXANK], ref, bd = 0, dd;
 
 	if (tilat)
 		for (j = 0; j < n; j++)
@@ -149,24 +153,84 @@ int emitmerge_taydenna(EM *em1, EM *em2, K &k, int n, int *tilat = 0, long *ajat
 		return(0);
 	delta0 = k.siirto(em1, em2);
 
-	// Ankkurit: rastit, jotka ovat molemmilla korteilla. Sama leimaus on tehty
-	// molempiin kortteihin yhtaaikaa, joten ankkurin aikojen erotus on kortin 2
-	// siirto kortin 1 kelloon. Ankkurin avulla puuttuvan rastin paikka kortilla 1
-	// voidaan varmistaa: se on ankkurirastien valissa samassa jarjestyksessa kuin
-	// kortilla 2.
+	// Anchors: punches that are on both cards. The same visit was punched on both cards at
+	// the same moment, so the time difference of an anchor is the shift of card 2 to the
+	// clock of card 1. The place of a missing punch on card 1 is then between the anchors,
+	// in the same order as on card 2.
+	//
+	// A control can be visited twice (butterfly course), so equal codes are not enough:
+	// pairs are chosen greedily by the smallest difference between their time shift and a
+	// reference shift, and every punch on card 1 is used only once. The reference shift is
+	// the median shift of the controls that occur exactly once on both cards, or the clock
+	// shift (siirto) if there are none.
 	lukija1 = k.lukija(em1);
 	if (lukija1 < 0 || lukija1 > n)
 		lukija1 = 0;
-	for (j = 0; j < lukija2 && na < MAXANK; j++) {
+	for (j = 0; j < MAXANK; j++) {
+		m1[j] = -1;
+		kaytetty[j] = false;
+		}
+	for (j = 0; j < lukija2 && j < MAXANK; j++) {
 		if (!em2->ctrltime[j] || !k.kelpaa(em2, j))
 			continue;
-		for (i = 0; i < lukija1; i++) {
+		n1 = 0;
+		n2 = 0;
+		ii = -1;
+		for (i = 0; i < lukija1 && i < MAXANK; i++)
 			if (em1->ctrltime[i] && em1->ctrlcode[i] == em2->ctrlcode[j]) {
-				aidx[na] = j;
-				adel[na] = (long) em1->ctrltime[i] - (long) em2->ctrltime[j];
-				na++;
-				break;
+				n1++;
+				ii = i;
 				}
+		for (a = 0; a < lukija2 && a < MAXANK; a++)
+			if (em2->ctrltime[a] && k.kelpaa(em2, a) && em2->ctrlcode[a] == em2->ctrlcode[j])
+				n2++;
+		if (n1 == 1 && n2 == 1)
+			refd[nref++] = (long) em1->ctrltime[ii] - (long) em2->ctrltime[j];
+		}
+	for (i = 1; i < nref; i++) {		// insertion sort
+		t = refd[i];
+		for (a = i; a > 0 && refd[a-1] > t; a--)
+			refd[a] = refd[a-1];
+		refd[a] = t;
+		}
+	if (nref >= 3)
+		ref = refd[nref/2];
+	else if (nref > 0) {		// few anchors: the one nearest to the clock shift
+		ref = refd[0];
+		for (i = 1; i < nref; i++)
+			if (labs(refd[i] - delta0) < labs(ref - delta0))
+				ref = refd[i];
+		}
+	else
+		ref = delta0;
+	for (;;) {
+		bj = -1;
+		for (j = 0; j < lukija2 && j < MAXANK; j++) {
+			if (m1[j] >= 0 || !em2->ctrltime[j] || !k.kelpaa(em2, j))
+				continue;
+			for (i = 0; i < lukija1 && i < MAXANK; i++) {
+				if (kaytetty[i] || !em1->ctrltime[i] || em1->ctrlcode[i] != em2->ctrlcode[j])
+					continue;
+				dd = labs((long) em1->ctrltime[i] - (long) em2->ctrltime[j] - ref);
+				if (nref >= 2 && dd > 60)	// not the same visit (another visit of the control)
+					continue;
+				if (bj < 0 || dd < bd) {
+					bj = j;
+					bi = i;
+					bd = dd;
+					}
+				}
+			}
+		if (bj < 0)
+			break;
+		m1[bj] = bi;
+		kaytetty[bi] = true;
+		}
+	for (j = 0; j < lukija2 && j < MAXANK; j++) {
+		if (m1[j] >= 0) {
+			aidx[na] = j;
+			adel[na] = (long) em1->ctrltime[m1[j]] - (long) em2->ctrltime[j];
+			na++;
 			}
 		}
 
@@ -176,16 +240,15 @@ int emitmerge_taydenna(EM *em1, EM *em2, K &k, int n, int *tilat = 0, long *ajat
 		delta = delta0;
 		paras = -1;
 		etaisyys = 0;
-		for (a = 0; a < na; a++) {
-			if (aidx[a] == j) {		// rasti on jo kortilla 1
-				paras = -2;
-				break;
+		if (j < MAXANK && m1[j] >= 0)
+			paras = -2;		// the punch is already on card 1
+		else
+			for (a = 0; a < na; a++) {
+				if (paras < 0 || abs(aidx[a] - j) < etaisyys) {
+					paras = a;
+					etaisyys = abs(aidx[a] - j);
+					}
 				}
-			if (paras < 0 || abs(aidx[a] - j) < etaisyys) {
-				paras = a;
-				etaisyys = abs(aidx[a] - j);
-				}
-			}
 		if (paras == -2) {
 			if (tilat)
 				tilat[j] = 1;
