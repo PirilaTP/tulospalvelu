@@ -408,7 +408,7 @@ Luvun varsinainen sisältö on edellä. Tässä lisäyksiä ja rajauksia:
 | Toiminto | Havainto | Tila | Prioriteetti | Kuvaus |
 |---|---|---|---|---|
 | Virheikkunat ja ilmoituksen estävyys | [H-019](../vikakortit/H/H-019.md) | avoin | P5 | Kaikki Windows-ohjelmien virheilmoitukset käyttävät samaa jaettua tekstialuetta, joten kaksi yhtä aikaa annettua ilmoitusta voi sekoittua |
-| Virheikkunat ja ilmoituksen estävyys | [H-116](../vikakortit/H/H-116.md) | avoin | P2 | Valinta- tai virheikkunan sulkeminen X-painikkeella tulkitaan painikkeeksi 2: emit-lomakkeissa tuhoava valinta, virheikkunassa ohjelman lopetus |
+| Virheikkunat ja ilmoituksen estävyys | [H-116](../vikakortit/H/H-116.md) | korjattu | P2 | Valinta- tai virheikkunan sulkeminen X-painikkeella tulkitaan painikkeeksi 2: emit-lomakkeissa tuhoava valinta, virheikkunassa ohjelman lopetus |
 | Virheikkunat ja ilmoituksen estävyys | [H-153](../vikakortit/H/H-153.md) | avoin | P3 | Jos virheilmoituksen antanut työsäie pitää lukkoa, ilmoituksen valinta "Poistu ohjelmasta" jättää ohjelman jumiin eikä sulje sitä |
 | Virheikkunat ja ilmoituksen estävyys | [T-032](../vikakortit/T/T-032.md) | avoin | - | Ohjelma odottaa käyttäjän vastausta, tietokantaa tai ulkoista komentoa lukko hallussaan |
 | Tulos- ja automaattitiedoston kirjoitusvirhe | [H-147](../vikakortit/H/H-147.md) | avoin | P3 | Tulos- ja automaattitiedoston kirjoitusvirhettä ei huomata, ja julkaistava tiedosto tyhjennetään ennen kirjoitusta, joten se voi jäädä tyhjäksi tai vajaaksi ilman ilmoitusta |
