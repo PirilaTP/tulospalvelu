@@ -1270,71 +1270,76 @@ void TFormTKanta::paivitaHenkilot(void)
 
 	hTGrid->Options >> goEditing;
 	hTGrid->Options << goRowSelect;
-	for (int r = 0; r < hTGrid->RowCount-1; r++) {
+	// The grid may show only some of the persons (name search filter), so row r+1 belongs to
+	// Henkilot[rowHenk[r+1]], not to Henkilot[r]. NaytaHenkilot fills rowHenk and NEsilla.
+	for (int r = 0; r < NEsilla && rowHenk != NULL; r++) {
+		int k = rowHenk[r+1];
+		if (k < 0 || k >= NHenk)
+			continue;
 		for (UINT c = 0; c < sizeof(hTGridCols0)/sizeof(ColTp); c++) {
 			if (!hTGridCols[c].Visible)
 				continue;
 			switch (c) {
 				case 0:
-					Henkilot[r].id = _wtoi(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
+					Henkilot[k].id = _wtoi(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
 					break;
 				case 1:
-					wcsncpy(Henkilot[r].sukunimi, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[r].sukunimi)/2-1);
+					wcsncpy(Henkilot[k].sukunimi, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[k].sukunimi)/2-1);
 					break;
 				case 2:
-					wcsncpy(Henkilot[r].etunimi, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[r].etunimi)/2-1);
+					wcsncpy(Henkilot[k].etunimi, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[k].etunimi)/2-1);
 					break;
 				case 3:
-					wcsncpy(Henkilot[r].seura, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[r].seura)/2-1);
+					wcsncpy(Henkilot[k].seura, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[k].seura)/2-1);
 					break;
 				case 4:
-					wcsncpy(Henkilot[r].maa, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[r].maa)/2-1);
+					wcsncpy(Henkilot[k].maa, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[k].maa)/2-1);
 					break;
 				case 5:
-					Henkilot[r].synt = _wtoi(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
+					Henkilot[k].synt = _wtoi(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
 					break;
 				case 6:
-					Henkilot[r].sukupuoli = hTGrid->Cells[hTGridCols[c].Order][r+1].c_str()[0];
+					Henkilot[k].sukupuoli = hTGrid->Cells[hTGridCols[c].Order][r+1].c_str()[0];
 					break;
 				case 7:
-					wcsncpy(Henkilot[r].sarja, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[r].sarja)/2-1);
+					wcsncpy(Henkilot[k].sarja, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[k].sarja)/2-1);
 					break;
 				case 8:
-					Henkilot[r].bib = _wtoi(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
+					Henkilot[k].bib = _wtoi(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
 					break;
 				case 9:
-					Henkilot[r].badge = _wtoi(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
+					Henkilot[k].badge = _wtoi(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
 					break;
 				case 10:
-					Henkilot[r].intid = _wtoi(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
+					Henkilot[k].intid = _wtoi(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
 					break;
 				case 11:
-					wcsncpy(Henkilot[r].joukkue, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[r].joukkue)/2-1);
+					wcsncpy(Henkilot[k].joukkue, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[k].joukkue)/2-1);
 					break;
 				case 12:
-					Henkilot[r].ranki = StrToDouble(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
+					Henkilot[k].ranki = StrToDouble(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
 					break;
 				case 13:
-					Henkilot[r].maksettu = hTGrid->Cells[hTGridCols[c].Order][r+1].c_str()[0];
+					Henkilot[k].maksettu = hTGrid->Cells[hTGridCols[c].Order][r+1].c_str()[0];
 					break;
 				case 14:
-					Henkilot[r].oolkm = _wtoi(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
+					Henkilot[k].oolkm = _wtoi(hTGrid->Cells[hTGridCols[c].Order][r+1].c_str());
 					break;
 				case 15:
-					wcsncpy(Henkilot[r].viimoo, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[r].viimoo)/2-1);
+					wcsncpy(Henkilot[k].viimoo, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[k].viimoo)/2-1);
 					break;
 				case 16:
-					wcsncpy(Henkilot[r].lisatieto, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[r].lisatieto)/2-1);
+					wcsncpy(Henkilot[k].lisatieto, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[k].lisatieto)/2-1);
 					break;
 				case 17:
-					wcsncpy(Henkilot[r].yhdistys, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[r].yhdistys)/2-1);
+					wcsncpy(Henkilot[k].yhdistys, hTGrid->Cells[hTGridCols[c].Order][r+1].c_str(), sizeof(Henkilot[k].yhdistys)/2-1);
 					break;
 				}
 			}
-		wcscpy(st, Henkilot[r].sukunimi);
+		wcscpy(st, Henkilot[k].sukunimi);
 		wcscat(st, L" ");
-		wcscat(st, Henkilot[r].etunimi);
-		keyfromwname(Henkilot[r].key, st, 40, 0);
+		wcscat(st, Henkilot[k].etunimi);
+		keyfromwname(Henkilot[k].key, st, 40, 0);
 		}
 
 	if (NHenk > 1)
