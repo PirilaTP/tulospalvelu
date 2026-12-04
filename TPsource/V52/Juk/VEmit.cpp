@@ -2976,6 +2976,9 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
 		 kilp.SetTark(os, 'T');
 	  tallenna(&kilp, d, 0, 0, 0, 0);
 	  LeaveCriticalSection(&tall_CriticalSection);
+	  // The leg is complete now: the report held back for the incomplete card is obsolete
+	  if (emitRapKilpno == kno)
+		 emitRapKilpno = 0;
 	  if (emittulparam && (autorap == 2 || autorapsrj[kilp.sarja])) {
 		 if (emitRapKilpno == kno)
 			emitRapKilpno = 0;	// this report replaces the held-back one

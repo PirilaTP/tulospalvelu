@@ -2585,6 +2585,9 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
 	  LeaveCriticalSection(&tall_CriticalSection);
 	  if (muutettava && Sarjat[kilp.Sarja()].laskemtb[k_pv])
 		 laskeEm_VA(d, false);
+	  // The card is complete now: the report held back for the incomplete card is obsolete
+	  if (emitRapKilpno == kno)
+		 emitRapKilpno = 0;
 	  if (emittulparam && autorap && (autorap > 1 || autorapsrj[kilp.Sarja()])) {
 		 if (emitRapKilpno == kno)
 			emitRapKilpno = 0;	// this report replaces the held-back one
