@@ -1239,8 +1239,8 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 #endif
 	  if (bdg2kno(em.badge) > 0 && bdg2kno(em.badge) != kno) {
 		 // Toisen kilpailijan kortti: kasitellaan normaalisti, ensimmainen tulos ei muutu
-		 emit_rap_viivastetty();
-		 wcscat(mt, L"Kortti kuuluu toiselle kilpailijalle - toista korttia ei k\u00e4ytetty. ");
+		 emitLisaKilpno = kno;	// keep waiting for the second card
+		 wcscat(mt, L"Kortti kuuluu toiselle kilpailijalle - toista korttia ei k\u00e4ytetty, odotus jatkuu. ");
 #ifdef _CONSOLE
 		 writeerror_w(mt, 0);
 #endif
@@ -1927,7 +1927,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
    if (emittulparam && autorap && em.kilpno &&
 	  (autorap > 1 || kilp.tark(k_pv) == L'I' || autorapsrj[kilp.Sarja()])) {
 	  // Controls missing and a second card may be read: print only after it
-	  if (em.badge && !esiluenta && !luesuoraan && kilpparam.kaksibadge == 1 &&
+	  if (em.badge && !esiluenta && !luesuoraan && kilpparam.kaksibadge == 1 && emitLisaKilpno == 0 &&
 		 kilp.id() == em.kilpno && kilp.tark(k_pv) == L'I' && tarkista(&em, NULL, 0, &kilp) > 0) {
 		 emit_rap_viivastetty();
 		 emitRapKilpno = em.kilpno;
@@ -1938,7 +1938,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
    if (vaadiaika && em.kilpno && kilp.maali(0) == TMAALI0)
 	  writeerror_w(L"Kilpailijalla ei aikaa", 0, true);
 #ifdef _CONSOLE
-   if (em.badge && em.kilpno && !esiluenta && !luesuoraan && kilpparam.kaksibadge && kilpparam.kaksibadge != 2 &&
+   if (em.badge && em.kilpno && !esiluenta && !luesuoraan && emitLisaKilpno == 0 && kilpparam.kaksibadge && kilpparam.kaksibadge != 2 &&
 	  (d = getpos(em.kilpno)) > 0) {
 	  kilp.GETREC(d);
 	  if (kilp.tark(k_pv) == L'I' && tarkista(&em, NULL, 0, &kilp) > 0) {

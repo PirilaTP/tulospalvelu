@@ -1167,8 +1167,9 @@ INT pros_emit(wchar_t *msg1)
 		 }
 	  if (bk > 0 && bk != kno) {
 		 // Toisen joukkueen kortti: kasitellaan normaalisti
-		 emit_rap_viivastetty();
-		 writeerror_w(L"Kortti kuuluu toiselle joukkueelle - toista korttia ei k\u00e4ytetty.", 0);
+		 emitLisaKilpno = kno;	// keep waiting for the second card
+		 emitLisaOsuus = os;
+		 writeerror_w(L"Kortti kuuluu toiselle joukkueelle - toista korttia ei k\u00e4ytetty, odotus jatkuu.", 0);
 		 }
 	  else {
 		 tulos = lue_toinen_badge(&em, kno, os, &upos, rek, cmsg);
@@ -1737,7 +1738,7 @@ INT pros_emit(wchar_t *msg1)
 		if (emittulparam && em.kilpno &&
 			(autorap == 2 || (autorap == 1 && kh == 2) || autorapsrj[kilp.sarja])) {
 			// Controls missing and a second card may be read: print only after it
-			if (d >= 0 && em.badge && !esitark && !kilpparam.partio && kilpparam.kaksibadge && os >= 0 &&
+			if (d >= 0 && em.badge && !esitark && !kilpparam.partio && kilpparam.kaksibadge && os >= 0 && emitLisaKilpno == 0 &&
 				stschind(kilp.Tark(os, 0), "I") >= 0 && tarkista(&em, &kilp, NULL, -1, 0) > 0) {
 				emit_rap_viivastetty();
 				emitRapKilpno = em.kilpno;
@@ -1755,7 +1756,7 @@ INT pros_emit(wchar_t *msg1)
 		}
 	if (vaadiaika && em.kilpno && kilp.Maali(os, 0) == TMAALI0)
 		writeerror("Kilpailijalla ei aikaa", 0);
-	if (d >= 0 && em.badge && em.kilpno && !esitark && !kilpparam.partio && kilpparam.kaksibadge && os >= 0) {
+	if (d >= 0 && em.badge && em.kilpno && !esitark && !kilpparam.partio && kilpparam.kaksibadge && os >= 0 && emitLisaKilpno == 0) {
 		GETREC(&kilp, d);
 		if (stschind(kilp.Tark(os, 0), "I") >= 0 && tarkista(&em, &kilp, NULL, -1, 0) > 0) {
 			wchar_t wch = L' ';

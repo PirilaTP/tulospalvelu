@@ -2836,7 +2836,7 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 		if (emittulparam && autorap > 9 && Em.kilpno == Kilp.id() &&
 			(autorap > 1 || Kilp.tark(k_pv) == L'I' || autorapsrj[Kilp.Sarja()])) {
 			// Controls missing and a second card may be read: print only after it
-			if (kilpparam.kaksibadge == 1 && !esiluenta && !kuntoLahto && Em.badge &&
+			if (kilpparam.kaksibadge == 1 && !esiluenta && !kuntoLahto && Em.badge && emitLisaKilpno == 0 &&
 				Kilp.tark(k_pv) == L'I' && tarkista(&Em, NULL, 0, &Kilp) > 0) {
 				emit_rap_viivastetty();
 				emitRapKilpno = Em.kilpno;

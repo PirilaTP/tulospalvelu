@@ -951,10 +951,13 @@ void __fastcall TFormEmit::ProsEmit(void)
 				TarjoaToinenKortti();
 			else
 				emit_rap_viivastetty();
+			BtnPeruToinen->Visible = emitLisaKilpno > 0;
 			return;
 			}
-		emit_rap_viivastetty();
-		// Toisen joukkueen kortti: käsitellään normaalisti
+		// Another team's card: it is processed normally and the wait for the second card continues
+		emitLisaKilpno = kno;
+		emitLisaOsuus = os;
+		BtnPeruToinen->Visible = true;
 		}
 	if (!jalkisyotto) {
 		if (HaeKilpailija())
@@ -991,7 +994,7 @@ void __fastcall TFormEmit::ProsEmit(void)
 #endif
 			if (emittulparam && (autorap == 2 || (autorap == 1 && kh == 2) || autorapsrj[Kilp.sarja])) {
 				// Controls missing and a second card may be read: print only after it
-				if (!esitark && !kilpparam.partio && kilpparam.kaksibadge &&
+				if (!esitark && !kilpparam.partio && kilpparam.kaksibadge && emitLisaKilpno == 0 &&
 					stschind(Kilp.Tark(Osuus, 0), "I") >= 0 && tarkista(&Em, &Kilp, NULL, -1, 0) > 0) {
 					emit_rap_viivastetty();
 					emitRapKilpno = Em.kilpno;
@@ -2338,7 +2341,7 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 		if (emittulparam && autorap > 9 && Em.kilpno == Kilp.kilpno &&
 			(autorap > 1 || Kilp.wTark(Osuus, false) == L'I' || autorapsrj[Kilp.sarja])) {
 			// Controls missing and a second card may be read: print only after it
-			if (!esitark && !kilpparam.partio && kilpparam.kaksibadge &&
+			if (!esitark && !kilpparam.partio && kilpparam.kaksibadge && emitLisaKilpno == 0 &&
 				stschind(Kilp.Tark(Osuus, 0), "I") >= 0 && tarkista(&Em, &Kilp, NULL, -1, 0) > 0) {
 				emit_rap_viivastetty();
 				emitRapKilpno = Em.kilpno;

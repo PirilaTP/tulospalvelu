@@ -2418,7 +2418,7 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
    {
    INT d, d2, lisatty, er, slot, bk, newpos;
    int oik = 0;
-   bool muutettava, viimeinen;
+   bool muutettava, viimeinen, kopio;
    emittp em1;
    kilptietue kilp, entkilp;
 
@@ -2535,22 +2535,37 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
    em1.kirjaus = em2->kirjaus;
    // Toisen kortin omat tiedot s\u00e4ilyv\u00e4t paikassa *uusipos, t\u00e4ydennetty tietue
    // kirjoitetaan per\u00e4\u00e4n ja liitet\u00e4\u00e4n kilpailijaan
+   // Append the merged record only if it adds something: a copy of card 1 does not extend
+   // the record and the other stations would reject it
+   kopio = (lisatty > 0 || tarkista(&em1, NULL, 0, &kilp) == 0);
    EnterCriticalSection(&emit_CriticalSection);
    viimeinen = (*uusipos == emithead-1);
    if (viimeinen || vanha) {
 	  em2->kilpno = kno;
 	  putem(em2, *uusipos, 1);
 	  }
-   // The merged record is always appended; the second card's own record is never overwritten
-   newpos = emithead;
-   putem(&em1, newpos, 1);
-   emithead++;
+   newpos = *uusipos;
+   if (kopio) {
+	  // The merged record is always appended; the second card's own record is never overwritten
+	  newpos = emithead;
+	  if (putem(&em1, newpos, 1)) {
+		 LeaveCriticalSection(&emit_CriticalSection);
+		 emitmsg_cat(msg, L"Yhdistetyn tietueen tallennus ei onnistunut. ");
+		 return(-1);
+		 }
+	  emithead++;
+	  }
    LeaveCriticalSection(&emit_CriticalSection);
-   // Callers continue from *uusipos: move it only when no other record was queued behind
-   if (viimeinen)
-	  *uusipos = newpos;
-   setEmitJarr(newpos, kno, 0);
-   laheta_em(&em1, 1, 0);
+   // The second card's own record goes to the other stations too
+   if (viimeinen || vanha)
+	  laheta_em(em2, 1, 0);
+   if (kopio) {
+	  // Callers continue from *uusipos: move it only when no other record was queued behind
+	  if (viimeinen)
+		 *uusipos = newpos;
+	  setEmitJarr(newpos, kno, 0);
+	  laheta_em(&em1, 1, 0);
+	  }
    er = tarkista(&em1, NULL, 0, &kilp);
    if (er == 0) {
 	  // The check mark is changed only if it was not set by hand (H, K, E, ...). The competitor

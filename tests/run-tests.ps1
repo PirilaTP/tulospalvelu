@@ -37,7 +37,7 @@ foreach ($src in Get-ChildItem $here -Filter *_test.cpp) {
     $exe = Join-Path $out ($src.BaseName + ".exe")
     Write-Host "== $($src.Name)"
     if ($Compiler -match "cl(\.exe)?$") {
-        & $Compiler /nologo /EHsc /I $include $src.FullName /Fe:$exe /Fo:"$out\"
+        & $Compiler /nologo /EHsc /I $include $src.FullName /Fe:$exe "/Fo$out/"
     } else {
         & $Compiler -I $include $src.FullName -o $exe
     }

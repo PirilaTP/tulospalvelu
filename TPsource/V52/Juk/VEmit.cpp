@@ -2854,7 +2854,7 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
    {
    INT d, pos, lisatty, er, slot, bk, newpos;
    int t = -1, oik = 0;
-   bool viimeinen;
+   bool viimeinen, kopio;
    emittp em1;
    kilptietue kilp;
 
@@ -2936,6 +2936,9 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
    em1.kirjaus = em2->kirjaus;
    // Toisen kortin omat tiedot s\u00e4ilyv\u00e4t paikassa *uusipos, t\u00e4ydennetty tietue
    // kirjoitetaan per\u00e4\u00e4n ja liitet\u00e4\u00e4n osuuteen
+   // Append the merged record only if it adds something: a copy of card 1 does not extend
+   // the record and the other stations would reject it
+   kopio = (lisatty > 0 || tarkista(&em1, &kilp, NULL, -1, 0) == 0);
    EnterCriticalSection(&emit_CriticalSection);
    viimeinen = (*uusipos == emithead-1);
    if (viimeinen) {
@@ -2943,16 +2946,28 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
 	  em2->osuus = os;
 	  putem(em2, *uusipos, 1);
 	  }
-   // The merged record is always appended; the second card's own record is never overwritten
-   newpos = emithead;
-   putem(&em1, newpos, 1);
-   emithead++;
+   newpos = *uusipos;
+   if (kopio) {
+	  // The merged record is always appended; the second card's own record is never overwritten
+	  newpos = emithead;
+	  if (putem(&em1, newpos, 1)) {
+		 LeaveCriticalSection(&emit_CriticalSection);
+		 emitmsg_cat(msg, L"Yhdistetyn tietueen tallennus ei onnistunut. ");
+		 return(-1);
+		 }
+	  emithead++;
+	  }
    LeaveCriticalSection(&emit_CriticalSection);
-   // Callers continue from *uusipos: move it only when no other record was queued behind
+   // The second card's own record goes to the other stations too
    if (viimeinen)
-	  *uusipos = newpos;
-   setEmitJarr(kno, os, newpos);
-   laheta_em(&em1, 1, 0);
+	  laheta_em(em2, 1, 0);
+   if (kopio) {
+	  // Callers continue from *uusipos: move it only when no other record was queued behind
+	  if (viimeinen)
+		 *uusipos = newpos;
+	  setEmitJarr(kno, os, newpos);
+	  laheta_em(&em1, 1, 0);
+	  }
    er = tarkista(&em1, &kilp, NULL, -1, 0);
    if (er == 0) {
 	  EnterCriticalSection(&tall_CriticalSection);

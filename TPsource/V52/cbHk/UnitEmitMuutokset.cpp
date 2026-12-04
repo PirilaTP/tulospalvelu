@@ -353,6 +353,8 @@ int __fastcall TFormEmitMuutokset::ValitseToinenKortti(int badge, int kno)
 {
 	bool v1 = BtnVaihda->Visible, v2 = Button1->Visible, v3 = BtnPeruuta->Visible;
 	bool vm = MemoOhje->Visible;
+	UnicodeString vt = MemoOhje->Lines->Text;
+	TColor vc = MemoOhje->Color;
 
 	ToinenTila = true;
 	ToinenValittu = false;
@@ -385,6 +387,8 @@ int __fastcall TFormEmitMuutokset::ValitseToinenKortti(int badge, int kno)
 	Button1->Visible = v2;
 	BtnPeruuta->Visible = v3;
 	MemoOhje->Visible = vm;
+	MemoOhje->Color = vc;
+	MemoOhje->Lines->Text = vt;
 	return(ToinenValinta);
 }
 //---------------------------------------------------------------------------
