@@ -881,7 +881,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 					msg[79] = 0;
 					upcasewstr(msg);
 					elimwbl(msg);
-					wcsncpy(listfname, &fldn[6], 80);
+					wcsncpy(listfname, &fldn[6], sizeof(listfname)/2-1);
 					}
 			if (!fldn[5] || !wcscmp(msg, L"OLETUS") || !wcscmp(msg, L"PRN"))
 			   wcscpy(listfname, L"PRN");
@@ -1823,6 +1823,10 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
                }
             continue;
             }
+			if (!wmemcmp(fldn, L"SETECUCODE", 10)) {
+				ecAsetaKoodiCfg(fldn);
+				continue;
+				}
          if (!wmemcmp(fldn, L"EMITAG",6)) {
 			ny = NREGNLY-1;
             if (fldn[6] > L'0' && fldn[6] <= L'0'+NREGNLY)

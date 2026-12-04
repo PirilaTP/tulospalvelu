@@ -523,7 +523,7 @@ object FormIlm2: TFormIlm2
       object EYhdistys: TEdit
         Left = 144
         Top = 224
-        Width = 65
+        Width = 177
         Height = 22
         AutoSelect = False
         Enabled = False
