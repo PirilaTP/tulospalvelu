@@ -1,3 +1,4 @@
-# Core test runner output (run_core_tests.py)
+# Core test runner output (run_core_tests.py) and local load test reports
+# (load/results/; tracked values go to doc/rest-api-toteutus.md, V-KUO-9)
 results/
 __pycache__/

@@ -69,6 +69,15 @@ void delfrec(INT d);
 void deleterec(int d);
 int kirjKilpDat(wchar_t *fname);
 void kirjKilpSQL(int d);
+// REST API change hooks (Hk/HkRest.cpp; empty in HkConsole/HkCons0.cpp, V-VM-18)
+void restTallennus(int d, kilptietue *vanha, kilptietue *uusi);
+void restMuutos(int d, int srj);
+void restSarjaMuutos(void);
+// Read-only mode of the print pipeline (V-TLS-2; Hk/HkDat.cpp, Tp/PrintReadOnly.h)
+namespace tp { class PrintReadOnly; }
+extern tp::PrintReadOnly printReadOnly;
+bool lukutila(void);
+void lukutilaSija(int d, int piste, int sija);
 INT n_avoin(INT srj);
 int haeseurvapaa(int seurvapaa);
 int haeSeurVapaaKno(int ipv, int alku);
@@ -417,6 +426,9 @@ wchar_t *sekTulos(wchar_t *st, int t, int pyor);
 wchar_t *aikatowstr_cols_n(wchar_t *as, INT32 tl, int t0, wchar_t sep, int len);
 wchar_t *eroaikatowstr(wchar_t *as, int ero, int len);
 void sivuTuloste(kilptietue *kilp);
+// H-091: continuous page print from a save, done by its own thread
+void sivuTulosteJonoon(int d);
+int sivuTulosteJonossa(void);
 void tulostaParhaat(int srj, int lkm);
 
 #ifdef DBGFILE

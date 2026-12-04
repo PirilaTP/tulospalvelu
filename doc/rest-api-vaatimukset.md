@@ -1,11 +1,34 @@
 # REST-rajapinta: kilpailun status, kuuluttaja (CIS) ja tilannekuva — vaatimukset
 
-> Tila: luonnos 13 (2026-11-22). Perustuu koodin nykytilaan haarassa `main` (f7fe553), haaraan
+> Tila: luonnos 17 (2026-12-03). Luonnos 17 pienentää dokumenttivälimuistin oletuskoon 32 MB:iin
+> (V-TVM-11, V-KONF-2), koska ohjelma on 32-bittinen; peruste kuten V-VM-9:ssä.
+> Luonnos 16 (2026-12-02) muuttaa V-KONF-2:n oletukset turvallisiksi pull requestin
+> #113 katselmoinnin mukaan: rajapinta kuuntelee oletuksena vain osoitetta `127.0.0.1`, ilman
+> avainta saa vain roolin `public`, ja käynnistyksessä varoitetaan avoimesta asetuksesta (päätös K33).
+> Luonnos 15 (2026-11-29) lisää edustapalvelimen kehittäjäsivun (`/developer`),
+> sovellusportaalin (`/portal`), sovellusten asennushakemiston `/app/<nimi>/`, esimerkkisovelluksen
+> `mobile-status` ja erillisen edustapalvelinpaketin (luku 9.6.6, päätös K32).
+> Luonnos 14 yhdenmukaisti dokumentin `AGENTS.md`:n ohjeiden kanssa:
+> tiedon lajit (alla), auditointirekisterin havainnot (luku 2.6), ohjelmien nimet ja testien nykytila.
+> Lisäksi päätökset K25 (C++ sovelluksen sisällä) ja K30 (käyttäjät vain edustapalvelimen kautta,
+> erillään tulospalveluverkosta) on viety vaatimuksiin.
+> Perustuu koodin nykytilaan haarassa `main` (f7fe553), haaraan
 > `feature/sportident-reader` (51a17a3, luku 2.4; havainnot `doc/sportident-review-items.md`) ja haaraan
 > `origin/poc-on-crossplatform-compilation-and-network-level-java-support` (5027805, luku 2.5, luku 3.1).
-> Päätökset K1–K22 ja K24 on päivitetty (luku 10), avoimet kysymykset K23 ja K25–K29 (luku 13). Palvelun versio ja rajapintakuvaukset: luku 5.12. Käyttöönottomalli, edustapalvelin (Caddy) ja CIS- ja Tilannekuva-selainsovellusten jakelu: luku 9.6 (K24). Sanomien kartoitus: `doc/sanomat-ja-tiedonsiirto.md`. Välimuisti ja kuormitustesti: luvut 9.3–9.4. Tulosluettelot (HTML, JSON, PDF, IOF XML): luku 5.11, niiden välimuisti luku 9.5. Polut ja kenttänimet ovat ehdotuksia.
+> Päätökset K1–K22, K24, K25, K30, K32 ja K33 on päivitetty (luku 10), avoimet kysymykset K23, K26–K29 ja K31 (luku 13). Palvelun versio ja rajapintakuvaukset: luku 5.12. Käyttöönottomalli, edustapalvelin (Caddy) ja CIS- ja Tilannekuva-selainsovellusten jakelu: luku 9.6 (K24). Sanomien kartoitus: `doc/sanomat-ja-tiedonsiirto.md`. Välimuisti ja kuormitustesti: luvut 9.3–9.4. Tulosluettelot (HTML, JSON, PDF, IOF XML): luku 5.11, niiden välimuisti luku 9.5. Polut ja kenttänimet ovat ehdotuksia.
 > Työn seuranta: GitHub-issue [#97](https://github.com/PirilaTP/tulospalvelu/issues/97) (kattoissue, vaiheet 0–5 ali-issueina).
 > Kenttänimet, polut ja OpenAPI-/AsyncAPI-dokumentaatio ovat englanniksi. Tämä vaatimusdokumentti on suomeksi.
+>
+> **Tiedon lajit (`AGENTS.md`).** Luvut 2.1–2.3 kuvaavat koodin toimintaa revisiossa f7fe553
+> (laji A tuolloin luettuna). Revisioon d42aa5a mennessä `TPsource/` on muuttunut vain testien
+> (`Tests/`, `VS/Tests/`) ja lomakkeen `cbHk/UnitIlm2.dfm` osalta, joten luvun 2 viitteet pätevät
+> edelleen. Luvut 2.4–2.5 kuvaavat muiden haarojen koodia niiden revisioissa, eivät `main`ia.
+> Luvun 2.6 havainnot ovat auditoinnin löydöksiä (laji C, `doc/arkkitehtuuri/rekisteri/`). Luvut
+> 3–13 ovat vaatimuksia ja päätöksiä eli suunniteltuja muutoksia (laji E), eivät toteutunutta
+> toimintaa. Tunnisteet SI-n (`doc/sportident-review-items.md`) ja SAN-n
+> (`doc/sanomat-ja-tiedonsiirto.md`) ovat erillisten katselmointien tunnisteita, eivät
+> rekisterin rivejä. Rekisterin vastine on mainittu luvussa 2.6, kun sellainen on. Koodiviitteiden
+> polut ovat suhteessa hakemistoon `TPsource/V52/`.
 
 ## 1. Tavoite ja rajaus
 
@@ -27,7 +50,7 @@ ne samasta osoitteesta kuin rajapinnan (K24, luku 9.6.5). Sovellusten käyttöli
 määritellään erikseen. Tässä dokumentissa ovat niiden jakelun ja rajapinnan käytön vaatimukset.
 
 Toteutus koskee vain Windows-sovelluksia **HkKisaWin** (henkilökilpailu) ja **ViestiWin** (viesti).
-Konsoliohjelmat HkMaali ja JukMaali eivät kuulu toteutukseen (K21, luku 2.3).
+Konsoliohjelmat HkMaali, ViestiMaali ja ViestiLuenta eivät kuulu toteutukseen (K21, luku 2.3).
 
 Lukurajapinta ei muuta kilpailun tietoja. Syöttötoiminnot (luku 7) ovat oman roolinsa takana, ja
 ne toteutetaan vasta vaiheessa 5.
@@ -75,13 +98,17 @@ ne toteutetaan vasta vaiheessa 5.
 - **Merkistö:** lähdekoodi on cp1252, merkkijonot `wchar_t` (viestissä osin `char`). JSON tarvitsee UTF-8-muunnoksen.
 - **Verkkokerros:** `com/WinUDP.cpp` sisältää Winsock-pohjaisen TCP-palvelimen. HTTP- ja
   WebSocket-palvelinta ei ole. `com/`- ja `tputilv2`-kerrokset käännetään myös konsoliprojekteihin (`VS/`).
-- **Testit:** `Tests/` sisältää doctest-kehyksen (`run.sh`).
+- **Testit:** `Tests/` sisältää doctest-kehyksen ja auditoinnin testikehyksen (`Tests/core`,
+  MSVC-projektit `VS/Tests/TpCore.sln`: `TpCoreHk`, `TpCoreJuk`). CI ei vielä aja testejä, ja
+  g++-ajo `Tests/run.sh` on tällä hetkellä rikki (`CLAUDE.md`). Luvun 9.1 testivaatimukset
+  (V-TST-5) edellyttävät siis ensin testien ajon korjaamista ja CI-kytkentää (vaihe 0).
 
 ### 2.3 Konsoliohjelmat rajataan pois (K21)
 
 Rajapinta toteutetaan vain HkKisaWiniin ja ViestiWiniin. Rajaus helpottaa testaamista, eikä
 konsoliohjelmille ole käytännön tarvetta. Jaettu domain- ja apukoodi (`Hk/`, `Juk/`, `tputilv2/`,
-`com/`) käännetään kuitenkin edelleen myös konsoliprojekteihin (`VS/Hk/HkMaali`, `VS/V/JukMaali520`).
+`com/`) käännetään kuitenkin edelleen myös konsoliprojekteihin (`VS/Hk/HkMaali520.sln`; `VS/V/JukMaali520.sln`,
+josta syntyvät ViestiMaali ja ViestiLuenta).
 Tästä seuraa yhteensopivuusvaatimus V-ARK-7.
 
 ### 2.4 SportIdent-haara (`feature/sportident-reader`)
@@ -128,8 +155,40 @@ sovelluksen ulkopuolella. Rajapinnan kannalta olennaiset havainnot:
 | `IT/jbang/Harness` ajaa oikeita C++-solmuja. Anonymisoitu `kisat/nikonserver/data/KILP.DAT` (1,2 MB) ja kilpailugeneraattori. Python-testit on poistettu | V-KUO-1, V-KUO-6 |
 
 Haaran `NETWORK_COMMUNICATION.md` on laajempi protokollakuvaus. Sen Java-tilataulukko on vanhentunut:
-VAIN_TULOST ja KILPT on toteutettu. Kustannusarvio sijalaskennan ja tilastojen toteuttamisesta
-Javalla on kohdassa K25 (luku 13).
+VAIN_TULOST ja KILPT on toteutettu.
+
+**K25:n jälkeen:** rajapinta toteutetaan sovelluksen sisällä C++:lla (luku 10), joten haaran
+Java-toteutusta ei käytetä rajapinnan pohjana. Haaran havainnot sovelluksen protokollasta ovat
+silti voimassa (luku 3.1), ja sen testityökaluja ja aineistoa voi käyttää testeissä (V-KUO-1,
+V-KUO-6). DNS-rajapinnan sopimuksen yhteensopivuus on edelleen avoin (K29).
+
+### 2.6 Auditoinnin havainnot, jotka koskevat rajapintaa
+
+Auditoinnin rekisteri (`doc/arkkitehtuuri/rekisteri/havainnot.md`; prioriteetti ja tila
+`riskiarvio.csv`) on havaintojen ainoa kanoninen lähde. Tämä taulukko vain viittaa siihen eikä
+korjaa sitä. Kaikkien alla olevien rivien tila on 2026-11-28 `avoin` (ei korjattu), ja
+revisio on f7fe553. Rivit on valittu niiden tiedostojen ja funktioiden perusteella, joihin
+rajapinta kytkeytyy. Auditointi ei katselmoinut koko koodia, joten se, ettei havaintoa ole, ei
+osoita toimintoa oikeaksi (`doc/arkkitehtuuri/auditoinnin-yhteenveto.md`).
+
+| Havainto | Pri | Aihe (lyhyesti, ks. rekisteri) | Vaikutus vaatimuksiin |
+|---|---|---|---|
+| H-007 (= SAN-1) | P2 | HK:n `tark_kilp` lukee tietueen ennen `tall_CS`-lukkoa, joten samanaikainen paikallinen muutos voi kumoutua | V-ARK-6, V-VM-20, V-VKA-4 |
+| SI-1 | – | `tall_etulos` lukee tietueen lukon ulkopuolella. **Ei rekisterissä**: kirjataan rekisteriin ennen kuin siihen viitataan korjattavana havaintona | V-ARK-6, V-ARK-8, V-VM-20 |
+| H-016 | P3 | Replikoinnissa ei ole versiota eikä alkuperätunnusta, viimeksi saapunut voittaa | V-VKA-4 (jäännösriski), V-SYO-5 |
+| H-022 | P2 | HK: samanaikaiset lisäykset kahdella asemalla voivat saada saman tietuenumeron, eikä KILPPVT/VAIN_TULOST tarkista kilpailijanumeroa | V-VKA-4, V-SYO-6 |
+| H-023 | P2 | VAIN_TULOST sovelletaan vastaanottajan omaan vaiheeseen, ja yhteys hyväksytään, vaikka vaiheen vaihto evätään | V-VKA-1 (kättely ei yksin takaa vaiheen yhtäläisyyttä), V-PST-9, V-SYO-13 |
+| H-024 | P2 | Viesti: `tark_trk` palaa lukkoa vapauttamatta kuuluttajatilassa | V-JUL-4, V-SUO-1 |
+| H-027, H-028, H-029 | P2 | TCP-asiakas ei yhdistä uudelleen, TCP-palvelimen uusi yhteys korvaa vanhan, UDP:n kohdeosoite vaihtuu saapuvan datagrammin mukaan | V-VKA-3, V-VKA-5 |
+| H-033, H-061, H-071, H-072 | P1 | Verkosta saavutettavia muistiturvallisuusvirheitä vertaisprotokollan vastaanotossa (sovelluksen omat UDP/TCP-portit, ei REST-portti) | Luku 3, V-SEC-6 |
+| H-091 | P2 | HK: lukitusjärjestykset tall → print ja print → tall ovat molemmat olemassa (lukkiutumisvaara) | V-TLS-4, V-TVM-8 |
+| H-139 | P4 | HK: laskurien `nvak`, `nyilmt` ja `nytulost` epäsymmetria ja nollaamattomuus | V-STA-1, V-ARK-1 |
+| H-014, H-100, H-160, H-161, H-162 | P2–P4 | MySQL-viennin jono ilman lukkoa, pysähtyminen vaiheen vaihdossa, poikkeus kaataa tai jättää lukon, lainausmerkkien suojaus puuttuu, `deleteSQLrivi` ilman kutsujaa | Luku 9.3.1 (kuvion käyttö, V-VM-14–16, hylätty vaihtoehto) |
+| H-149, H-151 | P2 | `autofile`-tulostuksen virheet (viesti ilman listatiedostoa, `sendtcpfile` jättää vapautetun osoittimen) | V-PRX-6 (b) |
+| H-018 | P3 | VCL:n käsittely työsäikeistä | V-SUO-3 |
+
+Jos jokin näistä korjataan ennen rajapinnan toteutusta, korjaus kirjataan rekisteriin (`tila` =
+`korjattu`, `korjaus`), ja tämä taulukko päivitetään viittaamaan siihen.
 
 ## 3. Käyttöympäristö (K2)
 
@@ -138,23 +197,28 @@ Javalla on kohdassa K25 (luku 13).
 - Tietojen tuoreus riippuu tiedonsiirrosta. Rajapinnan on kerrottava, kuinka tuoretta tieto on (V-API-10).
 - Syötöt (luku 7) tehdään paikallisesti ja välitetään pääkoneelle samalla tavalla kuin
   muutokset, jotka tämän koneen käyttöliittymässä tehdään (`tallenna` → `laheta`).
-- Palvelu on lähtökohtaisesti suljetussa kilpailuverkossa (luku 8).
-- Selainsovelluksia käytettäessä rajapintakoneelle asennetaan edustapalvelin (Caddy), joka jakaa
-  sovellukset ja välittää polut `/api/*` sovellukselle (K24, luku 9.6).
+- **Kaksi verkkoa (K30).** Rajapintakone on tulospalveluverkossa tiedonsiirron vertaisena.
+  Rajapinnan käyttäjät (CIS, Tilannekuva, muut asiakkaat) ovat erillisessä käyttäjäverkossa, eikä
+  heillä ole pääsyä tulospalveluverkkoon. Käyttäjät tavoittavat rajapinnan vain edustapalvelimen
+  (Caddy) kautta (V-SEC-6). Peruste: sovelluksen omissa UDP/TCP-porteissa on avoimia, verkosta
+  saavutettavia virheitä (luku 2.6, P1).
+- Edustapalvelin jakaa selainsovellukset ja välittää polut `/api/*` sovellukselle (K24, luku 9.6).
 
 ### 3.1 Verkkoasiakkaan vaatimukset (K2)
 
-Nämä vaatimukset seuraavat siitä, että rajapinnan instanssi on sovelluksen verkon vertainen. Ne
-koskevat toteutusta riippumatta siitä, onko se C++:ssa vai erillisessä sovelluksessa (K25). Perustana
-ovat haaran `poc-…` havainnot (luku 2.5).
+Nämä vaatimukset seuraavat siitä, että rajapinnan instanssi on sovelluksen verkon vertainen. K25:n
+mukaan instanssi on HkKisaWin tai ViestiWin itse, ja se käyttää sovelluksen nykyistä
+tiedonsiirtoa (`com/`, `Tp/TpComY.cpp`, `Hk/HkCom32.cpp`, `Juk/VCom.cpp`). Vaatimukset kuvaavat,
+mitä rajapinta näyttää ja milloin se hylkää syötön. Ne eivät muuta tiedonsiirtoprotokollaa.
+Protokollahavainnot ovat peräisin haarasta `poc-…` (luku 2.5) ja auditoinnista (luku 2.6).
 
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
-| V-VKA-1 | M | **Vaihe ja kättely.** Instanssi ilmoittaa ALKUT-kättelyssä vaiheen, jota sen tiedot vastaavat. Pääkone hylkää vertaisen, jonka vaihe on eri kuin sen oma (`k_pv+1`). Instanssi lukee vertaisen ALKUT-sanomasta vaiheen ja tietuemäärän (`nrec`), antaa `stage`-kentän vastauksissa ja tekee kättelyn uudelleen, kun vaihe vaihtuu. Lukumalli rakennetaan silloin alusta. Vaiheen tai `nrec`:n ristiriita näkyy kohdassa `status/connections` ja `source`-kentässä, ja syötöt hylätään (503, `error: "stage_mismatch"`). Monipäiväisen kilpailun tuki on vaatimus (haaran toteutus on yksipäiväinen). |
+| V-VKA-1 | M | **Vaihe ja kättely.** Instanssi ilmoittaa ALKUT-kättelyssä vaiheen, jota sen tiedot vastaavat. Pääkone hylkää vertaisen, jonka vaihe on eri kuin sen oma (`k_pv+1`). Instanssi lukee vertaisen ALKUT-sanomasta vaiheen ja tietuemäärän (`nrec`), antaa `stage`-kentän vastauksissa ja tekee kättelyn uudelleen, kun vaihe vaihtuu. Lukumalli rakennetaan silloin alusta. Vaiheen tai `nrec`:n ristiriita näkyy kohdassa `status/connections` ja `source`-kentässä, ja syötöt hylätään (503, `error: "stage_mismatch"`). Monipäiväisen kilpailun tuki on vaatimus (haaran toteutus on yksipäiväinen). Kättely ei yksin riitä: pääkone hyväksyy yhteyden, vaikka vaiheen vaihto evätään, ja soveltaa VAIN_TULOST-sanoman vastaanottajan omaan vaiheeseen (H-023, avoin). Sanomakohtainen vaiheen tarkistus on H-023:n korjaus jaettuun tiedonsiirtokoodiin, ja se tehdään rekisterin kautta omana muutoksenaan. Siihen asti rajapinta näyttää vaiheen ristiriidan, kun se havaitaan, eikä lupaa enempää. |
 | V-VKA-2 | M | **Alkutila.** Instanssin tila ladataan määritellystä lähteestä (kilpailun datahakemisto: `KILP.DAT`, `KilpSrj.xml`, ratatiedot) ja pidetään ajan tasalla KILPT-, KILPPVT- ja VAIN_TULOST-sanomilla. Ennen latausta vastaus on 503 (`error: "not_ready"`). Latauksen jälkeen tarkistetaan `nrec`, ja ero näkyy `source`-kentässä. Täyssynkronoinnin (KILPT-sanomat pääkoneelta) tuki on avoin (K26). |
 | V-VKA-3 | M | **Yhteyden katkeaminen.** Kun yhteys pääkoneeseen katkeaa, `source.mode` kertoo tilan ja `stale` asetetaan, kun katkos ylittää `safety.stale_s` (V-API-10, V-TUR-9). Yhteyden palattua tapahtumia ei julkaista toistamiseen (V-WS-6b), ja tilan eheys tarkistetaan uudelleen (V-VKA-1, V-VKA-2). |
-| V-VKA-4 | M | **Kirjoituspolku.** Syöttö tehdään lue-muokkaa-lähetä-tapana replikasta, ja sanoma lähetetään pakotettuna. Siksi: (a) syöttö hylätään (503, `error: "stale_replica"`), jos yhteys on poissa tai replikan tuoreus ylittää `entry.max_stale_s` (oletus 5); (b) tilatarkistus (V-SYO-4, 409) tehdään tuoreesta replikasta ennen lähetystä; (c) `ETag` (V-SYO-5) johdetaan tietueen sisällöstä; (d) vain muutettava kenttä (kortti, tila, lähtöaika) vaihdetaan, ja muu `pv`-lohko lähetetään sellaisenaan; (e) lähetys odottaa kuittauksen, ja uudelleenyritykset ja aikakatkaisu ovat asetuksia (`entry.retries` oletus 3, `entry.ack_timeout_s` oletus 10). Kuittaamaton lähetys on 504 (`ack_timeout`), ja pääkoneen hylkäys 502 (`peer_rejected`). Protokollassa ei ole vertaa ja vaihda -mekanismia, joten lukemisen ja lähetyksen välissä pääkoneella tehty muutos voi jäädä huomaamatta. Tämä jäännösriski dokumentoidaan. |
-| V-VKA-5 | M | **Kuljetukset.** Tuetaan sovelluksen omia liitäntöjä (`laskenta.cfg`: `yhteys<n>`): UDP (myös passiivinen) ja TCP. `features` (V-VER-4) ilmoittaa TCP:n vasta, kun se on testattu pääkoneen kanssa (haarassa se on testaamaton). XML-TCP ja UDP-yleislähetys eivät kata kaikkia sanomaluokkia, joten ne eivät riitä instanssin ainoaksi lähteeksi. |
+| V-VKA-4 | M | **Kirjoituspolku.** Syöttö muuttaa rajapintakoneen omaa tietuetta samalla polulla kuin käyttöliittymän muutos (V-ARK-6: lukko → `GETREC` → muutos → `tallenna` → `laheta`, V-SYO-6). Rajapintakoneen tiedot ovat pääkoneen tietojen kopio. Siksi: (a) syöttö hylätään (503, `error: "stale_replica"`), jos yhteys on poissa tai viimeisimmästä pääkoneelta saadusta sanomasta on yli `entry.max_stale_s` (oletus 5); (b) tilatarkistus (V-SYO-4, 409) tehdään lukon sisällä luetusta tietueesta; (c) `ETag` (V-SYO-5) johdetaan tietueen sisällöstä; (d) vain muutettava kenttä (kortti, tila, lähtöaika) vaihdetaan, ja muu tietue säilyy sellaisenaan; (e) se, odottaako vastaus pääkoneen kuittausta, on avoin (K31). Jos odottaa: uudelleenyritykset ja aikakatkaisu ovat asetuksia (`entry.retries` oletus 3, `entry.ack_timeout_s` oletus 10), kuittaamaton lähetys on 504 (`ack_timeout`) ja pääkoneen hylkäys 502 (`peer_rejected`). Protokollassa ei ole vertaa ja vaihda -mekanismia, joten lukemisen ja lähetyksen välissä pääkoneella tehty muutos voi jäädä huomaamatta (H-016, H-022, avoimia). Tämä jäännösriski dokumentoidaan. |
+| V-VKA-5 | M | **Kuljetukset.** Tuetaan sovelluksen omia liitäntöjä (`laskenta.cfg`: `yhteys<n>`): UDP (myös passiivinen) ja TCP. `features` (V-VER-4) ilmoittaa TCP:n vasta, kun rajapintakoneen ja pääkoneen välinen TCP on testattu (avoimet TCP-havainnot H-027 ja H-028, luku 2.6). XML-TCP ja UDP-yleislähetys eivät kata kaikkia sanomaluokkia, joten ne eivät riitä instanssin ainoaksi lähteeksi. |
 
 ## 4. Käyttäjät, roolit ja käyttötapaukset
 
@@ -234,7 +298,7 @@ Kunkin vaatimuksen domain-kattavuus on **HK+V**, ellei toisin mainita.
 
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
-| V-STA-1 | M | `GET /api/v1/status` (rooli `commentator`/`operations`): yhteensä ja sarjoittain ilmoittautuneet, tulokset, keskeyttäneet, hylätyt, ei lähteneet, avoimet ja rastikoodeittain saadut ajat. Viestissä luvut annetaan lisäksi osuuksittain. |
+| V-STA-1 | M | `GET /api/v1/status` (rooli `commentator`/`operations`): yhteensä ja sarjoittain ilmoittautuneet, tulokset, keskeyttäneet, hylätyt, ei lähteneet, avoimet ja rastikoodeittain saadut ajat. Viestissä luvut annetaan lisäksi osuuksittain. HK:n globaaleissa laskureissa on avoin virhe (H-139), joten laskurit, joihin se vaikuttaa, lasketaan lukumallista eikä niitä kopioida sellaisenaan. |
 | V-STA-2 | M | Kortteja käyttävässä kilpailussa (`badgelaji` `E` = Emit tai `I` = SportIdent) lisäksi esitetyt (`nesitt`) ja luetut kortit (`emithead`). Kenttänimet ovat järjestelmästä riippumattomia (`cards_presented`, `cards_read`), ja vastauksessa kerrotaan `card_system` (`emit`, `sportident`). |
 | V-STA-3 | S | Sarjoittain viimeisimmän tuloksen aika ja palkintojenjaon tila (`palkJaettu`). |
 | V-STA-4 | M | `GET /api/v1/status/connections` (rooli `operations`): tiedonsiirtoyhteydet: tyyppi, kohde, suunta, tila, jonossa, lähetetty. |
@@ -348,7 +412,8 @@ kirjoitinajurin kautta (`GDIPRINTER`, esim. *Microsoft Print to PDF*, ohje 13.5)
 `sijat()`/`sijat2(srj, true, …)`, jotka tallentavat muuttuneet sijat ja lähettävät ne verkkoon
 (`HkTulostus.cpp:5963–5966`). Lisäksi `tulostasarja()` pitää `tall_CriticalSection`ia koko
 sarjan tulostuksen ajan (`HkTulostus.cpp:5850–6518`). Erillinen `print_CriticalSection` sarjallistaa
-tulostukset (`Juk/VTulostus.cpp:723`). HTML-rivit muodostetaan kenttämääritysten mukaan
+tulostukset (`Juk/VTulostus.cpp:723`). HK:ssa lukot otetaan sekä järjestyksessä tall → print että print → tall
+(H-091, avoin lukkiutumisvaara). HTML-rivit muodostetaan kenttämääritysten mukaan
 (`aFld[]`: `id`, `race`, `point`, `title`). Kunkin solun arvo tulee funktiosta `kilptietue::strval()`
 (`HkTulostus.cpp` `htmltulos`, rivit 4126–4349; viestissä `Juk/VTulostus.cpp` `htmltulos`/`htmlkaikki*`).
 
@@ -369,7 +434,7 @@ tulostukset (`Juk/VTulostus.cpp:723`). HTML-rivit muodostetaan kenttämääritys
 | V-TLS-1 | M | Tulosluettelot muodostetaan sovelluksen olemassa olevalla tulostusputkella (`tulostusparamtp` + `tulostasarja`), ei erillisellä rajapintakohtaisella muotoilulla. Näin rajapinnan tulosluettelo vastaa sisällöltään ja järjestykseltään sovelluksesta tulostettua luetteloa samoilla valinnoilla. |
 | V-TLS-2 | M | **Vain lukeva muodostus.** Rajapinnan kautta tehty muodostus ei saa tallentaa tietueita, kirjoittaa kilpailutiedostoja eikä lähettää tiedonsiirtosanomia. Tulostusputkeen lisätään lukutila (esim. `tulostusparamtp`-lippu), jossa `sijat()`/`sijat2()` eivät tallenna. Sijat otetaan lukumallista (V-VM-3) tai lasketaan muistiin tallentamatta. Todennetaan testillä (V-TST-4). |
 | V-TLS-3 | M | **Muotoiluasetukset.** Rajapinnalla ei ole omia muotoiluasetuksia. Se käyttää sovellukseen tallennettuja muotoiluja: tulosmuotoilu `tulosmuottp` (fontit, marginaalit, sivun pituus, värit, CSS, otsikot), kenttämääritykset ja muotoilutiedosto (`muottied`) sekä lisätekstit (`paa_alkuteksti`, `sivu_alkuteksti`, `sivu_alateksti`, `lopputeksti`). Rajapinnan konfiguraatiossa voidaan nimetä käytettävä muotoilutiedosto erikseen HTML:lle ja PDF:lle (`documents.html.format_file`, `documents.pdf.format_file`). Oletuksena käytetään sovelluksen nykyisiä asetuksia. |
-| V-TLS-4 | M | Muodostus tehdään yhdessä dokumenttityösäikeessä jonona, koska tulostusputki käyttää jaettua tilaa (`tulostusparamtp`, puskurit, GDI). Työsäie varaa `print_CriticalSection`in, jotta muodostus ei törmää sovelluksen omaan tulostukseen. Jonon pituus rajataan (`documents.queue_max`, oletus 10). Täyteen jonoon vastataan 503 + `Retry-After`, ellei välimuistissa ole palautettavaa versiota (V-TVM-4). Yksittäisen muodostuksen aikaraja on `documents.timeout_s` (oletus 30 s). |
+| V-TLS-4 | M | Muodostus tehdään yhdessä dokumenttityösäikeessä jonona, koska tulostusputki käyttää jaettua tilaa (`tulostusparamtp`, puskurit, GDI). Työsäie varaa `print_CriticalSection`in, jotta muodostus ei törmää sovelluksen omaan tulostukseen. Koska tulostusputki ottaa sen jälkeen `tall_CriticalSection`in (print → tall) ja HK:ssa on myös vastakkainen järjestys (H-091), toteutus joko korjaa H-091:n ensin tai osoittaa, ettei dokumenttityösäie voi muodostaa sykliä. Jonon pituus rajataan (`documents.queue_max`, oletus 10). Täyteen jonoon vastataan 503 + `Retry-After`, ellei välimuistissa ole palautettavaa versiota (V-TVM-4). Yksittäisen muodostuksen aikaraja on `documents.timeout_s` (oletus 30 s). |
 | V-TLS-5 | M | **Välimuisti.** Dokumentit tallennetaan välimuistiin ja muodostetaan luvun 9.5 mukaisesti (V-TVM-1–14). |
 | V-TLS-6 | M | Julkisuussäännöt (8.4) koskevat dokumentteja: piilotetut väliaikapisteet ja `piilotatulos`-sarjat jätetään pois roolin mukaan. Jos muotoilussa on kenttä, jota rooli ei saa nähdä (esim. kortin numero `F_BADGE`, lisenssinumerot `F_LISNO`/`F_LISNO2` roolille `public`), sarake poistetaan kaikista muodoista. Henkilötiedot rajataan kuten V-JUL-3, myös IOF XML:ssä (ei syntymäaikaa; tunnisteet vain `commentator`-roolille). Vähimmäisrooli on `public`. |
 | V-TLS-7 | M | Vastauksessa on `Content-Type` (`text/html; charset=utf-8`, `application/json; charset=utf-8`, `application/pdf`, `application/xml; charset=utf-8`) ja `Content-Disposition`, jossa on kuvaava tiedostonimi (esim. `tulokset_H21_maali.pdf`). `download=false` näyttää dokumentin selaimessa. |
@@ -536,7 +601,7 @@ vaatimukset ottavat sen osaksi tätä määritystä. Vahvistus on avoin (K29).
 |---|---|---|
 | V-AUT-1 | M | Sovelluskohtaiset API-avaimet määritellään rajapinnan konfiguraatiossa (`restapi.xml`, V-KONF-2). Kullakin avaimella on tunnus (`client_id`), kuvaus, roolit ja valinnaisesti sallitut IP-osoitteet ja voimassaoloaika. Avaimesta tallennetaan tiiviste (SHA-256), ei selkotekstiä. |
 | V-AUT-2 | M | Avain välitetään otsakkeessa `Authorization: Bearer <key>` tai `X-Api-Key`. WebSocketissa sallitaan myös `?key=`. |
-| V-AUT-3 | M | Tunnistautumisen voi kytkeä pois suljetussa verkossa (`auth=off`). Silloin jokaisella pyynnöllä on asetuksen `auth.anonymous_roles` roolit (oletus `public, commentator`). Kun `auth.mode=on`, ilman avainta tulevalla pyynnöllä on vain `anonymous_roles`-roolit. `safety`, `operations` ja `entry` vaativat aina avaimen, ellei niitä ole erikseen sallittu. Haaran toteutus (`ApiKeyAuthFilter`) ei koskaan toimi avoimena: jos avainta ei ole asetettu, kaikki pyynnöt saavat 503. Tämä on oletus (`auth.mode=on`), ja `auth=off` on nimenomainen valinta. Avain luetaan otsakkeesta `X-API-Key` tai `Authorization: Bearer` ja verrataan vakioajassa. |
+| V-AUT-3 | M | Tunnistautumisen voi kytkeä pois suljetussa verkossa (`auth=off`). Silloin jokaisella pyynnöllä on asetuksen `auth.anonymous_roles` roolit (oletus `public`; esim. kuuluttajan sovellus ilman avainta vaatii, että `commentator` lisätään erikseen). Kun `auth.mode=on`, ilman avainta tulevalla pyynnöllä on vain `anonymous_roles`-roolit. `safety`, `operations` ja `entry` vaativat aina avaimen, ellei niitä ole erikseen sallittu (asetus `auth.allow_anonymous_privileged`, oletus ei; muuten tiedosto hylätään). Haaran toteutus (`ApiKeyAuthFilter`) ei koskaan toimi avoimena: jos avainta ei ole asetettu, kaikki pyynnöt saavat 503. Tämä on oletus (`auth.mode=on`), ja `auth=off` on nimenomainen valinta. Avain luetaan otsakkeesta `X-API-Key` tai `Authorization: Bearer` ja verrataan vakioajassa. |
 | V-AUT-4 | S | Avaimia voi lisätä ja poistaa käynnistämättä ohjelmaa uudelleen (asetustiedoston uudelleenluku). |
 | V-AUT-5 | C | TLS (HTTPS/WSS). Ei 1. versiossa, koska verkko on suljettu. Tarvittaessa TLS hoidetaan edustapalvelimella (9.6, V-PRX-5). Sovellukseen ei toteuteta TLS:ää. |
 
@@ -545,7 +610,7 @@ vaatimukset ottavat sen osaksi tätä määritystä. Vahvistus on avoin (K29).
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
 | V-KONF-1 | M | Rajapinnalla on oma konfiguraatiotiedosto `restapi.xml` kilpailun työkansiossa. Se on erillään sovelluksen parametreista, jotta tapahtumakohtaiset raja-arvot (esim. massatapahtumat) voidaan säätää koskematta ajanoton asetuksiin. Rajapinta käynnistetään sovelluksen parametrilla `RESTAPI` (tiedoston polku tai `RESTAPI=1` oletustiedostolle). |
-| V-KONF-2 | M | Tiedostossa on vähintään seuraavat osat oletusarvoineen. Puuttuva arvo korvataan oletuksella, ja käynnistyksessä kirjataan lokiin käytetyt arvot. Oletukset ovat samat lajista riippumatta. |
+| V-KONF-2 | M | Tiedostossa on vähintään seuraavat osat oletusarvoineen. Puuttuva arvo korvataan oletuksella, ja käynnistyksessä kirjataan lokiin käytetyt arvot. Oletukset ovat samat lajista riippumatta. **Oletukset ovat turvalliset (K33):** rajapinta kuuntelee vain paikallista osoitetta (`server.bind_address=127.0.0.1`), ja ilman avainta tuleva pyyntö saa vain roolin `public` (`auth.anonymous_roles`). Näkyvyys muihin koneisiin ja laajemmat anonyymit roolit ovat käyttäjän nimenomaisia valintoja. Jos rajapinta kuuntelee muuta kuin loopback-osoitetta ja ilman avainta saa muunkin roolin kuin `public` (tai `auth.mode=off`), käynnistyksessä kirjataan lokiin varoitus. Esimerkkitiedoston (`doc/api/deploy/restapi.xml`) oletuksiksi merkityt arvot ovat samat kuin tämän taulukon. |
 | V-KONF-3 | M | Tiedosto luetaan uudelleen ilman ohjelman uudelleenkäynnistystä (`POST /api/v1/admin/reload`, rooli `operations`, tai käyttöliittymän valinta). Virheellinen tiedosto hylätään, jolloin edelliset arvot jäävät voimaan ja virhe kirjataan. |
 | V-KONF-4 | S | `GET /api/v1/admin/config` (rooli `operations`) näyttää voimassa olevat arvot ilman avaintiivisteitä. |
 
@@ -553,9 +618,9 @@ V-KONF-2:n osat ja oletusarvot:
 
 | Osa | Asetus | Oletus |
 |---|---|---|
-| `server` | `port`, `bind_address`, `max_connections`, `max_request_bytes`, `cors_origins`, `public_base_url`, `trusted_proxies` | 8080, `0.0.0.0`, 64, 16384, ei mitään, ei (päätellään pyynnöstä), ei mitään |
+| `server` | `port`, `bind_address`, `max_connections`, `max_request_bytes`, `cors_origins`, `public_base_url`, `trusted_proxies` | 8080, `127.0.0.1`, 64, 16384, ei mitään, ei (päätellään pyynnöstä), ei mitään |
 | `docs` | `public`, `public_details` | kyllä, ei |
-| `auth` | `mode` (`on`/`off`), `anonymous_roles`, `keys[]` (client_id, kuvaus, SHA-256-tiiviste, roolit, IP-rajaus, voimassaolo) | `on`, `public, commentator` |
+| `auth` | `mode` (`on`/`off`), `anonymous_roles`, `allow_anonymous_privileged`, `keys[]` (client_id, kuvaus, SHA-256-tiiviste, roolit, IP-rajaus, voimassaolo) | `on`, `public`, ei |
 | `visibility` | `commentator_min_level`, `allow_birth_year` | 1, ei |
 | `events` | `buffer_size` | 5000 |
 | `websocket` | `max_clients`, `ping_interval_s`, `max_queue` | 32, 30, 1000 |
@@ -563,18 +628,21 @@ V-KONF-2:n osat ja oletusarvot:
 | `estimate` | `min_samples` | 3 |
 | `entry` | `enabled`, `allow_force`, `operations` (sallitut toiminnot: `dns`, `start_time`, `badge`, `penalties`, `runner`) | ei, ei, kaikki |
 | `rate_limit` | `requests_per_min_per_key` | 600 |
-| `cache` | `max_bytes`, `rebuild_min_interval_ms`, `stale_max_ms`, `snapshot_interval_ms` | 64 MB, 250, 1000, 1000 |
-| `documents` | `html.format_file`, `pdf.format_file`, `pdf.printer`, `temp_dir`, `queue_max`, `timeout_s`, `min_interval_s` (HTML/JSON, PDF), `iof_min_interval_s`, `stale_max_s`, `format_check_interval_s`, `prewarm_minutes`, `prewarm_max`, `cache_max_bytes`, `disk_cache` | sovelluksen asetukset, sovelluksen asetukset, *Microsoft Print to PDF*, `restapi_tmp`, 10, 30, 10 / 30, 30, 120, 30, 10, 50, 128 MB, pois |
+| `cache` | `max_bytes`, `rebuild_min_interval_ms`, `stale_max_ms`, `snapshot_interval_ms` | 16 MB, 250, 1000, 1000 |
+| `log` | `file`, `max_bytes`, `max_target`, `max_reject_lines_per_min` (V-SEC-7) | `restapi.log`, 10 MB, 200, 120 |
+| `documents` | `html.format_file`, `pdf.format_file`, `pdf.printer`, `temp_dir`, `queue_max`, `timeout_s`, `min_interval_s` (HTML/JSON, PDF), `iof_min_interval_s`, `stale_max_s`, `format_check_interval_s`, `prewarm_minutes`, `prewarm_max`, `cache_max_bytes`, `disk_cache` | sovelluksen asetukset, sovelluksen asetukset, *Microsoft Print to PDF*, `restapi_tmp`, 10, 30, 10 / 30, 30, 120, 30, 10, 50, 32 MB, pois |
 
 ### 8.3 Palvelun suojaus
 
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
-| V-SEC-1 | M | Rajapinta ei ole oletuksena päällä (V-KONF-1). Portti ja kuunneltava osoite määritellään konfiguraatiossa. |
+| V-SEC-1 | M | Rajapinta ei ole oletuksena päällä (V-KONF-1). Portti ja kuunneltava osoite määritellään konfiguraatiossa. Oletuksena kuunnellaan vain paikallista osoitetta `127.0.0.1` (V-KONF-2, K33). |
 | V-SEC-2 | M | Pyynnön koko, otsakkeiden määrä, yhteyksien määrä ja pyyntönopeus avainta kohden rajataan. Virheellinen HTTP-pyyntö katkaistaan kaatamatta ohjelmaa. Rajan ylitys havaitaan aina erikseen, eikä se johda katkaistun pyynnön käsittelyyn (vrt. SI-8): liian suuri runko → 413, liian suuret otsakkeet → 431. |
 | V-SEC-3 | S | CORS-otsakkeet ovat asetettavissa (sallitut originit). Edustapalvelinprofiilissa selainsovellukset ovat samassa originissa kuin rajapinta, joten CORSia ei tarvita (V-PRX-10). Asetus on muita kuin edustapalvelimen jakamia sovelluksia varten. Oletuksena yhtään originia ei sallita. |
 | V-SEC-4 | M | Epäonnistuneet tunnistautumiset kirjataan lokiin. |
 | V-SEC-5 | M | `X-Forwarded-For`, `Forwarded`, `X-Forwarded-Host` ja `X-Forwarded-Proto` huomioidaan vain, kun yhteys tulee asetuksen `server.trusted_proxies` osoitteesta. Muuten otsakkeet ohitetaan. Avaimen IP-rajaus (V-AUT-1), nopeusraja (V-SEC-2) ja lokit käyttävät näin saatua asiakkaan osoitetta. |
+| V-SEC-6 | M | **Käyttäjäverkon erotus (K30).** Rajapinta julkaistaan käyttäjille vain edustapalvelimen (Caddy, 9.6) kautta. Käyttäjät ovat erillisessä verkossa, eikä heillä ole pääsyä tulospalveluverkkoon: (a) sovelluksen tiedonsiirtoportit (`yhteys<n>`, UDP/TCP) eivät ole saavutettavissa käyttäjäverkosta; (b) sovelluksen REST-portti on saavutettavissa vain edustapalvelimelta (`server.bind_address=127.0.0.1`, kun edustapalvelin on samalla koneella, tai palomuurirajaus edustapalvelimen osoitteeseen, V-PRX-2); (c) edustapalvelin on ainoa käyttäjäverkkoon näkyvä palvelu rajapintakoneella. Käyttöönotto-ohje (V-DOK-2, V-PRX-8) kuvaa verkkojen erotuksen, palomuurisäännöt ja tarkistuksen, jolla erotus todetaan ennen kilpailua. Peruste: avoimet havainnot H-033, H-061, H-071 ja H-072 (luku 2.6). Erotus säilyy, vaikka havainnot korjattaisiin, koska käyttäjillä ei ole tarvetta tulospalveluverkkoon. |
+| V-SEC-7 | M | **Pyyntöloki ei täytä levyä.** Pyyntöloki (`restapi.log`) on kokorajattu ja kiertää yhteen varmuuskopioon (`restapi.log.1`), joten se vie enintään noin kaksinkertaisen `log.max_bytes`-arvon. Kirjattava pyyntökohde katkaistaan (`log.max_target`). Rivit pyynnöistä, jotka päättyvät 4xx-tilaan (tuntematon polku, hylätty pyyntö, nopeusraja), kirjataan enintään `log.max_reject_lines_per_min` riviä minuutissa, ja loput lasketaan yhteen riviin. Pyynnöt, jotka eivät vastaa mitään reittiä, kuuluvat asiakasosoitekohtaisen nopeusrajan piiriin (V-SEC-2). Lokin voi siirtää toiseen paikkaan tai kytkeä pois (`log.file`). Peruste: pull requestin #113 katselmointi (2026-12-02): 4 asiakasta kasvatti lokia 274 MB 10 sekunnissa. |
 
 ### 8.4 Julkisuus ja henkilötiedot
 
@@ -583,7 +651,7 @@ V-KONF-2:n osat ja oletusarvot:
 | V-JUL-1 | M | Väliaikapisteen julkisuus: `public` näkee vain tason 10, `commentator` palvelimen asetuksen mukaisen tason (oletus ≥ 1), `safety` kaikki. Asiakas voi pyytää vain tiukempaa rajaa (`min_level`). |
 | V-JUL-2 | M | Sarjan `piilotatulos` estää tulokset ja sijat muilta kuin `safety`-roolilta. |
 | V-JUL-3 | M | Syntymäaikaa, osoitetta, maksutietoja tai ilmoittautujan yhteystietoja ei palauteta. Syntymävuosi annetaan `commentator`-roolille vain, jos se on sallittu asetuksella. Kortin numero annetaan vain `safety`-roolille. |
-| V-JUL-4 | M | Viestin `kuuluttaja`-tila (`Juk/VInit.cpp:701`) ja sen tarkkuusrajoitukset (`laika` vs. `laika2`) koskevat rajapintaa samoin kuin näyttöjä. |
+| V-JUL-4 | M | Viestin `kuuluttaja`-tila (`Juk/VInit.cpp:701`) ja sen tarkkuusrajoitukset (`laika` vs. `laika2`) koskevat rajapintaa samoin kuin näyttöjä. Kuuluttajatilassa `tark_trk` voi jättää `tall_CS`-lukon varatuksi (H-024, avoin), mikä pysäyttäisi myös rajapinnan lukumallin rakennuksen (V-SUO-1). |
 
 ## 9. Ei-toiminnalliset ja arkkitehtuurivaatimukset
 
@@ -599,35 +667,34 @@ V-KONF-2:n osat ja oletusarvot:
 | V-LUO-2 | M | Jos rajapintaa ei saa käynnistettyä (portti varattu), ohjelma toimii muuten normaalisti ja näyttää virheen. |
 | V-YHT-1 | M | JSON on UTF-8:aa. `wchar_t`- ja `char`-merkkijonot (cp1252) muunnetaan oikein. |
 | V-YHT-2 | M | Ei uusia kolmannen osapuolen riippuvuuksia (C++Builder Community Edition ilman lisäosia). SHA-1 (WebSocket-kättely), SHA-256 (API-avainten tiivisteet) ja Base64 toteutetaan puhtaina omina yksikköinä (`Tp/`), jotka testataan standardin testivektoreilla (RFC 3174, FIPS 180-4, RFC 4648, RFC 6455 -kättelyesimerkki). `bcrypt.lib` ei ole käytettävissä g++-testeissä (V-TST-5). |
-| V-YHT-3 | M | Jaetut kerrokset ovat C++03-yhteensopivia, koska ne käännetään myös VS2022-konsoliprojekteihin (V-ARK-7). |
+| V-YHT-3 | M | Jaetut kerrokset ovat C++03-yhteensopivia, koska ne käännetään myös MSVC-konsoliprojekteihin (työkalusarja `v145`, CI:ssä `v143`, V-ARK-7). Vain testit saavat käyttää C++11:tä. |
 | V-DOK-1 | M | OpenAPI 3.1 (`doc/api/openapi.yaml`) ja AsyncAPI 3.0 (`doc/api/asyncapi.yaml`) englanniksi sekä käyttöohjeen luku `docs-site`-sivustolle (suomeksi). Samat tiedostot palautetaan palvelusta (V-SPEC-1–2). Kuvausten `info.version` on sama kuin `api_version` (V-VER-2). |
 | V-DOK-2 | M | Käyttöönotto-ohje: edustapalvelinprofiili (Caddy) selainsovelluksineen sekä pelkkä sisäänrakennettu palvelin ilman selainsovelluksia (`doc/api/deploy/`, V-PRX-8). |
 | V-TST-1 | M | Tietojen poiminta, JSON-sarjallistus, reititys, roolitarkistus ja WebSocket-kehysten käsittely yksikkötestataan `Tests/`-kehyksellä ilman GUI:ta. Molemmille domaineille tehdään testiaineisto. |
 | V-TST-2 | S | OpenAPI-skeemaa vasten tehdään sopimustesti (vastausten validointi). Skeema on sama, jonka V-TST-7 on validoinut. |
 | V-TST-3 | M | Lukumallin sijat ja erot ovat samat kuin `sijat2`/`merk_sijat`-laskennan tulos samalla aineistolla, myös tasatulosten ja hylättyjen osalta. Testataan molemmille domaineille (V-VM-3). |
 | V-TST-4 | M | Tulosluettelot: (a) muodostus rajapinnan kautta ei muuta kilpailutiedostoa eikä lähetä sanomia (tiedosto- ja sanomavertailu ennen ja jälkeen); (b) HTML:n sisältö vastaa sovelluksen HTML-tulostusta samoilla valinnoilla; (c) IOF XML validoituu IOF 3.0 -skeemaa vasten molemmissa domaineissa; (d) JSON-luettelon sarakkeet, rivit ja arvot ovat samat kuin HTML-luettelon solut samoilla parametreilla (vertailu HTML-taulukon soluista); (e) PDF:n kaappaus ja toisto tuottavat saman sivumäärän ja tekstin kuin suora GDI-tulostus. |
-| V-TST-5 | M | **Testattavuus SportIdent-haaran käytännön mukaan** (`Tests/README.md` haarassa). Testattava logiikka kirjoitetaan puhtaisiin käännösyksiköihin (`Tp/` tai vastaava), jotka eivät lue globaaleja eivätkä sisällä `windows.h`:ta tai VCL:ää. Sovitinosa (globaalit, Winsock, VCL) pidetään ohuena. Puhtaita yksiköitä ovat ainakin HTTP-pyynnön jäsennin, WebSocket-kehykset, JSON-kirjoitin ja -lukija, UTF-8-muunnos, tiivisteet, sijojen ja erojen laskenta taulukoista (V-VM-3), mediaaniarvio (V-ARV-1), vaihtoaluesäännöt (V-TUR-10–16), myöhässä-säännöt (V-TUR-3/4), kortin numeron tulkinta (V-MAL-5) ja välimuistin avain- ja versiologiikka. Testit ajetaan CI:ssä sekä g++:lla (`run.sh`, Linux, 32-bittinen `wchar_t`, etumerkillinen `char`) että MSVC:llä (`VS/Tests/TpTest.vcxproj`). UTF-8-muunnos käsittelee sekä 16-bittisen (korvausparit) että 32-bittisen `wchar_t`:n, ja `char`-arvojen käsittely ei riipu etumerkistä. |
+| V-TST-5 | M | **Testattavuus SportIdent-haaran käytännön mukaan** (`Tests/README.md` haarassa). Testattava logiikka kirjoitetaan puhtaisiin käännösyksiköihin (`Tp/` tai vastaava), jotka eivät lue globaaleja eivätkä sisällä `windows.h`:ta tai VCL:ää. Sovitinosa (globaalit, Winsock, VCL) pidetään ohuena. Puhtaita yksiköitä ovat ainakin HTTP-pyynnön jäsennin, WebSocket-kehykset, JSON-kirjoitin ja -lukija, UTF-8-muunnos, tiivisteet, sijojen ja erojen laskenta taulukoista (V-VM-3), mediaaniarvio (V-ARV-1), vaihtoaluesäännöt (V-TUR-10–16), myöhässä-säännöt (V-TUR-3/4), kortin numeron tulkinta (V-MAL-5) ja välimuistin avain- ja versiologiikka. Testit ajetaan CI:ssä sekä g++:lla (`run.sh`, Linux, 32-bittinen `wchar_t`, etumerkillinen `char`) että MSVC:llä (SportIdent-haarassa `VS/Tests/TpTest.vcxproj`, `main`issa `VS/Tests/TpCore.sln`). Nykytila: CI ei aja testejä, ja `run.sh` on rikki (luku 2.2), joten tämä vaatimus edellyttää vaiheen 0 korjauksia. UTF-8-muunnos käsittelee sekä 16-bittisen (korvausparit) että 32-bittisen `wchar_t`:n, ja `char`-arvojen käsittely ei riipu etumerkistä. |
 | V-TST-6 | M | **Kuvaus ja toteutus pysyvät samoina.** Yksikkötesti vertaa reitityskerroksen reittitaulukkoa (polku, metodi, roolit) OpenAPI-kuvauksen `paths`-osaan molempiin suuntiin, ja WebSocketin tapahtumatyyppien luetteloa AsyncAPI-kuvaukseen. Testi myös tarkistaa, että kuvausten `info.version` on sama kuin koodin `api_version`-vakio ja että sulautettu resurssi on sama kuin lähdetiedosto. Ero kaataa CI:n. |
 | V-TST-7 | M | **Kuvaukset validoidaan jokaisessa käännöksessä.** Käännöksen esivaihe, joka tuottaa sulautettavat JSON-kuvaukset (V-SPEC-2), validoi ensin lähteet: (a) `openapi.yaml` OpenAPI 3.1 -skeemaa ja `asyncapi.yaml` AsyncAPI 3.0 -skeemaa vasten, (b) lint-säännöt: jokaisella operaatiolla on `operationId`, kuvaus, roolit (`x-roles`) ja virhevastaukset, ja viittaukset (`$ref`) ratkeavat, (c) kuvauksen esimerkit (`examples`) skeemojaan vasten. Virhe keskeyttää käännöksen, eikä ohjelmaa voi kääntää virheellisellä kuvauksella. Validointi ajetaan samalla tavalla paikallisessa käännöksessä (`build-gui.ps1`) ja CI:ssä (sekä pull requestit että `main`). Työkalut ja sääntötiedosto ovat versionhallinnassa (`doc/api/`), ja työkalujen versiot on lukittu, jotta tulos on sama kaikilla koneilla. Validointi ei saa ohittua hiljaa: jos työkalu puuttuu, käännös keskeytyy selkeällä virheilmoituksella. Myös V-TST-6 ajetaan jokaisessa käännöksessä. |
 
 ### 9.2 Arkkitehtuuri
 
-> **Huomio (luonnos 13):** tämän luvun vaatimukset V-ARK-1…9 ja niihin liittyvät V-VM-*, V-TVM-8,
-> V-TLS-1/2/8/30, V-YHT-2/3 ja V-TST-5 olettavat toteutuksen sovelluksen sisällä (C++). Haara `poc-…`
-> osoittaa vaihtoehdon, jossa rajapinta on erillinen sovellus, joka käyttää verkkoprotokollaa
-> (`pirila-comm`, luku 2.5). Valinta on avoin (K25). Rajapintasopimus (luvut 5–8) on toteutuksesta
-> riippumaton, ja verkkoasiakkaan vaatimukset (luku 3.1) pätevät kummassakin vaihtoehdossa.
+> **Päätös K25 (luonnos 14):** rajapinta toteutetaan sovelluksen sisällä C++:lla. Tämän luvun
+> vaatimukset V-ARK-1…9 ja niihin liittyvät V-VM-*, V-TVM-8, V-TLS-1/2/8/30, V-YHT-2/3 ja V-TST-5
+> ovat siis voimassa sellaisinaan. Haaran `poc-…` erillisen sovelluksen vaihtoehto (`pirila-comm`,
+> luku 2.5) on hylätty.
 
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
-| V-ARK-1 | M | Tiedot poimitaan VCL:stä riippumattomilla moduuleilla (`Hk/HkSeuranta.cpp`, `Juk/VSeuranta.cpp`), jotka palauttavat rakenteisia rivejä. Rajapinta käyttää niitä. `TulosUnit::PaivitaGrid` (HK ja Viesti) siirretään vaiheittain käyttämään samoja moduuleja, jotta ruutu ja rajapinta eivät erkane. |
+| V-ARK-1 | M | Tiedot poimitaan VCL:stä riippumattomilla uusilla moduuleilla (ehdotetut nimet `Hk/HkSeuranta.cpp`, `Juk/VSeuranta.cpp`; tiedostoja ei vielä ole), jotka palauttavat rakenteisia rivejä. Rajapinta käyttää niitä. `TulosUnit::PaivitaGrid` (HK ja Viesti) siirretään vaiheittain käyttämään samoja moduuleja, jotta ruutu ja rajapinta eivät erkane. |
 | V-ARK-2 | M | Tapahtumapuskuri siirretään GUI-yksiköistä jaettuun kerrokseen ilman `UnicodeString`-tyyppiä. Siihen lisätään juokseva `seq`, rastikoodi ja tapahtumatyyppi. Nykyiset *Viimeiset tapahtumat* -näytöt lukevat samaa puskuria. Puskuriin kirjoitetaan synkronisesti tallennuksessa (V-VM-17), ei yhdistyvän jonon kautta. |
 | V-ARK-3 | M | HTTP/1.1- ja WebSocket-palvelin toteutetaan Winsockilla `com/`-kerrokseen. Perustelut: ohjelmassa on jo Winsock-pohjainen tiedonsiirto (`com/WinUDP.cpp`), sama toteutus kattaa HTTP:n ja WebSocketin, ja kerros pysyy VCL-riippumattomana ja yksikkötestattavana. C++Builderin Indy-komponentit (`TIdHTTPServer`) olisivat konsolirajauksen (K21) jälkeen mahdollinen vaihtoehto HTTP:lle, mutta WebSocket-tuki pitäisi silti tehdä itse. Palvelin palvelee vain dynaamista sisältöä ja omat kuvauksensa (5.12). Staattisen sisällön jakelu, selainsovellukset ja TLS jätetään edustapalvelimelle (9.6, K24). |
 | V-ARK-4 | M | JSON-kirjoitin (escape, UTF-8) ja suppea yleinen JSON-lukija (syöttöpäätepisteet, WebSocket-tilausviestit) tehdään puhtaina yksikköinä `Tp/`-hakemistoon SportIdent-haaran käytännön mukaan (V-TST-5). Haaran `Tp/SICenterJson.cpp` on SI Centerin vastauksiin erikoistunut jäsennin. Sitä ei muuteta tässä työssä, mutta sen voi myöhemmin siirtää käyttämään yleistä lukijaa. |
 | V-ARK-5 | M | Kerrokset: `com/` (HTTP, WS), `tputilv2` (JSON, tiivisteet), yhteinen reititys- ja roolikerros (domain-riippumaton), domain-kohtaiset poimintamoduulit (Hk, Juk). Rajapinta käynnistetään vain HkKisaWinissä ja ViestiWinissä. |
-| V-ARK-6 | M | Syöttötoiminnot (luku 7) käyttävät olemassa olevia tallennusfunktioita, eivät omaa kirjoituslogiikkaa. Ne suoritetaan samassa sarjallistetussa kontekstissa kuin käyttöliittymän muutokset ja aina järjestyksessä *`tall_CriticalSection` → `GETREC` → muutos → `tallenna` → vapautus*. Tietuetta ei lueta lukon ulkopuolella, koska silloin samanaikainen tallennus voi kadota (SI-1). |
-| V-ARK-7 | M | **Konsoliversioiden yhteensopivuus.** HkMaali ja JukMaali eivät käynnistä rajapintaa, eikä niihin lisätä sen toimintoja. Jaettuun koodiin (`Hk/`, `Juk/`, `tputilv2/`, `com/`) tehtävät muutokset eivät saa rikkoa konsoliversioiden käännöstä (CI:n `build.yml`) eivätkä muuttaa niiden toimintaa. Rajapinnan omat lähdetiedostot (HTTP/WS-palvelin, reititys, lukumallit, välimuistit, dokumenttityösäie) lisätään vain RAD Studio -projekteihin (`HkKisaWin.cbproj`, `ViestiWin.cbproj`). Jaettuun tallennuspolkuun lisättävät kytkennät (muutoslaskurit V-VM-1, tapahtumapuskuri V-ARK-2) toimivat konsoliversioissa ilman vaikutusta, kuten nykyinen tyhjä `addtapahtuma` (`HkConsole/HkCons0.cpp:79`, `JukConsole/laskent0.cpp:38`). Tulostusputken lukutila (V-TLS-2) ja JSON-kohde (V-TLS-51) eivät muuta konsoliversion nykyistä tulostusta. |
-| V-ARK-8 | M | **Riippuvuus SportIdent-haaraan.** REST-toteutus aloitetaan vasta, kun `feature/sportident-reader` on yhdistetty mainiin korjauksin SI-1, SI-5 ja SI-6 (`doc/sportident-review-items.md`). Vaihtoehtoisesti työ aloitetaan haaran päältä. Näin vältetään ristiriidat samoissa tiedostoissa (SI-11), ja REST-työ voi käyttää haaran testi-infrastruktuuria ja `BadgeTeksti`-muotoilua. |
+| V-ARK-6 | M | Syöttötoiminnot (luku 7) käyttävät olemassa olevia tallennusfunktioita, eivät omaa kirjoituslogiikkaa. Ne suoritetaan samassa sarjallistetussa kontekstissa kuin käyttöliittymän muutokset ja aina järjestyksessä *`tall_CriticalSection` → `GETREC` → muutos → `tallenna` → vapautus*. Tietuetta ei lueta lukon ulkopuolella, koska silloin samanaikainen tallennus voi kadota (SI-1; sama malli tiedonsiirrossa H-007). |
+| V-ARK-7 | M | **Konsoliversioiden yhteensopivuus.** HkMaali, ViestiMaali ja ViestiLuenta eivät käynnistä rajapintaa, eikä niihin lisätä sen toimintoja. Jaettuun koodiin (`Hk/`, `Juk/`, `tputilv2/`, `com/`) tehtävät muutokset eivät saa rikkoa konsoliversioiden käännöstä (CI:n `build.yml`) eivätkä muuttaa niiden toimintaa. Rajapinnan omat lähdetiedostot (HTTP/WS-palvelin, reititys, lukumallit, välimuistit, dokumenttityösäie) lisätään vain RAD Studio -projekteihin (`HkKisaWin.cbproj`, `ViestiWin.cbproj`). Jaettuun tallennuspolkuun lisättävät kytkennät (muutoslaskurit V-VM-1, tapahtumapuskuri V-ARK-2) toimivat konsoliversioissa ilman vaikutusta, kuten nykyinen tyhjä `addtapahtuma` (`HkConsole/HkCons0.cpp:79`, `JukConsole/laskent0.cpp:38`). Tulostusputken lukutila (V-TLS-2) ja JSON-kohde (V-TLS-51) eivät muuta konsoliversion nykyistä tulostusta. |
+| V-ARK-8 | M | **Riippuvuus SportIdent-haaraan.** REST-toteutus aloitetaan vasta, kun `feature/sportident-reader` on yhdistetty mainiin korjauksin SI-1, SI-5 ja SI-6 (`doc/sportident-review-items.md`). Vaihtoehtoisesti työ aloitetaan haaran päältä. Näin vältetään ristiriidat samoissa tiedostoissa (SI-11), ja REST-työ voi käyttää haaran testi-infrastruktuuria ja `BadgeTeksti`-muotoilua. **Poikkeama (2026-11-28, omistajan päätös):** vaihe 1 aloitetaan nykyisen `main`in päältä ennen SportIdent-haaran yhdistämistä. Vaiheen 1 ensimmäinen erä on vain uusia puhtaita yksiköitä (`Tp/Rest*.cpp`) eikä muuta haaran tiedostoja. Ristiriitojen riski (SI-11) kasvaa, kun sovitinkerros koskee `Hk/`-, `Juk/`- ja GUI-tiedostoja, ja se arvioidaan ennen sitä erää. |
 | V-ARK-9 | M | **Rakenteiden asettelu (SI-9).** Kaikki rajapinnan rakenteet, jotka jaetaan käännösyksiköiden kesken (lukumallit, tapahtumapuskurin tietue, välimuistin avaimet), lukitaan omalla `#pragma pack(push, n)`/`pop`-parilla, ja niille lisätään käännösaikaiset tarkistukset (`offsetof`/`sizeof`, kuten haaran `SIResultTp`). Ne eivät saa periytyä `tputil.h`:n `-a1`-asetuksesta tai `HkDef.h`:n `pack(push, 1)`-alueelta. `Interlocked*`-funktioilla käsiteltävät muutoslaskurit (V-VM-1) ja viitelaskurit (V-VM-6) ovat erillisiä, 4 tavuun tasattuja `volatile LONG` -muuttujia, eivät pakattujen rakenteiden kenttiä. |
 
 ### 9.3 Välimuisti ja lukumalli
@@ -650,7 +717,7 @@ ne päivitetään tallennuksen yhteydessä (`addjarjarr`).
 | V-VM-6 | M | **Versioiden vaihto.** Valmis lukumalli vaihdetaan kerralla uuteen. Lukijat käyttävät mallia viitelaskurin avulla (C++03, `InterlockedIncrement`/`InterlockedDecrement`), eikä käytössä olevaa mallia koskaan muuteta. Vanha malli vapautetaan, kun viimeinen lukija on valmis. |
 | V-VM-7 | M | **Vastausvälimuisti.** Valmis JSON tallennetaan välimuistiin. Avain on polku, normalisoidut parametrit (järjestetty, oletusarvot täytetty) ja rooli. `ETag` on lukumallin versio ja parametrien tiiviste. `If-None-Match`-osuma palauttaa 304 rakentamatta mitään. |
 | V-VM-8 | M | **Kellosta riippuvat kentät.** Lukumalliin tallennetaan vain aikaleimat. Ajan kuluessa muuttuvat kentät (`result_age_s`, juoksuaika, `expected`, `overdue`, `uncertain`, seuraavat lähtijät) lasketaan JSONia muodostettaessa. Jos vastauksessa on tällaisia kenttiä, ETag-arvoon ja välimuistin avaimeen lisätään sekunti, jolloin vastaus muodostetaan avainta kohden enintään kerran sekunnissa. |
-| V-VM-9 | M | **Muistin rajaus.** Vastausvälimuistin koko on enintään `cache.max_bytes` (oletus 64 MB), ja vähiten käytetyt vastaukset poistetaan ensin. Lukumalleja on enintään yksi voimassa oleva versio sarjaa tai osuutta kohden, sekä mahdolliset lukijoiden vielä käyttämät vanhat versiot. |
+| V-VM-9 | M | **Muistin rajaus.** Vastausvälimuistin koko on enintään `cache.max_bytes` (oletus 16 MB; kuormitustestissä käyttö oli enintään 4,4 MB, ja 32-bittisessä prosessissa muisti on niukka), ja vähiten käytetyt vastaukset poistetaan ensin. Lukumalleja on enintään yksi voimassa oleva versio sarjaa tai osuutta kohden, sekä mahdolliset lukijoiden vielä käyttämät vanhat versiot. |
 | V-VM-10 | M | **Välimuistin tila** näkyy kohdassa `GET /api/v1/status/api` (V-STA-5): osumaprosentti, rakennusten määrä ja kesto (keskiarvo, 95. persentiili, suurin), lukon pitoaika rakennuksessa (95. persentiili, suurin), muistinkäyttö ja poistojen määrä. |
 | V-VM-11 | S | Tilanne-ikkuna (`TulosUnit`, HK ja viesti) siirretään lukemaan samaa lukumallia (V-ARK-1). Silloin näyttö ei enää kutsu `sijat2`-funktiota jokaisella päivityksellä. Siirto tehdään erillisenä muutoksena vaiheen 2 jälkeen. |
 | V-VM-12 | M | Tapahtumapuskuri ja WebSocket eivät käytä välimuistia. Tapahtumat julkaistaan suoraan puskurista (V-ARK-2, V-WS-5). |
@@ -664,25 +731,24 @@ sille, miten tallennuksesta ilmoitetaan taustasäikeelle ilman, että tallennus 
 Oma säie (`kirjSQLTh`) lukee tietueen vasta käsittelyhetkellä, joten useat muutokset samaan tietueeseen
 yhdistyvät. Alkulataus tehdään käymällä kaikki tietueet läpi (`UnitExport::kirjSQL`, `UnitImport::lue_SQL`).
 Konsoliversiossa `kirjKilpSQL` on tyhjä (`HkConsole/HkCons0.cpp:141`). Tätä kuviota käytetään lukumallin
-ja välimuistin täyttöön seuraavin muutoksin. Vaatimukset koskevat C++-toteutusta (K25). Erillisessä
-sovelluksessa vastine on verkkosanomien käsittelijä (luku 3.1).
+ja välimuistin täyttöön seuraavin muutoksin. Toteutus on C++:lla sovelluksen sisällä (K25).
 
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
 | V-VM-13 | M | **Kytkentäkohta.** Muutos ilmoitetaan samasta paikasta kuin SQL-vienti ja `addtapahtuma` (tallennuspolku `write(d, 1)` / viestin `tallenna`), lukon sisällä ja vakioajassa. Ilmoitus kasvattaa muutoslaskureita (V-VM-1) ja merkitsee tietueen likaiseksi, mutta ei laske mitään eikä odota taustasäiettä. Rajapinnan oma kytkentä ei ole riippuvainen SQL-viennin asetuksesta (`datatallfl[1]`, `SQLTALLENNUS`): se on päällä aina, kun rajapinta on päällä (V-PST-4). |
-| V-VM-14 | M | **Likaisten joukko, ei kiertopuskuria.** SQL-viennin kiertopuskuri ylikirjoittaa vanhimman merkinnän täyttyessään (`tailSQLjono` etenee), mikä ei sovi välimuistiin. Muutetut tietueet kerätään joukkoon (yksi merkintä tietuetta kohden) ja sarjakohtaiseen versioon. Joukko ei voi ylivuotaa, eikä päivitys voi hävitä. Sama tietue merkitään vain kerran, ja taustasäie lukee sen vasta käsittelyhetkellä (kuten `kirjSQLTh`). |
+| V-VM-14 | M | **Likaisten joukko, ei kiertopuskuria.** SQL-viennin kiertopuskuri ylikirjoittaa vanhimman merkinnän täyttyessään (`tailSQLjono` etenee), ja sen indeksejä päivitetään ilman lukkoa (H-100), mikä ei sovi välimuistiin. Muutetut tietueet kerätään joukkoon (yksi merkintä tietuetta kohden) ja sarjakohtaiseen versioon. Joukko ei voi ylivuotaa, eikä päivitys voi hävitä. Sama tietue merkitään vain kerran, ja taustasäie lukee sen vasta käsittelyhetkellä (kuten `kirjSQLTh`). |
 | V-VM-15 | M | **Alkulataus.** Lukumalli täytetään käynnistyksessä ja vaiheen vaihdon jälkeen taustasäikeessä käymällä tietueet läpi (`1…maxrec`, kuten `UnitExport::kirjSQL`). Lukko varataan vain yhden tietueen kopioinnin ajaksi (V-SUO-1). Ennen valmistumista vastaus on 503 (`error: "not_ready"`, V-VKA-2). Täytön aikana tulevat muutokset merkitään likaisiksi ja käsitellään täytön jälkeen. |
-| V-VM-16 | M | **Lisäkytkentäkohdat.** `write(d, 1)` kattaa vain tietueet. Muutoslaskuri (V-VM-1) kasvaa lisäksi sarjatietojen, väliaikapisteiden ja ratojen muutoksesta, kilpailijan lisäyksestä ja poistosta (`addtall`, `deltall`) sekä vaiheen vaihdosta (vaiheen vaihto mitätöi koko välimuistin). SQL-viennin `deleteSQLrivi`-kutsuja ei löydy, joten poistojen kytkentä tehdään erikseen. |
+| V-VM-16 | M | **Lisäkytkentäkohdat.** `write(d, 1)` kattaa vain tietueet. Muutoslaskuri (V-VM-1) kasvaa lisäksi sarjatietojen, väliaikapisteiden ja ratojen muutoksesta, kilpailijan lisäyksestä ja poistosta (`addtall`, `deltall`) sekä vaiheen vaihdosta (vaiheen vaihto mitätöi koko välimuistin). SQL-viennin `deleteSQLrivi`-kutsuja ei löydy (H-161), joten poistojen kytkentä tehdään erikseen. |
 | V-VM-17 | M | **Tapahtumat eivät kulje likaisten joukon kautta.** Joukossa ei ole vanhaa arvoa, joten `passing`, `correction`, `punch`, `start_change` ja `penalty` (V-PST-5) muodostetaan synkronisesti tallennuksessa vertaamalla vanhaa ja uutta tietuetta. Ne kirjataan tapahtumapuskuriin (V-ARK-2) juoksevalla `seq`-numerolla. Puskurin ylivuoto näkyy asiakkaalle `gap`-viestinä (V-WS-4). Tapahtumavirta ei koskaan nojaa yhdistyvään jonoon. |
 | V-VM-18 | M | **Konsoliversiot.** Kytkentä on konsoliversioissa tyhjä funktio samoin kuin nykyinen `kirjKilpSQL` ja `addtapahtuma` (V-ARK-7). Viestissä kytkentä on `#ifndef _CONSOLE`-ehdon takana. |
 | V-VM-19 | S | **Ei pysyvää jonoa.** Välimuisti johdetaan muistissa olevasta tietuetaulukosta, ja se rakennetaan käynnistyksessä uudelleen. `SQLjonoVarm.dat`-tyyppistä jonotiedostoa ei tehdä. |
-| V-VM-20 | M | **Lukeminen lukon sisällä.** Rakentaja kopioi tietueen lukon sisällä. `kirjSQLrivi` lukee tietueen (`GETREC`) lukon ulkopuolella, mikä on sama virhe kuin SI-1 ja SAN-1, eikä sitä kopioida. |
+| V-VM-20 | M | **Lukeminen lukon sisällä.** Rakentaja kopioi tietueen lukon sisällä. `kirjSQLrivi` lukee tietueen (`GETREC`) lukon ulkopuolella, mikä on sama virhe kuin SI-1 ja SAN-1 (H-007), eikä sitä kopioida. MySQL-viennin muut avoimet havainnot (H-014, H-100, H-160, H-162) koskevat vientiä, eivät tätä kuviota, mutta niitä ei myöskään kopioida (luku 2.6). |
 
 **Hylätty vaihtoehto: rajapinta lukee viedystä MySQL-peilistä.** Vienti tekee jokaiselle tietueelle
 `SELECT` ja `INSERT`/`UPDATE` transaktiossa, ja yhden säikeen läpivirtaus on rajallinen. Purskeet
 (V-KUO-2, 100 tallennusta/s) kasvattaisivat jonoa, ja peilissä ei ole tapahtumia, ratatietoja
 eikä rastikoodeja. Se vaatisi lisäksi MySQL-palvelimen kilpailupaikalle. SQL-viennin SQL-lauseet
-muodostetaan merkkijonoina ilman lainausmerkkien suojausta (nimi, jossa on `'`, rikkoo lauseen).
+muodostetaan merkkijonoina ilman lainausmerkkien suojausta (nimi, jossa on `'`, rikkoo lauseen; H-161).
 Siksi MySQL-vienti pidetään rinnakkaisena toimintona, eikä rajapinta käytä sitä lähteenä.
 
 ### 9.4 Kuormitustesti
@@ -696,9 +762,10 @@ Siksi MySQL-vienti pidetään rinnakkaisena toimintona, eikä rajapinta käytä 
 | V-KUO-4 | M | **Mittaukset.** Vastausajat päätepisteittäin (mediaani, 95. ja 99. persentiili, suurin), 304-osuuksien osuus, lukumallin rakennusten määrä ja kesto, `tall_CriticalSection`in pitoaika rakennuksessa, tallennusviive (sanoman vastaanotosta tallennukseen) ilman rajapintaa ja rajapinnan kanssa, WebSocket-viive (tallennuksesta viestiin), suoritin ja muisti. Mittaukset luetaan V-VM-10-tiedoista ja kuormitustyökalusta. |
 | V-KUO-5 | M | **Hyväksymisrajat.** `standings`-vastausten 95. persentiili alle 200 ms ja `safety/summary`-vastausten alle 300 ms (V-SUO-2). Lukon pitoaika yhdessä rakennuksessa enintään 20 ms 3000 kilpailijan sarjalla. Tallennusviive kasvaa rajapinnan kanssa enintään 50 ms (95. persentiili). WebSocket-viive alle 500 ms (V-WS-5). Muisti pysyy `cache.max_bytes`-rajan ja lukumallien koon summan alla. Virheitä tai katkenneita yhteyksiä ei ole. Rajat ovat tavoitteita, ja ne tarkistetaan ensimmäisen mittauksen jälkeen. |
 | V-KUO-5a | M | **Dokumenttien hyväksymisrajat.** Välimuistista palautettu dokumentti alle 100 ms (95. persentiili). Uusi HTML alle 1 s ja uusi PDF alle 5 s yhdelle sarjalle. Koko kilpailun IOF XML (3000 kilpailijaa tai joukkuetta) alle 10 s. Lukon pitoaika yhden sarjan kaappauksessa enintään 50 ms 3000 kilpailijan sarjalla, myös PDF:ssä (V-TVM-8). Dokumenttien muodostus ei saa heikentää V-KUO-5:n `standings`-vastausaikoja eikä tallennusviivettä yli rajojen. |
-| V-KUO-6 | M | **Toteutus.** Kuormitustyökalu ja aineistogeneraattori sijoitetaan hakemistoon `Tests/load/` (Java-skripti JBangilla haaran `IT/jbang/`-käytännön mukaan tai oma C++-työkalu. Haara luopui Python-testeistä. Ei uusia riippuvuuksia ohjelmaan). Testi ajetaan Windowsilla HkKisaWin- ja ViestiWin-ohjelmilla. Se voidaan käynnistää käsin tai GitHub Actionsin erillisellä työnkululla (`workflow_dispatch`) itse ylläpidetyllä Windows-ajokoneella. Tulokset tallennetaan raporttina (`Tests/load/results/`) versiotunnuksella. |
+| V-KUO-6 | M | **Toteutus.** Kuormitustyökalu ja aineistogeneraattori sijoitetaan hakemistoon `Tests/load/` (Java-skripti JBangilla haaran `IT/jbang/`-käytännön mukaan tai oma C++-työkalu. Haara luopui Python-testeistä. Ei uusia riippuvuuksia ohjelmaan). Testi ajetaan Windowsilla HkKisaWin- ja ViestiWin-ohjelmilla. Se voidaan käynnistää käsin tai GitHub Actionsin erillisellä työnkululla (`workflow_dispatch`) itse ylläpidetyllä Windows-ajokoneella. Ajo kirjoittaa raportin paikallisesti (`Tests/load/results/`), eikä raportteja tallenneta versionhallintaan. Seurattavat arvot (V-KUO-9) ja havainnot kirjataan toteutusdokumenttiin (`doc/rest-api-toteutus.md`) ajon tunnuksella. |
 | V-KUO-7 | M | Kuormitustesti ajetaan vaiheen 2 lopussa (sarjan tilanne ja välimuisti) ja vaiheen 3 lopussa (WebSocket ja tilannekuva), sekä ennen jokaista julkaisua, joka muuttaa poimintamoduuleja, välimuistia tai tallennuspolkua. |
 | V-KUO-8 | S | Vertailumittaus nykyisellä toteutustavalla, jossa jokainen pyyntö laskee tilanteen kuten Tilanne-ikkuna (`sijat2`), dokumentoidaan kerran perustelemaan välimuistin tarve. |
+| V-KUO-9 | M | **Seurattavat tulokset.** Jokaisesta kuormitusajosta kirjataan toteutusdokumenttiin ajon tunnus (commit tai nimiö), päivä, kone, ohjelma, muunnelma (V-KUO-1) ja profiili (suoraan tai välityspalvelimen kautta, V-PRX-9) sekä seuraavat arvot. (1) **Asiakkaat:** `standings` ilman väliaikoja ja väliajoin (95. ja 99. persentiili, suurin), `passings`- ja kilpailijavastausten 95. persentiili, virheet ja katkenneet yhteydet, 304-osuus. (2) **Lukumallit:** rakennusten määrä, rakennuksen kesto (keskiarvo ja suurin), lukon pitoaika (keskiarvo ja suurin), vanhentuneiden vastausten määrä, välimuistin osumat ja ohitukset. (3) **Tulosvirta (V-KUO-2):** toteutunut tahti tasaisessa vaiheessa ja purskeessa, jäljessäolo purskeen lopussa, kuittausviiveen 95. persentiili rajapinnan kanssa ja ilman (vertailuajo), näkyvyysviive (mediaani ja 95. persentiili), näkymättömät tallennukset ja yhteyden jumit. (4) **Prosessi:** suoritin yhdestä ytimestä ja muistin kasvu ajon aikana. Myöhemmissä vaiheissa mukaan tulevat `safety`-, WebSocket- ja dokumenttiarvot (V-KUO-3, V-KUO-3a, V-KUO-5a). Arvoja verrataan V-KUO-5:n rajoihin ja edelliseen kirjattuun ajoon. Rajan ylitys tai selvä heikkeneminen (yli 20 %) kirjataan havainnoksi, jossa on syy, vaikutus ja korjaus tai päätös. |
 
 ### 9.5 Tulosteiden välimuisti
 
@@ -722,7 +789,7 @@ datan läpikäynnin ajan, ei ajuri- tai tiedosto-operaatioiden aikana.
 | V-TVM-8 | M | **Lukon pito: kaappaus ja toisto.** Tulostusputkesta tehdään kaksivaiheinen. (1) *Kaappaus* `tall_CriticalSection`in sisällä: putki ajetaan tavallisesti, mutta kohde kirjoittaa muistiin. HTML ja JSON tallentuvat merkkijonoiksi. PDF:n GDI-kutsut (`startdocGDI`, `startpageGDI`, `selectfontGDI`, `putwfldGDI`, `endpageGDI`, `enddocGDI`) tallentuvat komentolistaksi. Tekstin mittaukseen (`textlengthGDI`) käytetään saman PDF-kirjoittimen tietokontekstia (`CreateIC`), jolloin ajuria ei käynnistetä. (2) *Toisto* lukon ulkopuolella: komentolista ajetaan PDF-kirjoittimelle. Lukon pitoaika on siten sama kuin HTML-muodostuksessa, eikä ajurin hitaus näy tallennukselle. |
 | V-TVM-9 | S | **Esilämmitys.** Jos dokumenttia on pyydetty viimeisen `documents.prewarm_minutes` (oletus 10 min) aikana ja sen versio muuttuu, se muodostetaan taustalla uudelleen pienimmällä prioriteetilla. Seuraava pyyntö saa silloin heti tuoreen version. Esilämmitettävien määrä rajataan (`documents.prewarm_max`, oletus 50). |
 | V-TVM-10 | S | **Yhteinen kaappaus HTML:lle ja JSONille.** Jos sama avain (paitsi muoto) on jonossa molemmille, putki ajetaan kerran ja kohde tuottaa molemmat (V-TLS-51). |
-| V-TVM-11 | M | **Muisti.** Dokumenttivälimuistin koko on enintään `documents.cache_max_bytes` (oletus 128 MB), erillään JSON-välimuistista (V-VM-9). Vähiten käytetyt poistetaan ensin. PDF:t ja IOF XML voidaan säilyttää välimuistin sijaan levyllä `documents.temp_dir`-hakemistossa (`documents.disk_cache`, oletus pois). Levyvälimuisti tyhjennetään käynnistyksessä. |
+| V-TVM-11 | M | **Muisti.** Dokumenttivälimuistin koko on enintään `documents.cache_max_bytes` (oletus 32 MB, koska 32-bittisessä prosessissa muisti on niukka), erillään JSON-välimuistista (V-VM-9). Vähiten käytetyt poistetaan ensin. PDF:t ja IOF XML voidaan säilyttää välimuistin sijaan levyllä `documents.temp_dir`-hakemistossa (`documents.disk_cache`, oletus pois). Levyvälimuisti tyhjennetään käynnistyksessä. |
 | V-TVM-12 | M | **HTTP.** Vastauksissa on `ETag`, `Last-Modified` (muodostusaika) ja `Cache-Control: no-cache`. Asiakas voi siis säilyttää tiedoston, mutta tarkistaa sen joka kerta (`If-None-Match` → 304). Pakkausta (gzip) ei tueta ensimmäisessä versiossa, koska se vaatisi uuden riippuvuuden (V-YHT-2). |
 | V-TVM-13 | M | **Johdonmukaisuus.** Dokumentin versio luetaan ennen kaappausta. Jos versio on muuttunut kaappauksen aikana (esim. lukko vapautui välissä), dokumentille annetaan ennen kaappausta luettu versio ja uusi muodostus laitetaan jonoon. Dokumentti ei siis koskaan väitä olevansa uudempi kuin on. |
 | V-TVM-14 | M | **Seuranta.** `GET /api/v1/status/api` (V-STA-5) näyttää muodoittain osumaprosentin, vanhan version palautusten määrän, muodostusten määrän ja keston (kaappaus ja toisto erikseen), lukon pitoajan kaappauksessa, jonon pituuden ja muistinkäytön. |
@@ -739,7 +806,7 @@ Vaihtoehdot:
 | | A. Vain sisäänrakennettu palvelin | B. Edustapalvelin pakollinen | C. Sisäänrakennettu palvelin, edustapalvelin selainsovelluksia varten (valittu, K24) |
 |---|---|---|---|
 | Kuvaus | HkKisaWin/ViestiWin kuuntelee itse porttia ja palvelee kaiken (V-ARK-3) | Edustapalvelin kuuntelee porttia, jakaa staattiset tiedostot ja välittää polut `/api/*` sovellukselle osoitteeseen `127.0.0.1` | Sovellus toimii yksin kuten A. Asennusohjeessa on profiili, jossa edustapalvelin lisätään eteen ilman muutoksia sovellukseen |
-| Asennus kilpailupaikalla | Yksi ohjelma, ei lisäasennuksia | Toinen ohjelma, oma asennus, oma päivitys ja oma asetustiedosto | Edustapalvelin asennetaan, kun käytetään selainsovelluksia, TLS:ää tai suuren yleisön tulossivuja. Muuten riittää A |
+| Asennus kilpailupaikalla | Yksi ohjelma, ei lisäasennuksia | Toinen ohjelma, oma asennus, oma päivitys ja oma asetustiedosto | Edustapalvelin asennetaan aina, kun rajapintaa käytetään tulospalveluverkon ulkopuolelta (K30), sekä selainsovelluksia, TLS:ää ja suuren yleisön tulossivuja varten. A riittää vain tulospalveluverkon sisäisille järjestelmille |
 | Vikaantumiskohdat | Yksi | Kaksi. Jos edustapalvelin pysähtyy, rajapinta on poissa, vaikka sovellus toimii | Kuten A, ellei profiilia oteta käyttöön |
 | Staattinen sisältö | Vain sulautetut kuvaukset ja ohjesivu (V-SPEC). Ei yleistä tiedostojakelua | Tehokas tiedostojakelu: tulossivut (`autofile`-hakemisto), katselinsovellukset, Swagger UI, kuvat | Edustapalvelimella, kun se on käytössä |
 | TLS (HTTPS/WSS) | Ei (V-AUT-5) | Kyllä. Valmiit varmenteet, myös automaattiset | Edustapalvelimella, kun se on käytössä |
@@ -767,11 +834,17 @@ tarvita, ja käyttäjä tarvitsee vain yhden osoitteen.
 
 **Päätös (K24): vaihtoehto C, edustapalvelimena suositellaan Caddya.** Edustapalvelin kuuluu
 käyttöönottoon aina, kun loppukäyttäjille tarjotaan CIS- tai Tilannekuva-sovellus, TLS tai suuren
-yleisön tulossivut. Rajapinta toimii myös ilman sitä (V-PRX-1), esim. kun ulkoinen järjestelmä
-käyttää rajapintaa suoraan suljetussa verkossa. Sovellus tehdään edustapalvelinvalmiiksi
+yleisön tulossivut. Rajapinta toimii myös ilman sitä (V-PRX-1), esim. kun tulospalveluverkossa oleva järjestelmä
+käyttää rajapintaa suoraan. Sovellus tehdään edustapalvelinvalmiiksi
 (V-PRX-1–7), ja asennusohjeeseen tulee valmis Caddy-profiili (V-PRX-8). Sovelluksen oma palvelin
 hoitaa vain dynaamisen sisällön ja omat kuvauksensa. Yleistä staattisen tiedoston jakelua
 (hakemistolistaus, MIME-tyypit, `Range`-pyynnöt) ei toteuteta sovellukseen.
+
+**Päätös (K30): käyttäjät vain edustapalvelimen kautta.** Rajapinta julkaistaan käyttäjille
+edustapalvelimen avulla, ja käyttäjät ovat erillisessä verkossa, josta ei ole pääsyä
+tulospalveluverkkoon (V-SEC-6). Edustapalvelin on siis pakollinen aina, kun rajapintaa käytetään
+tulospalveluverkon ulkopuolelta. Ilman edustapalvelinta rajapintaa käyttävät vain
+tulospalveluverkon järjestelmät (V-PRX-1).
 
 #### 9.6.3 Edustapalvelimen valinta
 
@@ -789,14 +862,14 @@ vain Caddylle.
 
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
-| V-PRX-1 | M | Rajapinta toimii täysin ilman edustapalvelinta. Mikään rajapinnan toiminto ei edellytä edustapalvelinta. Selainsovellukset (9.6.5) edellyttävät sen. |
-| V-PRX-2 | M | Sovellus voi kuunnella vain paikallista osoitetta (`server.bind_address=127.0.0.1`), jolloin vain samalla koneella oleva edustapalvelin pääsee siihen. |
+| V-PRX-1 | M | Rajapinta toimii teknisesti ilman edustapalvelinta, eikä mikään rajapinnan toiminto edellytä sitä. Ilman edustapalvelinta rajapintaa käyttävät kuitenkin vain tulospalveluverkossa olevat järjestelmät. Käyttäjät tavoittavat rajapinnan aina edustapalvelimen kautta (K30, V-SEC-6). Selainsovellukset (9.6.5) edellyttävät edustapalvelimen. |
+| V-PRX-2 | M | Sovellus voi kuunnella vain paikallista osoitetta (`server.bind_address=127.0.0.1`), jolloin vain samalla koneella oleva edustapalvelin pääsee siihen. Tämä on käyttäjille julkaistun käyttöönoton oletus (K30, V-SEC-6) ja asetuksen oletusarvo (V-KONF-2, K33). |
 | V-PRX-3 | M | Vastauksissa ja kuvauksissa ei ole kovakoodattuja absoluuttisia osoitteita. Linkit ovat suhteellisia tai muodostetaan asetuksesta `server.public_base_url` (V-SPEC-3). Polkujen etuliite on `/api`, joten edustapalvelin voi välittää sen sellaisenaan. |
 | V-PRX-4 | M | Asiakkaan osoite luetaan välitysotsakkeista vain luotetulta edustapalvelimelta (V-SEC-5). Avainten todennus, roolit, nopeusrajat ja julkisuussäännöt pysyvät sovelluksessa. Edustapalvelimen rajat ovat lisäsuoja. |
 | V-PRX-5 | M | TLS hoidetaan edustapalvelimella. Sovellus ei toteuta TLS:ää (V-AUT-5). Kun `X-Forwarded-Proto=https` tulee luotetulta edustapalvelimelta, kuvausten `servers` käyttää `https`/`wss`-osoitteita. |
-| V-PRX-6 | M | Profiilissa edustapalvelin jakaa staattisesti (a) selainsovellukset CIS ja Tilannekuva (9.6.5), (b) sovelluksen automaattitulosteiden hakemiston (`autofile`, HTML/XML-tulossivut, prioriteetti S) ja (c) interaktiivisen kuvausten katselimen, joka lukee kuvauksen osoitteesta `/api/v1/openapi.json` (prioriteetti S). Edustapalvelin ei lue kilpailun datatiedostoja (KILP.DAT ym.). |
+| V-PRX-6 | M | Profiilissa edustapalvelin jakaa staattisesti (a) selainsovellukset polun `/app/` alta (CIS, Tilannekuva ja muut, 9.6.5–9.6.6), (b) sovelluksen automaattitulosteiden hakemiston (`autofile`, HTML/XML-tulossivut, prioriteetti S), (c) kehittäjäsivun `/developer` (V-PRX-19) ja (d) sovellusportaalin `/portal` (V-PRX-20). Kehittäjäsivu lukee kuvaukset osoitteista `/api/v1/openapi.json` ja `/api/v1/asyncapi.json`. Edustapalvelin ei lue kilpailun datatiedostoja (KILP.DAT ym.). |
 | V-PRX-7 | M | Välityksen yhteensopivuus: (a) WebSocketin `Upgrade` välitetään, ja edustapalvelimen tyhjäkäynnin aikakatkaisu on pidempi kuin `websocket.ping_interval_s` (V-WS-7). (b) Sovelluksen `ETag`/`304`, `Cache-Control`, `Retry-After` ja 503-vastaukset välitetään muuttamatta. Jos edustapalvelin pakkaa vastaukset, ETag muuttuu heikoksi (`W/`), ja sovellus hyväksyy heikon ETagin ehdollisessa pyynnössä. (c) PDF- ja muut dokumenttivastaukset välitetään puskuroimatta liian pienellä rajalla (kokoraja ≥ `documents.cache_max_bytes`:n suurin yksittäinen dokumentti). (d) Edustapalvelin käyttää terveystarkistukseen `/api/health`-polkua (V-VER-7). |
-| V-PRX-8 | M | Toimitetaan valmis Caddy-asetustiedosto (`doc/api/deploy/Caddyfile`) ja käyttöönotto-ohje (V-DOK-2): Caddyn lataus, asennus ja käynnistys Windowsin palveluna, portit, `trusted_proxies`, `public_base_url`, sovellushakemistot, palomuuri ja vianetsintä. Ohjeessa mainitaan testattu Caddyn versio. Caddyn ohjelmatiedostoa ei sisällytetä release-ZIP-pakettiin, vaan se ladataan Caddyn omasta jakelusta. Asetustiedosto ja selainsovellukset ovat paketissa (V-PRX-14). |
+| V-PRX-8 | M | Toimitetaan valmis Caddy-asetustiedosto (`proxy/Caddyfile`) ja käyttöönotto-ohje (V-DOK-2): Caddyn lataus, asennus ja käynnistys Windowsin palveluna, portit, `trusted_proxies`, `public_base_url`, sovellushakemistot, palomuuri ja vianetsintä. Ohjeessa mainitaan testattu Caddyn versio. Caddyn ohjelmatiedostoa ei sisällytetä release-ZIP-pakettiin, vaan se ladataan Caddyn omasta jakelusta. Asetustiedosto, kehittäjäsivu, portaali ja selainsovellukset ovat edustapalvelinpaketissa (V-PRX-26). |
 | V-PRX-9 | M | Kuormitustesti (9.4) ja sopimustestit (V-TST-2) ajetaan molemmissa profiileissa: suoraan sovellukseen ja edustapalvelimen kautta. WebSocketin viive (V-WS-5) mitataan myös edustapalvelimen kautta. |
 
 #### 9.6.5 Selainsovellukset: CIS ja Tilannekuva
@@ -807,15 +880,33 @@ määritellään omissa dokumenteissaan. Alla ovat jakelun ja rajapinnan käytö
 
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
-| V-PRX-10 | M | **Sama origin.** Edustapalvelin jakaa sovellukset poluissa `/cis/` ja `/dashboard/` samasta osoitteesta kuin rajapinnan `/api/*`. Sovellukset käyttävät suhteellisia polkuja (`/api/v1/…`, `/api/v1/ws`), joten ne toimivat sekä `http`- että `https`-profiilissa ilman asetuksia. Juuripolku `/` ohjaa sovellusten valintasivulle. |
+| V-PRX-10 | M | **Sama origin.** Edustapalvelin jakaa sovellukset poluissa `/app/cis/` ja `/app/dashboard/` (yleisesti `/app/<nimi>/`, V-PRX-21) samasta osoitteesta kuin rajapinnan `/api/*`. Sovellukset käyttävät suhteellisia polkuja (`/api/v1/…`, `/api/v1/ws`), joten ne toimivat sekä `http`- että `https`-profiilissa ilman asetuksia. Juuripolku `/` ohjaa sovellusportaaliin `/portal/` (V-PRX-20). |
 | V-PRX-11 | M | **Avaimet eivät ole sovelluksessa.** Sovellustiedostoissa ei ole API-avaimia. Käyttäjä syöttää avaimen sovelluksen aloitussivulla, tai sovellus toimii ilman avainta `auth.anonymous_roles`-rooleilla (V-AUT-3). Avain säilytetään selaimen istuntomuistissa (`sessionStorage`), ja se lähetetään otsakkeessa `Authorization` ja WebSocketissa parametrina `?key=` (V-WS-2). Tilannekuva vaatii `safety`-roolin avaimen (V-TUR-5). Edustapalvelin ei lisää avaimia pyyntöihin, koska silloin rooli ei enää olisi käyttäjäkohtainen. |
 | V-PRX-12 | M | **Avain ei päädy lokeihin.** Rajapinta (HkKisaWin/ViestiWin) ja edustapalvelin peittävät `key`-parametrin ja `Authorization`-otsakkeen pääsylokeista. Caddy-asetustiedosto (V-PRX-8) sisältää tämän suodatuksen. |
 | V-PRX-13 | M | **Versioiden yhteensopivuus.** Sovellus lukee käynnistyessään `GET /api/version` (V-VER-1). Jos `api_version`-pääversio ei ole tuettu tai tarvittava ominaisuus puuttuu `features`-listasta (esim. `safety`, `websocket`), sovellus näyttää selkeän ilmoituksen eikä yritä käyttää puuttuvaa toimintoa. WebSocket-yhteys pyytää aliprotokollaa `tulospalvelu.v1` (V-VER-5). |
-| V-PRX-14 | M | **Lähde ja jakelu.** Sovellusten lähdekoodi on versionhallinnassa (`web/cis/`, `web/dashboard/`). Release-paketti sisältää valmiit sovellustiedostot ja Caddy-asetustiedoston hakemistossa `web/`. Sovellukset eivät lataa skriptejä tai fontteja ulkoisista verkko-osoitteista, koska kilpailuverkko voi olla suljettu. |
+| V-PRX-14 | M | **Lähde ja jakelu.** Sovellusten lähdekoodi on versionhallinnassa hakemistossa `proxy/app/<nimi>/` (`proxy/app/cis/`, `proxy/app/dashboard/`, `proxy/app/mobile-status/`). Valmiit sovellustiedostot ja Caddy-asetustiedosto jaetaan edustapalvelinpaketissa (V-PRX-26), eivät ohjelmien release-ZIP:ssä. Sovellukset eivät lataa skriptejä tai fontteja ulkoisista verkko-osoitteista, koska kilpailuverkko voi olla suljettu. |
 | V-PRX-15 | M | **Välimuistiohjeet.** Edustapalvelin palauttaa sovellusten `index.html`-tiedostot otsakkeella `Cache-Control: no-cache` ja versioidut resurssit (tiedostonimessä tiiviste) pitkällä välimuistiajalla. Uusi sovellusversio tulee näin käyttöön sivun uudelleenlatauksella. |
-| V-PRX-16 | S | **Lisärajaus Tilannekuvalle.** Caddy-asetustiedostossa on valmiina valinnainen IP-rajaus polulle `/dashboard/` (esim. vain kilpailukeskuksen verkko). Varsinainen suojaus on silti `safety`-rooli rajapinnassa (V-PRX-4). |
+| V-PRX-16 | S | **Lisärajaus Tilannekuvalle.** Caddy-asetustiedostossa on valmiina valinnainen IP-rajaus polulle `/app/dashboard/` (esim. vain kilpailukeskuksen verkko). Varsinainen suojaus on silti `safety`-rooli rajapinnassa (V-PRX-4). |
 | V-PRX-17 | M | **Yhteyskatkot.** Sovellukset näyttävät tiedon tuoreuden (`generated`, `stale`, V-API-10, V-TUR-9). Kun WebSocket-yhteys katkeaa, ne yhdistävät uudelleen viiveellä, joka kasvaa, ja jatkavat viimeisestä `seq`-arvosta (V-WS-4). Jos tapahtumat ovat jo poistuneet puskurista, ne hakevat tilanteen pollaamalla. |
 | V-PRX-18 | M | **Testaus.** Kummallekin sovellukselle tehdään päästä päähän -testi, joka ajetaan Caddyn kautta testidatalla (V-TST-5) ja varmistaa, että sovellus käyttää vain kuvauksessa (OpenAPI, AsyncAPI) olevia polkuja ja viestityyppejä. |
+
+#### 9.6.6 Kehittäjäsivu, sovellusportaali ja sovellusten asennus (K32)
+
+Edustapalvelin tarjoaa kolme kiinteää polkua: kehittäjäsivun `/developer`, sovellusportaalin
+`/portal` ja sovellusten asennushakemiston `/app/`. Sovelluksen asentaminen ei vaadi muutoksia
+asetustiedostoon eikä portaaliin: hakemiston kopiointi riittää. Edustapalvelimen tiedostot
+jaetaan omana pakettinaan.
+
+| Tunnus | Pri | Vaatimus |
+|---|---|---|
+| V-PRX-19 | M | **Kehittäjäsivu `/developer`.** Edustapalvelin jakaa polusta `/developer` ohjesivun, joka kuvaa REST- ja WebSocket-rajapinnat ja niiden käyttöoikeudet: (a) roolit (luku 4.1) ja mitä kukin näkee (julkisuussäännöt V-JUL-1–3), (b) avaimen välitys (`Authorization: Bearer`, `X-Api-Key`, WebSocketissa `?key=`, V-AUT-2, V-WS-2), (c) jokainen REST-operaatio (metodi, polku, kuvaus, roolit `x-roles`) ja jokainen WebSocket-viesti (suunta, kuvaus), (d) virhekoodit (V-API-7), nopeusraja (V-SEC-2), versiointi (V-VER-1–3) ja tiedon tuoreus (V-API-10), (e) linkit kuvauksiin (`/api/v1/openapi.json`, `.yaml`, `/api/v1/asyncapi.json`, `.yaml`). Kohdan (c) luettelot muodostetaan käynnissä olevan ohjelman kuvauksista (V-SPEC-1), jotta sivu vastaa aina sitä ohjelmaversiota, jonka edessä edustapalvelin on. Jos kuvaukset eivät ole saatavilla (esim. `docs.public = no` ilman avainta), sivu kertoo syyn ja näyttää muun sisällön. Sivu ei lataa mitään ulkoisista osoitteista (V-PRX-14). |
+| V-PRX-20 | M | **Sovellusportaali `/portal`.** Edustapalvelin jakaa polusta `/portal` sivun, joka luettelee kaikki asennetut selainsovellukset: nimi, kuvaus, versio, tarvittava rooli ja linkki. Luettelo muodostetaan pyynnön aikana hakemiston `/app/` sisällöstä ja sovellusten kuvaustiedostoista (V-PRX-21), joten uusi sovellus näkyy portaalissa ilman muita muutoksia. Virheellinen tai puuttuva kuvaustiedosto ei kaada portaalia: sovellus näytetään hakemiston nimellä ja merkinnällä puutteesta. Portaalissa on linkki kehittäjäsivulle. |
+| V-PRX-21 | M | **Asennushakemisto `/app/<nimi>/`.** Selainsovellukset asennetaan aina polun `/app/` alle kukin omaan hakemistoonsa. Hakemiston nimi on sovelluksen tunniste (`[a-z0-9-]`, esim. `mobile-status`), ja se on sovelluksen polku (`/app/mobile-status/`). Hakemistossa on `index.html` ja kuvaustiedosto `app.json`, jossa ovat vähintään `name` (tunniste), `title`, `description`, `version`, `roles` (tarvittavat roolit, tyhjä = ei avainta) ja `api` (tuettu rajapinnan pääversio, esim. `v1`). Sovellus käyttää vain suhteellisia polkuja (V-PRX-10) eikä viittaa toisten sovellusten hakemistoihin. Edustapalvelin ei suorita sovellusten koodia palvelimella (vain staattiset tiedostot, 9.6.5). |
+| V-PRX-22 | M | **Ohje sovelluksen lisäämisestä.** Kehittäjäsivulla on ohje uuden selainsovelluksen tekemisestä ja asentamisesta: hakemistorakenne ja nimisäännöt (V-PRX-21), `app.json`-kentät esimerkkeineen, avaimen käsittely (V-PRX-11), versiotarkistus (V-PRX-13), tuoreuden näyttäminen ja pollauksen tiheys (V-PRX-17, V-SEC-2), asennus kopioimalla hakemisto edustapalvelinkoneelle, tarkistus portaalista ja poisto. Ohjeessa käytetään esimerkkinä sovellusta `mobile-status` (V-PRX-24). |
+| V-PRX-23 | M | **Kieli.** Kehittäjäsivun ja portaalin tekstit ovat englanniksi, samoin kuin rajapintakuvaukset (V-MAL-4). Sovellusten oma käyttöliittymäkieli on sovelluskohtainen. |
+| V-PRX-24 | M | **Esimerkkisovellus `mobile-status`.** Toimitetaan sovellus `/app/mobile-status/`, joka toimii puhelimen selaimessa ja näyttää (a) aktiivisen kilpailun perustiedot (`GET /api/v1/competition`: nimi, päivämäärä, laji, vaihe, palvelimen aika) ja (b) taulukon sarjoittain: avoimet ja valmiit tulokset (`GET /api/v1/status`, V-STA-1). Valmis = kilpailijalla tai joukkueella on hyväksytty tulos, tai hän on keskeyttänyt tai hylätty; avoin = ilmoittautunut, joka ei ole valmis eikä merkitty lähtemättömäksi. Viestissä luvut annetaan sarjoittain (joukkueet). Sovellus vaatii `commentator`- tai `operations`-roolin avaimen (statuksen roolit) ja käsittelee sen V-PRX-11:n mukaan. Se päivittää tiedot pollaamalla (oletus 15 s), näyttää tiedon iän (`generated`, `source`) ja virhetilanteet (401/403/429/503) selkeästi. Sovellus on kirjoitettu ilman kirjastoja (HTML, CSS, JavaScript), jotta se kelpaa esimerkiksi. |
+| V-PRX-25 | M | **Testaus.** Portaali, kehittäjäsivu ja `mobile-status` testataan Caddyn kautta: portaali löytää asennetut sovellukset ja sietää virheellisen `app.json`:n, kehittäjäsivu luettelee kuvauksen operaatiot ja roolit, ja `mobile-status` näyttää kilpailun tiedot ja sarjataulukon testidatalla. |
+| V-PRX-26 | M | **Edustapalvelinpaketti.** Edustapalvelimen tiedostot ja asetukset paketoidaan omaan tiedostoonsa `tulospalvelu-proxy-<versio>.zip`, joka jaetaan erikseen ohjelmien release-paketin rinnalla (sama GitHub-julkaisu, eri tiedosto). Paketissa ovat `Caddyfile`, `developer/`, `portal/`, `app/<nimi>/` kaikille toimitetuille sovelluksille ja `README.md` (asennus ja päivitys). Caddyn ohjelmatiedostoa, ohjelmia (HkKisaWin, ViestiWin) tai API-avaimia ei ole paketissa. Paketin voi päivittää ohjelmista riippumatta, ja asennetut lisäsovellukset (`app/`-hakemistot, joita paketissa ei ole) säilyvät päivityksessä. Paketti muodostetaan skriptillä, joka tarkistaa sovellusten `app.json`-tiedostot (V-PRX-21). |
 
 ## 10. Päätökset
 
@@ -850,8 +941,13 @@ määritellään omissa dokumenteissaan. Alla ovat jakelun ja rajapinnan käytö
 | — | Suorituskyky varmistetaan lukumallilla ja vastausvälimuistilla (9.3), ja se todennetaan kuormitustestillä, jossa on 50 asiakasta ja 3000 kilpailijaa tai joukkuetta (9.4). |
 | — | Palvelun versio (`/api/version`, semanttinen versiointi, `X-Api-Version`, WebSocketin `hello` ja aliprotokolla) ja palvelusta haettavat OpenAPI- ja AsyncAPI-kuvaukset, jotka sulautetaan käännökseen (5.12). Vastausten muutoslaskurin nimi on `data_version`. |
 | K22 | Kortinluenta (Emit tai SportIdent) ei tallenna väliaikoja väliaikapisteiden aikoihin (`va[]`). Väliaikapisteen ajan muutos tulee siis radio- tai online-rastilta tai käsisyötöstä, ja `punch`-tapahtuman määritelmä (V-WS-6) riittää ilman ajan lähdetietoa sanomassa (SI-4). |
-| K24 | Edustapalvelin otetaan käyttöönottomalliin (vaihtoehto C), ja edustapalvelimeksi suositellaan Caddya. Sen avulla loppukäyttäjille tarjotaan REST-rajapintaan perustuvat selainsovellukset CIS ja Tilannekuva samasta osoitteesta kuin rajapinta. Rajapinta toimii edelleen myös ilman edustapalvelinta (9.6, V-PRX-1–18). |
-| — | Haaran `poc-…` havainnot viety vaatimuksiin: luku 2.5, verkkoasiakas luku 3.1 (V-VKA-1–5), V-PST-9, V-WS-6d, V-SYO-13/2, luku 7.4 (V-SYO-22–25), V-AUT-3, V-API-5/6, V-KUO-1/6. Arkkitehtuurikysymys on avoin (K25). |
+| K24 | Edustapalvelin otetaan käyttöönottomalliin (vaihtoehto C), ja edustapalvelimeksi suositellaan Caddya. Sen avulla loppukäyttäjille tarjotaan REST-rajapintaan perustuvat selainsovellukset CIS ja Tilannekuva samasta osoitteesta kuin rajapinta. Rajapinta toimii edelleen myös ilman edustapalvelinta (9.6, V-PRX-1–18), mutta K30 rajaa sen käytön tulospalveluverkon järjestelmiin. |
+| — | Haaran `poc-…` havainnot viety vaatimuksiin: luku 2.5, verkkoasiakas luku 3.1 (V-VKA-1–5), V-PST-9, V-WS-6d, V-SYO-13/2, luku 7.4 (V-SYO-22–25), V-AUT-3, V-API-5/6, V-KUO-1/6. Arkkitehtuurikysymys on ratkaistu (K25). |
+| — | Luonnos 14: auditointirekisterin avoimet havainnot viety vaatimuksiin viittauksina (luku 2.6; V-VKA-1/4, V-STA-1, V-TLS-4, V-JUL-4, V-ARK-6, V-VM-14/16/20). |
+| K25 | Rajapinta toteutetaan sovelluksen sisällä C++:lla (HkKisaWin ja ViestiWin, luku 9.2). Erillistä Java-sovellusta (`pirila-comm`, haara `poc-…`) ei käytetä. Perusteet: sijalaskentaa ja tilastoja ei toteuteta kahteen paikkaan (arvio 2–3 kuukautta lisätyötä), ja laskentasääntöjen muutokset (esim. rinnakkaisosuudet, #56) näkyvät rajapinnassa ilman erillistä päivitystä. Seuraus: lukitusriski hallitaan vaatimuksilla V-SUO-1, V-VM-* ja V-ARK-6, ja luvun 3.1 vaatimukset koskevat sovelluksen omaa tiedonsiirtoa. |
+| K30 | Rajapinta julkaistaan käyttäjille edustapalvelimen avulla, ja käyttäjät rajataan pois varsinaisesta tulospalveluverkosta (V-SEC-6, V-PRX-1/2, luku 3). |
+| K32 | Edustapalvelin tarjoaa kehittäjäsivun `/developer` (englanniksi, rajapinnat ja käyttöoikeudet sekä ohje sovelluksen lisäämiseen), sovellusportaalin `/portal` (kaikki asennetut sovellukset automaattisesti) ja asennushakemiston `/app/<nimi>/`, johon kaikki selainsovellukset asennetaan. Esimerkiksi tehdään sovellus `mobile-status`. Edustapalvelimen tiedostot ja asetukset jaetaan omana pakettinaan ohjelmien rinnalla (luku 9.6.6, V-PRX-19–26). |
+| K33 | Konfiguraation oletukset ovat turvalliset: `server.bind_address=127.0.0.1` ja `auth.anonymous_roles=public`. Käynnistyksessä varoitetaan, jos rajapinta kuuntelee muuta kuin loopback-osoitetta ja ilman avainta saa muunkin roolin kuin `public`. Peruste: pull requestin #113 katselmointi (2026-12-02); ilman `<server>`-osaa kirjoitettu `restapi.xml` kuunteli kaikissa liittymissä, myös ajanottoverkossa (V-SEC-6, H-033, H-061, H-071, H-072). Korvaa V-KONF-2:n aiemmat oletukset `0.0.0.0` ja `public, commentator` (V-KONF-2, V-AUT-3). |
 | — | Välimuistin täyttö ja muutosten ilmoitus perustuvat SQL-viennin kuvioon (kytkentä `write(d, 1)`-polkuun, taustasäie, alkulataus läpikäynnillä), mutta kiertopuskurin tilalla on likaisten joukko, ja tapahtumat kirjataan synkronisesti omaan puskuriinsa (9.3.1, V-VM-13…20). MySQL-peiliä ei käytetä lähteenä. |
 
 ## 11. Vaiheistus
@@ -937,8 +1033,8 @@ GET /api/v1/safety/changeover?class=H21          (rooli: safety, viesti)
 | # | Kysymys | Vaikutus |
 |---|---|---|
 | K23 | Mikä on lähtöleiman ja käsin tai rajapinnan kautta asetetun lähtöajan sääntö (SI-2)? Vaihtoehdot: (a) nykyinen, eli leima korvaa aina; (b) leima korvaa vain, jos toteutunutta lähtöaikaa ei ole tai se on `uusinaika`-rajan sisällä; (c) käsin tai rajapinnan kautta asetettu aika on suojattu. Päätös koskee SportIdent-haaraa ja V-SYO-3b:tä. | V-SYO-3b, SI-2 |
-| K25 | Toteutetaanko rajapinta sovelluksen sisällä C++:lla (V-ARK-*) vai erillisenä sovelluksena, joka käyttää verkkoprotokollaa (`pirila-comm`, luku 2.5)? Karkea arvio erillisen sovelluksen lisätyöstä: sijalaskenta ja tilastot molemmille domaineille noin 2–3 kuukautta (kehittäjä), josta noin puolet on vertailutestejä C++-laskentaan. Lisäksi jokainen sääntömuutos (esim. rinnakkaisosuudet, #56) pitää tehdä kahteen paikkaan, eikä protokolla kerro, että laskentasääntö on muuttunut. Hyöty: ei C++-palvelinta, ei lukitusriskiä. Maalisijat voi lukea tietueesta (`ysija`), ja turvallisuuskuva ei tarvitse sijalaskentaa. | luvut 9.2–9.6, V-TST-*, V-YHT-* |
 | K26 | Mikä on instanssin alkutilan lähde: kopio `KILP.DAT`-tiedostosta vai täyssynkronointi pääkoneelta KILPT-sanomilla (V-VKA-2)? | V-VKA-2, V-API-10 |
 | K27 | Saako `E`-tilan purkaa aina (haaran toteutus, myöhästynyt lähtijä) vai vain rajapinnan kautta tehdyn merkinnän tai `force`:lla (V-SYO-2)? | V-SYO-2 |
 | K28 | Käytetäänkö EXTRA-sanoman checkpointia `punch`-tapahtuman lähteenä (V-WS-6d)? | V-WS-6, K16, K22 |
 | K29 | Otetaanko haaran DNS-rajapinnan sopimus (`POST …/dns`, `POST …/open`, `GET /ping`, vastausmuoto) osaksi `v1`:tä sellaisenaan (luku 7.4)? DNS-sovellus käyttää sitä jo. | V-SYO-22–25 |
+| K31 | Odottaako syötön vastaus pääkoneen kuittausta (V-VKA-4 e), vai vastataanko heti, kun muutos on tallennettu rajapintakoneelle ja lähtevään jonoon (esim. 202 ja tila `queued`)? Sovelluksen nykyinen `tallenna` → `laheta` ei odota kuittausta. | V-VKA-4, V-SYO-6/7, V-SYO-24 |

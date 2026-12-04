@@ -1,0 +1,263 @@
+asyncapi: 3.0.0
+info:
+  title: tulospalvelu WebSocket events
+  version: 1.0.0
+  description: |
+    The WebSocket stream of HkKisaWin and ViestiWin for split point passings and
+    other events (requirements 5.9, V-WS-1..8, V-SPEC-8).
+
+    Connection: GET /api/v1/ws upgraded as in RFC 6455, text frames only, no
+    compression. Subprotocol tulospalvelu.v1 (V-VER-5): if the client offers
+    subprotocols, this one must be among them (otherwise 403); without an offer it
+    is used. The key goes in the Authorization header (Bearer) or, from a browser,
+    in the query parameter key (V-WS-2); minimum role commentator.
+
+    Flow: the server sends hello. Nothing else is sent before the first subscribe.
+    subscribe adds controls, classes and types to the connection's sets and
+    unsubscribe removes them; an event is sent when it matches every non-empty set
+    (an empty set means all), and unsubscribe without lists ends the subscription.
+    With since, the buffered events after that seq are sent first, or a gap when
+    they are no longer held; the client then reloads the state over REST and
+    goes on from last_seq (V-WS-4, V-PRX-17).
+
+    Limits (V-WS-7): the server pings every websocket.ping_interval_s seconds and
+    closes a connection that does not answer the next one; a client more than
+    websocket.max_queue events behind is closed with code 1008; at most
+    websocket.max_clients connections (503 too_many_clients). A message from the
+    client that is not valid gets an error message and the connection stays
+    open; a protocol error (unmasked frame, binary data, invalid UTF-8) closes
+    it with the RFC 6455 close code.
+defaultContentType: application/json
+servers:
+  local:
+    host: localhost
+    protocol: ws
+    pathname: /api/v1/ws
+    description: Filled in at run time like the OpenAPI servers (V-SPEC-3); wss through the proxy (V-PRX-7).
+    security:
+      - $ref: '#/components/securitySchemes/bearer'
+      - $ref: '#/components/securitySchemes/queryKey'
+channels:
+  events:
+    address: /api/v1/ws
+    description: |
+      Upgrade of GET /api/v1/ws (RFC 6455). Subprotocol tulospalvelu.v1
+      (V-VER-5). Key in the Authorization header or ?key= (V-WS-2).
+      Minimum role commentator.
+    messages:
+      hello: { $ref: '#/components/messages/hello' }
+      subscribe: { $ref: '#/components/messages/subscribe' }
+      unsubscribe: { $ref: '#/components/messages/unsubscribe' }
+      ping: { $ref: '#/components/messages/ping' }
+      subscribed: { $ref: '#/components/messages/subscribed' }
+      unsubscribed: { $ref: '#/components/messages/unsubscribed' }
+      pong: { $ref: '#/components/messages/pong' }
+      passing: { $ref: '#/components/messages/passing' }
+      punch: { $ref: '#/components/messages/punch' }
+      correction: { $ref: '#/components/messages/correction' }
+      status: { $ref: '#/components/messages/status' }
+      start_change: { $ref: '#/components/messages/start_change' }
+      penalty: { $ref: '#/components/messages/penalty' }
+      competitor_update: { $ref: '#/components/messages/competitor_update' }
+      gap: { $ref: '#/components/messages/gap' }
+      error: { $ref: '#/components/messages/error' }
+operations:
+  receiveHello:
+    action: send
+    summary: The server greets the client after the upgrade (V-VER-5).
+    channel: { $ref: '#/channels/events' }
+    messages: [{ $ref: '#/channels/events/messages/hello' }]
+  clientMessages:
+    action: receive
+    summary: The client subscribes, unsubscribes and pings (V-WS-3).
+    channel: { $ref: '#/channels/events' }
+    messages:
+      - { $ref: '#/channels/events/messages/subscribe' }
+      - { $ref: '#/channels/events/messages/unsubscribe' }
+      - { $ref: '#/channels/events/messages/ping' }
+  sendReplies:
+    action: send
+    summary: Replies to client messages.
+    channel: { $ref: '#/channels/events' }
+    messages:
+      - { $ref: '#/channels/events/messages/subscribed' }
+      - { $ref: '#/channels/events/messages/unsubscribed' }
+      - { $ref: '#/channels/events/messages/pong' }
+      - { $ref: '#/channels/events/messages/error' }
+  sendEvents:
+    action: send
+    summary: The server sends events and gaps (V-WS-1, V-WS-4, V-WS-6).
+    channel: { $ref: '#/channels/events' }
+    messages:
+      - { $ref: '#/channels/events/messages/passing' }
+      - { $ref: '#/channels/events/messages/punch' }
+      - { $ref: '#/channels/events/messages/correction' }
+      - { $ref: '#/channels/events/messages/status' }
+      - { $ref: '#/channels/events/messages/start_change' }
+      - { $ref: '#/channels/events/messages/penalty' }
+      - { $ref: '#/channels/events/messages/competitor_update' }
+      - { $ref: '#/channels/events/messages/gap' }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: "Authorization: Bearer <key> in the upgrade request (V-AUT-2)."
+    queryKey:
+      type: httpApiKey
+      name: key
+      in: query
+      description: For browsers, which cannot set headers on a WebSocket (V-WS-2).
+  messages:
+    hello:
+      summary: First server message after the upgrade (V-VER-5).
+      payload:
+        type: object
+        required: [type, api_version, protocol, service, application, domain, app_version, app_build, stage, last_seq, server_time]
+        properties:
+          type: { const: hello }
+          api_version: { type: string }
+          protocol: { const: tulospalvelu.v1 }
+          service: { const: tulospalvelu-rest }
+          application: { type: string, description: HkKisaWin or ViestiWin. }
+          domain: { type: string, enum: [individual, relay] }
+          app_version: { type: string }
+          app_build: { type: string }
+          stage: { type: integer }
+          last_seq: { type: integer, description: Latest event sequence number; 0 = none yet. }
+          server_time: { type: string, format: date-time }
+    subscribe:
+      summary: Adds to the subscription (V-WS-3).
+      payload:
+        type: object
+        required: [op]
+        additionalProperties: false
+        properties:
+          op: { const: subscribe }
+          id: { type: [string, integer], description: Echoed in the reply. }
+          controls:
+            type: array
+            description: 'Point ids (V-API-4): start, finish, {code} (first pass) or {code}.{n} (n:th pass).'
+            items: { type: [string, integer] }
+          classes: { type: array, description: 'Class names or ids (V-API-8).', items: { type: [string, integer] } }
+          types:
+            type: array
+            items: { type: string, enum: [passing, status, correction, start_change, punch, penalty, competitor_update] }
+          since: { type: integer, minimum: 0, description: Send the buffered events after this seq first. }
+    unsubscribe:
+      summary: Removes from the subscription; without lists ends it (V-WS-3).
+      payload:
+        type: object
+        required: [op]
+        additionalProperties: false
+        properties:
+          op: { const: unsubscribe }
+          id: { type: [string, integer] }
+          controls: { type: array, items: { type: [string, integer] } }
+          classes: { type: array, items: { type: [string, integer] } }
+          types: { type: array, items: { type: string } }
+    ping:
+      summary: Application level ping; the server answers pong. WebSocket ping frames are answered too.
+      payload:
+        type: object
+        required: [op]
+        additionalProperties: false
+        properties:
+          op: { const: ping }
+          id: { type: [string, integer] }
+    subscribed:
+      summary: The subscription after a subscribe.
+      payload: { $ref: '#/components/schemas/Subscription' }
+    unsubscribed:
+      summary: The subscription after an unsubscribe.
+      payload: { $ref: '#/components/schemas/Subscription' }
+    pong:
+      summary: Answer to ping.
+      payload:
+        type: object
+        required: [type, id, server_time]
+        properties:
+          type: { const: pong }
+          id: { type: [string, 'null'] }
+          server_time: { type: string, format: date-time }
+    passing:
+      summary: Split or finish time stored on this instance (V-PST-1, V-PST-5).
+      payload: { $ref: '#/components/schemas/Event' }
+    punch:
+      summary: 'Stored time at a split point with a code (V-WS-6), sent before the passing of the same save (V-WS-6a).'
+      payload: { $ref: '#/components/schemas/Event' }
+    correction:
+      summary: An earlier time changed or was cleared (V-PST-9).
+      payload: { $ref: '#/components/schemas/Event' }
+    status:
+      summary: Status changed to or from an outcome (dnf, dsq, dns).
+      payload: { $ref: '#/components/schemas/Event' }
+    start_change:
+      summary: Start time set, changed or cleared.
+      payload: { $ref: '#/components/schemas/Event' }
+    penalty:
+      summary: Shooting penalties changed.
+      payload: { $ref: '#/components/schemas/Event' }
+    competitor_update:
+      summary: Name, club, class or card changed.
+      payload: { $ref: '#/components/schemas/Event' }
+    gap:
+      summary: Requested events are no longer buffered; reload the state over REST (V-WS-4).
+      payload:
+        type: object
+        required: [type, since, oldest_seq, last_seq]
+        properties:
+          type: { const: gap }
+          since: { type: integer }
+          oldest_seq: { type: integer }
+          last_seq: { type: integer, description: Go on from here. }
+    error:
+      summary: A client message could not be used; the connection stays open.
+      payload:
+        type: object
+        required: [type, error, message, id]
+        properties:
+          type: { const: error }
+          error:
+            type: string
+            enum: [invalid_message, unknown_op, invalid_parameter, class_not_found, control_not_found]
+          message: { type: string }
+          id: { type: [string, 'null'] }
+  schemas:
+    Subscription:
+      type: object
+      required: [type, id, controls, classes, types, active, last_seq]
+      properties:
+        type: { type: string, enum: [subscribed, unsubscribed] }
+        id: { type: [string, 'null'] }
+        controls: { type: array, items: { type: string } }
+        classes: { type: array, items: { type: string } }
+        types: { type: array, items: { type: string } }
+        active: { type: boolean }
+        last_seq: { type: integer }
+    Event:
+      type: object
+      description: Same fields as the items of GET /api/v1/controls/{code}/passings (V-WS-4).
+      required: [seq, type, recorded_at, class, bib, name, club, country, point, index, control_code, time_ms, time, clock_time, rank, behind_ms, status, status_code, cleared]
+      properties:
+        seq: { type: integer }
+        type: { type: string, enum: [passing, status, correction, start_change, punch, penalty, competitor_update] }
+        recorded_at: { type: string, format: date-time, description: When this instance stored it (stored_at of V-WS-5). }
+        class: { type: [string, 'null'] }
+        leg: { type: integer, description: Relay only. }
+        bib: { type: integer }
+        name: { type: string }
+        club: { type: [string, 'null'] }
+        country: { type: [string, 'null'] }
+        point: { type: string, enum: [start, finish, split] }
+        index: { type: [integer, 'null'] }
+        control_code: { type: [integer, 'null'] }
+        time_ms: { type: [integer, 'null'] }
+        time: { type: [string, 'null'] }
+        clock_time: { type: [string, 'null'], format: date-time, description: Time of day of the passing as stored (time_of_day of V-WS-5). }
+        rank: { type: [integer, 'null'] }
+        behind_ms: { type: [integer, 'null'] }
+        status: { type: string }
+        status_code: { type: string }
+        cleared: { type: boolean }
+        card: { type: [integer, 'null'], description: 'Card number; only for the safety role (V-WS-6, V-MAL-5).' }

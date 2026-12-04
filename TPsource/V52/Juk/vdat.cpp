@@ -28,6 +28,9 @@
 #include <dos.h>
 #include <sys/stat.h>
 #include <time.h>
+// Before VDeclare.h: Juk/VDef.h defines __fastcall away, which breaks
+// the MSVC standard headers that <vector> includes.
+#include "PrintReadOnly.h"
 #include "VDeclare.h"
 
 static int enst,innpfl[MAXOSUUSLUKU];
@@ -169,7 +172,30 @@ void GETREC(kilptietue *kilp, int d)
 {
 	if (d >= 0 && (UINT32)d < datf2.numrec) {
 		kilp->unpack(kilparr+d*kilpparam.kilprecsize);
+		// Read-only print mode (V-TLS-2): this thread sees the leg ranks
+		// it calculated without storing them.
+		if (lukutila()) {
+			int sj;
+			for (int os = 0; os < printReadOnly.indexes() && os < MAXOSUUSLUKU; os++)
+				if (printReadOnly.get(d, os, &sj))
+					kilp->ostiet[os].ossija = sj;
+			}
 		}
+}
+
+// Read-only mode of the print pipeline (V-TLS-2, Tp/PrintReadOnly.h).
+// Only the thread that entered the mode sees the table.
+tp::PrintReadOnly printReadOnly;
+
+bool lukutila(void)
+{
+	return(printReadOnly.engaged() && printReadOnly.active(GetCurrentThreadId()));
+}
+
+// Rank of record d on leg os (ostiet[os].ossija).
+void lukutilaSija(int d, int os, int sija)
+{
+	printReadOnly.set(d, os, sija);
 }
 
 void PUTREC(kilptietue *kilp, int d)
@@ -739,6 +765,10 @@ void tallenna(kilptietue *ekilp, int d, int comtarfl, int kielto,
 			 memcpy(keyn, keyname(ekilp), NIMIINDL);
 			 addix(&nameindex,keyn, d);
 			 }
+#ifndef _CONSOLE
+		  // REST API: stored record against the new one (V-VM-13, V-VM-17)
+		  restTallennus(d, &kilp, ekilp);
+#endif
 		  kilp = *ekilp;
 		  PUTREC(&kilp,d);
 		  putrec_i(&datf2,d,&kilp);
@@ -905,6 +935,9 @@ void addtall(kilptietue *kilp, int *dataf, int kielto)
    if (comfl)
 	  laheta(*dataf, 0, 0, 0, FALSE, kielto, 8, 0);
    tallenna(kilp, *dataf, 0, kielto, 0, 0);
+#ifndef _CONSOLE
+   restMuutos(*dataf, tkilp.sarja);
+#endif
    LeaveCriticalSection(&tall_CriticalSection);
    }
 
@@ -937,6 +970,9 @@ void deltall(int d, int kielto)
    delix(&nameindex, keyn, d);
    setpos(kilp.kilpno, 0);
    delfrec(d);
+#ifndef _CONSOLE
+   restMuutos(d, kilp.sarja);
+#endif
    if (comfl) laheta(d, kilp.kilpno, 0, 0, FALSE, kielto, 8, 0);
    lukumaarat();
    LeaveCriticalSection(&tall_CriticalSection);
