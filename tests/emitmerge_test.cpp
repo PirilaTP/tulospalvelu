@@ -425,6 +425,117 @@ static void testPerhosrata(void)
 	CHECK(f1.ctrlcode[3] == (C) 34 && f1.ctrltime[3] == 500);
 }
 
+// Useita puuttuvia rasteja (H75: 10 rastia, koodit 31..40, lukija 250). Sovitin toimii kuten
+// ohjelman tarkistus: tarkista_oik laskee vain radan lopun katkeamattoman ketjun (jarj = false),
+// emitmerge_jarjestetyt laskee oikeassa kohdassa olevat rastit (jarj = true, ohjelman nykyinen).
+template <class C>
+struct TestiSovitinS {
+	bool jarj;
+	long delta;
+	TestiSovitinS(bool j) : jarj(j), delta(0) {}
+	struct Jm {
+		TestiEm<C> *em;
+		int lk;
+		bool rasti(int) { return true; }
+		bool leima(int j) { return j < lk && em->ctrltime[j] && em->ctrlcode[j] >= (C) 31 && em->ctrlcode[j] <= (C) 40; }
+		bool vastaa(int k, int j) { return em->ctrlcode[j] == (C) (31 + k); }
+	};
+	bool kelvollinen(void) { return true; }
+	int lukija(TestiEm<C> *em)
+	{
+		for (int i = 0; i < N; i++)
+			if (em->ctrlcode[i] == (C) 250) return i;
+		return 0;
+	}
+	int tarkista(TestiEm<C> *em, int *oik)
+	{
+		int lk = lukija(em), ketju = 0, k = 9, j = lk - 1;
+		while (k >= 0 && j >= 0 && em->ctrltime[j] && em->ctrlcode[j] == (C) (31 + k)) {
+			ketju++;
+			k--;
+			j--;
+			}
+		*oik = ketju;
+		if (jarj) {
+			Jm jm;
+			jm.em = em;
+			jm.lk = lk;
+			int o2 = emitmerge_jarjestetyt(10, lk, jm);
+			if (o2 > *oik)
+				*oik = o2;
+			}
+		// kaikki rastit oikeassa jarjestyksessa = 10 jarjestettya rastia
+		Jm jm2;
+		jm2.em = em;
+		jm2.lk = lk;
+		return emitmerge_jarjestetyt(10, lk, jm2) == 10 ? 0 : 1;
+	}
+	bool kelpaa(TestiEm<C> *em, int j) { return em->ctrlcode[j] >= (C) 31 && em->ctrlcode[j] <= (C) 40; }
+	long siirto(TestiEm<C> *, TestiEm<C> *) { return delta; }
+};
+
+// Kortti: rastit pos[0..n-1] (1..10) aikoina 100*pos, lukija viimeisena ajassa 2000
+template <class C>
+static void teeKortti(TestiEm<C> *e, const int *pos, int n)
+{
+	for (int i = 0; i < n; i++)
+		e->aseta(i, 30 + pos[i], 100 * pos[i]);
+	e->aseta(n, 250, 2000);
+}
+
+template <class C>
+static int taydennaS(const int *p1, int n1, const int *p2, int n2, bool jarj, int *taysi)
+{
+	TestiEm<C> a, b;
+	TestiSovitinS<C> k(jarj);
+	int o, lisatty;
+
+	teeKortti(&a, p1, n1);
+	teeKortti(&b, p2, n2);
+	lisatty = emitmerge_taydenna(&a, &b, k, N);
+	*taysi = k.tarkista(&a, &o) == 0;
+	return lisatty;
+}
+
+template <class C>
+static void testUseitaPuuttuu(void)
+{
+	static const int kaikki[10] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+	static const int k379[7] = {1, 2, 4, 5, 6, 8, 10};
+	static const int k5[9] = {1, 2, 3, 4, 6, 7, 8, 9, 10};
+	static const int p37[2] = {3, 7};
+	static const int p1_5[5] = {1, 2, 3, 4, 5};
+	static const int p4[3] = {4, 6, 5};
+	int taysi;
+
+	// 3, 7 ja 9 puuttuvat, kortti 2 on taydellinen: kaikki aukot taytetaan
+	CHECK(taydennaS<C>(k379, 7, kaikki, 10, true, &taysi) == 3 && taysi);
+	// vanha laskenta (vain lopun ketju): vain viimeinen aukko tayttyy
+	CHECK(taydennaS<C>(k379, 7, kaikki, 10, false, &taysi) == 1 && !taysi);
+	// kortti 2:lla vain 3 ja 7: molemmat lisataan, 9 puuttuu viela
+	CHECK(taydennaS<C>(k379, 7, p37, 2, true, &taysi) == 2 && !taysi);
+	CHECK(taydennaS<C>(k379, 7, p37, 2, false, &taysi) == 0 && !taysi);
+	// tyhja kortti 1, kortti 2:lla 1..5
+	CHECK(taydennaS<C>(k379, 0, p1_5, 5, true, &taysi) == 5 && !taysi);
+	CHECK(taydennaS<C>(k379, 0, p1_5, 5, false, &taysi) == 0 && !taysi);
+	// yksi aukko: toimii kummallakin tavalla
+	CHECK(taydennaS<C>(k5, 9, kaikki, 10, true, &taysi) == 1 && taysi);
+	CHECK(taydennaS<C>(k5, 9, kaikki, 10, false, &taysi) == 1 && taysi);
+	// vaarassa jarjestyksessa oleva rasti 5 (6:n jalkeen) ei lisaannu
+	{
+		TestiEm<C> a, b;
+		TestiSovitinS<C> k(true);
+
+		teeKortti(&a, k5, 9);
+		b.aseta(0, 34, 400);
+		b.aseta(1, 36, 600);
+		b.aseta(2, 35, 650);
+		b.aseta(3, 250, 2000);
+		CHECK(emitmerge_taydenna(&a, &b, k, N) == 0);
+		(void) p4;
+		}
+}
+
 template <class C>
 static void ajaKaikki(void)
 {
@@ -432,6 +543,7 @@ static void ajaKaikki(void)
 	testTaydenna<C>();
 	testTaydennaEiMuutu<C>();
 	testPerhosrata<C>();
+	testUseitaPuuttuu<C>();
 	testKeskelle<C>();
 	testAlkuun<C>();
 	testLoppuun<C>();

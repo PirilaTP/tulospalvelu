@@ -2763,6 +2763,24 @@ INT tark_badge(emittp *em, kilptietue *pkilp, bool tallfl)
    return(muut);
    }
 
+// Rastien jarjestetty lukumaara emitmerge_jarjestetyt-funktiolle (ks. emitmerge.h)
+struct VJarj {
+   ratatp *rt;
+   emittp *em;
+   int lk;
+
+   bool rasti(int k)
+	  {
+	  return(rt->rastikoodi[k] != 10000 && rt->rastikoodi[k] != 10001 && oikeakoodi(rt, k, 1, 0) != 2);
+	  }
+   bool leima(int j)
+	  {
+	  return(j != lk && em->ctrlcode[j] && em->ctrltime[j] && !onlukija(em->ctrlcode[j]) &&
+		 em->ctrlcode[j] != 254);
+	  }
+   bool vastaa(int k, int j) { return(oikeakoodi(rt, k, (UCHAR) em->ctrlcode[j], 0) == 1); }
+   };
+
 // Sovitin: yhteinen yhdistamisalgoritmi (emitmerge.h) hakee radan ja tarkastuksen
 // viestin funktioilla.
 struct VTaydennys {
@@ -2779,6 +2797,18 @@ struct VTaydennys {
 	  {
 	  INT oik = 0, er = tarkista_oik(em, kilp, NULL, -1, 0, &oik);
 
+	  // tarkista_oik laskee vain radan lopun ketjun; lisays, joka ei jatka sita, on silti
+	  // parannus, jos rasti tulee oikeaan kohtaan (usea puuttuva rasti)
+	  if (rt) {
+		 VJarj jm;
+		 INT o2;
+
+		 jm.rt = rt;
+		 jm.em = em;
+		 jm.lk = haelukija(em);
+		 if (jm.lk > 0 && (o2 = emitmerge_jarjestetyt(rt->rastiluku, jm.lk, jm)) > oik)
+			oik = o2;
+		 }
 	  *oikeita = oik;
 	  return(er < 0 ? -1 : (int) er);
 	  }

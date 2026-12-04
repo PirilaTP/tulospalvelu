@@ -104,6 +104,44 @@ inline int emitmerge_tulos(int er)
 	return(er > 0 ? er : 1);
 }
 
+// Rastien lukumaara, jotka kortin leimat tayttavat radan jarjestyksessa (pisin yhteinen
+// osajono). Ohjelman tarkastus (tarkista_oik) laskee vain radan LOPUSSA olevan katkeamattoman
+// ketjun, joka ei kasva, kun lisataan aiempi rasti ja myohempi puuttuu viela. Tama lukumaara
+// kasvaa jokaisesta oikeaan kohtaan lisatysta rastista, joten toinen kortti voi tayttaa usean
+// aukon (myos silloin, kun jokin rasti puuttuu viela). Huonossa jarjestyksessa oleva leima
+// ei kasvata lukumaaraa.
+//
+// M: sovitin, jonka funktiot
+//   bool rasti(int k)          radan paikka k on leimattava rasti
+//   bool leima(int j)          leima j lasketaan (radan rasti, ei lukija)
+//   bool vastaa(int k, int j)  leima j kelpaa radan paikalle k
+// nrata: radan paikkojen maara, nleima: tarkistettavien leimojen maara (lukijan eteen asti)
+template <class M>
+int emitmerge_jarjestetyt(int nrata, int nleima, M &m)
+{
+	const int MAXJ = 256;
+	int rivi0[MAXJ+1], rivi1[MAXJ+1], *vanha = rivi0, *uusi = rivi1, *tmp, k, j;
+
+	if (nleima > MAXJ)
+		nleima = MAXJ;
+	for (j = 0; j <= nleima; j++)
+		vanha[j] = 0;
+	for (k = 0; k < nrata; k++) {
+		if (!m.rasti(k))
+			continue;
+		uusi[0] = 0;
+		for (j = 1; j <= nleima; j++) {
+			uusi[j] = vanha[j] > uusi[j-1] ? vanha[j] : uusi[j-1];
+			if (m.leima(j-1) && m.vastaa(k, j-1) && vanha[j-1] + 1 > uusi[j])
+				uusi[j] = vanha[j-1] + 1;
+			}
+		tmp = vanha;
+		vanha = uusi;
+		uusi = tmp;
+		}
+	return(vanha[nleima]);
+}
+
 // Taydentaa kortin 1 (em1) puuttuvia rasteja kortin 2 (em2) leimoilla. Vain
 // puuttuvat rastit lisataan: jos sama rasti on molemmilla korteilla, kortin 1
 // aikaleima sailyy. Jokainen kortin 2 leima kokeillaan kortin 1 kopioon ja
