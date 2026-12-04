@@ -6,6 +6,8 @@
 #   /portal/      list of the installed web applications (template)
 #   /developer/   API guide for application developers
 #   /app/<name>/  web applications, one directory each (V-PRX-21)
+#   /results/     result pages of the program's automatic output file
+#                 (TULOSPALVELU_RESULTS_DIR, V-PRX-6 b)
 #   /             redirects to /portal/
 #
 # Network layout (K30, V-SEC-6):
@@ -123,6 +125,23 @@ http://USER_NETWORK_ADDRESS:80 {
 		@plain not path_regexp \.[0-9a-f]{8,}\.(js|css|svg|png|webp|woff2)$
 		header @plain Cache-Control no-cache
 		file_server
+	}
+
+	# Result pages of the program's automatic output file (autofile,
+	# V-PRX-6 b). Set TULOSPALVELU_RESULTS_DIR to the folder the program
+	# writes them to, a folder of its own and never the competition folder
+	# (no KILP.DAT or other data files there). Only HTML, XML, CSS and image
+	# files are served, revalidated on every load, and there is no directory
+	# listing: /results/ shows index.html of that folder (name the single
+	# result file index.html, or link the class files from one).
+	redir /results /results/
+	handle_path /results/* {
+		root * {$TULOSPALVELU_RESULTS_DIR:results}
+		@page path / *.html *.htm *.xml *.css *.png *.jpg *.jpeg *.gif *.svg
+		@other not path / *.html *.htm *.xml *.css *.png *.jpg *.jpeg *.gif *.svg
+		header @page Cache-Control no-cache
+		respond @other "Not found." 404
+		file_server @page
 	}
 
 	handle {

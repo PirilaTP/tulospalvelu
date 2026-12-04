@@ -7187,6 +7187,12 @@ void startaf(INT kysy)
 #endif
    }
 
+// Set while the sendtcpfile thread sends aftulparam.lstf and closes it. A
+// new autofile round waits until the thread has finished (returns 1). This
+// replaces the old entry check, which read the PRFILE after the thread had
+// freed it (H-151, H-149 N1).
+static volatile LONG afSending = 0;
+
 #if defined(TCPSIIRTO)
 #define TCPBUF 1000
 
@@ -7199,8 +7205,10 @@ void sendtcpfile(LPVOID lpCn)
 
    tulostusparamtp *tulprm = (tulostusparamtp *) lpCn;
 
-   if (!tulprm->lstf || tulprm->lstf->prno != -2 || tulprm->lstf->u.Fl == NULL)
+   if (!tulprm->lstf || tulprm->lstf->prno != -2 || tulprm->lstf->u.Fl == NULL) {
+	  InterlockedExchange(&afSending, 0);
 	  return;
+	  }
    af_tied = tulprm->lstf->u.Fl;
    EnterCriticalSection(&tcp_CriticalSection[fileyht]);
    af_tied->Rewind();
@@ -7221,7 +7229,9 @@ void sendtcpfile(LPVOID lpCn)
 		 }
 	  }
    closeprfile(tulprm->lstf);
+   tulprm->lstf = NULL;        // the next round must not use the freed PRFILE (H-151)
    LeaveCriticalSection(&tcp_CriticalSection[fileyht]);
+   InterlockedExchange(&afSending, 0);
 //   return(0);
    }
 #endif
@@ -7253,7 +7263,7 @@ int autofile(int kaikki)
 */
 	if (autofileparam.af_flag)
 		return(0);
-	if (aftulparam.lstf && aftulparam.lstf->prno == -2 && aftulparam.lstf->u.Fl)
+	if (afSending)              // the previous file is still being sent
 		return(1);
 	autofileparam.af_kaikki = kaikki != 0;
 #if defined(TCPSIIRTOxx)
@@ -7491,7 +7501,15 @@ int autofile(int kaikki)
 #if defined(TCPSIIRTO)
 	if (fileyht >= 0) {
 //      FiletcpThread = CreateThread(NULL, 0, sendtcpfile, 0, 0, &IDThread);
+		InterlockedExchange(&afSending, 1);
 		FiletcpThread = _beginthread(sendtcpfile, 40960, &aftulparam);
+		if (FiletcpThread == (HTHREAD) -1) {
+			// No thread: close the file here, otherwise every later round
+			// would return 1 (H-151).
+			closeprfile(aftulparam.lstf);
+			aftulparam.lstf = NULL;
+			InterlockedExchange(&afSending, 0);
+			}
 //	  LeaveCriticalSection(&tcp_CriticalSection[fileyht]);
 		}
 	else

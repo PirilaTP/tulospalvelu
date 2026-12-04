@@ -30,7 +30,9 @@ package's Caddyfile, and checks:
   - every WebSocket message the applications sent is a client message of
     asyncapi.json with documented fields only (V-PRX-18);
   - application files are revalidated (no-cache) and hashed names are
-    cached for a year (V-PRX-15).
+    cached for a year (V-PRX-15);
+  - the result pages of the automatic output file under /results/ (V-PRX-6 b):
+    HTML and XML only, no-cache, no directory listing.
 
 Usage: python -I proxy/tools/e2e.py [--caddy <caddy.exe>] [--browser <exe>]
                                     [--screenshots <dir>]   (phone-sized PNGs)
@@ -521,7 +523,16 @@ def main():
         cf = cf.replace('auto_https off', 'auto_https off\n\tadmin off')
         with open(os.path.join(pkg, 'Caddyfile.e2e'), 'w', encoding='utf-8') as f:
             f.write(cf)
-        env = dict(os.environ, TULOSPALVELU_PROXY_ROOT=pkg)
+        # Result pages of the automatic output file (V-PRX-6 b): a folder of
+        # its own with HTML, XML and a file that must not be served.
+        results_dir = os.path.join(work, 'results')
+        os.makedirs(results_dir)
+        for name, text in (('index.html', '<p>Tulokset</p>'), ('H21.html', '<p>H21 tulokset</p>'),
+                           ('tulos.xml', '<?xml version="1.0"?><ResultList/>'), ('KILP.DAT', 'data'),
+                           ('notes.txt', 'private')):
+            with open(os.path.join(results_dir, name), 'w', encoding='utf-8') as f:
+                f.write(text)
+        env = dict(os.environ, TULOSPALVELU_PROXY_ROOT=pkg, TULOSPALVELU_RESULTS_DIR=results_dir)
         caddy = subprocess.Popen([a.caddy, 'run', '--config', 'Caddyfile.e2e', '--adapter', 'caddyfile'],
                                  cwd=pkg, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         base = 'http://127.0.0.1:%d' % web_port
@@ -584,6 +595,23 @@ def main():
         check('Forwarded: Caddy writes the client address', FakeApi.forwarded == 'for=127.0.0.1', str(FakeApi.forwarded))
         st, _, _ = get(base + '/nothing')
         check('unknown path 404', st == 404, str(st))
+        st, hd, _ = get(base + '/results', follow=False)
+        check('/results redirects to /results/ (V-PRX-6 b)', st in (301, 302, 308) and hd.get('Location') == '/results/',
+              '%s %s' % (st, hd.get('Location')))
+        st, hd, page = get(base + '/results/')
+        check('results: index.html, no-cache (V-PRX-6 b)',
+              st == 200 and 'Tulokset' in page and hd.get('Cache-Control') == 'no-cache', '%s %s' % (st, hd.get('Cache-Control')))
+        st, hd, page = get(base + '/results/H21.html')
+        check('results: class page served', st == 200 and 'H21 tulokset' in page, str(st))
+        st, hd, page = get(base + '/results/tulos.xml')
+        check('results: XML served as XML', st == 200 and 'xml' in (hd.get('Content-Type') or ''),
+              '%s %s' % (st, hd.get('Content-Type')))
+        for name in ('KILP.DAT', 'notes.txt', 'missing.html'):
+            st, _, _ = get(base + '/results/' + name)
+            check('results: %s not served' % name, st == 404, str(st))
+        os.remove(os.path.join(results_dir, 'index.html'))
+        st, _, page = get(base + '/results/')
+        check('results: no directory listing without index.html', st == 404 and 'KILP.DAT' not in page, str(st))
 
         browser = find_browser(a.browser)
         if not browser:

@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6 aloitettu, osat 6a ja 6b tehty (12.12). |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisterin päivitys commitin jälkeen). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -2683,3 +2683,88 @@ Oma ratkaisu, joka omistajan pitää vahvistaa:
      antaa oikeat vastaukset (lukumallit, tulostusputki, PDF-kirjoitin), ja V-PRX-9 vaatii ajon
      edustapalvelimen kautta. CI:ssä on sen sijaan `RestSpecTest` (reitit ja kuvaus samat) ja
      `kuvaukset.py tarkista`.
+
+#### 12.12.3 Osa 6c: tulossivut Caddyn kautta, H-149, H-151 ja käyttöönotto-ohje (tehty 2026-12-04)
+
+Luku kuvaa tehtyä koodia (laji A) ja korjauksia (laji D, kun rekisteri on päivitetty).
+
+**Korjaukset H-149 ja H-151 (korjauskokonaisuus KK-C9-1, juurisyy T-042).** Automaattinen
+tiedostotulostus (`autofile`) sulki tulostekanavan (`PRFILE`) nollaamatta osoitinta. Kun tulossivut
+jaetaan käyttäjille Caddyn kautta, automaattitulostus on tavallinen asetus, joten virheet on
+korjattava ensin (vaatimusten luku 2.6).
+- Viesti (`Juk/VTulostus.cpp`, H-149):
+  - Yhden tiedoston tila ja tila T: haara kirjoitti tiedoston lopun ja sulki kanavan, ja yhteinen
+    loppuosa teki saman uudelleen vapautetulle kanavalle (a, b). Haara ei enää sulje, vaan loppu ja
+    sulkeminen (tai TCP-lähetys) tehdään kerran haaran jälkeen kuten listatilassa. Samalla yhden
+    tiedoston tila TCP-yhteyden kanssa lähettää tiedoston; aiemmin se luki vapautettua muistia.
+  - Erilliset tiedostot ilman `AUTOFILE.LST`:ia: listaolio poistettiin kahdesti (c). Osoitin
+    nollataan ensimmäisen poiston jälkeen.
+  - Tila X: kanava jäi osoitteeseen, jonka seuraava kierros luki (d). Osoitin nollataan.
+- Molemmat ohjelmat (`sendtcpfile`, H-151 ja H-149:n N1): lähetyssäie sulki kanavan nollaamatta
+  `aftulparam.lstf`:ää, ja seuraava kierros luki vapautettua muistia tarkistuksessa, jonka piti
+  kertoa, onko lähetys kesken.
+  - Säie nollaa nyt osoittimen, ja uusi lippu `afSending` kertoo lähetyksen olevan kesken.
+    Kierros palauttaa 1, kuten ennenkin, kun lähetys on kesken.
+  - Jos `_beginthread` epäonnistuu, kanava suljetaan heti. Aiemmin jokainen myöhempi kierros
+    palautti hiljaa 1.
+- Ennallaan (laji C, avoimet): H-150 (HK:n XML-tilan vuoto), H-152 (`autotulostusparam`-kopio),
+  H-158 (viestin XML-tiedostossa vain loppuosa) ja H-147 (tiedosto kirjoitetaan suoraan paikalleen).
+
+**Testit (`Tests/core`, kontrollitestit `manifest.json`issa):**
+- Viesti, `VTulostusTests.cpp`:
+  - yhden tiedoston tila, tila T, erilliset tiedostot ilman listaa ja tila X kolmella kierroksella;
+  - TCP-yhteys ilman sokettia (`hComm` 0);
+  - listatila `sendtcpfile`n jälkeen (N1).
+- HK, `HkAutofileTests.cpp`: TCP-yhteys ja ilman sitä.
+- Jokainen testi on luettelossa sekä Release- että ASan-ohjelmalle.
+- Korjaamattomalla koodilla (Release) kaikki seitsemän virhetestiä epäonnistuvat: neljä päättyy keon
+  korruptioon (`0xC0000374`, kuten C-9:n Release-ajoissa) ja kolme tarkistukseen. Kontrollitesti
+  menee läpi.
+- Korjatulla koodilla `run_core_tests.py`: 49 PASS, 19 XFAIL (tunnetut viat, ennallaan), 16 SKIP
+  (ASan-ohjelmat).
+
+**Ei todennettu:**
+- ASan-ajot: tämän koneen Visual Studio Build Toolsista puuttuu AddressSanitizer (`asan_interface.h`
+  ja kirjastot), joten ASan-ohjelmat eivät käänny. Testit ovat luettelossa ASan-ohjelmille, ja C-9:n
+  ASan-koeohjelmat (`todisteet/c9/vaihe2/koeohjelmat/`) voi ajaa koneella, jossa komponentti on.
+  Koeohjelmien ennakkoehdot vaativat virheellisen tilan, joten korjatulla koodilla ne epäonnistuvat
+  ennakkoehtoon eivätkä raportoi ASan-havaintoa.
+- Automaattista tulostusta ei ole ajettu GUI-ohjelmissa eikä oikealla TCP-yhteydellä.
+- H-149:n vaikutus ViestiWinissä (Q91) jää mittaamatta, koska virhe on korjattu.
+
+**Rekisteri:** `riskiarvio.csv`:n H-149- ja H-151-rivit (`tila` korjattu, `korjaus` commit, versio,
+testi) ja vikakortit päivitetään erillisessä commitissa korjauksen commitin jälkeen, kuten H-091:n
+kanssa (a978cfd, f21085c).
+
+**Tulossivut Caddyn kautta (V-PRX-6 b).** `proxy/Caddyfile` jakaa polulta `/results/` hakemiston
+`TULOSPALVELU_RESULTS_DIR` (oletus Caddyn työhakemiston alihakemisto `results`).
+- Vain HTML-, XML-, CSS- ja kuvatiedostot jaetaan, ja ne tarkistetaan jokaisella latauksella
+  (`Cache-Control: no-cache`). Muut tiedostot saavat vastauksen 404.
+- Hakemistolistausta ei ole: `/results/` näyttää hakemiston `index.html`:n.
+- `proxy/tools/e2e.py`: tarkistukset ohjaukselle, `index.html`:lle, sarjasivulle, XML:lle, estetyille
+  tiedostoille (`KILP.DAT`, `.txt`, puuttuva) ja listauksen puuttumiselle. Tulos 66/66.
+  `paketoi.py tarkista` OK.
+
+**Käyttöönotto-ohje (V-DOK-2, V-PRX-8, V-SEC-6).** `doc/api/deploy/README.md` (suomeksi) kattaa:
+- profiilit A (pelkkä ohjelma) ja B (Caddy);
+- rajapintakoneen ja ohjelman asetukset sekä lokin tarkistuksen;
+- Caddyn asennuksen, Windows-palvelun ympäristömuuttujineen ja tulossivut;
+- palomuurin ja sen tarkistuksen käyttäjäverkosta;
+- vianetsinnän ja tarkistuslistan ennen kilpailua.
+
+`proxy/README.md` viittaa ohjeeseen ja kertoo `/results/`-polusta.
+- Ohjeen Windows-palveluosaa (`sc.exe`, palvelun `Environment`) ei ole ajettu, ja ohje sanoo sen.
+- `public_base_url` jäsennetään, mutta sitä ei vielä käytetä (V-SPEC-3), ja ohje kertoo senkin.
+
+**Käännökset:** `build-gui.ps1` kääntää kaikki neljä GUI-projektia. HkMaali, ViestiMaali ja
+ViestiLuenta kääntyvät MSVC:llä.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+135. **Tulossivuilla ei ole hakemistolistausta, ja vain sivutiedostot jaetaan.** Jos hakemistoksi
+     annetaan vahingossa kilpailuhakemisto, listaus näyttäisi sen tiedostojen nimet ja jakaisi
+     tiedostot. Sarjakohtaiset tiedostot linkitetään omalta `index.html`-sivulta, tai käytetään
+     yhden tiedoston tilaa.
+136. **H-149:n yhden tiedoston tila lähettää nyt tiedoston TCP-yhteydellä.** Korjaus siirsi
+     tiedoston sulkemisen yhteiseen loppuosaan, jolloin yhden tiedoston tila toimii kuten listatila.
+     Aiemmin lähetys luki vapautettua muistia, joten oikeaa aiempaa toimintaa ei ollut.

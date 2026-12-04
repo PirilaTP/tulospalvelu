@@ -884,6 +884,158 @@
           "dst": "KilpSrj.xml"
         }
       ]
+    },
+    {
+      "id": "juk-af-single",
+      "program": "TpCoreJuk",
+      "test_case": "H-149 relay autofile single-file mode closes the file once (fixed)",
+      "kind": "control",
+      "finding": "H-149",
+      "expected": "PASS (fixed): three rounds in single-file mode return 0, aftulparam.lstf is NULL after each, and the file ends with one </HTML>. Before the fix htmlloppu wrote through the freed PRFILE.",
+      "timeout": 60
+    },
+    {
+      "id": "juk-af-single-asan",
+      "program": "TpCoreJukAsan",
+      "test_case": "H-149 relay autofile single-file mode closes the file once (fixed)",
+      "kind": "control",
+      "finding": "H-149",
+      "expected": "PASS (fixed): three rounds in single-file mode return 0, aftulparam.lstf is NULL after each, and the file ends with one </HTML>. Before the fix htmlloppu wrote through the freed PRFILE.",
+      "timeout": 60,
+      "needs_asan_runtime": true
+    },
+    {
+      "id": "juk-af-t",
+      "program": "TpCoreJuk",
+      "test_case": "H-149 relay autofile T mode closes the file once (fixed)",
+      "kind": "control",
+      "finding": "H-149",
+      "expected": "PASS (fixed): three rounds in T mode return 0 and leave aftulparam.lstf NULL. Before the fix the PRFILE was freed twice.",
+      "timeout": 60
+    },
+    {
+      "id": "juk-af-t-asan",
+      "program": "TpCoreJukAsan",
+      "test_case": "H-149 relay autofile T mode closes the file once (fixed)",
+      "kind": "control",
+      "finding": "H-149",
+      "expected": "PASS (fixed): three rounds in T mode return 0 and leave aftulparam.lstf NULL. Before the fix the PRFILE was freed twice.",
+      "timeout": 60,
+      "needs_asan_runtime": true
+    },
+    {
+      "id": "juk-af-nolist",
+      "program": "TpCoreJuk",
+      "test_case": "H-149 relay autofile separate files without a list (fixed)",
+      "kind": "control",
+      "finding": "H-149",
+      "expected": "PASS (fixed): three rounds with separate files and no AUTOFILE.LST return 0. Before the fix aflst was deleted twice.",
+      "timeout": 60
+    },
+    {
+      "id": "juk-af-nolist-asan",
+      "program": "TpCoreJukAsan",
+      "test_case": "H-149 relay autofile separate files without a list (fixed)",
+      "kind": "control",
+      "finding": "H-149",
+      "expected": "PASS (fixed): three rounds with separate files and no AUTOFILE.LST return 0. Before the fix aflst was deleted twice.",
+      "timeout": 60,
+      "needs_asan_runtime": true
+    },
+    {
+      "id": "juk-af-x",
+      "program": "TpCoreJuk",
+      "test_case": "H-149 relay autofile X mode leaves no PRFILE for the next round (fixed)",
+      "kind": "control",
+      "finding": "H-149",
+      "expected": "PASS (fixed): after an X round aftulparam.lstf is NULL and the next round runs. Before the fix the next round read the freed PRFILE.",
+      "timeout": 60
+    },
+    {
+      "id": "juk-af-x-asan",
+      "program": "TpCoreJukAsan",
+      "test_case": "H-149 relay autofile X mode leaves no PRFILE for the next round (fixed)",
+      "kind": "control",
+      "finding": "H-149",
+      "expected": "PASS (fixed): after an X round aftulparam.lstf is NULL and the next round runs. Before the fix the next round read the freed PRFILE.",
+      "timeout": 60,
+      "needs_asan_runtime": true
+    },
+    {
+      "id": "juk-af-tcp",
+      "program": "TpCoreJuk",
+      "test_case": "H-151 relay autofile single-file mode with a TCP link sends and closes (fixed)",
+      "kind": "control",
+      "finding": "H-151",
+      "expected": "PASS (fixed): with a TCP file link (no socket) every round returns 0, the send thread clears aftulparam.lstf, and the file ends with one </HTML>.",
+      "timeout": 60
+    },
+    {
+      "id": "juk-af-tcp-asan",
+      "program": "TpCoreJukAsan",
+      "test_case": "H-151 relay autofile single-file mode with a TCP link sends and closes (fixed)",
+      "kind": "control",
+      "finding": "H-151",
+      "expected": "PASS (fixed): with a TCP file link (no socket) every round returns 0, the send thread clears aftulparam.lstf, and the file ends with one </HTML>.",
+      "timeout": 60,
+      "needs_asan_runtime": true
+    },
+    {
+      "id": "juk-af-n1",
+      "program": "TpCoreJuk",
+      "test_case": "H-149 N1 relay list mode after sendtcpfile (fixed)",
+      "kind": "control",
+      "finding": "H-149",
+      "expected": "PASS (fixed): sendtcpfile clears aftulparam.lstf and the sending flag; the next list-mode round writes the class file. Before the fix it closed the freed PRFILE again.",
+      "timeout": 60
+    },
+    {
+      "id": "juk-af-n1-asan",
+      "program": "TpCoreJukAsan",
+      "test_case": "H-149 N1 relay list mode after sendtcpfile (fixed)",
+      "kind": "control",
+      "finding": "H-149",
+      "expected": "PASS (fixed): sendtcpfile clears aftulparam.lstf and the sending flag; the next list-mode round writes the class file. Before the fix it closed the freed PRFILE again.",
+      "timeout": 60,
+      "needs_asan_runtime": true
+    },
+    {
+      "id": "hk-af-tcp",
+      "program": "TpCoreHk",
+      "test_case": "H-151 HK autofile with a TCP link: the thread clears the closed file (fixed)",
+      "kind": "control",
+      "finding": "H-151",
+      "expected": "PASS (fixed): with a TCP file link (no socket) every round returns 0, the send thread clears aftulparam.lstf, and the next round runs. Before the fix the next round read the freed PRFILE.",
+      "timeout": 60
+    },
+    {
+      "id": "hk-af-tcp-asan",
+      "program": "TpCoreHkAsan",
+      "test_case": "H-151 HK autofile with a TCP link: the thread clears the closed file (fixed)",
+      "kind": "control",
+      "finding": "H-151",
+      "expected": "PASS (fixed): with a TCP file link (no socket) every round returns 0, the send thread clears aftulparam.lstf, and the next round runs. Before the fix the next round read the freed PRFILE.",
+      "timeout": 60,
+      "needs_asan_runtime": true
+    },
+    {
+      "id": "hk-af-plain",
+      "program": "TpCoreHk",
+      "test_case": "H-151 HK autofile without a TCP link closes the file (control)",
+      "kind": "control",
+      "finding": "H-151",
+      "expected": "PASS: three rounds without a TCP link return 0 and leave aftulparam.lstf NULL.",
+      "timeout": 60
+    },
+    {
+      "id": "hk-af-plain-asan",
+      "program": "TpCoreHkAsan",
+      "test_case": "H-151 HK autofile without a TCP link closes the file (control)",
+      "kind": "control",
+      "finding": "H-151",
+      "expected": "PASS: three rounds without a TCP link return 0 and leave aftulparam.lstf NULL.",
+      "timeout": 60,
+      "needs_asan_runtime": true
     }
   ]
 }

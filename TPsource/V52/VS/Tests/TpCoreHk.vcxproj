@@ -164,6 +164,7 @@
     <ClCompile Include="..\..\Tests\core\HkPrintReadOnlyTests.cpp" />
     <ClCompile Include="..\..\Tests\core\HkSivuTulosteTests.cpp" />
     <ClCompile Include="..\..\Tests\core\HkRestDocTests.cpp" />
+    <ClCompile Include="..\..\Tests\core\HkAutofileTests.cpp" />
     <ClCompile Include="..\..\Hk\HkRestDoc.cpp" />
     <ClCompile Include="..\..\Tp\RestDocJson.cpp" />
     <ClCompile Include="..\..\Tp\PdfOutput.cpp" />

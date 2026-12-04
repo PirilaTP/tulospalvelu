@@ -33,6 +33,14 @@ It does not contain Caddy, the programs or any API keys.
    `TULOSPALVELU_PROXY_ROOT=C:\tulospalvelu-proxy`.
 6. Open `http://<address>/` in a browser: it opens the portal.
 
+Result pages of the program's automatic output file are served under `/results/` when the
+environment variable `TULOSPALVELU_RESULTS_DIR` points to the folder the program writes them to
+(a folder of its own, never the competition folder). Only HTML, XML, CSS and image files are
+served, and there is no directory listing: `/results/` shows `index.html` of that folder.
+
+The full deployment guide (Finnish), including Caddy as a Windows service and the firewall check
+before the competition: `doc/api/deploy/README.md` in the source repository.
+
 Caddy checks the program every 10 seconds (`/api/health`). If Caddy starts before the program, or
 the program restarts, `/api/...` answers `503` until the next successful check, at most about
 10 seconds. The applications retry by themselves.
