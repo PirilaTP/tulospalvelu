@@ -34,7 +34,9 @@
 #define RESTSAFETY_DEFINED
 
 #include <string>
+#include <vector>
 #include "RestConfig.h"
+#include "RestEvents.h"
 #include "RestHttp.h"
 #include "RestJson.h"
 #include "RestRoster.h"
@@ -107,7 +109,10 @@ struct SafetyContext {
 	int utcOffsetMin;
 	bool stale;               // V-TUR-9
 	SafetyParams params;
-	SafetyContext() : nowMs(0), utcOffsetMin(0), stale(false) {}
+	// V-TUR-8: the status events of the event buffer (when a dnf or dsq
+	// was recorded), or 0.
+	const std::vector<Event> *statusEvents;
+	SafetyContext() : nowMs(0), utcOffsetMin(0), stale(false), statusEvents(0) {}
 	long long nowClockMs() const;   // local ms of the day
 };
 
@@ -128,9 +133,25 @@ void writeLastSeen(JsonWriter &w, const RosterModel &m, const SafetyContext &c);
 bool writeChangeover(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
 	const HttpRequest &req, int &status, std::string &errCode, std::string &message);
 
+// GET /api/v1/safety/history (V-TUR-8): the number in the forest from
+// the first start to now every interval: started, not finished and not
+// dns; a dnf or dsq leaves at its status event in c.statusEvents, or,
+// when the event is no longer in the buffer, at the last observation
+// (counted in unknownExits). At most 1000 points, the newest kept.
+struct HistoryPoint {
+	long long clockMs;         // ms of the day
+	long long inForest;
+};
+void safetyHistory(const RosterModel &m, const SafetyContext &c, long long intervalMs,
+	std::vector<HistoryPoint> &points, long long &unknownExits);
+// interval_min 1..60 (default 5).
+bool writeHistory(JsonWriter &w, const RosterModel &m, const SafetyContext &c, const HttpRequest &req,
+	int &status, std::string &errCode, std::string &message);
+
 // The safety routes for the adapters: m null = 503 not_ready (the model
 // is built after the initial load), changeover in an individual
-// competition = 400.
+// competition = 400. format=csv (V-TUR-7) answers with the CSV body in
+// the result (HandlerResult::body, text/csv; delimiter=semicolon|comma).
 HandlerResult handleSafety(RouteId id, const HttpRequest &req, const RosterModel *m,
 	const SafetyContext &c, JsonWriter &out);
 

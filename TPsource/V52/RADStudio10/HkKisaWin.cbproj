@@ -1070,6 +1070,9 @@
         <CppCompile Include="..\Tp\PdfOutput.cpp">
             <BuildOrder>183</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestLinks.cpp">
+            <BuildOrder>184</BuildOrder>
+        </CppCompile>
         <None Include="..\Hk\BuildNo.h">
             <BuildOrder>103</BuildOrder>
         </None>

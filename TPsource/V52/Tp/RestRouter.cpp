@@ -55,6 +55,7 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_SAFETY_IN_FOREST, "GET", "/api/v1/safety/in-forest",       "getSafetyInForest",   ACCESS_ROLES, ROLE_SAFETY, DOMAIN_ANY },
 	{ R_V1_SAFETY_LAST_SEEN, "GET", "/api/v1/safety/last-seen",       "getSafetyLastSeen",   ACCESS_ROLES, ROLE_SAFETY, DOMAIN_ANY },
 	{ R_V1_SAFETY_CHANGEOVER, "GET", "/api/v1/safety/changeover",     "getSafetyChangeover", ACCESS_ROLES, ROLE_SAFETY, DOMAIN_RELAY_ONLY },
+	{ R_V1_SAFETY_HISTORY,  "GET", "/api/v1/safety/history",          "getSafetyHistory",    ACCESS_ROLES, ROLE_SAFETY, DOMAIN_ANY },
 	// Phase 4: result lists (requirements 5.11). A segment "{class}.html" is
 	// the parameter followed by a fixed suffix.
 	{ R_V1_RESULTS_CLASS_HTML, "GET", "/api/v1/results/classes/{class}.html", "getClassResultsHtml", ACCESS_ROLES, READ, DOMAIN_ANY },

@@ -19,10 +19,18 @@ public:
 	int stage() { return 1; }
 	long long dataVersion() { return 18234; }
 	SourceInfo source() { SourceInfo s; s.lastUpdateMs = lastUpdate; return s; }
-	HandlerResult handle(RouteId id, const RouteMatch &m, const HttpRequest &, RoleSet roles, JsonWriter &out)
+	HandlerResult handle(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles, JsonWriter &out)
 	{
 		calls++;
 		lastRoles = roles;
+		const std::string *f = req.param("format");
+		if (f && *f == "csv") {                 // another format (V-TUR-7)
+			HandlerResult r;
+			r.body = "a;b\r\n1;2\r\n";
+			r.contentType = "text/csv; charset=utf-8";
+			r.filename = "x.csv";
+			return r;
+		}
 		if (id == R_V1_CLASS_SPLITS) {
 			if (*m.param("class") != "H21")
 				return HandlerResult::fail(404, "class_not_found", "Unknown class.");
@@ -246,6 +254,17 @@ TEST_CASE("data responses carry the envelope (V-API-10)") {
 		"\"source\":{\"mode\":\"network-client\",\"last_update\":\"2026-06-14T14:32:03+03:00\","
 		"\"last_update_age_s\":2},\"name\":\"Testikisa\"}");
 	CHECK(d.lastRoles == ROLE_PUBLIC);
+}
+
+TEST_CASE("a handler's own format is sent without the envelope (V-TUR-7)") {
+	FakeData d;
+	RestService s(config(), app(), docs(), &d);
+	ServiceResult r = s.handle(get("/api/v1/competition?format=csv"), "10.0.0.1", NOW, 180);
+	REQUIRE(r.response.status == 200);
+	CHECK(r.response.body == "a;b\r\n1;2\r\n");
+	CHECK(*hdr(r.response, "Content-Type") == "text/csv; charset=utf-8");
+	CHECK(*hdr(r.response, "Content-Disposition") == "attachment; filename=\"x.csv\"");
+	CHECK(*hdr(r.response, "Cache-Control") == "no-cache");
 }
 
 TEST_CASE("handler errors and not_ready") {

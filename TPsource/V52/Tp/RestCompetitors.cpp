@@ -81,6 +81,8 @@ void identity(JsonWriter &w, const ClassModel &m, const ModelRow &r, const Compe
 			w.field("text", r.textId);
 		w.endObject();
 	}
+	if (c.background)
+		text(w, "background_url", c.backgroundUrl);   // V-KLP-4
 	bool finished = !r.points.empty() && r.points[0].timeMs >= 0;
 	w.field("status", iofStatus(r.status, finished));
 	w.field("status_code", std::string(1, r.status ? r.status : '-'));

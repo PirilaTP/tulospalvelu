@@ -148,6 +148,15 @@ bool classFilter(const RosterModel &m, const HttpRequest &req, int &classIdx, in
 struct ChangeoverSum {
 	long long before, waiting, finished;
 	ChangeoverSum() : before(0), waiting(0), finished(0) {}
+	void add(int rule)
+	{
+		if (rule == CHANGEOVER_BEFORE_START)
+			before++;
+		else if (rule == CHANGEOVER_WAITING)
+			waiting++;
+		else if (rule == CHANGEOVER_FINISHED_UNCHECKED)
+			finished++;
+	}
 	long long total() const { return before + waiting + finished; }
 };
 
@@ -285,95 +294,46 @@ int changeoverRule(const RosterRow &r, const RosterClass *c, long long now)
 
 // --------------------------------------------------------------- writers
 
-void writeSafetySummary(JsonWriter &w, const RosterModel &m, const SafetyContext &c)
-{
-	long long now = c.nowClockMs();
+namespace {
+
+// The counts of the summary (V-TUR-1, V-TUR-6), shared by JSON and CSV.
+struct SummaryData {
 	Counts total;
-	std::vector<Counts> bySlot(m.classes.size());
+	std::vector<Counts> bySlot;
 	std::map<std::string, Counts> byCourse, byStart;
 	std::map<std::string, long long> lastSeen;
 	std::set<int> teamsInForest;
-	for (size_t i = 0; i < m.rows.size(); i++) {
-		const RosterRow &r = m.rows[i];
-		RowSafety s = assessRow(r, classOf(m, r), now, c.params);
-		total.add(s);
-		if (r.slot >= 0)
-			bySlot[r.slot].add(s);
-		byCourse[r.course].add(s);
-		byStart[r.startPlace].add(s);
-		if (s.state == SAFETY_IN_FOREST) {
-			lastSeen[lastCodeKey(r)]++;
-			teamsInForest.insert(r.bib);
-		}
-	}
-	writeEnvelope(w, c);
-	w.key("totals").beginObject();
-	total.write(w);
-	if (m.relay)
-		w.field("teams_in_forest", (long long)teamsInForest.size());
-	w.endObject();
-	w.key("by_class").beginArray();
-	for (size_t i = 0; i < m.classes.size(); i++) {
-		const RosterClass &rc = m.classes[i];
-		if (rc.rows == 0)
-			continue;
-		w.beginObject().field("class", rc.name);
-		if (m.relay)
-			w.field("leg", rc.leg);
-		bySlot[i].write(w);
-		w.endObject();
-	}
-	w.endArray();
-	w.key("by_course").beginArray();
-	for (std::map<std::string, Counts>::const_iterator it = byCourse.begin(); it != byCourse.end(); ++it) {
-		w.beginObject();
-		if (it->first.empty())
-			w.fieldNull("course");
-		else
-			w.field("course", it->first);
-		it->second.write(w);
-		w.endObject();
-	}
-	w.endArray();
-	w.key("by_start").beginArray();
-	for (std::map<std::string, Counts>::const_iterator it = byStart.begin(); it != byStart.end(); ++it) {
-		w.beginObject();
-		if (it->first.empty())
-			w.fieldNull("start");
-		else
-			w.field("start", it->first);
-		it->second.write(w);
-		w.endObject();
-	}
-	w.endArray();
-	w.key("by_last_seen").beginArray();
-	for (std::map<std::string, long long>::const_iterator it = lastSeen.begin(); it != lastSeen.end(); ++it)
-		w.beginObject().field("code", it->first).field("count", it->second).endObject();
-	w.endArray();
-}
+};
 
-void writeLastSeen(JsonWriter &w, const RosterModel &m, const SafetyContext &c)
+void summaryData(const RosterModel &m, const SafetyContext &c, SummaryData &d)
 {
 	long long now = c.nowClockMs();
-	std::map<std::string, long long> lastSeen;
-	long long total = 0;
+	d.bySlot.assign(m.classes.size(), Counts());
 	for (size_t i = 0; i < m.rows.size(); i++) {
 		const RosterRow &r = m.rows[i];
-		if (assessRow(r, classOf(m, r), now, c.params).state != SAFETY_IN_FOREST)
-			continue;
-		lastSeen[lastCodeKey(r)]++;
-		total++;
+		RowSafety s = rest::assessRow(r, classOf(m, r), now, c.params);
+		d.total.add(s);
+		if (r.slot >= 0)
+			d.bySlot[r.slot].add(s);
+		d.byCourse[r.course].add(s);
+		d.byStart[r.startPlace].add(s);
+		if (s.state == SAFETY_IN_FOREST) {
+			d.lastSeen[lastCodeKey(r)]++;
+			d.teamsInForest.insert(r.bib);
+		}
 	}
-	writeEnvelope(w, c);
-	w.field("in_forest", total);
-	w.key("by_last_seen").beginArray();
-	for (std::map<std::string, long long>::const_iterator it = lastSeen.begin(); it != lastSeen.end(); ++it)
-		w.beginObject().field("code", it->first).field("count", it->second).endObject();
-	w.endArray();
 }
 
-bool writeInForest(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
-	const HttpRequest &req, int &status, std::string &errCode, std::string &message)
+// One row of the in-forest list (V-TUR-2) after the filters.
+struct ForestItem {
+	size_t row;
+	RowSafety s;
+	long distanceM;           // -1 = unknown or no split yet
+	long long expectedMs;     // expected finish, ms of day; -1 = none
+};
+
+bool collectInForest(const RosterModel &m, const SafetyContext &c, const HttpRequest &req,
+	std::vector<ForestItem> &items, int &status, std::string &errCode, std::string &message)
 {
 	int classIdx;
 	if (!classFilter(m, req, classIdx, status, errCode, message))
@@ -390,21 +350,21 @@ bool writeInForest(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
 	std::vector<std::vector<long long> > results(m.classes.size());
 	for (size_t i = 0; i < m.rows.size(); i++) {
 		const RosterRow &r = m.rows[i];
-		if (r.slot >= 0 && r.resultMs > 0 && isRunningStatus(r.status))
+		if (r.slot >= 0 && r.resultMs > 0 && rest::isRunningStatus(r.status))
 			results[r.slot].push_back(r.resultMs);
 	}
 	std::vector<long long> medians(m.classes.size());
 	for (size_t i = 0; i < medians.size(); i++)
 		medians[i] = median(results[i]);
 
-	writeEnvelope(w, c);
-	w.key("competitors").beginArray();
-	long long count = 0;
+	items.clear();
 	for (size_t i = 0; i < m.rows.size(); i++) {
 		const RosterRow &r = m.rows[i];
 		const RosterClass *rc = classOf(m, r);
-		RowSafety s = assessRow(r, rc, now, c.params);
-		if (s.state != SAFETY_IN_FOREST)
+		ForestItem it;
+		it.row = i;
+		it.s = rest::assessRow(r, rc, now, c.params);
+		if (it.s.state != SAFETY_IN_FOREST)
 			continue;
 		if (classIdx >= 0 && r.classIdx != classIdx)
 			continue;
@@ -414,7 +374,357 @@ bool writeInForest(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
 			continue;
 		if (last && *last != lastCodeKey(r))
 			continue;
-		count++;
+		it.distanceM = -1;
+		if (r.lastSplit > 0 && rc) {
+			if (!haveSplits[r.slot]) {
+				splits[r.slot] = rest::buildSplits(rc->splitDefs, rc->courses, rc->distance, -1000000);
+				haveSplits[r.slot] = 1;
+			}
+			const std::vector<SplitPoint> &sp = splits[r.slot];
+			if (r.lastSplit - 1 < (int)sp.size())
+				it.distanceM = sp[r.lastSplit - 1].distanceM;
+		}
+		long long med = r.slot >= 0 ? medians[r.slot] : -1;
+		it.expectedMs = med > 0 ? (it.s.startClockMs + med) % DAY_MS : -1;
+		items.push_back(it);
+	}
+	status = 200;
+	return true;
+}
+
+// The changeover estimate (V-TUR-10..15), shared by JSON and CSV.
+struct ChangeoverData {
+	ChangeoverSum total;
+	std::vector<ChangeoverSum> bySlot;
+	std::map<int, ChangeoverSum> byClass;
+	std::vector<std::pair<size_t, int> > runners;
+	bool list;
+};
+
+bool changeoverData(const RosterModel &m, const SafetyContext &c, const HttpRequest &req, ChangeoverData &d,
+	int &status, std::string &errCode, std::string &message)
+{
+	int classIdx;
+	if (!classFilter(m, req, classIdx, status, errCode, message))
+		return false;
+	int leg = 0;
+	const std::string *p = req.param("leg");
+	if (p) {
+		char *end = 0;
+		long v = strtol(p->c_str(), &end, 10);
+		if (p->empty() || *end || v < 1 || v > 99)
+			return fail(400, "invalid_parameter", "leg must be a leg number.", status, errCode, message);
+		leg = (int)v;
+	}
+	d.list = false;
+	p = req.param("list");
+	if (p) {
+		if (*p == "true")
+			d.list = true;
+		else if (*p != "false")
+			return fail(400, "invalid_parameter", "list must be true or false.", status, errCode, message);
+	}
+	long long now = c.nowClockMs();
+	d.bySlot.assign(m.classes.size(), ChangeoverSum());
+	for (size_t i = 0; i < m.rows.size(); i++) {
+		const RosterRow &r = m.rows[i];
+		if (classIdx >= 0 && r.classIdx != classIdx)
+			continue;
+		if (leg && r.leg != leg)
+			continue;
+		const RosterClass *rc = classOf(m, r);
+		int rule = rest::changeoverRule(r, rc, now);
+		if (rule == CHANGEOVER_NONE)
+			continue;
+		ChangeoverSum &a = d.byClass[r.classIdx];
+		ChangeoverSum *b = r.slot >= 0 ? &d.bySlot[r.slot] : 0;
+		d.total.add(rule);
+		a.add(rule);
+		if (b)
+			b->add(rule);
+		if (d.list)
+			d.runners.push_back(std::make_pair(i, rule));
+	}
+	status = 200;
+	return true;
+}
+
+const char *const CHANGEOVER_RULES[] = { "", "before_start", "waiting_for_handover", "finished_unchecked" };
+
+// Clock time of the day as hh:mm:ss (CSV); "" when unknown.
+std::string clockText(long long ms)
+{
+	if (ms < 0)
+		return std::string();
+	long long s = (ms / 1000) % 86400;
+	char b[16];
+	sprintf(b, "%02d:%02d:%02d", (int)(s / 3600), (int)(s / 60 % 60), (int)(s % 60));
+	return b;
+}
+
+// RFC 4180 style CSV with a BOM (spreadsheets read it as UTF-8) and CRLF.
+class Csv {
+public:
+	explicit Csv(char sep) : sep_(sep), first_(true), s_("\xEF\xBB\xBF") {}
+	Csv &cell(const std::string &v)
+	{
+		if (!first_)
+			s_ += sep_;
+		first_ = false;
+		bool quote = v.find_first_of(std::string(1, sep_) + "\"\r\n") != std::string::npos;
+		if (!quote) {
+			s_ += v;
+			return *this;
+		}
+		s_ += '"';
+		for (size_t i = 0; i < v.size(); i++) {
+			if (v[i] == '"')
+				s_ += '"';
+			s_ += v[i];
+		}
+		s_ += '"';
+		return *this;
+	}
+	Csv &cell(long long v) { return cell(itos(v)); }
+	Csv &cell(bool v) { return cell(std::string(v ? "true" : "false")); }
+	void end()
+	{
+		s_ += "\r\n";
+		first_ = true;
+	}
+	const std::string &str() const { return s_; }
+private:
+	char sep_;
+	bool first_;
+	std::string s_;
+};
+
+void countCells(Csv &csv, const Counts &k)
+{
+	csv.cell(k.registered).cell(k.startPassed).cell(k.dns).cell(k.inForest).cell(k.finished).cell(k.dnf)
+		.cell(k.dsq).cell(k.uncertain).cell(k.overdue);
+}
+
+std::string summaryCsv(const RosterModel &m, const SafetyContext &c, char sep)
+{
+	SummaryData d;
+	summaryData(m, c, d);
+	Csv csv(sep);
+	csv.cell(std::string("group")).cell(std::string("name")).cell(std::string("leg"))
+		.cell(std::string("registered")).cell(std::string("start_passed")).cell(std::string("dns"))
+		.cell(std::string("in_forest")).cell(std::string("finished")).cell(std::string("dnf"))
+		.cell(std::string("dsq")).cell(std::string("uncertain")).cell(std::string("overdue"));
+	csv.end();
+	csv.cell(std::string("total")).cell(std::string()).cell(std::string());
+	countCells(csv, d.total);
+	csv.end();
+	for (size_t i = 0; i < m.classes.size(); i++) {
+		if (m.classes[i].rows == 0)
+			continue;
+		csv.cell(std::string("class")).cell(m.classes[i].name);
+		if (m.relay)
+			csv.cell((long long)m.classes[i].leg);
+		else
+			csv.cell(std::string());
+		countCells(csv, d.bySlot[i]);
+		csv.end();
+	}
+	for (std::map<std::string, Counts>::const_iterator it = d.byCourse.begin(); it != d.byCourse.end(); ++it) {
+		csv.cell(std::string("course")).cell(it->first).cell(std::string());
+		countCells(csv, it->second);
+		csv.end();
+	}
+	for (std::map<std::string, Counts>::const_iterator it = d.byStart.begin(); it != d.byStart.end(); ++it) {
+		csv.cell(std::string("start")).cell(it->first).cell(std::string());
+		countCells(csv, it->second);
+		csv.end();
+	}
+	// The last seen point of those in the forest: the count in in_forest.
+	for (std::map<std::string, long long>::const_iterator it = d.lastSeen.begin(); it != d.lastSeen.end(); ++it) {
+		Counts k;
+		k.inForest = it->second;
+		csv.cell(std::string("last_seen")).cell(it->first).cell(std::string());
+		csv.cell(std::string()).cell(std::string()).cell(std::string()).cell(k.inForest);
+		for (int i = 0; i < 5; i++)
+			csv.cell(std::string());
+		csv.end();
+	}
+	return csv.str();
+}
+
+std::string lastSeenCsv(const RosterModel &m, const SafetyContext &c, char sep)
+{
+	SummaryData d;
+	summaryData(m, c, d);
+	Csv csv(sep);
+	csv.cell(std::string("code")).cell(std::string("count"));
+	csv.end();
+	for (std::map<std::string, long long>::const_iterator it = d.lastSeen.begin(); it != d.lastSeen.end(); ++it) {
+		csv.cell(it->first).cell(it->second);
+		csv.end();
+	}
+	return csv.str();
+}
+
+std::string inForestCsv(const RosterModel &m, const std::vector<ForestItem> &items, char sep)
+{
+	Csv csv(sep);
+	static const char *const HEAD[] = { "bib", "leg", "name", "club", "class", "course", "start_place",
+		"start_time", "running_time", "last_code", "last_index", "last_time", "distance_m", "expected_finish",
+		"card", "overdue", "limit_source", "uncertain", "uncertain_reason", "status_code", 0 };
+	for (int i = 0; HEAD[i]; i++)
+		if (m.relay || std::string(HEAD[i]) != "leg")
+			csv.cell(std::string(HEAD[i]));
+	csv.end();
+	for (size_t k = 0; k < items.size(); k++) {
+		const ForestItem &it = items[k];
+		const RosterRow &r = m.rows[it.row];
+		const RosterClass *rc = classOf(m, r);
+		csv.cell((long long)r.bib);
+		if (m.relay)
+			csv.cell((long long)r.leg);
+		csv.cell(r.name).cell(r.club).cell(rc ? rc->name : std::string()).cell(r.course).cell(r.startPlace);
+		csv.cell(clockText(it.s.startClockMs)).cell(rest::formatDuration(it.s.runningMs, 0, false));
+		if (r.lastSplit > 0) {
+			csv.cell(r.lastCode > 0 ? itos(r.lastCode) : std::string()).cell((long long)r.lastSplit)
+				.cell(clockText(r.lastClockMs));
+			csv.cell(it.distanceM >= 0 ? itos(it.distanceM) : std::string());
+		}
+		else
+			csv.cell(std::string()).cell(std::string()).cell(std::string()).cell(std::string());
+		csv.cell(clockText(it.expectedMs));
+		csv.cell(r.card > 0 ? itos(r.card) : std::string());
+		csv.cell(it.s.overdue).cell(std::string(it.s.limitSource ? it.s.limitSource : ""));
+		csv.cell(it.s.uncertain).cell(std::string(it.s.uncertainReason ? it.s.uncertainReason : ""));
+		csv.cell(std::string(1, r.status));
+		csv.end();
+	}
+	return csv.str();
+}
+
+std::string changeoverCsv(const RosterModel &m, const ChangeoverData &d, char sep)
+{
+	Csv csv(sep);
+	if (d.list) {
+		csv.cell(std::string("bib")).cell(std::string("leg")).cell(std::string("class"))
+			.cell(std::string("name")).cell(std::string("club")).cell(std::string("reason"));
+		csv.end();
+		for (size_t k = 0; k < d.runners.size(); k++) {
+			const RosterRow &r = m.rows[d.runners[k].first];
+			const RosterClass *rc = classOf(m, r);
+			csv.cell((long long)r.bib).cell((long long)r.leg).cell(rc ? rc->name : std::string())
+				.cell(r.name).cell(r.club).cell(std::string(CHANGEOVER_RULES[d.runners[k].second]));
+			csv.end();
+		}
+		return csv.str();
+	}
+	csv.cell(std::string("class")).cell(std::string("leg")).cell(std::string("waiting_before_start"))
+		.cell(std::string("waiting_for_handover")).cell(std::string("finished_unchecked"))
+		.cell(std::string("total"));
+	csv.end();
+	for (size_t i = 0; i < m.classes.size(); i++) {
+		const ChangeoverSum &s = d.bySlot[i];
+		if (s.total() == 0)
+			continue;
+		csv.cell(m.classes[i].name).cell((long long)m.classes[i].leg).cell(s.before).cell(s.waiting)
+			.cell(s.finished).cell(s.total());
+		csv.end();
+	}
+	return csv.str();
+}
+
+bool historyInterval(const HttpRequest &req, long long &intervalMs, int &status, std::string &errCode,
+	std::string &message)
+{
+	intervalMs = 5 * 60000LL;
+	const std::string *p = req.param("interval_min");
+	if (p) {
+		char *end = 0;
+		long v = strtol(p->c_str(), &end, 10);
+		if (p->empty() || *end || v < 1 || v > 60)
+			return fail(400, "invalid_parameter", "interval_min must be 1..60.", status, errCode, message);
+		intervalMs = v * 60000LL;
+	}
+	return true;
+}
+
+} // namespace
+
+void writeSafetySummary(JsonWriter &w, const RosterModel &m, const SafetyContext &c)
+{
+	SummaryData d;
+	summaryData(m, c, d);
+	writeEnvelope(w, c);
+	w.key("totals").beginObject();
+	d.total.write(w);
+	if (m.relay)
+		w.field("teams_in_forest", (long long)d.teamsInForest.size());
+	w.endObject();
+	w.key("by_class").beginArray();
+	for (size_t i = 0; i < m.classes.size(); i++) {
+		const RosterClass &rc = m.classes[i];
+		if (rc.rows == 0)
+			continue;
+		w.beginObject().field("class", rc.name);
+		if (m.relay)
+			w.field("leg", rc.leg);
+		d.bySlot[i].write(w);
+		w.endObject();
+	}
+	w.endArray();
+	w.key("by_course").beginArray();
+	for (std::map<std::string, Counts>::const_iterator it = d.byCourse.begin(); it != d.byCourse.end(); ++it) {
+		w.beginObject();
+		if (it->first.empty())
+			w.fieldNull("course");
+		else
+			w.field("course", it->first);
+		it->second.write(w);
+		w.endObject();
+	}
+	w.endArray();
+	w.key("by_start").beginArray();
+	for (std::map<std::string, Counts>::const_iterator it = d.byStart.begin(); it != d.byStart.end(); ++it) {
+		w.beginObject();
+		if (it->first.empty())
+			w.fieldNull("start");
+		else
+			w.field("start", it->first);
+		it->second.write(w);
+		w.endObject();
+	}
+	w.endArray();
+	w.key("by_last_seen").beginArray();
+	for (std::map<std::string, long long>::const_iterator it = d.lastSeen.begin(); it != d.lastSeen.end(); ++it)
+		w.beginObject().field("code", it->first).field("count", it->second).endObject();
+	w.endArray();
+}
+
+void writeLastSeen(JsonWriter &w, const RosterModel &m, const SafetyContext &c)
+{
+	SummaryData d;
+	summaryData(m, c, d);
+	writeEnvelope(w, c);
+	w.field("in_forest", d.total.inForest);
+	w.key("by_last_seen").beginArray();
+	for (std::map<std::string, long long>::const_iterator it = d.lastSeen.begin(); it != d.lastSeen.end(); ++it)
+		w.beginObject().field("code", it->first).field("count", it->second).endObject();
+	w.endArray();
+}
+
+bool writeInForest(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
+	const HttpRequest &req, int &status, std::string &errCode, std::string &message)
+{
+	std::vector<ForestItem> items;
+	if (!collectInForest(m, c, req, items, status, errCode, message))
+		return false;
+	writeEnvelope(w, c);
+	w.key("competitors").beginArray();
+	for (size_t k = 0; k < items.size(); k++) {
+		const ForestItem &it = items[k];
+		const RosterRow &r = m.rows[it.row];
+		const RosterClass *rc = classOf(m, r);
+		const RowSafety &s = it.s;
 		w.beginObject();
 		w.field("bib", r.bib);
 		if (m.relay)
@@ -441,27 +751,15 @@ bool writeInForest(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
 				w.fieldNull("control_code");
 			w.field("index", r.lastSplit);
 			writeClock(w, "time", m, r.lastClockMs, c.utcOffsetMin);
-			long dist = -1;
-			if (rc) {
-				if (!haveSplits[r.slot]) {
-					splits[r.slot] = buildSplits(rc->splitDefs, rc->courses, rc->distance, -1000000);
-					haveSplits[r.slot] = 1;
-				}
-				const std::vector<SplitPoint> &sp = splits[r.slot];
-				if (r.lastSplit - 1 < (int)sp.size())
-					dist = sp[r.lastSplit - 1].distanceM;
-			}
-			if (dist >= 0)
-				w.field("distance_m", (long long)dist);
+			if (it.distanceM >= 0)
+				w.field("distance_m", (long long)it.distanceM);
 			else
 				w.fieldNull("distance_m");
 			w.endObject();
 		} else {
 			w.fieldNull("last_seen");
 		}
-		long long med = r.slot >= 0 ? medians[r.slot] : -1;
-		writeClock(w, "expected_finish", m, med > 0 ? (s.startClockMs + med) % (24LL * 3600 * 1000) : -1,
-			c.utcOffsetMin);
+		writeClock(w, "expected_finish", m, it.expectedMs, c.utcOffsetMin);
 		if (r.card > 0)
 			w.field("card", r.card);
 		else
@@ -483,7 +781,7 @@ bool writeInForest(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
 		w.endObject();
 	}
 	w.endArray();
-	w.field("count", count);
+	w.field("count", (long long)items.size());
 	status = 200;
 	return true;
 }
@@ -491,73 +789,19 @@ bool writeInForest(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
 bool writeChangeover(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
 	const HttpRequest &req, int &status, std::string &errCode, std::string &message)
 {
-	int classIdx;
-	if (!classFilter(m, req, classIdx, status, errCode, message))
+	ChangeoverData d;
+	if (!changeoverData(m, c, req, d, status, errCode, message))
 		return false;
-	int leg = 0;
-	const std::string *p = req.param("leg");
-	if (p) {
-		char *end = 0;
-		long v = strtol(p->c_str(), &end, 10);
-		if (p->empty() || *end || v < 1 || v > 99)
-			return fail(400, "invalid_parameter", "leg must be a leg number.", status, errCode, message);
-		leg = (int)v;
-	}
-	bool list = false;
-	p = req.param("list");
-	if (p) {
-		if (*p == "true")
-			list = true;
-		else if (*p != "false")
-			return fail(400, "invalid_parameter", "list must be true or false.", status, errCode, message);
-	}
 	long long now = c.nowClockMs();
-
-	ChangeoverSum total;
-	std::vector<ChangeoverSum> bySlot(m.classes.size());
-	std::map<int, ChangeoverSum> byClass;
-	std::vector<std::pair<size_t, int> > runners;
-	for (size_t i = 0; i < m.rows.size(); i++) {
-		const RosterRow &r = m.rows[i];
-		if (classIdx >= 0 && r.classIdx != classIdx)
-			continue;
-		if (leg && r.leg != leg)
-			continue;
-		const RosterClass *rc = classOf(m, r);
-		int rule = changeoverRule(r, rc, now);
-		if (rule == CHANGEOVER_NONE)
-			continue;
-		ChangeoverSum &a = byClass[r.classIdx];
-		ChangeoverSum *b = r.slot >= 0 ? &bySlot[r.slot] : 0;
-		if (rule == CHANGEOVER_BEFORE_START) {
-			total.before++;
-			a.before++;
-			if (b)
-				b->before++;
-		} else if (rule == CHANGEOVER_WAITING) {
-			total.waiting++;
-			a.waiting++;
-			if (b)
-				b->waiting++;
-		} else {
-			total.finished++;
-			a.finished++;
-			if (b)
-				b->finished++;
-		}
-		if (list)
-			runners.push_back(std::make_pair(i, rule));
-	}
-
 	writeEnvelope(w, c);
 	w.key("total").beginObject()
-		.field("waiting_before_start", total.before)
-		.field("waiting_for_handover", total.waiting)
-		.field("finished_unchecked", total.finished)
-		.field("total", total.total())
+		.field("waiting_before_start", d.total.before)
+		.field("waiting_for_handover", d.total.waiting)
+		.field("finished_unchecked", d.total.finished)
+		.field("total", d.total.total())
 		.endObject();
 	w.key("by_class").beginArray();
-	for (std::map<int, ChangeoverSum>::const_iterator it = byClass.begin(); it != byClass.end(); ++it) {
+	for (std::map<int, ChangeoverSum>::const_iterator it = d.byClass.begin(); it != d.byClass.end(); ++it) {
 		const RosterClass *rc = 0;
 		for (size_t i = 0; i < m.classes.size() && !rc; i++)
 			if (m.classes[i].classIdx == it->first)
@@ -575,22 +819,21 @@ bool writeChangeover(JsonWriter &w, const RosterModel &m, const SafetyContext &c
 	w.endArray();
 	w.key("by_leg").beginArray();
 	for (size_t i = 0; i < m.classes.size(); i++) {
-		if (bySlot[i].total() == 0)
+		if (d.bySlot[i].total() == 0)
 			continue;
 		w.beginObject()
 			.field("class", m.classes[i].name)
 			.field("leg", m.classes[i].leg)
-			.field("waiting_before_start", bySlot[i].before)
-			.field("waiting_for_handover", bySlot[i].waiting)
-			.field("finished_unchecked", bySlot[i].finished)
+			.field("waiting_before_start", d.bySlot[i].before)
+			.field("waiting_for_handover", d.bySlot[i].waiting)
+			.field("finished_unchecked", d.bySlot[i].finished)
 			.endObject();
 	}
 	w.endArray();
-	if (list) {
-		static const char *const RULES[] = { "", "before_start", "waiting_for_handover", "finished_unchecked" };
+	if (d.list) {
 		w.key("runners").beginArray();
-		for (size_t k = 0; k < runners.size(); k++) {
-			const RosterRow &r = m.rows[runners[k].first];
+		for (size_t k = 0; k < d.runners.size(); k++) {
+			const RosterRow &r = m.rows[d.runners[k].first];
 			const RosterClass *rc = classOf(m, r);
 			w.beginObject()
 				.field("bib", r.bib)
@@ -598,7 +841,7 @@ bool writeChangeover(JsonWriter &w, const RosterModel &m, const SafetyContext &c
 				.field("class", rc ? rc->name : std::string())
 				.field("name", r.name)
 				.field("club", r.club)
-				.field("reason", RULES[runners[k].second])
+				.field("reason", CHANGEOVER_RULES[d.runners[k].second])
 				.endObject();
 		}
 		w.endArray();
@@ -607,30 +850,194 @@ bool writeChangeover(JsonWriter &w, const RosterModel &m, const SafetyContext &c
 	return true;
 }
 
+void safetyHistory(const RosterModel &m, const SafetyContext &c, long long intervalMs,
+	std::vector<HistoryPoint> &points, long long &unknownExits)
+{
+	points.clear();
+	unknownExits = 0;
+	if (intervalMs <= 0)
+		intervalMs = 5 * 60000LL;
+	long long now = c.nowClockMs();
+	// The latest status event of each competitor or runner: when a dnf or
+	// dsq was recorded (the program does not keep the time of a status).
+	std::map<std::pair<int, int>, const Event *> lastStatus;
+	if (c.statusEvents)
+		for (size_t i = 0; i < c.statusEvents->size(); i++) {
+			const Event &e = (*c.statusEvents)[i];
+			if (e.type == EVENT_STATUS)
+				lastStatus[std::make_pair(e.record, e.leg)] = &e;
+		}
+	// Times relative to now (<= 0), so that a night race over midnight works.
+	std::vector<std::pair<long long, long long> > spans;   // start, exit (1 = still in the forest)
+	long long first = 0;
+	for (size_t i = 0; i < m.rows.size(); i++) {
+		const RosterRow &r = m.rows[i];
+		RowSafety s = assessRow(r, classOf(m, r), now, c.params);
+		if (s.state == SAFETY_NOT_COUNTED || s.state == SAFETY_DNS || s.state == SAFETY_NOT_STARTED ||
+			s.startClockMs < 0 || !s.startPassed)
+			continue;
+		long long start = clockDiff(s.startClockMs, now);
+		long long exit = 1;
+		if (s.state == SAFETY_FINISHED) {
+			long long f = r.finishClockMs >= 0 ? r.finishClockMs :
+				(r.resultMs > 0 ? (s.startClockMs + r.resultMs) % DAY_MS : -1);
+			exit = f >= 0 ? clockDiff(f, now) : start;
+		}
+		else if (s.state == SAFETY_DNF || s.state == SAFETY_DSQ) {
+			std::map<std::pair<int, int>, const Event *>::const_iterator it =
+				lastStatus.find(std::make_pair(r.record, r.leg));
+			long long t = -1;
+			if (it != lastStatus.end() && (it->second->status == 'K' || it->second->status == 'H')) {
+				const Event &e = *it->second;
+				t = e.clockMs >= 0 ? e.clockMs :
+					((e.recordedAtMs + (long long)c.utcOffsetMin * 60000) % DAY_MS + DAY_MS) % DAY_MS;
+			}
+			else {
+				// Not in the buffer any more: the last observation, or the start.
+				unknownExits++;
+				t = r.lastClockMs >= 0 ? r.lastClockMs : s.startClockMs;
+			}
+			exit = clockDiff(t, now);
+		}
+		if (exit != 1 && exit > 0)
+			exit = 0;
+		spans.push_back(std::make_pair(start, exit));
+		if (start < first)
+			first = start;
+	}
+	// Points from the first start to now, at most 1000 (the newest kept).
+	long long steps = (-first + intervalMs - 1) / intervalMs;
+	if (steps > 999)
+		steps = 999;
+	for (long long k = steps; k >= 0; k--) {
+		long long t = -k * intervalMs;
+		long long n = 0;
+		for (size_t i = 0; i < spans.size(); i++)
+			if (spans[i].first <= t && (spans[i].second == 1 || spans[i].second > t))
+				n++;
+		HistoryPoint p;
+		p.clockMs = ((now + t) % DAY_MS + DAY_MS) % DAY_MS;
+		p.inForest = n;
+		points.push_back(p);
+	}
+}
+
+bool writeHistory(JsonWriter &w, const RosterModel &m, const SafetyContext &c, const HttpRequest &req,
+	int &status, std::string &errCode, std::string &message)
+{
+	long long interval;
+	if (!historyInterval(req, interval, status, errCode, message))
+		return false;
+	std::vector<HistoryPoint> pts;
+	long long unknown = 0;
+	safetyHistory(m, c, interval, pts, unknown);
+	writeEnvelope(w, c);
+	w.field("interval_min", interval / 60000);
+	w.field("unknown_exits", unknown);
+	w.key("points").beginArray();
+	for (size_t i = 0; i < pts.size(); i++) {
+		w.beginObject();
+		writeClock(w, "time", m, pts[i].clockMs, c.utcOffsetMin);
+		w.field("in_forest", pts[i].inForest);
+		w.endObject();
+	}
+	w.endArray();
+	status = 200;
+	return true;
+}
+
+namespace {
+
+HandlerResult csvResult(const std::string &body, const char *name)
+{
+	HandlerResult r;
+	r.body = body;
+	r.contentType = "text/csv; charset=utf-8";
+	r.filename = name;
+	return r;
+}
+
+} // namespace
+
 HandlerResult handleSafety(RouteId id, const HttpRequest &req, const RosterModel *m,
 	const SafetyContext &c, JsonWriter &out)
 {
+	// format=csv for the search organisation (V-TUR-7); the separator is
+	// a semicolon (spreadsheets in Finnish), delimiter=comma for a comma.
+	bool csv = false;
+	char sep = ';';
+	const std::string *f = req.param("format");
+	if (f) {
+		if (*f == "csv")
+			csv = true;
+		else if (*f != "json")
+			return HandlerResult::fail(400, "invalid_parameter", "format must be json or csv.");
+	}
+	const std::string *dl = req.param("delimiter");
+	if (dl) {
+		if (*dl == "comma")
+			sep = ',';
+		else if (*dl != "semicolon")
+			return HandlerResult::fail(400, "invalid_parameter", "delimiter must be semicolon or comma.");
+	}
 	if (!m)
 		return HandlerResult::fail(503, "not_ready", "The competition model is not built yet.");
 	int status = 200;
 	std::string code, message;
 	switch (id) {
 	case R_V1_SAFETY_SUMMARY:
+		if (csv)
+			return csvResult(summaryCsv(*m, c, sep), "safety-summary.csv");
 		writeSafetySummary(out, *m, c);
 		return HandlerResult();
 	case R_V1_SAFETY_LAST_SEEN:
+		if (csv)
+			return csvResult(lastSeenCsv(*m, c, sep), "safety-last-seen.csv");
 		writeLastSeen(out, *m, c);
 		return HandlerResult();
 	case R_V1_SAFETY_IN_FOREST:
+		if (csv) {
+			std::vector<ForestItem> items;
+			if (!collectInForest(*m, c, req, items, status, code, message))
+				return HandlerResult::fail(status, code.c_str(), message);
+			return csvResult(inForestCsv(*m, items, sep), "safety-in-forest.csv");
+		}
 		if (!writeInForest(out, *m, c, req, status, code, message))
 			return HandlerResult::fail(status, code.c_str(), message);
 		return HandlerResult();
 	case R_V1_SAFETY_CHANGEOVER:
 		if (!m->relay)
 			return HandlerResult::fail(400, "relay_only", "The changeover area exists only in relays.");
+		if (csv) {
+			ChangeoverData d;
+			if (!changeoverData(*m, c, req, d, status, code, message))
+				return HandlerResult::fail(status, code.c_str(), message);
+			return csvResult(changeoverCsv(*m, d, sep), "safety-changeover.csv");
+		}
 		if (!writeChangeover(out, *m, c, req, status, code, message))
 			return HandlerResult::fail(status, code.c_str(), message);
 		return HandlerResult();
+	case R_V1_SAFETY_HISTORY: {
+		if (csv) {
+			long long interval;
+			if (!historyInterval(req, interval, status, code, message))
+				return HandlerResult::fail(status, code.c_str(), message);
+			std::vector<HistoryPoint> pts;
+			long long unknown = 0;
+			safetyHistory(*m, c, interval, pts, unknown);
+			Csv t(sep);
+			t.cell(std::string("time")).cell(std::string("in_forest"));
+			t.end();
+			for (size_t i = 0; i < pts.size(); i++) {
+				t.cell(clockText(pts[i].clockMs)).cell(pts[i].inForest);
+				t.end();
+			}
+			return csvResult(t.str(), "safety-history.csv");
+		}
+		if (!writeHistory(out, *m, c, req, status, code, message))
+			return HandlerResult::fail(status, code.c_str(), message);
+		return HandlerResult();
+	}
 	default:
 		return HandlerResult::fail(404, "not_found", "Unknown path.");
 	}

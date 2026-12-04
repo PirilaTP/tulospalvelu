@@ -826,7 +826,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 	int utcOff = restUtcOffsetMinutes();
 
 	if (id == R_V1_SAFETY_SUMMARY || id == R_V1_SAFETY_IN_FOREST || id == R_V1_SAFETY_LAST_SEEN ||
-		id == R_V1_SAFETY_CHANGEOVER) {
+		id == R_V1_SAFETY_CHANGEOVER || id == R_V1_SAFETY_HISTORY) {
 		// Safety picture from the competition model (V-TUR-*, V-VM-5).
 		SafetyContext sc;
 		sc.nowMs = restNowMs();
@@ -836,6 +836,17 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		bool cards = kilpparam.badgelaji == L'E' || kilpparam.badgelaji == L'I';
 		if (!safetyParams(restApiSafetyConfig(), cards, req, sc.params, msg))
 			return HandlerResult::fail(400, "invalid_parameter", msg);
+		// History (V-TUR-8): when the dnf and dsq were recorded.
+		EventQueryResult statusEvents;
+		EventLog *log = vEventLog;
+		if (id == R_V1_SAFETY_HISTORY && log) {
+			EventQuery q;
+			q.limit = 0;
+			q.newestFirst = false;
+			q.typeMask = 1u << EVENT_STATUS;
+			statusEvents = log->query(q);
+			sc.statusEvents = &statusEvents.events;
+		}
 		SnapshotRef r = vRoster ? vRoster->acquire() : SnapshotRef();
 		return handleSafety(id, req, r.empty() ? 0 : r.as<RosterModel>(), sc, out);
 	}
@@ -872,6 +883,12 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		c.visibilityLimit = limit;
 		c.relay = true;
 		c.showIds = (roles & ROLE_COMMENTATOR) != 0;
+		{
+			// Background link of the program's "Tietoa" button (V-KLP-4).
+			const ModelRow &mr = model.as<ClassModel>()->rows[modelRow];
+			c.background = true;
+			c.backgroundUrl = restApiBackgroundUrl(mr.nationalId, mr.iofId, mr.country);
+		}
 		writeCompetitorDetail(out, *model.as<ClassModel>(), modelRow, c);
 		return HandlerResult();
 	}

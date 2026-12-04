@@ -645,6 +645,18 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 						sendError(res, &req, hr.status, hr.error, hr.message);
 						break;
 					}
+					if (!hr.contentType.empty()) {
+						// Another format than JSON (CSV, V-TUR-7): no envelope, not cached.
+						res.response = HttpResponse();
+						res.response.status = 200;
+						baseHeaders(res.response, &req);
+						res.response.setHeader("Content-Type", hr.contentType);
+						res.response.setHeader("Cache-Control", "no-cache");
+						if (!hr.filename.empty())
+							res.response.setHeader("Content-Disposition", "attachment; filename=\"" + hr.filename + "\"");
+						res.response.body = hr.body;
+						break;
+					}
 					w.endObject();
 					if (!w.ok()) {
 						sendError(res, &req, 500, "internal_error", "Response could not be formed.");

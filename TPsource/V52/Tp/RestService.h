@@ -85,6 +85,11 @@ struct HandlerResult {
 	int status;                // 200, or an error status
 	std::string error;         // error code when status != 200
 	std::string message;
+	// Set by a handler that answers with another format than the JSON
+	// envelope (CSV, V-TUR-7): the body is sent as it is.
+	std::string body;
+	std::string contentType;
+	std::string filename;       // Content-Disposition attachment, or empty
 	HandlerResult() : status(200) {}
 	static HandlerResult fail(int st, const char *code, const std::string &msg)
 	{

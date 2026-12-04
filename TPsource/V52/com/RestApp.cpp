@@ -15,6 +15,7 @@
 #include "RestDocWorker.h"
 #include "RestLock.h"
 #include "RestLog.h"
+#include "RestLinks.h"
 
 static std::wstring restParam;
 static bool restRequested = false;
@@ -42,6 +43,11 @@ static DocWorker *docWorker = 0;
 
 static CRITICAL_SECTION logLock;
 static bool logLockInit = false;
+static CRITICAL_SECTION linkLock;     // background links (V-KLP-4)
+static BackgroundLinks links;
+static FILETIME linksTime;
+static DWORD linksChecked;
+static bool linksRead = false;
 static LogFile logFile;
 
 // Opens the log as configured (log.file empty = no log, finding 5).
@@ -160,6 +166,7 @@ bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error, D
 		return true;
 	if (!logLockInit) {
 		InitializeCriticalSection(&logLock);
+		InitializeCriticalSection(&linkLock);
 		logLockInit = true;
 	}
 	{
@@ -316,6 +323,35 @@ void restApiClearDocuments(void)
 {
 	if (docStore)
 		docStore->clear();
+}
+
+std::string restApiBackgroundUrl(long long nationalId, long long iofId, const std::string &country)
+{
+	if (!logLockInit)
+		return std::string();
+	CsGuard guard(&linkLock);
+	DWORD now = GetTickCount();
+	if (!linksRead || now - linksChecked > 10000) {
+		linksChecked = now;
+		WIN32_FILE_ATTRIBUTE_DATA a;
+		if (!GetFileAttributesExW(L"Tietolista.txt", GetFileExInfoStandard, &a)) {
+			if (linksRead || links.size())
+				links.parse(std::string());
+			linksRead = true;
+		}
+		else if (!linksRead || CompareFileTime(&a.ftLastWriteTime, &linksTime) != 0) {
+			std::string text;
+			if (readFile(L"Tietolista.txt", text)) {
+				links.parse(text);
+				linksTime = a.ftLastWriteTime;
+				linksRead = true;
+				char n[32];
+				sprintf(n, "%lu", (unsigned long)links.size());
+				restApiLog(std::string("background links read from Tietolista.txt: ") + n);
+			}
+		}
+	}
+	return links.find(nationalId, iofId, country);
 }
 
 } // namespace rest

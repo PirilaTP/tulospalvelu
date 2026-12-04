@@ -399,3 +399,118 @@ TEST_CASE("Safety: route handler")
 	ok.beginObject();
 	CHECK(handleSafety(R_V1_SAFETY_LAST_SEEN, get("/x"), &m, c, ok).status == 200);
 }
+
+TEST_CASE("Safety: CSV of every list (V-TUR-7)")
+{
+	RosterModel m;
+	model(m);
+	SafetyContext c = context(11 * H);
+	JsonWriter w;
+	w.beginObject();
+	HandlerResult s = handleSafety(R_V1_SAFETY_SUMMARY, get("/x?format=csv"), &m, c, w);
+	REQUIRE(s.status == 200);
+	CHECK(s.contentType == "text/csv; charset=utf-8");
+	CHECK(s.filename == "safety-summary.csv");
+	CHECK(s.body.compare(0, 3, "\xEF\xBB\xBF") == 0);   // UTF-8 for spreadsheets
+	CHECK(s.body.find("group;name;leg;registered;start_passed;dns;in_forest;finished;dnf;dsq;uncertain;overdue\r\n")
+		!= std::string::npos);
+	// Totals as in the JSON summary: 7 counted, 2 in the forest.
+	CHECK(s.body.find("\r\ntotal;;;7;6;1;2;2;1;0;") != std::string::npos);
+	CHECK(s.body.find("\r\nclass;H21;;") != std::string::npos);
+	CHECK(s.body.find("\r\nlast_seen;150;;;;;1;") != std::string::npos);
+
+	HandlerResult f = handleSafety(R_V1_SAFETY_IN_FOREST, get("/x?format=csv&delimiter=comma"), &m, c, w);
+	REQUIRE(f.status == 200);
+	CHECK(f.body.find("bib,name,club,class,course,start_place,start_time,running_time,last_code") !=
+		std::string::npos);
+	CHECK(f.body.find("\r\n1,N1,Club,H21,A,1,10:00:00,") != std::string::npos);
+	CHECK(f.body.find(",150,2,10:30:00,3400,") != std::string::npos);
+	CHECK(f.body.find(",2045678,") != std::string::npos);
+	CHECK(f.body.find("\r\n6,N6,Club,D21,") != std::string::npos);
+	CHECK(handleSafety(R_V1_SAFETY_IN_FOREST, get("/x?format=csv&class=Q"), &m, c, w).status == 404);
+
+	HandlerResult l = handleSafety(R_V1_SAFETY_LAST_SEEN, get("/x?format=csv"), &m, c, w);
+	CHECK(l.body == "\xEF\xBB\xBF" "code;count\r\n150;1\r\nstart;1\r\n");
+
+	// Quoting: a separator or a quote in a value.
+	m.rows[0].club = "Club; \"A\"";
+	HandlerResult q = handleSafety(R_V1_SAFETY_IN_FOREST, get("/x?format=csv"), &m, c, w);
+	CHECK(q.body.find(";\"Club; \"\"A\"\"\";") != std::string::npos);
+
+	CHECK(handleSafety(R_V1_SAFETY_SUMMARY, get("/x?format=xml"), &m, c, w).status == 400);
+	CHECK(handleSafety(R_V1_SAFETY_SUMMARY, get("/x?format=csv&delimiter=tab"), &m, c, w).status == 400);
+	// JSON stays the default: no body in the result.
+	JsonWriter j;
+	j.beginObject();
+	HandlerResult d = handleSafety(R_V1_SAFETY_SUMMARY, get("/x?format=json"), &m, c, j);
+	CHECK(d.status == 200);
+	CHECK(d.contentType.empty());
+}
+
+TEST_CASE("Safety: in the forest over time (V-TUR-8)")
+{
+	RosterModel m;
+	model(m);
+	SafetyContext c = context(11 * H);
+	std::vector<HistoryPoint> pts;
+	long long unknown = -1;
+	safetyHistory(m, c, 30 * MIN, pts, unknown);
+	REQUIRE(pts.size() == 3);
+	CHECK(pts[0].clockMs == 10 * H);
+	CHECK(pts[0].inForest == 3);           // 1, 2, 3 started at 10:00; the dnf left at once
+	CHECK(pts[1].inForest == 4);           // + 6 started at 10:30
+	CHECK(pts[2].clockMs == 11 * H);
+	CHECK(pts[2].inForest == 2);           // as the summary now: 1 and 6
+	CHECK(unknown == 1);                   // the dnf has no status event
+
+	// The status event of the dnf gives the time it left the forest.
+	m.rows[4].record = 5;
+	for (size_t i = 0; i < m.rows.size(); i++)
+		if (i != 4)
+			m.rows[i].record = 100 + (int)i;
+	std::vector<Event> ev;
+	Event e;
+	clearEvent(e);
+	e.type = EVENT_STATUS;
+	e.record = 5;
+	e.status = 'K';
+	e.clockMs = 10 * H + 40 * MIN;
+	ev.push_back(e);
+	c.statusEvents = &ev;
+	safetyHistory(m, c, 30 * MIN, pts, unknown);
+	REQUIRE(pts.size() == 3);
+	CHECK(pts[0].inForest == 4);
+	CHECK(pts[1].inForest == 5);
+	CHECK(pts[2].inForest == 2);
+	CHECK(unknown == 0);
+
+	// Over midnight: the start at 23:30, now 00:30.
+	RosterModel n;
+	model(n);
+	n.rows.clear();
+	n.rows.push_back(row(1, 0, 23 * H + 30 * MIN));
+	finishRoster(n);
+	SafetyContext night = context(30 * MIN);
+	safetyHistory(n, night, 30 * MIN, pts, unknown);
+	REQUIRE(pts.size() == 3);
+	CHECK(pts[0].clockMs == 23 * H + 30 * MIN);
+	CHECK(pts[0].inForest == 1);
+	CHECK(pts[2].clockMs == 30 * MIN);
+	CHECK(pts[2].inForest == 1);
+
+	// The route: JSON and CSV, interval_min 1..60.
+	JsonWriter w;
+	w.beginObject();
+	CHECK(handleSafety(R_V1_SAFETY_HISTORY, get("/x?interval_min=30"), &m, c, w).status == 200);
+	w.endObject();
+	REQUIRE(w.ok());
+	CHECK(w.str().find("\"interval_min\":30") != std::string::npos);
+	CHECK(w.str().find("\"in_forest\":5") != std::string::npos);
+	CHECK(w.str().find("\"time\":\"2026-06-14T10:30:00") != std::string::npos);
+	JsonWriter x;
+	x.beginObject();
+	HandlerResult h = handleSafety(R_V1_SAFETY_HISTORY, get("/x?interval_min=30&format=csv"), &m, c, x);
+	CHECK(h.body == "\xEF\xBB\xBF" "time;in_forest\r\n10:00:00;4\r\n10:30:00;5\r\n11:00:00;2\r\n");
+	CHECK(handleSafety(R_V1_SAFETY_HISTORY, get("/x?interval_min=0"), &m, c, x).status == 400);
+	CHECK(handleSafety(R_V1_SAFETY_HISTORY, get("/x?interval_min=61"), &m, c, x).status == 400);
+}

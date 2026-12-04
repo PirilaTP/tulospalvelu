@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11). |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6 aloitettu, osa 6a tehty (12.12). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -2498,3 +2498,100 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
 129. **Valmiin tiedoston odotus on enintään 30 s.** Taustatulostus kirjoittaa tiedoston `EndDoc`in
      jälkeen; työsäie odottaa sen ilman ohjelman lukkoja. Raja on sama kuin `documents.timeout_s`:n
      oletus.
+
+### 12.12 Erä 6: viimeistely
+
+Erä 6 on jaettu kolmeen osaan:
+- **6a, tietoominaisuudet:** CSV (V-TUR-7), aikasarja (V-TUR-8) ja taustatietolinkki (V-KLP-4).
+- **6b, kuvaukset ja sopimustestit:** ohjesivu (V-SPEC-6) ja sopimustestit (V-TST-2, V-PRX-9).
+- **6c, edustapalvelin ja käyttöönotto:** automaattitulosteiden jakelu H-149:n ja H-151:n
+  kanssa (V-PRX-6 b) ja käyttöönotto-ohje (V-DOK-2).
+
+#### 12.12.1 Osa 6a: CSV, aikasarja ja taustatietolinkki (tehty 2026-12-03)
+
+Luku kuvaa tehtyä koodia (laji A).
+
+**CSV (V-TUR-7).** Kaikki `safety`-listat (`summary`, `in-forest`, `last-seen`, `changeover` ja
+uusi `history`) palautuvat CSV:nä parametrilla `format=csv`.
+- Merkistö on UTF-8 tavujärjestysmerkillä (BOM), jotta taulukkolaskenta tunnistaa sen, ja rivit
+  päättyvät CRLF:ään.
+- Erotin on puolipiste, kuten suomenkielisessä taulukkolaskennassa ja ohjelman omassa CSV:ssä;
+  `delimiter=comma` vaihtaa sen pilkuksi. Arvot lainataan RFC 4180:n mukaan.
+- Ensimmäinen rivi on otsikkorivi, ja sarakkeet ovat samat kuin JSON-listan kentät. Kellonajat
+  ovat muotoa `hh:mm:ss`.
+- `summary` on yksi taulukko, jossa sarake `group` on `total`, `class`, `course`, `start` tai
+  `last_seen`. `changeover` antaa juoksijat, jos `list=true`, muuten osuuskohtaiset määrät.
+- Tiedostonimi on `safety-<lista>.csv` (`Content-Disposition: attachment`).
+- CSV:ssä ei ole kuorta (`generated`, `stale`), eikä sitä tallenneta vastausvälimuistiin.
+- Toteutus: `HandlerResult` sai kentät `body`, `contentType` ja `filename`. Palvelu lähettää ne
+  sellaisenaan, kun käsittelijä asettaa sisältötyypin. `RestSafety`-yksikössä laskenta on
+  erotettu omiksi funktioikseen (`summaryData`, `collectInForest`, `changeoverData`), joita
+  sekä JSON- että CSV-kirjoittaja käyttävät, joten muodot eivät voi erota luvuiltaan.
+
+**Aikasarja (V-TUR-8).** `GET /api/v1/safety/history?interval_min=5` (rooli `safety`) antaa
+maastossa olevien määrän ensimmäisestä lähdöstä nykyhetkeen `interval_min` minuutin välein (1–60,
+oletus 5, enintään 1000 pistettä, uusimmat säilytetään).
+- Kilpailija on maastossa lähdöstä maaliintuloon. Ei-lähteneet eivät ole maastossa koskaan.
+- Ohjelma ei tallenna, milloin keskeytys tai hylkäys merkittiin. Siksi keskeyttänyt tai hylätty
+  poistuu maastosta tapahtumapuskurin tilatapahtuman (`EVENT_STATUS`) ajassa. Jos tapahtuma on
+  jo poistunut puskurista (`events.buffer_size`), poistumisaikana käytetään viimeistä havaintoa
+  tai lähtöaikaa, ja määrä kerrotaan kentässä `unknown_exits`.
+- Keskiyön ylittävä kilpailu toimii samalla säännöllä kuin muu tilannekuva (`clockDiff`).
+- Viimeinen piste on sama kuin `summary`-listan `in_forest` samalla hetkellä.
+
+**Taustatietolinkki (V-KLP-4).** Kilpailijan tiedoissa (`GET /api/v1/competitors/{bib}`, viestissä
+`/teams/{bib}`) on kenttä `background_url`.
+- Ohjelman *Tietoa*-painike (`TFormKilpailijaOnline::BtnTietoaClick`) lataa linkkilistan vasta,
+  kun käyttäjä valitsee tiedoston. Rajapinta ei siksi käytä ohjelman listaa (`HenkLinkki`) vaan
+  lukee itse tiedoston `Tietolista.txt` kilpailuhakemistosta. Tiedosto luetaan uudelleen, kun
+  sen muutosaika muuttuu, ja muutosaika tarkistetaan enintään 10 sekunnin välein.
+- Jäsennys ja avain ovat samat kuin painikkeella (uusi puhdas yksikkö `Tp/RestLinks`):
+  - Avain on `lisno[0]` muodossa `%08d`, tai sen puuttuessa maa ja `lisno[1]` muodossa
+    `%3.3s%08d` isoin kirjaimin.
+  - Numeerinen avain verrataan kahdeksannumeroisena.
+  - `TIEDOSTO`-rivi on `#`-alkuisten linkkien alku.
+  - Sama avain kahdesti: ensimmäinen rivi voittaa.
+- Rajapinta antaa vain `http`- ja `https`-linkit. Tiedostolinkki osoittaisi ajanottokoneen
+  tiedostoon, josta muut koneet eivät hyödy.
+- Viestiohjelmassa *Tietoa*-painiketta ei ole. Rajapinta käyttää siellä samaa tiedostoa juoksijan
+  kansallisella tunnisteella.
+
+**Havainnot nykyisestä koodista (laji A):**
+- *Tietoa*-painike tunnistaa `TIEDOSTO`-rivin verkko-osoitteeksi vain etuliitteellä `HTTP:`.
+  `https://`-alkuinen perusosoite muutetaan siksi `file:///`-poluksi. Tätä ei ole ajettu.
+- Ei-numeerinen avain verrataan sellaisenaan, joten IOF-tunnisteella haettaessa tiedostossa on
+  oltava muoto `FIN00000500`, ei `FIN500`.
+
+**Testit:**
+- `RestSafetyTest`:
+  - Jokaisen listan CSV: otsikkorivi, luvut samat kuin JSON-yhteenvedossa, erotin, lainaus ja
+    virheelliset parametrit.
+  - Aikasarja ilman tilatapahtumaa ja sen kanssa, keskiyön ylitys sekä reitin JSON, CSV ja
+    `interval_min`-rajat.
+- `RestLinksTest`: avain, tiedoston säännöt (BOM, erottimet, `TIEDOSTO`, ensimmäinen osuma,
+  lyhyet rivit), Windows-1252-tiedosto ja vain `http(s)`-linkit.
+- `RestServiceTest`: käsittelijän oma muoto lähtee ilman kuorta oikein otsakkein.
+- Tulokset:
+  - REST-testit: MSVC 278/278, g++ kolmella tavalla 260/260.
+  - `kuvaukset.py tarkista` OK; OpenAPI-kuvaukseen on lisätty CSV-vastaukset, polku `history`
+    ja kenttä `background_url`.
+  - `build-gui.ps1` kääntää kaikki neljä GUI-projektia (216 s). Ensimmäinen yritys jäi IDE:n
+    virheikkunaan: bcc32 ei löydä nimettömän nimiavaruuden sisältä kutsuttuja `rest`-funktioita
+    ilman `rest::`-etuliitettä, minkä g++ ja MSVC hyväksyvät. Kutsut on nimetty.
+
+**Ei todennettu:**
+- `background_url` muuttuu, kun tiedosto muuttuu, mutta kilpailijavastauksen ETag lasketaan
+  lukumallin versiosta. Välimuistissa oleva vastaus voi siksi näyttää vanhan linkin, kunnes
+  kilpailijan tiedot muuttuvat.
+- Uusia reittejä ei ole ajettu GUI-ohjelmassa.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+130. **CSV:n erotin on oletuksena puolipiste ja merkistö UTF-8 BOM:lla.** Etsintäorganisaatio
+     avaa tiedoston todennäköisesti suomenkielisessä taulukkolaskennassa. Pilkku on valittavissa.
+131. **Keskeyttäneen ja hylätyn poistumisaika on tilatapahtuman aika.** Ohjelmassa ei ole muuta
+     tietoa; puskurista poistuneet näkyvät `unknown_exits`-kentässä.
+132. **Taustatietolinkki luetaan aina tiedostosta `Tietolista.txt`.** Käyttäjän *Tietoa*-
+     painikkeella valitsemaa muuta tiedostoa rajapinta ei tunne. Tiedostonimen voisi lisätä
+     asetuksiin, jos sille on tarvetta.
+133. **Vain `http`- ja `https`-linkit annetaan.**

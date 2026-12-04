@@ -25,6 +25,7 @@
 #include "RestEvents.h"
 #include "RestHttp.h"
 #include "RestJson.h"
+#include "RestLinks.h"
 #include "RestJsonReader.h"
 #include "RestModel.h"
 #include "RestPassings.h"

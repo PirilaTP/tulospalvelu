@@ -588,12 +588,16 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/MaxTimeMin' }
         - { $ref: '#/components/parameters/LeaderFactor' }
+        - { $ref: '#/components/parameters/SafetyFormat' }
+        - { $ref: '#/components/parameters/SafetyDelimiter' }
       responses:
         '200':
           description: OK.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SafetySummary' }
+            text/csv:
+              schema: { type: string }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -627,12 +631,16 @@ paths:
           schema: { type: string }
         - { $ref: '#/components/parameters/MaxTimeMin' }
         - { $ref: '#/components/parameters/LeaderFactor' }
+        - { $ref: '#/components/parameters/SafetyFormat' }
+        - { $ref: '#/components/parameters/SafetyDelimiter' }
       responses:
         '200':
           description: OK.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SafetyInForest' }
+            text/csv:
+              schema: { type: string }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -645,12 +653,17 @@ paths:
       operationId: getSafetyLastSeen
       summary: Number of competitors in the forest by the last control seen (V-TUR-6).
       x-roles: [safety]
+      parameters:
+        - { $ref: '#/components/parameters/SafetyFormat' }
+        - { $ref: '#/components/parameters/SafetyDelimiter' }
       responses:
         '200':
           description: OK.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SafetyLastSeen' }
+            text/csv:
+              schema: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/RateLimited' }
@@ -675,16 +688,52 @@ paths:
           required: false
           description: true adds the runners and the rule that counts them.
           schema: { type: boolean }
+        - { $ref: '#/components/parameters/SafetyFormat' }
+        - { $ref: '#/components/parameters/SafetyDelimiter' }
       responses:
         '200':
           description: OK.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SafetyChangeover' }
+            text/csv:
+              schema: { type: string }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/safety/history:
+    get:
+      tags: [safety]
+      operationId: getSafetyHistory
+      summary: Number in the forest over time, from the first start to now (V-TUR-8).
+      description: |
+        Computed from the read model and the event buffer: in the forest from the start until the
+        finish; a dnf or dsq leaves at its status event, or, when that event is no longer in the
+        buffer (events.buffer_size), at the last observation (counted in unknown_exits); dns never.
+        At most 1000 points, the newest kept.
+      x-roles: [safety]
+      parameters:
+        - name: interval_min
+          in: query
+          required: false
+          description: Minutes between the points, 1..60 (default 5).
+          schema: { type: integer, minimum: 1, maximum: 60 }
+        - { $ref: '#/components/parameters/SafetyFormat' }
+        - { $ref: '#/components/parameters/SafetyDelimiter' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SafetyHistory' }
+            text/csv:
+              schema: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/Unavailable' }
   /api/v1/results/classes/{class}.html:
@@ -1264,6 +1313,20 @@ components:
       required: false
       description: Language of the fixed texts; default the program's language.
       schema: { type: string, enum: [fi, en] }
+    SafetyFormat:
+      name: format
+      in: query
+      required: false
+      description: >-
+        csv: the list as CSV for a search organisation (V-TUR-7): UTF-8 with a BOM, CRLF, the
+        columns of the JSON list in a header row, clock times hh:mm:ss. Without the envelope.
+      schema: { type: string, enum: [json, csv] }
+    SafetyDelimiter:
+      name: delimiter
+      in: query
+      required: false
+      description: CSV separator; semicolon (default, spreadsheets in Finnish) or comma.
+      schema: { type: string, enum: [semicolon, comma] }
     MaxTimeMin:
       name: max_time_min
       in: query
@@ -1880,6 +1943,11 @@ components:
         country: { type: [string, 'null'] }
         team: { $ref: '#/components/schemas/Team' }
         ids: { $ref: '#/components/schemas/Ids' }
+        background_url:
+          type: [string, 'null']
+          description: >-
+            Competitor detail: the link of the program's Tietoa button from Tietolista.txt of the
+            competition directory (V-KLP-4); http and https links only.
         status: { type: string }
         status_code: { type: string }
     PointResult:
@@ -2079,6 +2147,26 @@ components:
             limits: { $ref: '#/components/schemas/SafetyLimits' }
             in_forest: { type: integer }
             by_last_seen: { type: array, items: { $ref: '#/components/schemas/LastSeenCount' } }
+    SafetyHistory:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [stale, limits, interval_min, unknown_exits, points]
+          properties:
+            stale: { type: boolean }
+            limits: { $ref: '#/components/schemas/SafetyLimits' }
+            interval_min: { type: integer }
+            unknown_exits:
+              type: integer
+              description: Dnf or dsq without a status event in the buffer (left at the last observation).
+            points:
+              type: array
+              items:
+                type: object
+                required: [time, in_forest]
+                properties:
+                  time: { type: [string, 'null'], format: date-time }
+                  in_forest: { type: integer }
     ChangeoverCounts:
       type: object
       required: [waiting_before_start, waiting_for_handover, finished_unchecked]

@@ -128,6 +128,7 @@
     <ClCompile Include="..\..\Tests\rest\RestDocsTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestResultDocsTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestDocJsonTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestLinksTest.cpp" />
     <ClCompile Include="..\..\Tp\RestHash.cpp" />
     <ClCompile Include="..\..\Tp\RestJson.cpp" />
     <ClCompile Include="..\..\Tp\RestHttp.cpp" />
@@ -154,6 +155,7 @@
     <ClCompile Include="..\..\Tp\RestDocs.cpp" />
     <ClCompile Include="..\..\Tp\RestResultDocs.cpp" />
     <ClCompile Include="..\..\Tp\RestDocJson.cpp" />
+    <ClCompile Include="..\..\Tp\RestLinks.cpp" />
     <ClCompile Include="..\..\com\RestServer.cpp" />
     <ClCompile Include="..\..\com\RestDocWorker.cpp" />
   </ItemGroup>
@@ -184,6 +186,7 @@
     <ClInclude Include="..\..\Tp\RestDocs.h" />
     <ClInclude Include="..\..\Tp\RestResultDocs.h" />
     <ClInclude Include="..\..\Tp\RestDocJson.h" />
+    <ClInclude Include="..\..\Tp\RestLinks.h" />
     <ClInclude Include="..\..\Tp\DocSink.h" />
     <ClInclude Include="..\..\com\RestServer.h" />
     <ClInclude Include="..\..\com\RestDocWorker.h" />

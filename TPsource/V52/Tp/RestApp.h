@@ -66,6 +66,11 @@ SafetyConfig restApiSafetyConfig(void);
 DocumentsConfig restApiDocumentsConfig(void);
 // Drops the cached result documents (stage change, V-VM-16).
 void restApiClearDocuments(void);
+// Background link of a competitor (V-KLP-4) from Tietolista.txt of the
+// competition directory, the list of the program's "Tietoa" button
+// (RestLinks.h); read again when the file changes (checked at most every
+// 10 s). "" when there is none.
+std::string restApiBackgroundUrl(long long nationalId, long long iofId, const std::string &country);
 
 // Appends a line to restapi.log (thread safe).
 void restApiLog(const std::string &line);

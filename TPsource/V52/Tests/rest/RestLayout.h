@@ -21,11 +21,11 @@
 
 #define REST_LAYOUT_TYPES(X) \
 	X(ApiDescriptions) X(ApiKey) X(AppInfo) X(AuthConfig) X(AuthResult) X(AuthSettings) \
-	X(BuildState) X(CacheConfig) X(CacheStats) X(CachedResponse) X(ChangeTracker) \
+	X(BackgroundLinks) X(BuildState) X(CacheConfig) X(CacheStats) X(CachedResponse) X(ChangeTracker) \
 	X(ClassCombination) X(ClassInfo) X(ClassModel) X(ClassStatusInfo) X(CompetitionInfo) X(CompetitorContext) X(CompetitorSearch) \
 	X(ControlUse) X(CourseDef) X(DocBuildResult) X(DocFieldName) X(DocJsonMeta) X(DocJsonSink) X(DocFormatStats) X(DocJob) X(DocLookup) X(DocOutcome) \
 	X(DocSettings) X(DocStore) X(Document) X(DocsConfig) X(DocumentsConfig) X(EntryConfig) X(Estimate) \
-	X(FormatVersion) \
+	X(FormatVersion) X(HistoryPoint) \
 	X(Event) X(EventBuffer) X(EventLog) X(EventQuery) X(EventQueryResult) X(HandlerResult) \
 	X(HttpHeader) X(HttpLimits) X(HttpRequest) X(HttpRequestParser) X(HttpResponse) \
 	X(JsonDocument) X(JsonReaderLimits) X(JsonRef) X(JsonWriter) X(LocalTime) X(ModelLoader) X(ModelPoint) X(ModelRow) X(ModelStore) \

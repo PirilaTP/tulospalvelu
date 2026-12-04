@@ -28,8 +28,10 @@ struct CompetitorContext {
 	int visibilityLimit;      // split point visibility (V-JUL-1)
 	bool relay;
 	bool showIds;             // commentator role or higher (V-KLP-2)
+	bool background;          // detail: write background_url (V-KLP-4)
+	std::string backgroundUrl;  // "" = null
 	CompetitorContext() : nowMs(0), utcOffsetMin(0), visibilityLimit(9), relay(false),
-		showIds(false) {}
+		showIds(false), background(false) {}
 };
 
 // Index of the row of record d in the model, -1 if not there.
