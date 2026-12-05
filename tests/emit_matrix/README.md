@@ -44,3 +44,13 @@ How the UI run goes (one scenario at a time)
 4. Stop the program (Exit - Yes) and run the verifier.
 
 The file dialog sometimes does not accept the first Return or Open click; repeat it.
+
+Results
+
+* `results/RESULTS_MATRIX.md` - first run (38 scenarios), before the F1/F2 fixes: 26 pass, 7 fail.
+* `results/RESULTS_AFTER_F1_F2.md` - rerun of the failed scenarios and two regression checks
+  (D03, D12) with the fixed build: 11 of 11 pass (`verify_emit_matrix.py <folder> --only=...`).
+
+Known quirk (old and new build): if the very first card of a session is not approved and the import form is
+still open, the second-card question is asked again after every answer and the program has to be ended.
+Read an approved card first (scenario N01) or answer with the import form already closed.
