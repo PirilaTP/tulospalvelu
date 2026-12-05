@@ -1,4 +1,4 @@
-NOTE: fresh-session loop - when the first card of a session is incomplete (D03/D13 as first scenario) the question is asked again after every answer, in old and new build; priming with an approved card (N01) avoids it
+NOTE: the question box appeared in a different place when it came up before the import form was closed; clicks missed Yes/No (not a program loop)
 N01: approved (priming)
 D13: question Yes -> banner 'Puuttuvat rastit taydennetty toiselta kortilta - tulos OK.' (before fix: partial)
 D14 (card2 unregistered): question Yes -> Emit-muutokset -> Tallenna

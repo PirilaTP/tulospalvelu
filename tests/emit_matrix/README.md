@@ -51,6 +51,9 @@ Results
 * `results/RESULTS_AFTER_F1_F2.md` - rerun of the failed scenarios and two regression checks
   (D03, D12) with the fixed build: 11 of 11 pass (`verify_emit_matrix.py <folder> --only=...`).
 
-Known quirk (old and new build): if the very first card of a session is not approved and the import form is
-still open, the second-card question is asked again after every answer and the program has to be ended.
-Read an approved card first (scenario N01) or answer with the import form already closed.
+UI automation note: the second-card question box ("Puuttuvia rasteja") is centred over the active
+form. When the question appears while the import form is still open (before "Valmis" is dismissed) it
+sits about 17 px lower and to the right than when the import form is closed, so clicks aimed at the
+usual place miss the Yes / No buttons and the question seems to come back after every answer. It is
+not a loop in the program (checked with a trace build): after "Valmis" is dismissed and the import form
+closed, card 2 is merged. Look at the box before clicking, or close the import form first.
