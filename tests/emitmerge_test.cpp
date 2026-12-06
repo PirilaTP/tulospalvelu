@@ -536,6 +536,116 @@ static void testUseitaPuuttuu(void)
 		}
 }
 
+// The time of a control taken from card 2 and the neighbours on card 1 / card 2.
+// Course 31..40 (positions 1..10), card 1 has all but position 3 at 100 s * position.
+// The check is the program's: a punch that ends up out of course order does not count.
+template <class C>
+static void testNaapurit(void)
+{
+	static const int k3[9] = {1, 2, 4, 5, 6, 7, 8, 9, 10};
+	int tl[N], o;
+	long aj[N];
+
+	// 1. Missing control 3 only on card 2, its time is between controls 2 (200) and 4 (400): added.
+	{
+		TestiEm<C> a, b;
+		TestiSovitinS<C> k(true);
+
+		teeKortti(&a, k3, 9);
+		b.aseta(0, 33, 300); b.aseta(1, 250, 2000);
+		CHECK(emitmerge_taydenna(&a, &b, k, N) == 1);
+		CHECK(a.ctrlcode[2] == (C) 33 && a.ctrltime[2] == 300);
+		CHECK(k.tarkista(&a, &o) == 0);
+		}
+	// 2. Its time is after control 4 (450 > 400): the punch would be out of order, so it is not added.
+	{
+		TestiEm<C> a, b;
+		TestiSovitinS<C> k(true);
+
+		teeKortti(&a, k3, 9);
+		b.aseta(0, 33, 450); b.aseta(1, 250, 2000);
+		CHECK(emitmerge_taydenna(&a, &b, k, N, tl, aj) == 0);
+		CHECK(tl[0] == 4);
+		CHECK(a.ctrlcode[2] == (C) 34);
+		}
+	// 3. Its time is before control 2 (150 < 200): not added.
+	{
+		TestiEm<C> a, b;
+		TestiSovitinS<C> k(true);
+
+		teeKortti(&a, k3, 9);
+		b.aseta(0, 33, 150); b.aseta(1, 250, 2000);
+		CHECK(emitmerge_taydenna(&a, &b, k, N) == 0);
+		CHECK(a.ctrlcode[1] == (C) 32 && a.ctrlcode[2] == (C) 34);
+		}
+	// 4. Only the order is checked: a time just after control 2 (201 s, 199 s before control 4) is
+	//    added; there is no plausibility check of the leg times.
+	{
+		TestiEm<C> a, b;
+		TestiSovitinS<C> k(true);
+
+		teeKortti(&a, k3, 9);
+		b.aseta(0, 33, 201); b.aseta(1, 250, 2000);
+		CHECK(emitmerge_taydenna(&a, &b, k, N) == 1);
+		CHECK(a.ctrlcode[2] == (C) 33 && a.ctrltime[2] == 201);
+		}
+	// 5. Card 2 has the previous (2) and the next (4) control too, its clock is 60 s ahead: the
+	//    two common controls give the shift, control 3 lands at 300.
+	{
+		TestiEm<C> a, b;
+		TestiSovitinS<C> k(true);
+
+		teeKortti(&a, k3, 9);
+		b.aseta(0, 32, 260); b.aseta(1, 33, 360); b.aseta(2, 34, 460); b.aseta(3, 250, 2060);
+		CHECK(emitmerge_taydenna(&a, &b, k, N, tl, aj) == 1);
+		CHECK(tl[0] == 1 && tl[1] == 2);	// 2 already on card 1, 3 added (the merge stops: course complete)
+		CHECK(a.ctrlcode[2] == (C) 33 && a.ctrltime[2] == 300);
+		CHECK(a.ctrltime[1] == 200 && a.ctrltime[3] == 400);	// card 1 times stay
+		}
+	// 6. Same, but control 3 on card 2 is far from the other two (card 2 clock was changed): with the
+	//    shift of the nearest common control it lands after control 8, out of order: not added.
+	{
+		TestiEm<C> a, b;
+		TestiSovitinS<C> k(true);
+
+		teeKortti(&a, k3, 9);
+		b.aseta(0, 32, 260); b.aseta(1, 33, 900); b.aseta(2, 34, 460); b.aseta(3, 250, 2060);
+		CHECK(emitmerge_taydenna(&a, &b, k, N) == 0);
+		CHECK(a.ctrlcode[2] == (C) 34);
+		}
+	// 7. Card 2 has only the neighbours (2 and 4), not control 3: nothing is added.
+	{
+		TestiEm<C> a, b;
+		TestiSovitinS<C> k(true);
+
+		teeKortti(&a, k3, 9);
+		b.aseta(0, 32, 200); b.aseta(1, 34, 400); b.aseta(2, 250, 2000);
+		CHECK(emitmerge_taydenna(&a, &b, k, N) == 0);
+		CHECK(a.ctrlcode[2] == (C) 34);
+		}
+	// 8. Card 2 has the previous control (2) and the missing one (3), not the next: control 2 is the
+	//    anchor, control 3 lands at 300 with a 60 s clock difference.
+	{
+		TestiEm<C> a, b;
+		TestiSovitinS<C> k(true);
+
+		teeKortti(&a, k3, 9);
+		b.aseta(0, 32, 260); b.aseta(1, 33, 360); b.aseta(2, 250, 2060);
+		CHECK(emitmerge_taydenna(&a, &b, k, N) == 1);
+		CHECK(a.ctrlcode[2] == (C) 33 && a.ctrltime[2] == 300);
+		}
+	// 9. Card 2 has the missing one (3) and the next (4), not the previous.
+	{
+		TestiEm<C> a, b;
+		TestiSovitinS<C> k(true);
+
+		teeKortti(&a, k3, 9);
+		b.aseta(0, 33, 360); b.aseta(1, 34, 460); b.aseta(2, 250, 2060);
+		CHECK(emitmerge_taydenna(&a, &b, k, N) == 1);
+		CHECK(a.ctrlcode[2] == (C) 33 && a.ctrltime[2] == 300);
+		}
+}
+
 template <class C>
 static void ajaKaikki(void)
 {
@@ -544,6 +654,7 @@ static void ajaKaikki(void)
 	testTaydennaEiMuutu<C>();
 	testPerhosrata<C>();
 	testUseitaPuuttuu<C>();
+	testNaapurit<C>();
 	testKeskelle<C>();
 	testAlkuun<C>();
 	testLoppuun<C>();

@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Relay emit test: normal (one card) and double (second badge) reading on leg 1 of 12 teams.
 
-Usage: python gen_relay_matrix.py <relay folder with KILP.DAT, KilpSrj.xml (para3abc)> <out folder>
+Usage: python gen_relay_matrix.py <relay folder with KILP.DAT, KilpSrj.xml (para3abc)> <out folder> [start hour [t0 hours]]
+
+ViestiWin keeps times relative to t0 = 12:00: pass 12 as the last argument so that the card read time and the
+finish time of the emit records are written as clock - t0 (the printed reports are then exact). The start hour
+must also be put into the class StartTime of KilpSrj.xml. Default: start 11, t0 0 (as the first two-station run).
 
 The base competition is the small relay competition "para3abc" (class PARN, leg 1 starts at the class
-start 11:00:00). The script
+start (11:00:00 or the hour given as third argument)). The script
   * writes radat.xml with course A of 10 controls (codes 101..110),
   * writes KILP.DAT with 12 teams (bib 101..112, class PARN) cloned from team 102; leg 1 of team i gets
     Badge 970001+i and, where wanted, a registered Badge2 (980001+i),
@@ -28,7 +32,8 @@ BADGE_OFF = 101
 READER = 250
 PKG = 30000000
 EXTRA = 99
-START = 11 * 3600
+START = (int(sys.argv[3]) if len(sys.argv) > 3 else 11) * 3600      # class start hour (third argument)
+T0H = int(sys.argv[4]) if len(sys.argv) > 4 else 0                   # hours subtracted from the card read time and finish time (fourth argument)
 CODES = tuple(range(101, 111))
 OTHER = (601, 602, 603)
 NC = len(CODES)
@@ -125,6 +130,9 @@ def make_record(badge, T, maali, punches, L, clock_base):
         k += 1
     code[k] = READER
     tm[k] = max(1, min(65535, int(L)))
+    off = T0H * 36000
+    T = (T - off) % 864000
+    maali = (maali - off) % 864000
     return struct.pack('<IiHhii', PKG, badge, 0, 0, maali, T) + bytes(code) + \
         struct.pack('<50H', *tm) + struct.pack('<5h', 0, 0, 0, 0, 0) + struct.pack('<ii', badge, T + 12)
 
@@ -181,6 +189,8 @@ for s in S:
     if s['c2'] and not s['c2']['other']:
         pos |= set(s['c2']['pos'])
     s['exp_pos'] = sorted(pos)
+for s in S:
+    s['start'] = START
 json.dump(dict(course=list(CODES), nc=NC, recl=RECL, scenarios=S), open(os.path.join(ROOT, 'relay_matrix.json'), 'w'),
           indent=1)
 
