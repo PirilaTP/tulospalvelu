@@ -2938,7 +2938,9 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
    {
    INT d, pos, lisatty, er, slot, bk, newpos;
    int t = -1, oik = 0;
-   bool viimeinen, kopio;
+   bool viimeinen, kopio, maaliasetettu;
+   INT32 tmaali;
+   ratatp *rt2;
    emittp em1;
    kilptietue kilp;
 
@@ -3058,6 +3060,14 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
 	  GETREC(&kilp, d);
 	  if (!kilpparam.partio && stschind(kilp.Tark(os, 0), "-I") >= 0)
 		 kilp.SetTark(os, 'T');
+	  // The finish control may have come from the second card: the finish time of a card
+	  // without it was not known when card 1 was read (as ProsEmitMaali, without asking)
+	  maaliasetettu = false;
+	  if (kilp.Maali(os, 0) == TMAALI0 && (rt2 = getrata(kilp.ostiet[os].hajonta)) != NULL &&
+		 rt2->maalilaji == 4 && (tmaali = e_maaliaika(&em1, &kilp, os)) != TMAALI0) {
+		 kilp.setMaali(os, 0, pyoristatls(tmaali, 1));
+		 maaliasetettu = true;
+		 }
 	  tallenna(&kilp, d, 0, 0, 0, 0);
 	  LeaveCriticalSection(&tall_CriticalSection);
 	  // The leg is complete now: the report held back for the incomplete card is obsolete
@@ -3069,6 +3079,8 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
 		 emit_rap(emittulparam, kno, os);
 		 }
 	  emitmsg_cat(msg, L"Puuttuvat rastit t\u00e4ydennetty toiselta kortilta - tulos OK. ");
+	  if (maaliasetettu)
+		 emitmsg_cat(msg, L"Maaliaika m\u00e4\u00e4r\u00e4tty toisen kortin maalileimasta. ");
 	  return(1);
 	  }
    if (lisatty > 0) {
