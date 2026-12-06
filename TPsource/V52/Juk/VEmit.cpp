@@ -22,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <emitmerge.h>
+#include <map>
 //#include <stat.h>
 #include <fcntl.h>
 #include <string.h>
@@ -1473,6 +1474,7 @@ INT putem(emittp *em, INT32 ep, int inCrSe)
    return(err);
    }
 
+static void emitkorttipos_tyhjenna(void);
 static INT on_emit(emittp *em, int poista)
    {
    static INT32 *emitvaraus;
@@ -1484,6 +1486,7 @@ static INT on_emit(emittp *em, int poista)
 		   free(emitvaraus);
 		   emitvaraus = 0;
 		   }
+	   emitkorttipos_tyhjenna();
 	   return(0);
 	   }
    if(!emitvaraus)
@@ -1506,16 +1509,66 @@ static INT on_emit(emittp *em, int poista)
 // Tosi, jos vastaanotettu tietue on jo tunnetun saman kortin ja lukuajan tietueen
 // taydennetty versio (laajennus: enemman leimoja ja kaikki vanhat leimat mukana).
 // Silloin sit\u00e4 ei pidet\u00e4 kaksoiskappaleena.
+// Position index of the received emit records: for each competitor (and leg), card and read time
+// the position of the latest record. A merged record (card 1 completed with card 2) has the badge
+// and read time of card 1 while the latest record of the competitor is then card 2, so the index
+// is used to find card 1. A stale entry is harmless: the record found is checked before use.
+struct EmitKorttiAvain {
+   INT kilpno, osuus;
+   INT32 badge, time;
+   bool operator<(const EmitKorttiAvain &o) const {
+	  if (kilpno != o.kilpno) return(kilpno < o.kilpno);
+	  if (osuus != o.osuus) return(osuus < o.osuus);
+	  if (badge != o.badge) return(badge < o.badge);
+	  return(time < o.time);
+	  }
+   };
+static std::map<EmitKorttiAvain, INT> emitkorttipos;
+
+static EmitKorttiAvain emitkorttiavain(emittp *em)
+   {
+   EmitKorttiAvain k;
+   k.kilpno = em->kilpno;
+   k.osuus = em->osuus;
+   k.badge = em->badge;
+   k.time = em->time;
+   return(k);
+   }
+
+static void emitkorttipos_tyhjenna(void)
+   {
+   emitkorttipos.clear();
+   }
+
+static void emitkortti_asetus(emittp *em, INT ep)
+   {
+   if (em->kilpno && em->badge)
+	  emitkorttipos[emitkorttiavain(em)] = ep;
+   }
+
+// True if old is an earlier record of the same card and read time as em that em extends.
+static bool emit_taydennys_rec(emittp *old, emittp *em)
+   {
+   if (old->badge != em->badge || old->time != em->time)
+	  return(false);
+   return(emitmerge_laajennus(old->ctrlcode, old->ctrltime, em->ctrlcode, em->ctrltime,
+	  (int) (sizeof(old->ctrlcode)/sizeof(old->ctrlcode[0]))));
+   }
+
 static bool emit_taydennys(emittp *em)
    {
    emittp old;
+   std::map<EmitKorttiAvain, INT>::iterator it;
 
-   if (!em->kilpno || !em->badge || getem(&old, em->kilpno, em->osuus) < 0)
+   if (!em->kilpno || !em->badge)
 	  return(false);
-   if (old.badge != em->badge || old.time != em->time)
+   if (getem(&old, em->kilpno, em->osuus) >= 0 && emit_taydennys_rec(&old, em))
+	  return(true);
+   it = emitkorttipos.find(emitkorttiavain(em));
+   if (it == emitkorttipos.end() || it->second < 0 || it->second >= emithead)
 	  return(false);
-   return(emitmerge_laajennus(old.ctrlcode, old.ctrltime, em->ctrlcode, em->ctrltime,
-	  (int) (sizeof(old.ctrlcode)/sizeof(old.ctrlcode[0]))));
+   lueem(&old, it->second);
+   return(old.kilpno == em->kilpno && old.osuus == em->osuus && emit_taydennys_rec(&old, em));
    }
 
 INT addem(emittp *em, INT kielto)
@@ -1530,6 +1583,7 @@ INT addem(emittp *em, INT kielto)
 		if ((res = putem(em, emithead, 1)) == 0) {
 			if (em->kilpno && em->badge)
 				setEmitJarr(em->kilpno, em->osuus, emithead);
+			emitkortti_asetus(em, emithead);
 			emithead++;
 			fflush(femitfile);
 			if (em->kirjaus != TMAALI0/KSEK) {
