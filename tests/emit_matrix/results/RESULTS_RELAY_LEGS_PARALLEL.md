@@ -41,3 +41,16 @@ Verified: after the fix no box appears after the import and the second-card ques
 * Parallel classes with "OnlyFirstFinishCounts" and the PARE class (first decides) were not run; no declined second
   card in the parallel run; leg 4 was read only after 3B was merged (the order leg 4 before the merge was not run).
 * Quiet attach of a second card to an approved leg in the relay (HK has it, relay uses the old behaviour).
+
+## Rerun of the sequential legs (legs 2+) with the 10 s build
+
+Same five teams and seven import groups on fresh data with the build that has the 10 s same-visit tolerance: all five
+cases behaved as before (M1 leg 1 merged "tulos OK", M2 leg 2 merged, M3 leg 2 blank card: error once, question,
+merged; M4 chain; M5 leg 2 declined). `compare_relay_multi.py`: all 12 leg finish times +0 ms from the true value on
+the reader and the peer, 12 of 12 leg records SAME, 0 DIFF.
+
+## Rerun of the parallel legs with the 10 s build
+
+Same two teams and three import groups on fresh data: P1 3B (control 5 missing) was completed by card 2 ("tulos OK"),
+leg 4 (record leg 6) started at 14:59:02 = the merged finish of 3B. `compare_relay_multi.py ... relay_parallel.json`:
+all 12 leg finish times +0 ms, 12 of 12 leg records SAME, 0 DIFF.
