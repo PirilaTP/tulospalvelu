@@ -2443,6 +2443,16 @@ struct HkTaydennys {
 	  return(emitmerge_tulos((int) er));
 	  }
    int lukija(emittp *em) { return(haelukija(em)); }
+   // Number of course positions that accept the code of punch j (2 for a butterfly control)
+   int kerrat(emittp *em2, int j)
+	  {
+	  int n = 0;
+
+	  for (int k = 0; k < rt->rastiluku; k++)
+		 if (oikeakoodi(rt, k, (UCHAR) em2->ctrlcode[j], 0) == 1)
+			n++;
+	  return(n);
+	  }
    bool kelpaa(emittp *em2, int j)
 	  {
 	  if (!em2->ctrlcode[j] || onlukija(em2->ctrlcode[j]) || em2->ctrlcode[j] == 254)

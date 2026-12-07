@@ -247,6 +247,7 @@ struct TestiSovitin {
 	{
 		return em->ctrlcode[j] >= (C) 31 && em->ctrlcode[j] <= (C) 33;
 	}
+	int kerrat(TestiEm<C> *, int) { return 1; }
 	long siirto(TestiEm<C> *, TestiEm<C> *) { return delta; }
 };
 
@@ -306,6 +307,15 @@ static void testTaydenna(void)
 	s2.aseta(0, 32, 200); s2.aseta(1, 250, 700);
 	CHECK(emitmerge_taydenna(&s1, &s2, k6, N, tl, aj) == 0);
 	CHECK(tl[0] == 3 && aj[0] == -800);
+
+	// Conflict: card 2 has control 33 at a time (500) that does not match card 1 (300), so the
+	// cards disagree about the same control. Nothing is added; card 1 stays as it was.
+	TestiEm<C> c1, c2;
+	TestiSovitin<C> kc;
+	c1.aseta(0, 31, 100); c1.aseta(1, 33, 300); c1.aseta(2, 250, 500);
+	c2.aseta(0, 31, 100); c2.aseta(1, 32, 200); c2.aseta(2, 33, 500); c2.aseta(3, 250, 700);
+	CHECK(emitmerge_taydenna(&c1, &c2, kc, N) == 0);
+	CHECK(c1.ctrlcode[1] == (C) 33 && c1.ctrltime[1] == 300 && c1.ctrlcode[2] == (C) 250);
 
 	// Siirretty aika menisi alle 1: leimaa ei kayteta.
 	TestiEm<C> g1, g2;
@@ -367,6 +377,7 @@ struct TestiSovitinB {
 	{
 		return em->ctrlcode[j] >= (C) 31 && em->ctrlcode[j] <= (C) 34;
 	}
+	int kerrat(TestiEm<C> *em, int j) { return em->ctrlcode[j] == (C) 32 ? 2 : 1; }
 	long siirto(TestiEm<C> *, TestiEm<C> *) { return delta; }
 };
 
@@ -471,6 +482,7 @@ struct TestiSovitinS {
 		return emitmerge_jarjestetyt(10, lk, jm2) == 10 ? 0 : 1;
 	}
 	bool kelpaa(TestiEm<C> *em, int j) { return em->ctrlcode[j] >= (C) 31 && em->ctrlcode[j] <= (C) 40; }
+	int kerrat(TestiEm<C> *, int) { return 1; }
 	long siirto(TestiEm<C> *, TestiEm<C> *) { return delta; }
 };
 

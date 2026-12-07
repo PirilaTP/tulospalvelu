@@ -156,6 +156,7 @@ int emitmerge_jarjestetyt(int nrata, int nleima, M &m)
 //   int  tarkista(EM *, int *oik) <0 virhe, 0 kaikki rastit, >0 puuttuu; oik = tasmaavat
 //   int  lukija(EM *)             lukijan koodin indeksi
 //   bool kelpaa(EM *, int j)      leima j on rataan kuuluva rastileima (ei lukija)
+//   int  kerrat(EM *, int j)      radan paikkojen maara, joille leiman j koodi kelpaa
 //   long siirto(EM *, EM *)       ajan siirto kortista 2 kortin 1 kelloon
 //
 // tilat (valinnainen): kortin 2 leimalle j: 0 ei kasitelty, 1 rasti on jo kortilla 1,
@@ -271,6 +272,21 @@ int emitmerge_taydenna(EM *em1, EM *em2, K &k, int n, int *tilat = 0, long *ajat
 			na++;
 			}
 		}
+
+	// Conflict: a punch of card 2 has no partner, but card 1 holds the same control at another
+	// time that no punch of card 2 matches (the two cards disagree about when it was visited).
+	// Merging would leave the control twice on the record, so nothing is added and the
+	// competitor stays not approved. A control that the course visits twice (butterfly) is not
+	// a conflict: there the two cards may hold different visits.
+	if (nref >= 2)
+		for (j = 0; j < lukija2 && j < MAXANK; j++) {
+			if (m1[j] >= 0 || !em2->ctrltime[j] || !k.kelpaa(em2, j) || k.kerrat(em2, j) != 1)
+				continue;
+			for (i = 0; i < lukija1 && i < MAXANK; i++)
+				if (!kaytetty[i] && em1->ctrltime[i] && em1->ctrlcode[i] == em2->ctrlcode[j] &&
+					k.kelpaa(em1, i))
+					return(0);
+			}
 
 	for (j = 0; j < lukija2; j++) {
 		if (!em2->ctrltime[j] || !k.kelpaa(em2, j))
