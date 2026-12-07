@@ -251,7 +251,7 @@ int emitmerge_taydenna(EM *em1, EM *em2, K &k, int n, int *tilat = 0, long *ajat
 				if (kaytetty[i] || !em1->ctrltime[i] || em1->ctrlcode[i] != em2->ctrlcode[j])
 					continue;
 				dd = labs((long) em1->ctrltime[i] - (long) em2->ctrltime[j] - ref);
-				if (nref >= 2 && dd > 60)	// not the same visit (another visit of the control)
+				if (nref >= 2 && dd > 10)	// not the same visit: two cards punch a control at the same moment (max ~2 s apart)
 					continue;
 				if (bj < 0 || dd < bd) {
 					bj = j;

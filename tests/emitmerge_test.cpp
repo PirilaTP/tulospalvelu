@@ -317,6 +317,19 @@ static void testTaydenna(void)
 	CHECK(emitmerge_taydenna(&c1, &c2, kc, N) == 0);
 	CHECK(c1.ctrlcode[1] == (C) 33 && c1.ctrltime[1] == 300 && c1.ctrlcode[2] == (C) 250);
 
+	// Same visit tolerance is 10 s: control 33 on card 2 is 8 s after card 1 (same visit, 32 is added),
+	// 15 s after card 1 it is a different time (conflict, nothing added).
+	TestiEm<C> t1, t2, u1, u2;
+	TestiSovitin<C> kt;
+	t1.aseta(0, 31, 100); t1.aseta(1, 33, 300); t1.aseta(2, 250, 500);
+	t2.aseta(0, 31, 100); t2.aseta(1, 32, 200); t2.aseta(2, 33, 308); t2.aseta(3, 250, 700);
+	CHECK(emitmerge_taydenna(&t1, &t2, kt, N) == 1);
+	CHECK(t1.ctrlcode[1] == (C) 32 && t1.ctrltime[1] == 200);
+	u1.aseta(0, 31, 100); u1.aseta(1, 33, 300); u1.aseta(2, 250, 500);
+	u2.aseta(0, 31, 100); u2.aseta(1, 32, 200); u2.aseta(2, 33, 315); u2.aseta(3, 250, 700);
+	CHECK(emitmerge_taydenna(&u1, &u2, kt, N) == 0);
+	CHECK(u1.ctrlcode[1] == (C) 33 && u1.ctrltime[1] == 300);
+
 	// Siirretty aika menisi alle 1: leimaa ei kayteta.
 	TestiEm<C> g1, g2;
 	TestiSovitin<C> k3;
