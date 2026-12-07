@@ -954,7 +954,10 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 			}
 		bdg = pros_emit(&EKilp, msgtxt);
 		if (bdg <= 0) {
-			Application->MessageBoxW(msgtxt, L"Virhe luennassa", MB_OK);
+			// 0 also means that nothing was processed (e.g. pros_emit is already running while a modal
+			// error box is open, and this message arrived in its message loop): no empty error box then
+			if (msgtxt[0])
+				Application->MessageBoxW(msgtxt, L"Virhe luennassa", MB_OK);
 			return;
 			}
 		if (esiluenta || kuntoLahto) {

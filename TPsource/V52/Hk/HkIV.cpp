@@ -1615,6 +1615,19 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 		  if (kilp0)
 			 *kilp0 = kilp;
 		  }
+	  // The second card (Badge2) of a competitor whose first card is already read and accepted: attach
+	  // it to the competitor without touching the accepted result (no question, no vacant place)
+	  if (!korjaus_fl && !esiluenta && !esitark && kilpparam.kaksibadge == 1 && d > 0 &&
+		 kilp.pv[k_pv].badge[1] == em.badge && kilp.pv[k_pv].badge[0] != em.badge &&
+		 tark == L'T' && getEmitJarr(kno, 0) >= 0) {
+		 if (msgtxt)
+			wcscat(msgtxt, L"Toinen kortti liitetty kilpailijalle, hyv\u00e4ksytty tulos s\u00e4ilyy. ");
+		 em.kilpno = kno;
+		 putem(&em, emithead2, 0);
+		 emithead2++;
+		 in_pros_emit = 0;
+		 return(em.badge);
+		 }
 	  if (!korjaus_fl && (getEmitJarr(bdg2kno(em.badge), &em.osuus) != -1 ||
 			(((kilpparam.kaksibadge != 2 && tark != L'-' && tark != L'B') || (kilpparam.kaksibadge == 2 && kilp.pv[k_pv].asakot[em.osuus] >= L'A')) &&
 			(eilavoin || (tark != L'E' && tark != L'V'))))) {

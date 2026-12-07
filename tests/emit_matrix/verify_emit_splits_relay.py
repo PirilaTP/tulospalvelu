@@ -8,8 +8,8 @@ no time). The table is "Aika rastille" (time from the start to the control) or "
 program subtracts the time of the PREVIOUS course control, or 0 if that control has no time). A file made with
 'Molemmat' holds both tables for every team.
 For every team: every time within 2 s of the truth; controls not punched have no time. For the leg table also the
-expected value when a control is missing is reported: a leg after a missing control is shown from the start (the
-program's rule) - flagged as NOTE, because the leg time is then not the time between two controls.
+expected value when a control is missing: a leg after a missing control has an EMPTY cell (a time measured from the
+start would not be a time between two controls). The team heading must not carry a place number.
 """
 import html
 import json
@@ -26,8 +26,11 @@ parts = re.split(r'(<p><b>[^<]*</b></p>)', body)
 teams = []
 for i in range(1, len(parts), 2):
     head = html.unescape(re.sub(r'<[^>]+>', '', parts[i]))
-    mm = re.search(r'(-?\d+)\.\s+(\d+)\s', head)
+    mm = re.match(r'\s*(?:(-?\d+)\.\s+)?(\d+)\s', head)
     kno = int(mm.group(2)) if mm else None
+    if mm and mm.group(1):
+        print('team %s: heading has a place number %s (expected none)' % (kno, mm.group(1)))
+        heading_bad = True
     tbls = re.findall(r'<table.*?</table>', parts[i + 1], re.S | re.I)
     for tb in tbls:
         kind = 'cum' if 'Aika rastille' in tb or 'Start to control' in tb else 'leg'
@@ -45,7 +48,7 @@ def secs(x):
     return a[0] * 3600 + a[1] * 60 + a[2] if len(a) == 3 else a[0] * 60 + a[1]
 
 
-bad = 0
+bad = 1 if 'heading_bad' in globals() else 0
 notes = 0
 for kno, kind, row in teams:
     s = byno.get(kno)
@@ -62,7 +65,7 @@ for kno, kind, row in teams:
         if kind == 'cum':
             exp = tr.get(p)
         else:
-            exp = tr[p] - tr.get(p - 1, 0) if p in tr else None      # the program's rule
+            exp = (tr[p] - (tr[p - 1] if p > 1 else 0)) if p in tr and (p == 1 or (p - 1) in tr) else None
         if exp is None:
             if cell is not None:
                 problems.append('%d:unexpected' % p)
@@ -76,7 +79,7 @@ for kno, kind, row in teams:
     if kind == 'leg':
         after_missing = [p for p in sorted(tr) if p > 1 and (p - 1) not in tr]
         if after_missing:
-            note = ' NOTE leg after missing control %s is measured from the start' % after_missing
+            note = ' (blank cell expected after missing control %s)' % after_missing
             notes += 1
     if problems:
         bad += 1

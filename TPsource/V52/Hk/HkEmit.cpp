@@ -6258,7 +6258,9 @@ static void va_sijat(emitvaclass *emptr, INT k, INT n)
 			 rs[i].r = r;
 			 edtls = emptr[r].va[0][k];
 			 if (ii && k) {
-				if (edtls && emptr[r].va[0][k-1])
+				// A leg needs both times and the later control must be punched later (a control punched
+				// before the previous one, e.g. a swapped pair, has no leg time and no rank)
+				if (edtls && emptr[r].va[0][k-1] && (INT32) edtls > (INT32) emptr[r].va[0][k-1])
 					edtls -= emptr[r].va[0][k-1];
 				else
 					edtls = 0;
