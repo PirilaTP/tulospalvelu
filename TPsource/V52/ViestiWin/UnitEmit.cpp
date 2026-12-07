@@ -1069,7 +1069,15 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 			}
 		bdg = em.badge;
 		if (bdg <= 0) {
-			Application->MessageBoxW(msgtxt, L"Virhe luennassa", MB_OK);
+			// An empty record (badge 0) has nothing to process: skip it as ProsEmit does. It used to stay
+			// queued and show a message from an uninitialised buffer again on every new-card message.
+			if (bdg < 0) {
+				wcscpy(msgtxt, L"Virheellinen kortin koodi");
+				Application->MessageBoxW(msgtxt, L"Virhe luennassa", MB_OK);
+				}
+			em.kirjaus = T_TIME(biostime(0,0));
+			emithead2++;
+			putem(&em, emithead2-1, 0);
 			return;
 			}
 		EdtBdgMsg->Text = UnicodeString(L"Käsittelyyn kortti ")+UnicodeString(bdg);
