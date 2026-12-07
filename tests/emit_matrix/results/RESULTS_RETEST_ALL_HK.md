@@ -18,3 +18,11 @@ card 2 attached with "Tallenna kilpailijan valinta").
 * D11 DIFF: the duplicate read of the same card is kept on the reader only (not forwarded), as designed.
 * Fix 4: the blank-card error (D19, D20, D22, N05, N08, N09) appears once per card, no repetition.
 * Not retested here: the relay R01-R12 (the access request for the ViestiWin stations timed out).
+
+## D01 and D11 now send their records to the other stations
+
+* D01 (card 2 of an approved competitor, Badge2 registered): the quiet attach in `Hk/HkIV.cpp` now also sends the
+  card 2 record (`laheta_em`). Two stations: 2 emit records on both, result and badges equal, SAME.
+* D11 (the same card read again): `lue_toinen_badge` returns -3, the caller keeps the record on the competitor
+  (kilpno stays) and sends it; nothing is merged. Two stations: 2 records on both, SAME.
+* Verified on fresh data with the rebuilt HkKisaWin (D01, D11 only; the other scenarios were not rerun after this change).

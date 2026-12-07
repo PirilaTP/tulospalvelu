@@ -1252,8 +1252,11 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 			emitLisaValmis = 1;	// kysymysta ei esiteta uudelleen
 			}
 		 else {
-			em.kilpno = 0;
+			if (lt != -3)
+			   em.kilpno = 0;
 			putem(&em, emithead2, 0);
+			if (lt == -3)		// the same card again: kept on the competitor, sent to the other stations
+			   laheta_em(&em, 1, 0);
 			if (lt == -2) {	// other cards queued: keep waiting for the second card
 			   emitLisaKilpno = kno;
 			   emitLisaAika = (INT32) time(NULL);
@@ -1624,6 +1627,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 			wcscat(msgtxt, L"Toinen kortti liitetty kilpailijalle, hyv\u00e4ksytty tulos s\u00e4ilyy. ");
 		 em.kilpno = kno;
 		 putem(&em, emithead2, 0);
+		 laheta_em(&em, 1, 0);		// the card goes to the other stations too
 		 emithead2++;
 		 in_pros_emit = 0;
 		 return(em.badge);

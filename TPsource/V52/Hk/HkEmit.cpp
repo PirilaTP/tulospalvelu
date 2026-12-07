@@ -2508,6 +2508,7 @@ static void emitmsg_cat(wchar_t *msg, const wchar_t *txt)
 // tulos merkitaan OK.
 // Palauttaa 1 = kaikki rastit kunnossa, 0 = viela puutteita, -1 = kortti hylatty
 // (mikaan ei muutu). msg-tekstiin lisataan selitys.
+// -3 = the same card as card 1 read again: not used, but the caller keeps and sends the record.
 // -2 = other records are queued behind the card: it was not used and nothing changed;
 // the caller should keep waiting for the second card.
 INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t *msg, bool vanha)
@@ -2534,7 +2535,10 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
 	  }
    if (em1.badge == em2->badge) {
 	  emitmsg_cat(msg, L"Sama kortti luettu jo - ei k\u00e4ytetty. ");
-	  return(-1);
+	  // -3: the same card read again; the caller keeps the record on the competitor and sends it to
+	  // the other stations like any other read, but nothing is merged
+	  em2->kilpno = kno;
+	  return(-3);
 	  }
    kilp.GETREC(d);
    entkilp = kilp;
