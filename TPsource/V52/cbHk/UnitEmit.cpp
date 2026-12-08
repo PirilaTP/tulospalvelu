@@ -906,6 +906,8 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 					Beep(500,400);
 					}
 				BtnLoppuun->Visible = true;
+				// The wait panel of the second card is at the same place: the button must stay on top
+				BtnLoppuun->BringToFront();
 					return;
 				}
 			else if (OnkoMuutoksia()) {
@@ -943,7 +945,7 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 		if (emitLisaKilpno > 0) {
 			emittp ek;
 			lueem(&ek, emithead2);
-			if (ek.badge && bdg2kno(ek.badge) <= 0 && kilpparam.kaksibadge) {
+			if (ek.badge && bdg2kno(ek.badge) <= 0 && kilpparam.kaksibadge && emithead2 == emithead-1) {	// not asked when other cards are queued: the card is not used then (-2)
 				if (!FormEmitMuutokset)
 					FormEmitMuutokset = new TFormEmitMuutokset(this);
 				KasittelyKesken = true;

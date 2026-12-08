@@ -1229,7 +1229,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 	  emitLisaKilpno = 0;
 #ifdef _CONSOLE
 	  emitLisaRekisteroi = 0;
-	  if (bdg2kno(em.badge) <= 0 && kilpparam.kaksibadge) {
+	  if (bdg2kno(em.badge) <= 0 && kilpparam.kaksibadge && emithead2 == emithead-1) {
 		 swprintf(msg, L"Kortti %ld ei ole rekister\u00f6ity. Liit\u00e4 kilpailijalle %d: 1)Badge1, 2)Badge2, E)i",
 			(long) em.badge, (int) kno);
 		 wch = L' ';
@@ -1246,6 +1246,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 #endif
 		 }
 	  else {
+		 bool tuntematon = bdg2kno(em.badge) <= 0;
 		 lt = lue_toinen_badge(&em, kno, &upos, emitLisaRekisteroi, mt);
 		 if (lt >= 0) {
 			emithead2 = upos;
@@ -1261,6 +1262,10 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 			   emitLisaKilpno = kno;
 			   emitLisaAika = (INT32) time(NULL);
 			   }
+			// An unknown card that was not attached is not the second card of this competitor: it is
+			// rejected, but the wait goes on and nothing is printed yet
+			else if (lt == -1 && tuntematon && !emitLisaRekisteroi)
+			   emitLisaKilpno = kno;
 			}
 #ifdef _CONSOLE
 		 writeerror_w(mt, 0);

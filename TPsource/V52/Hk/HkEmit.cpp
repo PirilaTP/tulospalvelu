@@ -2466,8 +2466,10 @@ struct HkTaydennys {
    bool kellot(emittp *em1, emittp *em2)
 	  {
 	  INT l1 = haelukija(em1), l2 = haelukija(em2);
+	  int nl = (int) (sizeof(em1->ctrltime)/sizeof(em1->ctrltime[0]));
 
-	  return(l1 >= 1 && l2 >= 1 && KSEK*em1->time != TMAALI0 && KSEK*em2->time != TMAALI0 &&
+	  // Card 1 may hold only the reader row (a blank card): it is then at index 0
+	  return(l1 >= 0 && l1 < nl && l2 >= 1 && l2 < nl && KSEK*em1->time != TMAALI0 && KSEK*em2->time != TMAALI0 &&
 		 em1->ctrltime[l1] && em2->ctrltime[l2]);
 	  }
    long siirto(emittp *em1, emittp *em2)
@@ -3511,6 +3513,8 @@ INT lueemitfile(void)
 					 if (emitanal_fl && getEmitJarr(em.kilpno, 0) < 0)
 						addemitanal(&em, 0);
 					 setEmitJarr(emitptr, em.kilpno, em.osuus);
+					 // Index of the earlier records of a card (emit_taydennys) is needed after a restart too
+					 emitkortti_asetus(&em, emitptr);
 					 }
 				  else {
 					 kysy++;

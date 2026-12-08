@@ -2890,8 +2890,10 @@ struct VTaydennys {
    bool kellot(emittp *em1, emittp *em2)
 	  {
 	  INT l1 = haelukija(em1), l2 = haelukija(em2);
+	  int nl = (int) (sizeof(em1->ctrltime)/sizeof(em1->ctrltime[0]));
 
-	  return(l1 >= 1 && l2 >= 1 && KSEK*em1->time != TMAALI0 && KSEK*em2->time != TMAALI0 &&
+	  // Card 1 may hold only the reader row (a blank card): it is then at index 0
+	  return(l1 >= 0 && l1 < nl && l2 >= 1 && l2 < nl && KSEK*em1->time != TMAALI0 && KSEK*em2->time != TMAALI0 &&
 		 em1->ctrltime[l1] && em2->ctrltime[l2]);
 	  }
    long siirto(emittp *em1, emittp *em2)
@@ -2944,6 +2946,8 @@ void emit_rap_viivastetty(void)
 // (mikaan ei muutu). msg-tekstiin lisataan selitys.
 // -2 = other records are queued behind the card: it was not used and nothing changed;
 // the caller should keep waiting for the second card.
+// -3 = the same card was read again (the first card of the leg, also by its original code badge0): nothing is merged;
+// the caller keeps the record on the team and leg.
 INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi, wchar_t *msg)
    {
    INT d, pos, lisatty, er, slot, bk, newpos;
@@ -2971,9 +2975,12 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
 	  emitmsg_cat(msg, L"Osuudella ei ensimm\u00e4ist\u00e4 korttia - toista korttia ei k\u00e4ytetty. ");
 	  return(-1);
 	  }
-   if (em1.badge == em2->badge) {
+   // The first card is stored with a leg-coded badge: compare also the original code (badge0)
+   if (em1.badge == em2->badge || ((em1.badge0 ? em1.badge0 : em1.badge) == (em2->badge0 ? em2->badge0 : em2->badge))) {
 	  emitmsg_cat(msg, L"Sama kortti luettu jo - ei k\u00e4ytetty. ");
-	  return(-1);
+	  em2->kilpno = kno;
+	  em2->osuus = os;
+	  return(-3);
 	  }
    em1.kilpno = kno;
    em1.osuus = os;
@@ -4004,20 +4011,28 @@ INT lueemitfile(void)
 				  return(1);
 				  }
 			   if (em.kilpno && em.badge) {
-				  if (em.kilpno == bdg2kno(em.badge, 0) &&
+				  // Look the code up in both code tables (Badge1 and Badge2): a second card is registered in the second table
+				  int btab = -1;
+				  int bkno = bdg2kno(em.badge, &btab);
+				  if (em.kilpno == bkno &&
 					  em.osuus < kilpparam.n_os_akt) {
+					 // The record of a second card (Badge2) is not the current record of the leg
+					 if (btab == 0) {
 #ifndef _CONSOLE
-					 if (emitanal_fl && EmitJarr(em.kilpno, em.osuus) < 0)
-						addemitanal(&em, 0);
+						if (emitanal_fl && EmitJarr(em.kilpno, em.osuus) < 0)
+						   addemitanal(&em, 0);
 #endif
-					 setEmitJarr(em.kilpno, em.osuus, emitptr);
+						setEmitJarr(em.kilpno, em.osuus, emitptr);
+						}
+					 // Index of the earlier records of a card (emit_taydennys) is needed after a restart too
+					 emitkortti_asetus(&em, emitptr);
 					 if (estaemittoisto)
 						on_emit(&em, 0);
 					 }
 				  else {
 					 kysy++;
 					 swprintf(msg, L"Emit-koodia %ld vastaa eri kilpailijat KILP.DATissa %d ja %sissa %d",
-						em.badge, bdg2kno(em.badge, 0), emitfname, em.kilpno);
+						em.badge, bkno, emitfname, em.kilpno);
 					 kirj_err_file_w(msg, 1);
 					 }
 				  }

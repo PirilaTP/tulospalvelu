@@ -891,6 +891,15 @@ int __fastcall TFormEmit::ProsEmitMaali(void)
 	}
 
 static bool EmitDialogOn;
+// True while a card is being processed. A modal box opened during processing runs a message loop that could
+// dispatch the next WM_MYMSGNEWCARD and process the next card inside the first one (nested ProsEmit overwrites
+// the global Em and Kilp), so new-card messages are ignored meanwhile and reposted when processing is ready.
+static bool NewCardBusy;
+
+struct NewCardBusyGuard {
+	NewCardBusyGuard(void) { NewCardBusy = true; }
+	~NewCardBusyGuard(void) { NewCardBusy = false; }
+	};
 
 void __fastcall TFormEmit::ProsEmit(void)
 {
@@ -918,9 +927,19 @@ void __fastcall TFormEmit::ProsEmit(void)
 
 		emitLisaKilpno = 0;
 		bk = bdg2kno(Em.badge, &t);
+		{
+			// The first card of the leg is stored with a leg-coded badge, so a raw re-read of it is not
+			// found by the code lookup: compare the original codes (badge0) with the first card
+			int p1 = EmitJarr(kno, os);
+			emittp e1;
+
+			if (bk <= 0 && p1 >= 0 && lueem(&e1, p1) >= 0 &&
+				(e1.badge0 ? e1.badge0 : e1.badge) == (Em.badge0 ? Em.badge0 : Em.badge))
+				bk = kno;
+			}
 		if (bk <= 0 || bk == kno) {
 			int rek = 0, upos = emithead2-1;
-			if (bk <= 0 && Em.badge) {
+			if (bk <= 0 && Em.badge && upos == emithead-1) {	// not asked when other cards are queued: the card is not used then (-2)
 				if (!FormEmitMuutokset)
 					FormEmitMuutokset = new TFormEmitMuutokset(this);
 				EmitDialogOn = true;
@@ -931,7 +950,11 @@ void __fastcall TFormEmit::ProsEmit(void)
 			tulos = lue_toinen_badge(&Em, kno, os, &upos, rek, msgtxt);
 			if (tulos >= 0)
 				emithead2 = upos+1;
-			if (tulos < 0) {
+			if (tulos == -3) {	// the same card again: kept on the team, sent to the other stations
+				putem(&Em, emithead2-1, 0);
+				laheta_em(&Em, 1, 0);
+				}
+			else if (tulos < 0) {
 				Em.kilpno = 0;
 				Em.osuus = -1;
 				putem(&Em, emithead2-1, 0);
@@ -947,6 +970,15 @@ void __fastcall TFormEmit::ProsEmit(void)
 				if (emithead2 < emithead)
 					PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
 				}
+			else if (tulos == -1 && bk <= 0 && rek == 0) {
+				// An unknown card that was not attached is not the second card of this leg: it is rejected,
+				// but the wait goes on and the held-back report is not printed yet
+				emitLisaKilpno = kno;
+				emitLisaOsuus = os;
+				BtnPeruToinen->Visible = true;
+				}
+			else if (tulos == -3)
+				emit_rap_viivastetty();
 			else if (tulos < 0)
 				TarjoaToinenKortti();
 			else
@@ -1021,6 +1053,9 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 		HaeTulostukseen(msg.wparam);
 		return;
 		}
+	if (NewCardBusy)
+		return;
+	NewCardBusyGuard busyGuard;
 	if (!esitark) {
 		if (Tietue < emithead-1 && !CBLue->Checked && CBViim->Checked) {
 			Tietue = em_HaeSeuraava(emithead2-1);
@@ -1030,6 +1065,8 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 		if (emithead2 < emithead && Tietue >= 0) {
 			if (Tietue < em_HaeViimeinen() || EmitMuutosFlag) {
 				BtnLoppuun->Visible = true;
+				// The wait panel of the second card is at the same place: the button must stay on top
+				BtnLoppuun->BringToFront();
 					return;
 				}
 			else {
@@ -1087,6 +1124,9 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 		UusiTietue = true;
 		NollaaMessage();
 		ProsEmit();
+		// Cards that arrived during processing were ignored: continue with them now
+		if (emithead2 < emithead)
+			PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
 		}
 }
 //---------------------------------------------------------------------------
