@@ -879,10 +879,15 @@ void __fastcall TFormEmit::HaeTulostukseen(int badge)
 }
 //---------------------------------------------------------------------------
 
+struct EmitLisaSaver {
+	~EmitLisaSaver(void) { emitlisa_tallenna(); }
+	};
+
 MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 {
 	int Vast, bdg;
 	wchar_t msgtxt[EMITMSG_LEN];
+	EmitLisaSaver lisaSaver;
 
 	if (KasittelyKesken)
 		return;
@@ -1013,6 +1018,7 @@ void __fastcall TFormEmit::TarjoaToinenKortti(void)
 		}
 	else
 		emit_rap_viivastetty();
+	emitlisa_tallenna();
 	// Dialogin aikana luettu kortti k‰sitell‰‰n nyt
 	if (emithead2 < emithead)
 		PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
@@ -1026,6 +1032,7 @@ void __fastcall TFormEmit::BtnPeruToinenClick(TObject *Sender)
 	EdtBdgMsg->Text = L"Toisen kortin odotus peruttu";
 	BdgMsgKirkkaus = 256;
 	emit_rap_viivastetty();
+	emitlisa_tallenna();
 }
 //---------------------------------------------------------------------------
 
@@ -3388,6 +3395,7 @@ void __fastcall TFormEmit::Luetoinenkortti1Click(TObject *Sender)
 	BtnPeruToinen->Visible = true;
 	EdtBdgMsg->Text = L"Lue kilpailijan seuraava kortti";
 	BdgMsgKirkkaus = 256;
+	emitlisa_tallenna();
 }
 //---------------------------------------------------------------------------
 
@@ -3492,6 +3500,7 @@ void __fastcall TFormEmit::Suljedebugtiedosto1Click(TObject *Sender)
 
 void __fastcall TFormEmit::FormShow(TObject *Sender)
 {
+	BtnPeruToinen->Visible = emitLisaKilpno > 0;
 	Maalintietokone1->Checked = kuntoMaali;
 	if (kuntoMaali)
 		kuntoLahto = false;

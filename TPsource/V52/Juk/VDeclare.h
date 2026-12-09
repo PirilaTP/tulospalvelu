@@ -257,6 +257,8 @@ extern INT emitLisaOsuus;
 // (the wait check expires 180 s after emitLisaAika)
 #define EMITLISA_30MIN ((INT32) time(NULL) + 27*60)
 extern INT emitRapKilpno, emitRapOsuus;	// team/leg whose report waits for the second card
+void emitlisa_tallenna(void);	// keep the second-card wait over a restart
+void emitlisa_palauta(void);
 extern INT32 emitLisaAika;
 INT lue_leimat(INT r);
 INT lue_radat(INT r);

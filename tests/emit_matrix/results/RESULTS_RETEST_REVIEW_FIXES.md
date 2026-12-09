@@ -25,11 +25,34 @@ test timing error, not a program fault, and was repeated.
 | Same card read again, raw badge code (finding 5, return code -3) | ViestiWin | R07 card 1 (wait started), then the same card with read time +5 s | PASS. "Sama kortti luettu jo - ei kaytetty." and no attach form for card 1. Note: the wait ends; card 2 (unregistered) read afterwards is an ordinary unknown card ("Tuntematon koodi") |
 | Same card read again (return code -3) | HkKisaWin | D03 card 1 (wait started), then card 1 with read time +5 s | PASS. "Sama kortti luettu jo - ei kaytetty." |
 | Declined unknown card keeps the wait (RAP-008) | ViestiWin | R07 card 1, foreign unregistered card (R11 card 2), "Sulje kaavake" | PASS. "Kortti ei ole rekisteroity - ei kaytetty.", the "Peru toisen kortin odotus" button stays |
-| Loppuun button on top of the wait panel (finding 3) | ViestiWin | "Nayta uusi tieto" unchecked, card 2 imported during the wait | NOT VERIFIED. The button was not shown in this setup (the new record was stored, the form stayed on the old record; checking "Nayta uusi tieto" again jumped to the latest record instead). The HK form showed it in the same setup. The only change in ViestiWin is `BringToFront()` on a branch that was not reached |
-| Index of `emit_taydennys` after a restart (finding 6c) | HkKisaWin | D03 card 1 (incomplete), program restarted, card 2 read (Badge2 registered) | FAIL / not fixed for this case. Error box "Kortin 980012 kilpailijalla 3051 jo tarkastusmerkinta tai vastaavaa rataa ei loytynyt", card 2 not merged. This is the known loss of the wait state over a restart (needs an owner decision); the startup index fix does not cover a card 2 whose card 1 was incomplete |
+| Loppuun button on top of the wait panel (finding 3) | ViestiWin | R06 card 1 incomplete, answer Yes (wait panel shown); then browse back to an older record (Tietue 1) and import a new batch; import form closed | PASS (retested in the fourth round). The red "Kortti luettu. Siirry kasittelelemaan" button is shown on top of the wait panel and the panel is hidden behind it. The first attempt failed only because the button is evaluated after the import form is closed and only while an older record is shown. Without a wait, clicking it moves to the queued card as designed. No code change was needed (`BringToFront()` was already correct)|
+| Index of `emit_taydennys` after a restart (finding 6c) | HkKisaWin | D03 card 1 (incomplete), program restarted, card 2 read (Badge2 registered) | FAIL / not fixed for this case. Error box "Kortin 980012 kilpailijalla 3051 jo tarkastusmerkinta tai vastaavaa rataa ei loytynyt", card 2 not merged (loss of the wait state over a restart). Fixed afterwards, see the third round |
 
 Other observations:
 
 * ViestiWin keeps the last imported record unprocessed until another record arrives (the reader needs one record
   after a card): a lone card 2 stays queued. In HK the card was handled when the import form was closed.
 * After return code -3 the wait is ended in both programs (by design of the change).
+
+## Third round: restart during a wait
+
+The wait for a second card (competitor, leg, start time) and the report held back for it (AUTORAP=H) are now kept
+in a small file next to the emit file (`EMIT1.LSA` for HK, `EMIT.LSA` for relay; `emitlisa_tallenna` /
+`emitlisa_palauta`). It is written when the state changes (end of `pros_emit`, the new-card handlers, the wait
+buttons) and read at startup after the emit records; an expired wait ends by the normal 180 s check and prints the
+held-back report then.
+
+| Fix | Program | Case | Result |
+|---|---|---|---|
+| Wait survives a restart | HkKisaWin | D03 card 1 incomplete, answer Yes, program killed and started again, card 2 read | PASS. EMIT1.LSA written (24 bytes); after the restart card 2 merged: "Puuttuvat rastit taydennetty toiselta kortilta - tulos OK", Tark., result 00.46.16 |
+| Wait survives a restart | ViestiWin | R06 card 1 incomplete, answer Yes, program killed and started again, card 2 read | PASS. EMIT.LSA written; after the restart the "Peru toisen kortin odotus" button is shown again; card 2 merged, "tulos OK", Tark., result 02.48.33 |
+| Held-back report after a restart | HkKisaWin | `AUTORAP=H` and `LISTA=` file in the config; D03 card 1 incomplete, answer Yes; program killed and started again | PASS. EMIT1.LSA held both the wait and the held-back report (competitor 3051). After the restart the wait panel was back. When the expired wait ended on the next card, the held-back report was released: the field in EMIT1.LSA was cleared and the list file grew from 0 to 67 bytes. The text of the file is not readable in this setup, so the report content was not checked |
+
+The finding "foreign unknown card is offered as the second card of the waiting competitor" is not changed: an
+unregistered card cannot be told from the real second card by the program (same course, same controls). The
+operator sees the attach form and can decline it with "Sulje kaavake"; the wait then continues (tested above).
+
+
+## Fourth round: the two cases left open
+
+Both are in the table above. ViestiWin never sets a held-back report in the GUI (only the console program ViestiMaali does), so that case is not applicable to the relay GUI; the relay console programs were not run.

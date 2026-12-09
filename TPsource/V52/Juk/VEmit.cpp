@@ -1546,6 +1546,62 @@ static void emitkortti_asetus(emittp *em, INT ep)
 	  emitkorttipos[emitkorttiavain(em)] = ep;
    }
 
+// The wait for a second card and the report held back for it survive a restart: the state is kept in
+// a small file next to the emit file (EMIT1.LSA / EMIT.LSA).
+static INT32 emitlisa_ed[6];
+
+static void emitlisa_nimi(wchar_t *fn)
+   {
+   wchar_t *p;
+
+   wcsncpy(fn, emitfname, 20);
+   fn[20] = 0;
+   p = wcsrchr(fn, L'.');
+   if (!p)
+	  p = fn + wcslen(fn);
+   wcscpy(p, L".LSA");
+   }
+
+// Writes the wait state if it has changed since the last write or read.
+void emitlisa_tallenna(void)
+   {
+   wchar_t fn[32];
+   FILE *f;
+   INT32 v[6] = {0x4C534131L, (INT32) emitLisaKilpno, (INT32) emitLisaOsuus, (INT32) emitLisaAika, (INT32) emitRapKilpno, (INT32) emitRapOsuus};
+
+   if (memcmp(v, emitlisa_ed, sizeof(v)) == 0)
+	  return;
+   memcpy(emitlisa_ed, v, sizeof(v));
+   emitlisa_nimi(fn);
+   if ((f = _wfopen(fn, L"wb")) != NULL) {
+	  fwrite(v, sizeof(v), 1, f);
+	  fclose(f);
+	  }
+   }
+
+// Reads the wait state written before a restart. An expired wait is ended by the normal check
+// (and the held-back report is printed) when the next card is processed.
+void emitlisa_palauta(void)
+   {
+   wchar_t fn[32];
+   FILE *f;
+   INT32 v[6];
+
+   emitlisa_nimi(fn);
+   if ((f = _wfopen(fn, L"rb")) == NULL)
+	  return;
+   if (fread(v, sizeof(v), 1, f) == 1 && v[0] == 0x4C534131L &&
+	  (INT32) time(NULL) - v[3] < 24*3600L && v[1] >= 0 && v[4] >= 0) {
+	  emitLisaKilpno = (INT) v[1];
+   emitLisaOsuus = (INT) v[2];
+   emitLisaAika = v[3];
+   emitRapKilpno = (INT) v[4];
+   emitRapOsuus = (INT) v[5];
+	  memcpy(emitlisa_ed, v, sizeof(v));
+	  }
+   fclose(f);
+   }
+
 // True if old is an earlier record of the same card and read time as em that em extends.
 static bool emit_taydennys_rec(emittp *old, emittp *em)
    {
@@ -4041,6 +4097,7 @@ INT lueemitfile(void)
 			   }
 		 }
 	  }
+   emitlisa_palauta();
    emitptr = emithead-1;
    if (kysy) {
 	  swprintf(msg,

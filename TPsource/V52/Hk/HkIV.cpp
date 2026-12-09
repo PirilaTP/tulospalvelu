@@ -1172,6 +1172,7 @@ void emit_rap_viivastetty(void)
 INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
    {
    static INT uusin = 1, edkno = -1;
+   struct EmitLisaSaver { ~EmitLisaSaver(void) { emitlisa_tallenna(); } } lisaSaver;
    INT16 ibdg = 0;
    INT kbg, aika_err, i, piste = 0, d, kno, kno1 = 0, tallkilp = 0, korjaus_fl = 0;
    INT j, kysytty = 0, luetoiselle = 0;

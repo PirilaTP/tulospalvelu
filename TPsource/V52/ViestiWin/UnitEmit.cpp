@@ -898,7 +898,7 @@ static bool NewCardBusy;
 
 struct NewCardBusyGuard {
 	NewCardBusyGuard(void) { NewCardBusy = true; }
-	~NewCardBusyGuard(void) { NewCardBusy = false; }
+	~NewCardBusyGuard(void) { NewCardBusy = false; emitlisa_tallenna(); }
 	};
 
 void __fastcall TFormEmit::ProsEmit(void)
@@ -1159,6 +1159,7 @@ void __fastcall TFormEmit::TarjoaToinenKortti(void)
 		}
 	else
 		emit_rap_viivastetty();
+	emitlisa_tallenna();
 	// Dialogin aikana luettu kortti k‰sitell‰‰n nyt
 	if (emithead2 < emithead)
 		PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
@@ -1172,6 +1173,7 @@ void __fastcall TFormEmit::BtnPeruToinenClick(TObject *Sender)
 	EdtBdgMsg->Text = L"Toisen kortin odotus peruttu";
 	BdgMsgKirkkaus = 256;
 	emit_rap_viivastetty();
+	emitlisa_tallenna();
 }
 //---------------------------------------------------------------------------
 
@@ -2927,6 +2929,7 @@ void __fastcall TFormEmit::Luetoinenkortti1Click(TObject *Sender)
 	BtnPeruToinen->Visible = true;
 	EdtBdgMsg->Text = L"Lue osuuden seuraava kortti";
 	BdgMsgKirkkaus = 256;
+	emitlisa_tallenna();
 }
 //---------------------------------------------------------------------------
 
@@ -3018,6 +3021,7 @@ void __fastcall TFormEmit::Suljedebugtiedosto1Click(TObject *Sender)
 
 void __fastcall TFormEmit::FormShow(TObject *Sender)
 {
+	BtnPeruToinen->Visible = emitLisaKilpno > 0;
 	if (Tietue <= 0) {
 		HaeTietue(emithead2-1, 0);
 		if (DKilp) {

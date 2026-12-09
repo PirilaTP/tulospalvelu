@@ -1118,6 +1118,7 @@ static emittp *ed_em[NREGNLY];
 INT pros_emit(wchar_t *msg1)
    {
    static INT in_pros_emit;
+   struct EmitLisaSaver { ~EmitLisaSaver(void) { emitlisa_tallenna(); } } lisaSaver;
    INT i, piste = 0, d = -1, kno, tallkilp = 0, os = 0, korjaus_fl = 0;
    INT kh = 0, j, vkoodi, ino = 0, rm;
    char ch = ' ', msg[91];
