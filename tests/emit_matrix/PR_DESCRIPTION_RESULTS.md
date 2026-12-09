@@ -94,3 +94,22 @@ later legs, parallel legs, other classes, card clock variants, the wrong order c
 Results: `tests/emit_matrix/results/RESULTS_RELAY_TWO_STATIONS.md`.
 
 Tables: `tests/emit_matrix/results/RESULTS_MATRIX.md` (first run) and `RESULTS_AFTER_F1_F2.md` (rerun). Not covered: see the relay section above.
+
+### Review fixes and the wait file (EMIT1.LSA / EMIT.LSA)
+
+The review fixes (startup check, re-entry of the second-card dialog, Loppuun button over the wait panel, same card
+read twice, foreign cards while waiting) were retested in the GUI on HkKisaWin and ViestiWin; see
+`tests/emit_matrix/results/RESULTS_RETEST_REVIEW_FIXES.md`.
+
+* **New file.** The wait for a second card (competitor, leg, start time) and the report held back for it (`AUTORAP=H`)
+  are kept in a 24-byte file next to the emit file: `EMIT1.LSA` in HK, `EMIT.LSA` in the relay (six 32-bit values,
+  magic `0x4C534131`). It is written when the state changes and read at startup; a wait older than 24 hours is
+  ignored, and an expired wait ends by the normal 180 s check. A restart during a wait no longer loses card 1.
+* **Tested:** restart during a wait on HK (D03) and relay (R06) - card 2 merged afterwards; release of a held-back
+  report after a restart on HK (field cleared, list file written; the file text was not read); the Loppuun button on
+  top of the wait panel in ViestiWin.
+* **Not changed:** an unregistered foreign card is still offered as the second card of the waiting competitor, because
+  it cannot be told from the real card 2; the operator declines it with "Sulje kaavake" and the wait continues.
+* **Not covered:** the held-back report in the console programs (HkMaali, ViestiMaali); a separate test of the index
+  of `emit_taydennys` after a restart.
+* No audit register row is changed: none of the registered findings is claimed fixed by this work.
