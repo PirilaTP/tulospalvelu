@@ -110,6 +110,9 @@ read twice, foreign cards while waiting) were retested in the GUI on HkKisaWin a
   top of the wait panel in ViestiWin.
 * **Not changed:** an unregistered foreign card is still offered as the second card of the waiting competitor, because
   it cannot be told from the real card 2; the operator declines it with "Sulje kaavake" and the wait continues.
-* **Not covered:** the held-back report in the console programs (HkMaali, ViestiMaali); a separate test of the index
-  of `emit_taydennys` after a restart.
+* **Also tested:** held-back report released after a restart in ViestiWin; after a restart a card extended with one more
+  control is accepted and an identical card is rejected as a duplicate (index of `emit_taydennys`).
+* **Not covered:** the console programs (HkMaali, ViestiMaali) were rebuilt but not run end to end (file reader off,
+  hardware reader); the shared held-back code was exercised through the GUI programs. The restart test does not isolate
+  the `emitkorttipos` index from the direct lookup by competitor.
 * No audit register row is changed: none of the registered findings is claimed fixed by this work.
