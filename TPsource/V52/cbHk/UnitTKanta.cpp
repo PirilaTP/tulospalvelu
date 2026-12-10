@@ -1587,7 +1587,7 @@ void TFormTKanta::lisaaKilpailijat(bool kaikki)
 		if (kilp.kilpstatus != 0 || (!kaikki && (!kilp.lasna() || (ilmkentat > 1 && kilp.pv[k_pv].badge[1] == 0))))
 			continue;
 		// vakantit (ei nimea) eivat ole henkiloita
-		if (kilp.tark(k_pv) == L'V' || (kilp.sukunimi[0] == 0 && kilp.etunimi[0] == 0))
+		if (onVakantti(kilp.pv[k_pv].keskhyl, kilp.sukunimi, kilp.etunimi))
 			continue;
 		if (kilp.lisno[0] == 0) {
 			while (1) {

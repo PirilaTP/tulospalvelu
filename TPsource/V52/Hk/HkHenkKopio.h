@@ -35,6 +35,15 @@ inline void kopioJosEiTyhja(wchar_t *dst, int dstSize, const wchar_t *src)
 		}
 }
 
+// Vakantti (tyhja paikka) ei ole henkilo. keskhyl on paivan raaka
+// tarkistuskoodi (kilp.pv[k_pv].keskhyl). Ei kayteta kilptietue::tark():ia,
+// koska se palauttaa 'P', kun sarja ei ole mukana kyseisena paivana
+// (luonne < 0), ja vakantti paasisi silloin henkilotietokantaan.
+inline bool onVakantti(wchar_t keskhyl, const wchar_t *sukunimi, const wchar_t *etunimi)
+{
+	return(keskhyl == L'V' || ((!sukunimi || !sukunimi[0]) && (!etunimi || !etunimi[0])));
+}
+
 // Palauttaa nimen nimi paikan (0-pohjainen) otsikkorivin kenttien joukossa
 // tai -1, jos sita ei ole. Kentat ovat nfld pituinen taulukko.
 inline int etsiOtsikkoKolumni(wchar_t **fields, int nfld, const wchar_t *nimi)
