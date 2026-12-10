@@ -35,10 +35,10 @@ inline void kopioJosEiTyhja(wchar_t *dst, int dstSize, const wchar_t *src)
 		}
 }
 
-// Vakantti (tyhja paikka) ei ole henkilo. keskhyl on paivan raaka
-// tarkistuskoodi (kilp.pv[k_pv].keskhyl). Ei kayteta kilptietue::tark():ia,
-// koska se palauttaa 'P', kun sarja ei ole mukana kyseisena paivana
-// (luonne < 0), ja vakantti paasisi silloin henkilotietokantaan.
+// A vacant (empty slot) is not a person. keskhyl is the raw stage code
+// (kilp.pv[k_pv].keskhyl). Do not use kilptietue::tark(): it returns 'P'
+// when the class does not run on the stage (luonne < 0), and the vacant
+// would then get into the person database.
 inline bool onVakantti(wchar_t keskhyl, const wchar_t *sukunimi, const wchar_t *etunimi)
 {
 	return(keskhyl == L'V' || ((!sukunimi || !sukunimi[0]) && (!etunimi || !etunimi[0])));
