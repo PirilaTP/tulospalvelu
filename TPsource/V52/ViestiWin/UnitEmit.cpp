@@ -977,8 +977,10 @@ void __fastcall TFormEmit::ProsEmit(void)
 				emitLisaOsuus = os;
 				BtnPeruToinen->Visible = true;
 				}
-			else if (tulos == -3)
-				emit_rap_viivastetty();
+			else if (tulos == -3) {	// the same card again: the wait goes on
+				emitLisaKilpno = kno;
+				emitLisaOsuus = os;
+				}
 			else if (tulos < 0)
 				TarjoaToinenKortti();
 			else

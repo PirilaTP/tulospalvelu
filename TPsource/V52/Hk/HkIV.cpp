@@ -1257,10 +1257,14 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 			if (lt != -3)
 			   em.kilpno = 0;
 			putem(&em, emithead2, 0);
-			if (lt == -3)		// the same card again: kept on the competitor, sent to the other stations
+			if (lt == -3) {		// the same card again: kept on the competitor, sent to the other stations; the wait goes on
 			   laheta_em(&em, 1, 0);
+			   emitLisaKilpno = kno;
+			   }
 			if (lt == -2) {	// other cards queued: keep waiting for the second card
 			   emitLisaKilpno = kno;
+			   if (tuntematon)
+				  emitLisaOhitettu = em.badge;
 			   emitLisaAika = (INT32) time(NULL);
 			   }
 			// An unknown card that was not attached is not the second card of this competitor: it is

@@ -1186,6 +1186,10 @@ INT pros_emit(wchar_t *msg1)
 			emitLisaOsuus = os;
 			emitLisaAika = (INT32) time(NULL);
 			}
+		 else if (tulos == -3) {	// the same card again: the wait goes on
+			emitLisaKilpno = kno;
+			emitLisaOsuus = os;
+			}
 		 writeerror_w(cmsg, 0);
 		 if (emitLisaKilpno == 0)	// not waiting any more: print the held-back report
 			emit_rap_viivastetty();

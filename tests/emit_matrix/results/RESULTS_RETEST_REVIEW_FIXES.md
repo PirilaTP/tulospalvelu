@@ -32,7 +32,7 @@ Other observations:
 
 * ViestiWin keeps the last imported record unprocessed until another record arrives (the reader needs one record
   after a card): a lone card 2 stays queued. In HK the card was handled when the import form was closed.
-* After return code -3 the wait is ended in both programs (by design of the change).
+* After return code -3 the wait goes on in both programs (changed after review; it used to end).
 
 ## Third round: restart during a wait
 
@@ -48,6 +48,12 @@ held-back report then.
 | Wait survives a restart | ViestiWin | R06 card 1 incomplete, answer Yes, program killed and started again, card 2 read | PASS. EMIT.LSA written; after the restart the "Peru toisen kortin odotus" button is shown again; card 2 merged, "tulos OK", Tark., result 02.48.33 |
 | Held-back report after a restart | HkKisaWin | `AUTORAP=H` and `LISTA=` file in the config; D03 card 1 incomplete, answer Yes; program killed and started again | PASS. EMIT1.LSA held both the wait and the held-back report (competitor 3051). After the restart the wait panel was back. When the expired wait ended on the next card, the held-back report was released: the field in EMIT1.LSA was cleared and the list file grew from 0 to 67 bytes. The text of the file is not readable in this setup, so the report content was not checked |
 | Held-back report after a restart | ViestiWin | config `AUTORAP` + `LISTA=` file; R06 card 1 incomplete, answer Yes; program killed and started again; after the wait expired another card was read | PASS. EMIT.LSA held the wait and the held-back report (team 106). After the restart the wait panel was back; on the next card the report was released: EMIT.LSA fully cleared and the list file written (124 bytes; its text is not readable in this setup, so the content was not checked) |
+| Same card read twice, then a restart (V-027) | ViestiWin | R03 card 1 (incomplete), answered Yes, card 1 read again (+5 s), program restarted | Before the fix: startup dialog "J)atka, L)opeta" (code mismatch, 1 difference). After the fix (`lueemitfile` accepts a record that equals the first card of the same leg by its original code): no startup dialog, only the usual config error box. PASS (1 run after, 1 run before). Not tested: the startup of the other stations, which also receive the re-read record |
+| Same card read again keeps the wait going (V-009) | ViestiWin | R07 card 1, answered Yes, card 1 read again (+5 s) | PASS. `EMIT.LSA` unchanged (wait and held-back report kept), `RAP.TXT` still empty, so the report is not printed yet. Was: the wait ended |
+| Same card read again keeps the wait going | HkKisaWin | D04 card 1, answered Yes, card 1 read again (+5 s) | PASS. `EMIT1.LSA` unchanged, `RAP.TXT` still empty |
+| Held-back report printed when the program is closed during a wait (RAP-007, RAP-013) | ViestiWin | R07 wait with held-back report, window closed, Yes to the exit question | PASS. `RAP.TXT` 0 -> 172 bytes at exit, the held-back field of `EMIT.LSA` cleared, the wait itself kept |
+| Held-back report printed when the program is closed during a wait | HkKisaWin | D04 wait with held-back report, window closed, Yes | PASS. `RAP.TXT` 0 -> 112 bytes at exit, the held-back field of `EMIT1.LSA` cleared |
+| Own card 2 skipped in a queue, later unknown card offered (HK-042) | HkKisaWin | D04 (3052) wait; batch: card 2 of 3052 (990013, unregistered) then a foreign unregistered card (990029) | PASS. A question names both cards ("Jonossa ohitettiin aiemmin kortti 990013. Viimeksi luettu kortti on 990029"); No keeps the wait (`EMIT1.LSA` unchanged); card 2 of 3052 read again (+5 s) opens the attach form. The skipped card itself is still not merged, because a queued record cannot be extended (see below) |
 
 The finding "foreign unknown card is offered as the second card of the waiting competitor" is not changed: an
 unregistered card cannot be told from the real second card by the program (same course, same controls). The

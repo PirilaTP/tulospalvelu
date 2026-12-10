@@ -274,6 +274,7 @@ extern INT emitLisaKilpno;
 extern INT32 emitLisaAika;
 extern INT emitLisaValmis;
 extern INT emitLisaRekisteroi;
+extern INT32 emitLisaOhitettu;
 // emitLisaAika value for a manually started second-card wait: it expires after 30 minutes
 // (the wait check expires 180 s after emitLisaAika)
 #define EMITLISA_30MIN ((INT32) time(NULL) + 27*60)

@@ -3751,6 +3751,13 @@ void lopetus1(void)
 		wkirjloki(lmsg);
 		}
 	inLopetus = 1;
+#ifdef EMIT
+	// A report held back for a second card is printed now: it would never be printed if the program is not restarted
+	if (kaynnistysvaihe > 2 && emitRapKilpno > 0) {
+		emit_rap_viivastetty();
+		emitlisa_tallenna();
+		}
+#endif
 	Sleep(200);
 #ifdef EMIT
 	for (int i = 0; i < NREGNLY; i++)

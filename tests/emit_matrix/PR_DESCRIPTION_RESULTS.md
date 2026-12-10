@@ -23,6 +23,12 @@ Observations (not fixed here): a second card read after an already approved resu
 a vacant place and opens the Emit-muutokset form (D01, D02); card 1 with controls 4 and 5 swapped plus a correct
 card 2 ends approved with control 5 stored twice (D18).
 
+Won't fix (out of scope): card 2 read on another reader station is not merged.
+
+Won't fix (out of scope): only one wait at a time (HK-029, HK-045, V-020). In a busy finish, an incomplete card of
+competitor B read during the wait for A's second card is not asked about, and B stays not approved. Unchanged
+since the first round.
+
 ### Fixes (556e14e)
 
 * `emitmerge_jarjestetyt` (longest common subsequence of the course and the punches) in `emitmerge.h`; the Hk
@@ -105,6 +111,12 @@ read twice, foreign cards while waiting) were retested in the GUI on HkKisaWin a
   are kept in a 24-byte file next to the emit file: `EMIT1.LSA` in HK, `EMIT.LSA` in the relay (six 32-bit values,
   magic `0x4C534131`). It is written when the state changes and read at startup; a wait older than 24 hours is
   ignored, and an expired wait ends by the normal 180 s check. A restart during a wait no longer loses card 1.
+* **Same card again.** Reading card 1 again no longer ends the wait (HK and relay); the record is still kept and sent.
+* **Closing the program.** A report held back for a second card is printed when the program is closed, so it is not
+  lost if the program is not started again. The wait itself stays in the file; the held-back field is cleared.
+* **Skipped card in a queue (HK GUI).** When the competitor's own unregistered card 2 is skipped in a queue and a later
+  unknown card is offered, a question names both cards. The skipped card is still not merged: the merged record is
+  appended to the end of the file, so only the last queued record can be extended.
 * **Tested:** restart during a wait on HK (D03) and relay (R06) - card 2 merged afterwards; release of a held-back
   report after a restart on HK (field cleared, list file written; the file text was not read); the Loppuun button on
   top of the wait panel in ViestiWin.

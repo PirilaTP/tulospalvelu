@@ -4025,6 +4025,7 @@ INT lueemitfile(void)
    {
    emittp em;
    INT kysy = 0;
+   std::map<int, INT32> eka0;	// original code of the first card of each leg, seen earlier in the file
    wchar_t ch, msg[81];
 
    if (!emitfl) return(1);
@@ -4079,6 +4080,7 @@ INT lueemitfile(void)
 						   addemitanal(&em, 0);
 #endif
 						setEmitJarr(em.kilpno, em.osuus, emitptr);
+						eka0[em.kilpno*256 + em.osuus] = em.badge0 ? em.badge0 : em.badge;
 						}
 					 // Index of the earlier records of a card (emit_taydennys) is needed after a restart too
 					 emitkortti_asetus(&em, emitptr);
@@ -4086,10 +4088,18 @@ INT lueemitfile(void)
 						on_emit(&em, 0);
 					 }
 				  else {
-					 kysy++;
-					 swprintf(msg, L"Emit-koodia %ld vastaa eri kilpailijat KILP.DATissa %d ja %sissa %d",
-						em.badge, bkno, emitfname, em.kilpno);
-					 kirj_err_file_w(msg, 1);
+					 // A re-read of the first card of the leg (V-027) is stored on the team with its raw code, which is
+					 // not in the code tables: it is not a mismatch when it equals the first card of the same leg
+					 std::map<int, INT32>::iterator ie = eka0.find(em.kilpno*256 + em.osuus);
+					 if (bkno <= 0 && ie != eka0.end() && ie->second == (em.badge0 ? em.badge0 : em.badge)) {
+						 emitkortti_asetus(&em, emitptr);
+						 }
+					 else {
+						 kysy++;
+						 swprintf(msg, L"Emit-koodia %ld vastaa eri kilpailijat KILP.DATissa %d ja %sissa %d",
+							em.badge, bkno, emitfname, em.kilpno);
+						 kirj_err_file_w(msg, 1);
+						 }
 					 }
 				  }
 			   if (em.kirjaus != TMAALI0/KSEK)
