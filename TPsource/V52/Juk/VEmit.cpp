@@ -3040,8 +3040,9 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
 	  }
    em1.kilpno = kno;
    em1.osuus = os;
+   // A card that belongs to the same team on another leg is not a foreign card (the same card 2 on legs 1 and 3)
    if (kilp.ostiet[os].badge[0] != em2->badge && kilp.ostiet[os].badge[1] != em2->badge &&
-	  (bk = bdg2kno(em2->badge, &t)) > 0) {
+	  (bk = bdg2kno(em2->badge, &t)) > 0 && bk != kno) {
 	  emitmsg_cat(msg, L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. ");
 	  return(-1);
 	  }
@@ -3056,7 +3057,15 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
    }
    if (kilp.ostiet[os].badge[0] != em2->badge && kilp.ostiet[os].badge[1] != em2->badge) {
 	  bk = bdg2kno(em2->badge, &t);
-	  if (bk > 0 || !rekisteroi) {
+	  if (bk == kno && !rekisteroi) {
+		 // Registered for the same team on another leg: attach it to this leg without asking, to the place of the second card
+		 rekisteroi = (em1.badge == kilp.ostiet[os].badge[0]) ? 2 : 1;
+		 if (kilp.ostiet[os].badge[rekisteroi-1] != 0 && kilp.ostiet[os].badge[rekisteroi-1] != em2->badge) {
+			emitmsg_cat(msg, L"Toiselle kortille ei l\u00f6ydy vapaata koodin paikkaa. ");
+			return(-1);
+			}
+		 }
+	  else if (bk > 0 || !rekisteroi) {
 		 emitmsg_cat(msg, bk > 0 ? L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. " :
 			L"Kortti ei ole rekister\u00f6ity - ei k\u00e4ytetty. ");
 		 return(-1);
