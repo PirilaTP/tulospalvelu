@@ -1641,15 +1641,6 @@ void __fastcall TFormMain::TallennaIkkunat(UnicodeString FlNm)
 			tallfl->put_wantitag(L"IkkunaParametrit", --level);
 			tallfl->put_wantitag(L"Ikkuna", --level);
 			}
-		if (FormTKanta && FormTKanta->Visible) {
-			tallfl->put_wtag(L"Ikkuna Laji=\"Henkilotietokanta\"", level++);
-			TallennaIkkunaYht(tallfl, FormTKanta, level);
-			tallfl->put_wtag(L"IkkunaParametrit", level++);
-			FormTKanta->haeParams();
-			FormTKanta->IkkParam.writeParams(tallfl, level);
-			tallfl->put_wantitag(L"IkkunaParametrit", --level);
-			tallfl->put_wantitag(L"Ikkuna", --level);
-			}
 		if (FormStatus && FormStatus->Visible) {
 			tallfl->put_wtag(L"Ikkuna Laji=\"Status\"", level++);
 			TallennaIkkunaYht(tallfl, FormStatus, level);
@@ -1672,6 +1663,18 @@ void __fastcall TFormMain::TallennaIkkunat(UnicodeString FlNm)
 		if (FormSakkoKierr && FormSakkoKierr->Visible) {
 			tallfl->put_wtag(L"Ikkuna Laji=\"SakkoKierr\"", level++);
 			TallennaIkkunaYht(tallfl, FormSakkoKierr, level);
+			tallfl->put_wantitag(L"Ikkuna", --level);
+			}
+		// Keep this section last: builds that do not know it stop loading the
+		// window file at the first unknown section (loadIkkunat), so anything
+		// written after it would be lost there.
+		if (FormTKanta && FormTKanta->Visible) {
+			tallfl->put_wtag(L"Ikkuna Laji=\"Henkilotietokanta\"", level++);
+			TallennaIkkunaYht(tallfl, FormTKanta, level);
+			tallfl->put_wtag(L"IkkunaParametrit", level++);
+			FormTKanta->haeParams();
+			FormTKanta->IkkParam.writeParams(tallfl, level);
+			tallfl->put_wantitag(L"IkkunaParametrit", --level);
 			tallfl->put_wantitag(L"Ikkuna", --level);
 			}
 		tallfl->put_wantitag(L"Ikkunat", --level);
