@@ -389,6 +389,19 @@ public:
 	int readParams(xml_node *node, int *inode, int nnode);
 };
 
+// Person database (Henkilotietokanta) window: which columns are shown.
+// Index order is the order of the "Nayttettavat sarakkeet" menu items.
+#define NTKSARAKE 16
+
+class tkantaIkkParamClass {
+public:
+	bool Sarake[NTKSARAKE];
+	tkantaIkkParamClass(void);
+	void operator=(tkantaIkkParamClass&);
+	int writeParams(TextFl *outfl, int level);
+	int readParams(xml_node *node, int *inode, int nnode);
+};
+
 extern statusIkkParamClass statusIkkParam;
 extern statusIkkParamClass statusIkkParam0;
 

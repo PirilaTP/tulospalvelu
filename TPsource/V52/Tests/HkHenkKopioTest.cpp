@@ -92,3 +92,25 @@ TEST_CASE("oletusKenttajarjestys: tulos rajataan maxOut-kenttaan")
 	CHECK(out[0] == 1);
 	CHECK(out[1] == 2);
 }
+
+// Vacants (empty slots) must not enter the person database. The vacant
+// records of the real test data have surname "vac", first name a number and
+// keskhyl 'V' on every day (Hk/HkDat.cpp lisaavakantit).
+TEST_CASE("onVakantti: vakantti tunnistetaan koodista V")
+{
+	CHECK(onVakantti(L'V', L"vac", L"920"));
+	CHECK(onVakantti(L'V', L"Mies", L"Matti"));
+}
+
+TEST_CASE("onVakantti: nimeton tietue on vakantti")
+{
+	CHECK(onVakantti(0, L"", L""));
+	CHECK(onVakantti(0, NULL, NULL));
+}
+
+TEST_CASE("onVakantti: oikea kilpailija ei ole vakantti")
+{
+	CHECK(!onVakantti(0, L"Aalto", L"Heino"));
+	CHECK(!onVakantti(L'H', L"Aalto", L""));
+	CHECK(!onVakantti(0, L"", L"Veera"));
+}

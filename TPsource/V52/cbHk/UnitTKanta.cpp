@@ -1136,6 +1136,62 @@ void __fastcall TFormTKanta::FIStiedosto1Click(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
+//---------------------------------------------------------------------------
+// Window parameters saved to and read from the window file (ikkunat.xml)
+tkantaIkkParamClass::tkantaIkkParamClass(void)
+{
+	memset(this, 0, sizeof(tkantaIkkParamClass));
+}
+//---------------------------------------------------------------------------
+void tkantaIkkParamClass::operator=(tkantaIkkParamClass& ikkPar)
+{
+	memcpy(this, &ikkPar, sizeof(tkantaIkkParamClass));
+}
+//---------------------------------------------------------------------------
+void TFormTKanta::haeParams(void)
+{
+	IkkParam.Sarake[0] = IdLisenssino1->Checked;
+	IkkParam.Sarake[1] = Nimi1->Checked;
+	IkkParam.Sarake[2] = Seura1->Checked;
+	IkkParam.Sarake[3] = Maa1->Checked;
+	IkkParam.Sarake[4] = Syntymvuosi1->Checked;
+	IkkParam.Sarake[5] = Sukupuoli1->Checked;
+	IkkParam.Sarake[6] = Sarja1->Checked;
+	IkkParam.Sarake[7] = Rintanumero1->Checked;
+	IkkParam.Sarake[8] = Emit1->Checked;
+	IkkParam.Sarake[9] = Kvid1->Checked;
+	IkkParam.Sarake[10] = Joukkue1->Checked;
+	IkkParam.Sarake[11] = Rankipisteet1->Checked;
+	IkkParam.Sarake[12] = Maksumerkint1->Checked;
+	IkkParam.Sarake[13] = Osanotot1->Checked;
+	IkkParam.Sarake[14] = Lisatieto1->Checked;
+	IkkParam.Sarake[15] = Yhdistys1->Checked;
+}
+//---------------------------------------------------------------------------
+int TFormTKanta::applyParams(void)
+{
+	IdLisenssino1->Checked = IkkParam.Sarake[0];
+	Nimi1->Checked = IkkParam.Sarake[1];
+	Seura1->Checked = IkkParam.Sarake[2];
+	Maa1->Checked = IkkParam.Sarake[3];
+	Syntymvuosi1->Checked = IkkParam.Sarake[4];
+	Sukupuoli1->Checked = IkkParam.Sarake[5];
+	Sarja1->Checked = IkkParam.Sarake[6];
+	Rintanumero1->Checked = IkkParam.Sarake[7];
+	Emit1->Checked = IkkParam.Sarake[8];
+	Kvid1->Checked = IkkParam.Sarake[9];
+	Joukkue1->Checked = IkkParam.Sarake[10];
+	Rankipisteet1->Checked = IkkParam.Sarake[11];
+	Maksumerkint1->Checked = IkkParam.Sarake[12];
+	Osanotot1->Checked = IkkParam.Sarake[13];
+	Lisatieto1->Checked = IkkParam.Sarake[14];
+	Yhdistys1->Checked = IkkParam.Sarake[15];
+	if (Henkilot)
+		NaytaHenkilot(NULL, NULL, NULL, NULL, 0);
+	return(0);
+}
+//---------------------------------------------------------------------------
+
 void __fastcall TFormTKanta::IdLisenssino1Click(TObject *Sender)
 {
 	IdLisenssino1->Checked = !IdLisenssino1->Checked;
@@ -1587,7 +1643,7 @@ void TFormTKanta::lisaaKilpailijat(bool kaikki)
 		if (kilp.kilpstatus != 0 || (!kaikki && (!kilp.lasna() || (ilmkentat > 1 && kilp.pv[k_pv].badge[1] == 0))))
 			continue;
 		// vakantit (ei nimea) eivat ole henkiloita
-		if (kilp.tark(k_pv) == L'V' || (kilp.sukunimi[0] == 0 && kilp.etunimi[0] == 0))
+		if (onVakantti(kilp.pv[k_pv].keskhyl, kilp.sukunimi, kilp.etunimi))
 			continue;
 		if (kilp.lisno[0] == 0) {
 			while (1) {

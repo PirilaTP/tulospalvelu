@@ -15,7 +15,7 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #define VERSIOKDI L"5.21"
-#define BUILD L"5.22.002/2026-07-31"
+#define BUILD L"5.22.002/2026-12-10"
 
 #ifdef KEHITYSLISTA
 
