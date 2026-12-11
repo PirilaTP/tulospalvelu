@@ -2831,3 +2831,19 @@ H-178,poikkeustilanne,ei_tiedossa,"Aineisto ei kerro, ilmeneekö vika jossain po
 H-178,havaittavuus,mahdollinen,"Näkyy Henkilötietokanta-ikkunassa riveinä, joiden sukunimi on vac.",H-178
 H-178,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus: poista vac-rivit Henkilot.csv:stä käsin ennen käyttöä. Ei kokeiltu.",H-178
 H-178,palautuminen,mahdollinen,Korjattu f049ff9:ssä; jo tietokantaan päässeet rivit on poistettava käsin. Etukäteen otettu varmuuskopio on palautuskeino.,H-178; issue #121
+H-179,tulokset,ei_perusteltu,Vika koskee vain ikkunan asetusten säilymistä; riskiarvion mukaan ei vaikutusta tuloksiin.,riskiarvio.csv H-179
+H-179,ajanotto,ei_perusteltu,Ei vaikutusta ajanottoon; henkilötietokanta-ikkuna on valmistelu- ja hakutoiminto.,riskiarvio.csv H-179
+H-179,leimaukset,ei_perusteltu,Ei vaikutusta leimauksiin.,H-179
+H-179,tietojen_sailyminen,ei_perusteltu,"Henkilötietojen sisältö ei vaarannu; vain näkymäasetukset (näytettävät sarakkeet, ikkunan paikka) eivät säily.",H-179
+H-179,kaatuminen,ei_perusteltu,Aineisto ei kuvaa kaatumista.,H-179
+H-179,lukkiutuminen,ei_perusteltu,Aineisto ei kuvaa lukkiutumista.,H-179
+H-179,hiljainen_hairio,mahdollinen,Asetukset palautuvat oletuksiin ilman ilmoitusta; esimerkiksi Yhdistys-sarake on piilossa uudelleenkäynnistyksen jälkeen.,H-179; ajo
+H-179,tiedonsiirto,ei_sovellu,"Vika koskee paikallista ikkunatiedostoa, ei työasemien välistä tiedonsiirtoa.",
+H-179,laitteet,ei_sovellu,"Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia.",
+H-179,julkaisu,ei_perusteltu,Ikkunan sarakevalinnat eivät vaikuta tulosten julkaisuun.,H-179
+H-179,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,riskiarvio.csv H-179
+H-179,normaalikaytto,vahvistettu,"Sarakevalinta tehdään ikkunan valikosta tavallisessa käytössä, ja valinta katoaa jokaisessa uudelleenkäynnistyksessä. Todennettu ajamalla.",H-179; ajo alkuperäisdatalla
+H-179,poikkeustilanne,ei_perusteltu,"Vika ilmenee tavallisessa käynnistyksessä, ei vain poikkeustilanteessa.",H-179
+H-179,havaittavuus,vahvistettu,Käyttäjä huomaa heti: ottamansa sarake (esim. Yhdistys) puuttuu seuraavalla käynnistyksellä.,H-179; käyttäjän ilmoitus
+H-179,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus: ota sarakkeet käyttöön uudelleen jokaisella käynnistyksellä. Korjattu ea1aac3:ssa.",H-179
+H-179,palautuminen,ei_sovellu,Tietoa ei menetetä; valinnat tehdään uudelleen tai käytetään korjattua versiota.,H-179
