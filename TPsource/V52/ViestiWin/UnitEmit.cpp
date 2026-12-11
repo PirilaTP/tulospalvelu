@@ -906,6 +906,7 @@ void __fastcall TFormEmit::ProsEmit(void)
 	int kh, tallkilp;
 	kilptietue kilp1;
 
+	emit_jono_jarjesta();
 	lueem(&Em, emithead2);
 	Em.kirjaus = T_TIME(biostime(0,0));
 	attnbeep();

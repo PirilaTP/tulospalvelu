@@ -1169,6 +1169,30 @@ void emit_rap_viivastetty(void)
 	  emit_rap(emittulparam, kno);
    }
 
+// RAP-007, RAP-012: the report held back for a second card is printed when the program is closed only if the
+// operator wants it now (the competition may be over); otherwise it stays in the wait file and is printed after
+// the next start, when the wait has expired or card 2 has completed the result (then it is dropped).
+void emit_rap_suljettaessa(void)
+   {
+   bool nyt = true;
+
+   if (emitRapKilpno <= 0)
+	  return;
+#ifdef _CONSOLE
+   wchar_t wch = L' ';
+   wselectopt(L"Pidatetty hylkaysraportti odottaa toista korttia. T)ulosta nyt, S)ailyta seuraavaan kayttokertaan", L"TS", &wch);
+   nyt = (wch == L'T');
+#else
+   wchar_t msg[260];
+   swprintf(msg, L"Kilpailijan %d hylk\u00e4ysraportti odottaa toista korttia.\n\nTulostetaanko raportti nyt?\n\n"
+	  L"Kyll\u00e4 = tulosta nyt\nEi = s\u00e4ilyt\u00e4 seuraavaan k\u00e4ynnistykseen", (int) emitRapKilpno);
+   nyt = MessageBoxW(NULL, msg, L"Hylk\u00e4ysraportti", MB_YESNO | MB_ICONQUESTION | MB_SYSTEMMODAL) == IDYES;
+#endif
+   if (nyt)
+	  emit_rap_viivastetty();
+   emitlisa_tallenna();
+   }
+
 INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
    {
    static INT uusin = 1, edkno = -1;
@@ -1195,6 +1219,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
    if (in_pros_emit || emithead2 >= emithead || !ProsEmitOn)
 	  return(0);
    in_pros_emit = 1;
+   emit_jono_jarjesta();
    lueem(&em, emithead2);
    if (em.kirjaus != TMAALI0/KSEK) {
 	  emithead2++;
@@ -1263,8 +1288,6 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 			   }
 			if (lt == -2) {	// other cards queued: keep waiting for the second card
 			   emitLisaKilpno = kno;
-			   if (tuntematon)
-				  emitLisaOhitettu = em.badge;
 			   emitLisaAika = (INT32) time(NULL);
 			   }
 			// An unknown card that was not attached is not the second card of this competitor: it is

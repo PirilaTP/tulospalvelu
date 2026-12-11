@@ -1818,6 +1818,31 @@ INT addem(emittp *em, INT kielto)
    return(res);
    }
 
+// HK-042: while waiting for the second card, an unregistered card that is not the last queued record cannot be
+// used (a merged record is appended to the end). When the first and the last queued records are both unregistered
+// cards, they swap places once per queue length, so the card read first is the one that can be merged and the
+// later unknown card is the one that is not used. Unprocessed unregistered records have no index entries.
+static INT emitJonoVaihto;
+
+void emit_jono_jarjesta(void)
+   {
+   emittp a, b;
+   INT p1 = emithead2, p2 = emithead - 1;
+
+   if (emitLisaKilpno <= 0 || !kilpparam.kaksibadge || p1 >= p2 || emitJonoVaihto == emithead)
+	  return;
+   EnterCriticalSection(&emit_CriticalSection);
+   lueem(&a, p1);
+   lueem(&b, p2);
+   if (a.badge && b.badge && !a.kilpno && !b.kilpno && bdg2kno(a.badge) <= 0 && bdg2kno(b.badge) <= 0 &&
+	  a.kirjaus == TMAALI0/KSEK && b.kirjaus == TMAALI0/KSEK) {
+	  emitJonoVaihto = emithead;
+	  putem(&b, p1, 1);
+	  putem(&a, p2, 1);
+	  }
+   LeaveCriticalSection(&emit_CriticalSection);
+   }
+
 void haeEmiterot(void)
 {
 	kilptietue kilp;

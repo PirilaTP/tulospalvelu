@@ -963,10 +963,8 @@ void lopetus1(void)
    inLopetus = 1;
    // A report held back for a second card is printed now: it would never be printed if the program is not restarted
 #ifndef LUENTA
-   if (kaynnistysvaihe > 2 && emitRapKilpno > 0) {
-      emit_rap_viivastetty();
-      emitlisa_tallenna();
-      }
+   if (kaynnistysvaihe > 2)
+      emit_rap_suljettaessa();
 #endif
    taustaon = 0;
    ProsEmitOn = false;

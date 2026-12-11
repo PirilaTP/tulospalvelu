@@ -274,7 +274,6 @@ extern INT emitLisaKilpno;
 extern INT32 emitLisaAika;
 extern INT emitLisaValmis;
 extern INT emitLisaRekisteroi;
-extern INT32 emitLisaOhitettu;
 // emitLisaAika value for a manually started second-card wait: it expires after 30 minutes
 // (the wait check expires 180 s after emitLisaAika)
 #define EMITLISA_30MIN ((INT32) time(NULL) + 27*60)
@@ -312,6 +311,8 @@ INT leimat(void);
 void emitlista(tulostusparamtp *tulprm);
 void emit_rap(tulostusparamtp *tulprm, INT kilpno);
 void emit_rap_viivastetty(void);
+void emit_rap_suljettaessa(void);	// held-back report at program exit: asks whether to print it now
+void emit_jono_jarjesta(void);	// the first and the last queued unregistered cards swap places (HK-042)
 void tark_rap(tulostusparamtp *tulprm, INT kilpno);
 void tarkyhteenveto(wchar_t co);
 wchar_t tarktulostettavat(void);

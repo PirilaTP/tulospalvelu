@@ -112,14 +112,16 @@ read twice, foreign cards while waiting) were retested in the GUI on HkKisaWin a
   magic `0x4C534131`). It is written when the state changes and read at startup; a wait older than 24 hours is
   ignored, and an expired wait ends by the normal 180 s check. A restart during a wait no longer loses card 1.
 * **Same card again.** Reading card 1 again no longer ends the wait (HK and relay); the record is still kept and sent.
-* **Closing the program.** A report held back for a second card is printed when the program is closed, so it is not
-  lost if the program is not started again. The wait itself stays in the file; the held-back field is cleared.
+* **Closing the program (RAP-007, RAP-012).** When the program is closed during a wait, a question asks whether the
+  held-back report is printed now. Yes prints it; No keeps it in the wait file for the next start, where it is printed
+  when the wait expires or dropped when card 2 completes the result. Console: the same question as a prompt (T/S).
 * **Same card 2 on two legs of one team (relay).** A second card that is registered to the same team on another leg
   is attached to the current leg as Badge2 instead of being rejected as a foreign card (VS-013, VS-016). Tested with
   a team with the same card on legs 1 and 3 (card 2 merged on both legs, restart after each leg without a startup dialog).
-* **Skipped card in a queue (HK GUI).** When the competitor's own unregistered card 2 is skipped in a queue and a later
-  unknown card is offered, a question names both cards. The skipped card is still not merged: the merged record is
-  appended to the end of the file, so only the last queued record can be extended.
+* **Skipped card in a queue (HK-042, HK and relay).** A queued record can be merged only when it is the last one (the
+  merged record is appended to the end of the file). While waiting for a second card, the first and the last queued
+  unregistered records swap places once, so the card read first is the one that is offered and merged; the later
+  unknown card is not used.
 * **Tested:** restart during a wait on HK (D03) and relay (R06) - card 2 merged afterwards; release of a held-back
   report after a restart on HK (field cleared, list file written; the file text was not read); the Loppuun button on
   top of the wait panel in ViestiWin.

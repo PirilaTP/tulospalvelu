@@ -947,26 +947,15 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 			emit_rap_viivastetty();
 			}
 		emitLisaRekisteroi = 0;
-		if (emitLisaKilpno == 0)
-			emitLisaOhitettu = 0;
 		if (emitLisaKilpno > 0) {
 			emittp ek;
+			emit_jono_jarjesta();
 			lueem(&ek, emithead2);
 			if (ek.badge && bdg2kno(ek.badge) <= 0 && kilpparam.kaksibadge && emithead2 == emithead-1) {	// not asked when other cards are queued: the card is not used then (-2)
 				if (!FormEmitMuutokset)
 					FormEmitMuutokset = new TFormEmitMuutokset(this);
 				KasittelyKesken = true;
-				bool tarjoa = true;
-				if (emitLisaOhitettu && emitLisaOhitettu != ek.badge) {
-					// An unregistered card read earlier in the same queue was skipped (it is not the last record): tell which card is offered
-					wchar_t kysmsg[240];
-					swprintf(kysmsg, L"Jonossa ohitettiin aiemmin kortti %ld. Viimeksi luettu kortti on %ld.\n\nLiitet\u00e4\u00e4nk\u00f6 viimeksi luettu kortti? "
-						L"Valitse Ei, jos oikea toinen kortti on ohitettu: lue se uudelleen.", (long) emitLisaOhitettu, (long) ek.badge);
-					tarjoa = Application->MessageBoxW(kysmsg, L"Toinen kortti", MB_YESNO | MB_ICONQUESTION) == IDYES;
-					}
-				emitLisaOhitettu = 0;
-				if (tarjoa)
-					emitLisaRekisteroi = FormEmitMuutokset->ValitseToinenKortti(ek.badge, emitLisaKilpno);
+				emitLisaRekisteroi = FormEmitMuutokset->ValitseToinenKortti(ek.badge, emitLisaKilpno);
 				KasittelyKesken = false;
 				PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
 				}

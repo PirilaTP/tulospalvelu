@@ -209,7 +209,6 @@
 	INT emitLisaValmis = 0;	// 1: toisen kortin luenta käsitelty (kysymystä ei esitetä uudelleen)
 	INT emitRapKilpno = 0;	// Kilpailija, jonka raportin tulostus odottaa toista korttia
 	INT emitLisaRekisteroi = 0;	// 1: tuntematon toinen kortti liitetaan kilpailijalle
-	INT32 emitLisaOhitettu = 0;	// unregistered card skipped in a queue during the wait (-2), shown when another card is offered
 //#if defined(MERI5)
 //	wchar_t *lajinimet[5], *lajinm[5] = {L"Obst", L"Lifesv", L"Seam", L"Util", L"CC"};
 	int meri3 = 0;

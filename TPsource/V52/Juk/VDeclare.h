@@ -288,6 +288,8 @@ void emitlista(tulostusparamtp *tulprm);
 int tee_emva(emitvatp *emva, emittp *em);
 void emit_rap(tulostusparamtp *tulprm, INT kilpno, INT os);
 void emit_rap_viivastetty(void);
+void emit_rap_suljettaessa(void);	// held-back report at program exit: asks whether to print it now
+void emit_jono_jarjesta(void);	// the first and the last queued unregistered cards swap places (HK-042)
 void tark_rap(tulostusparamtp *tulprm, INT kilpno, INT os);
 void seur_mtr(void);
 void tarkyhteenveto(char co);

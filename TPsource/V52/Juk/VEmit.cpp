@@ -2991,6 +2991,30 @@ void emit_rap_viivastetty(void)
 	  emit_rap(emittulparam, kno, os);
    }
 
+// RAP-007, RAP-012: the report held back for a second card is printed when the program is closed only if the
+// operator wants it now (the competition may be over); otherwise it stays in the wait file and is printed after
+// the next start, when the wait has expired or card 2 has completed the result (then it is dropped).
+void emit_rap_suljettaessa(void)
+   {
+   bool nyt = true;
+
+   if (emitRapKilpno <= 0)
+	  return;
+#ifdef _CONSOLE
+   wchar_t wch = L' ';
+   wselectopt(L"Pidatetty hylkaysraportti odottaa toista korttia. T)ulosta nyt, S)ailyta seuraavaan kayttokertaan", L"TS", &wch);
+   nyt = (wch == L'T');
+#else
+   wchar_t msg[260];
+   swprintf(msg, L"Kilpailijan %d hylk\u00e4ysraportti odottaa toista korttia.\n\nTulostetaanko raportti nyt?\n\n"
+	  L"Kyll\u00e4 = tulosta nyt\nEi = s\u00e4ilyt\u00e4 seuraavaan k\u00e4ynnistykseen", (int) emitRapKilpno);
+   nyt = MessageBoxW(NULL, msg, L"Hylk\u00e4ysraportti", MB_YESNO | MB_ICONQUESTION | MB_SYSTEMMODAL) == IDYES;
+#endif
+   if (nyt)
+	  emit_rap_viivastetty();
+   emitlisa_tallenna();
+   }
+
 // Kasittelee toisen kortin (em2) luennan joukkueen kno osuudelle os. Kortin on
 // kuuluttava samalle joukkueen osuudelle kuin ensimmainen kortti (badge[0] tai
 // badge[1]), tai se liitetaan osuudelle (rekisteroi = valittu koodipaikka + 1;
@@ -4028,6 +4052,31 @@ INT lue_radat(INT r)
    writeerror(msg, 0);
    delete rata_file;
    return(1);
+   }
+
+// HK-042: while waiting for the second card, an unregistered card that is not the last queued record cannot be
+// used (a merged record is appended to the end). When the first and the last queued records are both unregistered
+// cards, they swap places once per queue length, so the card read first is the one that can be merged and the
+// later unknown card is the one that is not used. Unprocessed unregistered records have no index entries.
+static INT emitJonoVaihto;
+
+void emit_jono_jarjesta(void)
+   {
+   emittp a, b;
+   INT p1 = emithead2, p2 = emithead - 1;
+
+   if (emitLisaKilpno <= 0 || !kilpparam.kaksibadge || p1 >= p2 || emitJonoVaihto == emithead)
+	  return;
+   EnterCriticalSection(&emit_CriticalSection);
+   lueem(&a, p1);
+   lueem(&b, p2);
+   if (a.badge && b.badge && !a.kilpno && !b.kilpno && bdg2kno(a.badge, 0) <= 0 && bdg2kno(b.badge, 0) <= 0 &&
+	  a.kirjaus == TMAALI0/KSEK && b.kirjaus == TMAALI0/KSEK) {
+	  emitJonoVaihto = emithead;
+	  putem(&b, p1, 1);
+	  putem(&a, p2, 1);
+	  }
+   LeaveCriticalSection(&emit_CriticalSection);
    }
 
 INT lueemitfile(void)

@@ -1137,6 +1137,7 @@ INT pros_emit(wchar_t *msg1)
    if (!ProsEmitOn || in_pros_emit || emithead2 >= emithead || (testi == 1 && !emitfiletest))
 	  return(1);
    in_pros_emit = 1;
+   emit_jono_jarjesta();
    lueem(&em, emithead2);
    if (em.kirjaus != TMAALI0/KSEK) {
 	  emithead2++;
