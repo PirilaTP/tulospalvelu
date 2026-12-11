@@ -1159,9 +1159,44 @@ void lueSeuraavaEmit(void)
 	in_pros_emit = 0;
 }
 
+// Prints the report that was held back while waiting for the competitor's second card
+void emit_rap_viivastetty(void)
+   {
+   INT kno = emitRapKilpno;
+
+   emitRapKilpno = 0;
+   if (kno > 0 && emittulparam)
+	  emit_rap(emittulparam, kno);
+   }
+
+// RAP-007, RAP-012: the report held back for a second card is printed when the program is closed only if the
+// operator wants it now (the competition may be over); otherwise it stays in the wait file and is printed after
+// the next start, when the wait has expired or card 2 has completed the result (then it is dropped).
+void emit_rap_suljettaessa(void)
+   {
+   bool nyt = true;
+
+   if (emitRapKilpno <= 0)
+	  return;
+#ifdef _CONSOLE
+   wchar_t wch = L' ';
+   wselectopt(L"Pidatetty hylkaysraportti odottaa toista korttia. T)ulosta nyt, S)ailyta seuraavaan kayttokertaan", L"TS", &wch);
+   nyt = (wch == L'T');
+#else
+   wchar_t msg[260];
+   swprintf(msg, L"Kilpailijan %d hylk\u00e4ysraportti odottaa toista korttia.\n\nTulostetaanko raportti nyt?\n\n"
+	  L"Kyll\u00e4 = tulosta nyt\nEi = s\u00e4ilyt\u00e4 seuraavaan k\u00e4ynnistykseen", (int) emitRapKilpno);
+   nyt = MessageBoxW(NULL, msg, L"Hylk\u00e4ysraportti", MB_YESNO | MB_ICONQUESTION | MB_SYSTEMMODAL) == IDYES;
+#endif
+   if (nyt)
+	  emit_rap_viivastetty();
+   emitlisa_tallenna();
+   }
+
 INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
    {
    static INT uusin = 1, edkno = -1;
+   struct EmitLisaSaver { ~EmitLisaSaver(void) { emitlisa_tallenna(); } } lisaSaver;
    INT16 ibdg = 0;
    INT kbg, aika_err, i, piste = 0, d, kno, kno1 = 0, tallkilp = 0, korjaus_fl = 0;
    INT j, kysytty = 0, luetoiselle = 0;
@@ -1184,6 +1219,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
    if (in_pros_emit || emithead2 >= emithead || !ProsEmitOn)
 	  return(0);
    in_pros_emit = 1;
+   emit_jono_jarjesta();
    lueem(&em, emithead2);
    if (em.kirjaus != TMAALI0/KSEK) {
 	  emithead2++;
@@ -1201,6 +1237,74 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 	   in_pros_emit = 0;
 	   return(0);
 	   }
+   if (emitLisaKilpno > 0 && (INT32) time(NULL) - emitLisaAika > 180) {
+	  emitLisaKilpno = 0;	// odotus vanhentunut
+	  emit_rap_viivastetty();
+	  }
+   if (emitLisaKilpno > 0 && em.badge) {
+	  // Odotetaan kilpailijan toista korttia: puuttuvat rastit haetaan siita
+	  wchar_t cmsg[300];
+	  wchar_t *mt = msgtxt;
+	  INT upos = emithead2, lt;
+
+	  if (!mt) {
+		 cmsg[0] = 0;
+		 mt = cmsg;
+		 }
+	  kno = emitLisaKilpno;
+	  emitLisaKilpno = 0;
+#ifdef _CONSOLE
+	  emitLisaRekisteroi = 0;
+	  if (bdg2kno(em.badge) <= 0 && kilpparam.kaksibadge && emithead2 == emithead-1) {
+		 swprintf(msg, L"Kortti %ld ei ole rekister\u00f6ity. Liit\u00e4 kilpailijalle %d: 1)Badge1, 2)Badge2, E)i",
+			(long) em.badge, (int) kno);
+		 wch = L' ';
+		 wselectopt(msg, L"12E", &wch);
+		 emitLisaRekisteroi = (wch == L'1') ? 1 : ((wch == L'2') ? 2 : 0);
+		 }
+#endif
+	  if (bdg2kno(em.badge) > 0 && bdg2kno(em.badge) != kno) {
+		 // Toisen kilpailijan kortti: kasitellaan normaalisti, ensimmainen tulos ei muutu
+		 emitLisaKilpno = kno;	// keep waiting for the second card
+		 wcscat(mt, L"Kortti kuuluu toiselle kilpailijalle - toista korttia ei k\u00e4ytetty, odotus jatkuu. ");
+#ifdef _CONSOLE
+		 writeerror_w(mt, 0);
+#endif
+		 }
+	  else {
+		 bool tuntematon = bdg2kno(em.badge) <= 0;
+		 lt = lue_toinen_badge(&em, kno, &upos, emitLisaRekisteroi, mt);
+		 if (lt >= 0) {
+			emithead2 = upos;
+			emitLisaValmis = 1;	// kysymysta ei esiteta uudelleen
+			}
+		 else {
+			if (lt != -3)
+			   em.kilpno = 0;
+			putem(&em, emithead2, 0);
+			if (lt == -3) {		// the same card again: kept on the competitor, sent to the other stations; the wait goes on
+			   laheta_em(&em, 1, 0);
+			   emitLisaKilpno = kno;
+			   }
+			if (lt == -2) {	// other cards queued: keep waiting for the second card
+			   emitLisaKilpno = kno;
+			   emitLisaAika = (INT32) time(NULL);
+			   }
+			// An unknown card that was not attached is not the second card of this competitor: it is
+			// rejected, but the wait goes on and nothing is printed yet
+			else if (lt == -1 && tuntematon && !emitLisaRekisteroi)
+			   emitLisaKilpno = kno;
+			}
+#ifdef _CONSOLE
+		 writeerror_w(mt, 0);
+#endif
+		 if (emitLisaKilpno == 0)	// not waiting any more: print the held-back report
+			emit_rap_viivastetty();
+		 emithead2++;
+		 in_pros_emit = 0;
+		 return(em.badge);
+		 }
+	  }
 #ifdef _CONSOLE
 	if (em.badge == 200 && memcmp(&em.sc, "emiTag", 6) != 0) {
 		kno = 0;
@@ -1547,6 +1651,20 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 		  if (kilp0)
 			 *kilp0 = kilp;
 		  }
+	  // The second card (Badge2) of a competitor whose first card is already read and accepted: attach
+	  // it to the competitor without touching the accepted result (no question, no vacant place)
+	  if (!korjaus_fl && !esiluenta && !esitark && kilpparam.kaksibadge == 1 && d > 0 &&
+		 kilp.pv[k_pv].badge[1] == em.badge && kilp.pv[k_pv].badge[0] != em.badge &&
+		 tark == L'T' && getEmitJarr(kno, 0) >= 0) {
+		 if (msgtxt)
+			wcscat(msgtxt, L"Toinen kortti liitetty kilpailijalle, hyv\u00e4ksytty tulos s\u00e4ilyy. ");
+		 em.kilpno = kno;
+		 putem(&em, emithead2, 0);
+		 laheta_em(&em, 1, 0);		// the card goes to the other stations too
+		 emithead2++;
+		 in_pros_emit = 0;
+		 return(em.badge);
+		 }
 	  if (!korjaus_fl && (getEmitJarr(bdg2kno(em.badge), &em.osuus) != -1 ||
 			(((kilpparam.kaksibadge != 2 && tark != L'-' && tark != L'B') || (kilpparam.kaksibadge == 2 && kilp.pv[k_pv].asakot[em.osuus] >= L'A')) &&
 			(eilavoin || (tark != L'E' && tark != L'V'))))) {
@@ -1857,10 +1975,34 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 	  writeerror_w(L"  LAINAKORTTI  ", 0, true);
 	  }
    if (emittulparam && autorap && em.kilpno &&
-	  (autorap > 1 || kilp.tark(k_pv) == L'I' || autorapsrj[kilp.Sarja()]))
-	  emit_rap(emittulparam, em.kilpno);
+	  (autorap > 1 || kilp.tark(k_pv) == L'I' || autorapsrj[kilp.Sarja()])) {
+	  // Controls missing and a second card may be read: print only after it
+	  if (em.badge && !esiluenta && !luesuoraan && kilpparam.kaksibadge == 1 && emitLisaKilpno == 0 &&
+		 kilp.id() == em.kilpno && kilp.tark(k_pv) == L'I' && tarkista(&em, NULL, 0, &kilp) > 0) {
+		 emit_rap_viivastetty();
+		 emitRapKilpno = em.kilpno;
+		 }
+	  else
+		 emit_rap(emittulparam, em.kilpno);
+	  }
    if (vaadiaika && em.kilpno && kilp.maali(0) == TMAALI0)
 	  writeerror_w(L"Kilpailijalla ei aikaa", 0, true);
+#ifdef _CONSOLE
+   if (em.badge && em.kilpno && !esiluenta && !luesuoraan && emitLisaKilpno == 0 && kilpparam.kaksibadge && kilpparam.kaksibadge != 2 &&
+	  (d = getpos(em.kilpno)) > 0) {
+	  kilp.GETREC(d);
+	  if (kilp.tark(k_pv) == L'I' && tarkista(&em, NULL, 0, &kilp) > 0) {
+		 wch = L' ';
+		 wselectopt(L"Kortilta puuttuu rasteja. Luetaanko kilpailijan seuraava kortti (K/E)", L"KE", &wch);
+		 if (wch == L'K') {
+			emitLisaKilpno = em.kilpno;
+			emitLisaAika = (INT32) time(NULL);
+			}
+		 else
+			emit_rap_viivastetty();
+		 }
+	  }
+#endif
    emithead2++;
    in_pros_emit = 0;
 

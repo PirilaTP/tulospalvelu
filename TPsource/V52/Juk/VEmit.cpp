@@ -21,6 +21,8 @@
 #include <sys/stat.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <emitmerge.h>
+#include <map>
 //#include <stat.h>
 #include <fcntl.h>
 #include <string.h>
@@ -1472,6 +1474,7 @@ INT putem(emittp *em, INT32 ep, int inCrSe)
    return(err);
    }
 
+static void emitkorttipos_tyhjenna(void);
 static INT on_emit(emittp *em, int poista)
    {
    static INT32 *emitvaraus;
@@ -1483,6 +1486,7 @@ static INT on_emit(emittp *em, int poista)
 		   free(emitvaraus);
 		   emitvaraus = 0;
 		   }
+	   emitkorttipos_tyhjenna();
 	   return(0);
 	   }
    if(!emitvaraus)
@@ -1502,18 +1506,140 @@ static INT on_emit(emittp *em, int poista)
    return(0);
    }
 
+// Tosi, jos vastaanotettu tietue on jo tunnetun saman kortin ja lukuajan tietueen
+// taydennetty versio (laajennus: enemman leimoja ja kaikki vanhat leimat mukana).
+// Silloin sit\u00e4 ei pidet\u00e4 kaksoiskappaleena.
+// Position index of the received emit records: for each competitor (and leg), card and read time
+// the position of the latest record. A merged record (card 1 completed with card 2) has the badge
+// and read time of card 1 while the latest record of the competitor is then card 2, so the index
+// is used to find card 1. A stale entry is harmless: the record found is checked before use.
+struct EmitKorttiAvain {
+   INT kilpno, osuus;
+   INT32 badge, time;
+   bool operator<(const EmitKorttiAvain &o) const {
+	  if (kilpno != o.kilpno) return(kilpno < o.kilpno);
+	  if (osuus != o.osuus) return(osuus < o.osuus);
+	  if (badge != o.badge) return(badge < o.badge);
+	  return(time < o.time);
+	  }
+   };
+static std::map<EmitKorttiAvain, INT> emitkorttipos;
+
+static EmitKorttiAvain emitkorttiavain(emittp *em)
+   {
+   EmitKorttiAvain k;
+   k.kilpno = em->kilpno;
+   k.osuus = em->osuus;
+   k.badge = em->badge;
+   k.time = em->time;
+   return(k);
+   }
+
+static void emitkorttipos_tyhjenna(void)
+   {
+   emitkorttipos.clear();
+   }
+
+static void emitkortti_asetus(emittp *em, INT ep)
+   {
+   if (em->kilpno && em->badge)
+	  emitkorttipos[emitkorttiavain(em)] = ep;
+   }
+
+// The wait for a second card and the report held back for it survive a restart: the state is kept in
+// a small file next to the emit file (EMIT1.LSA / EMIT.LSA).
+static INT32 emitlisa_ed[6];
+
+static void emitlisa_nimi(wchar_t *fn)
+   {
+   wchar_t *p;
+
+   wcsncpy(fn, emitfname, 20);
+   fn[20] = 0;
+   p = wcsrchr(fn, L'.');
+   if (!p)
+	  p = fn + wcslen(fn);
+   wcscpy(p, L".LSA");
+   }
+
+// Writes the wait state if it has changed since the last write or read.
+void emitlisa_tallenna(void)
+   {
+   wchar_t fn[32];
+   FILE *f;
+   INT32 v[6] = {0x4C534131L, (INT32) emitLisaKilpno, (INT32) emitLisaOsuus, (INT32) emitLisaAika, (INT32) emitRapKilpno, (INT32) emitRapOsuus};
+
+   if (memcmp(v, emitlisa_ed, sizeof(v)) == 0)
+	  return;
+   memcpy(emitlisa_ed, v, sizeof(v));
+   emitlisa_nimi(fn);
+   if ((f = _wfopen(fn, L"wb")) != NULL) {
+	  fwrite(v, sizeof(v), 1, f);
+	  fclose(f);
+	  }
+   }
+
+// Reads the wait state written before a restart. An expired wait is ended by the normal check
+// (and the held-back report is printed) when the next card is processed.
+void emitlisa_palauta(void)
+   {
+   wchar_t fn[32];
+   FILE *f;
+   INT32 v[6];
+
+   emitlisa_nimi(fn);
+   if ((f = _wfopen(fn, L"rb")) == NULL)
+	  return;
+   if (fread(v, sizeof(v), 1, f) == 1 && v[0] == 0x4C534131L &&
+	  (INT32) time(NULL) - v[3] < 24*3600L && v[1] >= 0 && v[4] >= 0) {
+	  emitLisaKilpno = (INT) v[1];
+   emitLisaOsuus = (INT) v[2];
+   emitLisaAika = v[3];
+   emitRapKilpno = (INT) v[4];
+   emitRapOsuus = (INT) v[5];
+	  memcpy(emitlisa_ed, v, sizeof(v));
+	  }
+   fclose(f);
+   }
+
+// True if old is an earlier record of the same card and read time as em that em extends.
+static bool emit_taydennys_rec(emittp *old, emittp *em)
+   {
+   if (old->badge != em->badge || old->time != em->time)
+	  return(false);
+   return(emitmerge_laajennus(old->ctrlcode, old->ctrltime, em->ctrlcode, em->ctrltime,
+	  (int) (sizeof(old->ctrlcode)/sizeof(old->ctrlcode[0]))));
+   }
+
+static bool emit_taydennys(emittp *em)
+   {
+   emittp old;
+   std::map<EmitKorttiAvain, INT>::iterator it;
+
+   if (!em->kilpno || !em->badge)
+	  return(false);
+   if (getem(&old, em->kilpno, em->osuus) >= 0 && emit_taydennys_rec(&old, em))
+	  return(true);
+   it = emitkorttipos.find(emitkorttiavain(em));
+   if (it == emitkorttipos.end() || it->second < 0 || it->second >= emithead)
+	  return(false);
+   lueem(&old, it->second);
+   return(old.kilpno == em->kilpno && old.osuus == em->osuus && emit_taydennys_rec(&old, em));
+   }
+
 INT addem(emittp *em, INT kielto)
 	{
 	int res = 0, d;
 	kilptietue kilp;
 
 	EnterCriticalSection(&emit_CriticalSection);
-	if (estaemittoisto && on_emit(em, 0))
+	if (estaemittoisto && on_emit(em, 0) && !emit_taydennys(em))
 		res = 1;
 	else {
 		if ((res = putem(em, emithead, 1)) == 0) {
 			if (em->kilpno && em->badge)
 				setEmitJarr(em->kilpno, em->osuus, emithead);
+			emitkortti_asetus(em, emithead);
 			emithead++;
 			fflush(femitfile);
 			if (em->kirjaus != TMAALI0/KSEK) {
@@ -2001,12 +2127,14 @@ int vatulkinta(emittp *em, int *valiajat)
 // 0  kun leimat kunnossa
 // >0 kun leimoissa virhe palautettavan arvon kohdalla
 
-INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
+INT tarkista_oik(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku, INT *oikeita)
    {
    ratatp *rt = 0;
    INT i, j, k, kk = 999, m, oikeat[MAXNRASTI], vapaajarj = 0;
    kilptietue kilp;
 
+   if (oikeita)
+      *oikeita = 0;
    if (!haku) {
 	  if (tulkinta) memset(tulkinta, 0, 50*sizeof(INT));
 	  if (pkilp)
@@ -2194,6 +2322,10 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
 			  }
 			}
 		}
+	if (oikeita) {
+	   for (i = 0; i < rt->rastiluku; i++)
+		  if (oikeat[i] == 1) (*oikeita)++;
+	   }
 	if (kilpparam.partio) {
 	   m = 0;
 	   for (i = rt->rastiluku-1; i >= 0; i--) {
@@ -2215,6 +2347,11 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
       if (!oikeat[i]) break;
    if (i >= rt->rastiluku) return(0);
    else return(i + 1);
+   }
+
+INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
+   {
+   return(tarkista_oik(em, pkilp, tulkinta, lukija, haku, NULL));
    }
 
 INT etsiesarja(emittp *em)
@@ -2734,6 +2871,335 @@ INT tark_badge(emittp *em, kilptietue *pkilp, bool tallfl)
    if (muut && tallfl && !esitark)
 	  tallenna(pkilp, d, 1, 0, 0, 0);
    return(muut);
+   }
+
+// Rastien jarjestetty lukumaara emitmerge_jarjestetyt-funktiolle (ks. emitmerge.h)
+struct VJarj {
+   ratatp *rt;
+   emittp *em;
+   int lk;
+
+   bool rasti(int k)
+	  {
+	  return(rt->rastikoodi[k] != 10000 && rt->rastikoodi[k] != 10001 && oikeakoodi(rt, k, 1, 0) != 2);
+	  }
+   bool leima(int j)
+	  {
+	  return(j != lk && em->ctrlcode[j] && em->ctrltime[j] && !onlukija(em->ctrlcode[j]) &&
+		 em->ctrlcode[j] != 254);
+	  }
+   bool vastaa(int k, int j) { return(oikeakoodi(rt, k, (UCHAR) em->ctrlcode[j], 0) == 1); }
+   };
+
+// Sovitin: yhteinen yhdistamisalgoritmi (emitmerge.h) hakee radan ja tarkastuksen
+// viestin funktioilla.
+struct VTaydennys {
+   kilptietue *kilp;
+   ratatp *rt;
+
+   VTaydennys(kilptietue *k, INT os) : kilp(k), rt(0)
+	  {
+	  if (os >= 0 && os < Sarjat[k->sarja].osuusluku)
+		 rt = getrata(k->ostiet[os].hajonta);
+	  }
+   bool kelvollinen(void) { return(rt != 0 && rt->rastiluku > 0); }
+   int tarkista(emittp *em, int *oikeita)
+	  {
+	  INT oik = 0, er = tarkista_oik(em, kilp, NULL, -1, 0, &oik);
+
+	  // tarkista_oik laskee vain radan lopun ketjun; lisays, joka ei jatka sita, on silti
+	  // parannus, jos rasti tulee oikeaan kohtaan (usea puuttuva rasti)
+	  if (rt) {
+		 VJarj jm;
+		 INT o2;
+
+		 jm.rt = rt;
+		 jm.em = em;
+		 jm.lk = haelukija(em);
+		 if (jm.lk > 0 && (o2 = emitmerge_jarjestetyt(rt->rastiluku, jm.lk, jm)) > oik)
+			oik = o2;
+		 }
+	  *oikeita = oik;
+	  return(er < 0 ? -1 : (int) er);
+	  }
+   int lukija(emittp *em) { return(haelukija(em)); }
+   // Number of course positions that accept the code of punch j (2 for a butterfly control)
+   int kerrat(emittp *em2, int j)
+	  {
+	  int n = 0;
+
+	  for (int k = 0; k < rt->rastiluku; k++)
+		 if (oikeakoodi(rt, k, em2->ctrlcode[j], 0) == 1)
+			n++;
+	  return(n);
+	  }
+   bool kelpaa(emittp *em2, int j)
+	  {
+	  if (!em2->ctrlcode[j] || onlukija(em2->ctrlcode[j]) || em2->ctrlcode[j] == 254)
+		 return(false);
+	  for (int k = 0; k < rt->rastiluku; k++)
+		 if (oikeakoodi(rt, k, em2->ctrlcode[j], 0) == 1)
+			return(true);
+	  return(false);
+	  }
+   // Kortit voidaan siirtaa samaan kelloon vain, jos molemmilla on lukijarivi ja lukuaika
+   bool kellot(emittp *em1, emittp *em2)
+	  {
+	  INT l1 = haelukija(em1), l2 = haelukija(em2);
+	  int nl = (int) (sizeof(em1->ctrltime)/sizeof(em1->ctrltime[0]));
+
+	  // Card 1 may hold only the reader row (a blank card): it is then at index 0
+	  return(l1 >= 0 && l1 < nl && l2 >= 1 && l2 < nl && KSEK*em1->time != TMAALI0 && KSEK*em2->time != TMAALI0 &&
+		 em1->ctrltime[l1] && em2->ctrltime[l2]);
+	  }
+   long siirto(emittp *em1, emittp *em2)
+	  {
+	  INT l1 = haelukija(em1), l2 = haelukija(em2);
+
+	  if (!kellot(em1, em2))
+		 return(0);
+	  return(emitmerge_siirto(em1->ctrltime[l1], em2->ctrltime[l2], em1->time, em2->time, KSEK, SEK));
+	  }
+   };
+
+// Taydentaa osuuden ensimmaiselta kortilta (em1) puuttuvia rasteja toisen kortin
+// (em2) leimoilla (ks. emitmerge_taydenna). Palauttaa lisattyjen leimojen maaran
+// tai -1, jos rataa ei loydy.
+INT taydenna_toisella_kortilla(emittp *em1, emittp *em2, kilptietue *kilp)
+   {
+   VTaydennys tk(kilp, em1->osuus);
+
+   return(emitmerge_taydenna(em1, em2, tk, (int) (sizeof(em1->ctrlcode)/sizeof(em1->ctrlcode[0]))));
+   }
+
+// Appends txt to msg without overflowing it. msg must hold at least EMITMSG_LEN wchar_t.
+static void emitmsg_cat(wchar_t *msg, const wchar_t *txt)
+   {
+   size_t len = wcslen(msg);
+
+   if (len < EMITMSG_LEN - 1)
+	  wcsncat(msg, txt, EMITMSG_LEN - 1 - len);
+   }
+
+// Prints the report that was held back while waiting for the leg's second card
+void emit_rap_viivastetty(void)
+   {
+   INT kno = emitRapKilpno, os = emitRapOsuus;
+
+   emitRapKilpno = 0;
+   if (kno > 0 && emittulparam)
+	  emit_rap(emittulparam, kno, os);
+   }
+
+// RAP-007, RAP-012: the report held back for a second card is printed when the program is closed only if the
+// operator wants it now (the competition may be over); otherwise it stays in the wait file and is printed after
+// the next start, when the wait has expired or card 2 has completed the result (then it is dropped).
+void emit_rap_suljettaessa(void)
+   {
+   bool nyt = true;
+
+   if (emitRapKilpno <= 0)
+	  return;
+#ifdef _CONSOLE
+   wchar_t wch = L' ';
+   wselectopt(L"Pidatetty hylkaysraportti odottaa toista korttia. T)ulosta nyt, S)ailyta seuraavaan kayttokertaan", L"TS", &wch);
+   nyt = (wch == L'T');
+#else
+   wchar_t msg[260];
+   swprintf(msg, L"Kilpailijan %d hylk\u00e4ysraportti odottaa toista korttia.\n\nTulostetaanko raportti nyt?\n\n"
+	  L"Kyll\u00e4 = tulosta nyt\nEi = s\u00e4ilyt\u00e4 seuraavaan k\u00e4ynnistykseen", (int) emitRapKilpno);
+   nyt = MessageBoxW(NULL, msg, L"Hylk\u00e4ysraportti", MB_YESNO | MB_ICONQUESTION | MB_SYSTEMMODAL) == IDYES;
+#endif
+   if (nyt)
+	  emit_rap_viivastetty();
+   emitlisa_tallenna();
+   }
+
+// Kasittelee toisen kortin (em2) luennan joukkueen kno osuudelle os. Kortin on
+// kuuluttava samalle joukkueen osuudelle kuin ensimmainen kortti (badge[0] tai
+// badge[1]), tai se liitetaan osuudelle (rekisteroi = valittu koodipaikka + 1;
+// 0 = ei liiteta; vaatii kaksi tunnistinta). Toisen kortin oma tietue sailyy
+// paikassa *uusipos ja taydennetty tietue kirjoitetaan sen per\u00e4\u00e4n; *uusipos
+// osoittaa lopuksi taydennettyyn tietueeseen. Jos kaikki rastit ovat nyt
+// paikallaan, tulos merkitaan OK.
+// Palauttaa 1 = kaikki rastit kunnossa, 0 = viela puutteita, -1 = kortti hylatty
+// (mikaan ei muutu). msg-tekstiin lisataan selitys.
+// -2 = other records are queued behind the card: it was not used and nothing changed;
+// the caller should keep waiting for the second card.
+// -3 = the same card was read again (the first card of the leg, also by its original code badge0): nothing is merged;
+// the caller keeps the record on the team and leg.
+INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi, wchar_t *msg)
+   {
+   INT d, pos, lisatty, er, slot, bk, newpos;
+   int t = -1, oik = 0;
+   bool viimeinen, kopio, maaliasetettu;
+   INT32 tmaali;
+   ratatp *rt2;
+   emittp em1;
+   kilptietue kilp;
+
+   if (*uusipos != emithead-1) {
+	  emitmsg_cat(msg, L"Toista korttia ei k\u00e4sitelty, koska jonossa on muita kortteja. Odotus jatkuu - lue toinen kortti uudelleen. ");
+	  return(-2);
+	  }
+   if (kno < minkilpno || (d = getpos(kno)) < 1) {
+	  emitmsg_cat(msg, L"Joukkuetta ei l\u00f6ydy - toista korttia ei k\u00e4ytetty. ");
+	  return(-1);
+	  }
+   GETREC(&kilp, d);
+   if (os < 0 || os >= Sarjat[kilp.sarja].osuusluku || !em2->badge) {
+	  emitmsg_cat(msg, L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. ");
+	  return(-1);
+	  }
+   if ((pos = EmitJarr(kno, os)) < 0 || lueem(&em1, pos) < 0) {
+	  emitmsg_cat(msg, L"Osuudella ei ensimm\u00e4ist\u00e4 korttia - toista korttia ei k\u00e4ytetty. ");
+	  return(-1);
+	  }
+   // The first card is stored with a leg-coded badge: compare also the original code (badge0)
+   if (em1.badge == em2->badge || ((em1.badge0 ? em1.badge0 : em1.badge) == (em2->badge0 ? em2->badge0 : em2->badge))) {
+	  emitmsg_cat(msg, L"Sama kortti luettu jo - ei k\u00e4ytetty. ");
+	  em2->kilpno = kno;
+	  em2->osuus = os;
+	  return(-3);
+	  }
+   em1.kilpno = kno;
+   em1.osuus = os;
+   // A card that belongs to the same team on another leg is not a foreign card (the same card 2 on legs 1 and 3)
+   if (kilp.ostiet[os].badge[0] != em2->badge && kilp.ostiet[os].badge[1] != em2->badge &&
+	  (bk = bdg2kno(em2->badge, &t)) > 0 && bk != kno) {
+	  emitmsg_cat(msg, L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. ");
+	  return(-1);
+	  }
+   {
+   // Rata ja tarkastus selvitetaan ennen kortin liittamista, jotta hylatty kortti ei jaa liitetyksi
+   VTaydennys tk(&kilp, os);
+
+   if (!tk.kelvollinen() || tk.tarkista(&em1, &oik) < 0) {
+	  emitmsg_cat(msg, L"Rataa ei l\u00f6ytynyt - toista korttia ei k\u00e4ytetty. ");
+	  return(-1);
+	  }
+   }
+   if (kilp.ostiet[os].badge[0] != em2->badge && kilp.ostiet[os].badge[1] != em2->badge) {
+	  bk = bdg2kno(em2->badge, &t);
+	  if (bk == kno && !rekisteroi) {
+		 // Registered for the same team on another leg: attach it to this leg without asking, to the place of the second card
+		 rekisteroi = (em1.badge == kilp.ostiet[os].badge[0]) ? 2 : 1;
+		 if (kilp.ostiet[os].badge[rekisteroi-1] != 0 && kilp.ostiet[os].badge[rekisteroi-1] != em2->badge) {
+			emitmsg_cat(msg, L"Toiselle kortille ei l\u00f6ydy vapaata koodin paikkaa. ");
+			return(-1);
+			}
+		 }
+	  else if (bk > 0 || !rekisteroi) {
+		 emitmsg_cat(msg, bk > 0 ? L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. " :
+			L"Kortti ei ole rekister\u00f6ity - ei k\u00e4ytetty. ");
+		 return(-1);
+		 }
+	  if (!kilpparam.kaksibadge) {
+		 emitmsg_cat(msg, L"Toista korttia ei voi liitt\u00e4\u00e4, kun kahta korttia ei ole k\u00e4yt\u00f6ss\u00e4. ");
+		 return(-1);
+		 }
+	  // Tuntematon kortti liitet\u00e4\u00e4n osuudelle valittuun koodipaikkaan (ei ensimm\u00e4isen kortin paikka)
+	  slot = rekisteroi - 1;
+	  if (slot < 0 || slot > 1 || slot == ((em1.badge == kilp.ostiet[os].badge[0]) ? 0 : 1)) {
+		 emitmsg_cat(msg, L"Ensimm\u00e4isen kortin koodin paikkaa ei voi k\u00e4ytt\u00e4\u00e4. ");
+		 return(-1);
+		 }
+	  // Re-read inside the lock: the record loaded earlier may be stale by now
+	  EnterCriticalSection(&tall_CriticalSection);
+	  GETREC(&kilp, d);
+	  kilp.ostiet[os].badge[slot] = em2->badge;
+	  tallenna(&kilp, d, 0, 0, 0, 0);
+	  LeaveCriticalSection(&tall_CriticalSection);
+	  GETREC(&kilp, d);
+	  // Liittaminen onnistui vain, jos koodi on nyt koodihaun taulukossa t\u00e4m\u00e4n joukkueen osuudella
+	  if (bdg2kno(em2->badge, &t) != kno) {
+		 emitmsg_cat(msg, L"Kortin liitt\u00e4minen osuudelle ei onnistunut. ");
+		 return(-1);
+		 }
+	  emitmsg_cat(msg, slot ? L"Kortti liitetty osuuden toiseksi kortiksi (Badge2). " :
+		 L"Kortti liitetty osuuden ensimm\u00e4iseksi kortiksi (Badge1). ");
+	  }
+   if ((lisatty = taydenna_toisella_kortilla(&em1, em2, &kilp)) < 0) {
+	  emitmsg_cat(msg, L"Rataa ei l\u00f6ytynyt - toista korttia ei k\u00e4ytetty. ");
+	  return(-1);
+	  }
+   if (lisatty > 0 && !VTaydennys(&kilp, os).kellot(&em1, em2))
+	  emitmsg_cat(msg, L"Korttien kellojen eroa ei tiedet\u00e4 - ajat lis\u00e4tty siirt\u00e4m\u00e4tt\u00e4. ");
+   em1.kirjaus = em2->kirjaus;
+   // Toisen kortin omat tiedot s\u00e4ilyv\u00e4t paikassa *uusipos, t\u00e4ydennetty tietue
+   // kirjoitetaan per\u00e4\u00e4n ja liitet\u00e4\u00e4n osuuteen
+   // Append the merged record only if it adds something: a copy of card 1 does not extend
+   // the record and the other stations would reject it
+   kopio = (lisatty > 0 || tarkista(&em1, &kilp, NULL, -1, 0) == 0);
+   EnterCriticalSection(&emit_CriticalSection);
+   viimeinen = (*uusipos == emithead-1);
+   if (viimeinen) {
+	  em2->kilpno = kno;
+	  em2->osuus = os;
+	  putem(em2, *uusipos, 1);
+	  }
+   newpos = *uusipos;
+   if (kopio) {
+	  // The merged record is always appended; the second card's own record is never overwritten
+	  newpos = emithead;
+	  if (putem(&em1, newpos, 1)) {
+		 LeaveCriticalSection(&emit_CriticalSection);
+		 emitmsg_cat(msg, L"Yhdistetyn tietueen tallennus ei onnistunut. ");
+		 return(-1);
+		 }
+	  emithead++;
+	  }
+   LeaveCriticalSection(&emit_CriticalSection);
+   // The second card's own record goes to the other stations too
+   if (viimeinen)
+	  laheta_em(em2, 1, 0);
+   if (kopio) {
+	  // Callers continue from *uusipos: move it only when no other record was queued behind
+	  if (viimeinen)
+		 *uusipos = newpos;
+	  setEmitJarr(kno, os, newpos);
+	  laheta_em(&em1, 1, 0);
+	  }
+   er = tarkista(&em1, &kilp, NULL, -1, 0);
+   if (er == 0) {
+	  EnterCriticalSection(&tall_CriticalSection);
+	  GETREC(&kilp, d);
+	  if (!kilpparam.partio && stschind(kilp.Tark(os, 0), "-I") >= 0)
+		 kilp.SetTark(os, 'T');
+	  // The finish control may have come from the second card: the finish time of a card
+	  // without it was not known when card 1 was read (as ProsEmitMaali, without asking)
+	  maaliasetettu = false;
+	  if (kilp.Maali(os, 0) == TMAALI0 && (rt2 = getrata(kilp.ostiet[os].hajonta)) != NULL &&
+		 rt2->maalilaji == 4 && (tmaali = e_maaliaika(&em1, &kilp, os)) != TMAALI0) {
+		 kilp.setMaali(os, 0, pyoristatls(tmaali, 1));
+		 maaliasetettu = true;
+		 }
+	  tallenna(&kilp, d, 0, 0, 0, 0);
+	  LeaveCriticalSection(&tall_CriticalSection);
+	  // The leg is complete now: the report held back for the incomplete card is obsolete
+	  if (emitRapKilpno == kno)
+		 emitRapKilpno = 0;
+	  if (emittulparam && (autorap == 2 || autorapsrj[kilp.sarja])) {
+		 if (emitRapKilpno == kno)
+			emitRapKilpno = 0;	// this report replaces the held-back one
+		 emit_rap(emittulparam, kno, os);
+		 }
+	  emitmsg_cat(msg, L"Puuttuvat rastit t\u00e4ydennetty toiselta kortilta - tulos OK. ");
+	  if (maaliasetettu)
+		 emitmsg_cat(msg, L"Maaliaika m\u00e4\u00e4r\u00e4tty toisen kortin maalileimasta. ");
+	  return(1);
+	  }
+   if (lisatty > 0) {
+	  emitmsg_cat(msg, L"Osa puuttuvista rasteista t\u00e4ydennetty toiselta kortilta, rasteja puuttuu viel\u00e4. ");
+	  if (emittulparam && autorap) {
+		 if (emitRapKilpno == kno)
+			emitRapKilpno = 0;	// this report replaces the held-back one
+		 emit_rap(emittulparam, kno, os);
+		 }
+	  }
+   else
+	  emitmsg_cat(msg, L"Toiselta kortilta ei l\u00f6ytynyt puuttuvia rasteja. ");
+   return(0);
    }
 
 INT maalirasti(char *tunnus, INT koodi)
@@ -3588,10 +4054,36 @@ INT lue_radat(INT r)
    return(1);
    }
 
+// HK-042: while waiting for the second card, an unregistered card that is not the last queued record cannot be
+// used (a merged record is appended to the end). When the first and the last queued records are both unregistered
+// cards, they swap places once per queue length, so the card read first is the one that can be merged and the
+// later unknown card is the one that is not used. Unprocessed unregistered records have no index entries.
+static INT emitJonoVaihto;
+
+void emit_jono_jarjesta(void)
+   {
+   emittp a, b;
+   INT p1 = emithead2, p2 = emithead - 1;
+
+   if (emitLisaKilpno <= 0 || !kilpparam.kaksibadge || p1 >= p2 || emitJonoVaihto == emithead)
+	  return;
+   EnterCriticalSection(&emit_CriticalSection);
+   lueem(&a, p1);
+   lueem(&b, p2);
+   if (a.badge && b.badge && !a.kilpno && !b.kilpno && bdg2kno(a.badge, 0) <= 0 && bdg2kno(b.badge, 0) <= 0 &&
+	  a.kirjaus == TMAALI0/KSEK && b.kirjaus == TMAALI0/KSEK) {
+	  emitJonoVaihto = emithead;
+	  putem(&b, p1, 1);
+	  putem(&a, p2, 1);
+	  }
+   LeaveCriticalSection(&emit_CriticalSection);
+   }
+
 INT lueemitfile(void)
    {
    emittp em;
    INT kysy = 0;
+   std::map<int, INT32> eka0;	// original code of the first card of each leg, seen earlier in the file
    wchar_t ch, msg[81];
 
    if (!emitfl) return(1);
@@ -3634,21 +4126,38 @@ INT lueemitfile(void)
 				  return(1);
 				  }
 			   if (em.kilpno && em.badge) {
-				  if (em.kilpno == bdg2kno(em.badge, 0) &&
+				  // Look the code up in both code tables (Badge1 and Badge2): a second card is registered in the second table
+				  int btab = -1;
+				  int bkno = bdg2kno(em.badge, &btab);
+				  if (em.kilpno == bkno &&
 					  em.osuus < kilpparam.n_os_akt) {
+					 // The record of a second card (Badge2) is not the current record of the leg
+					 if (btab == 0) {
 #ifndef _CONSOLE
-					 if (emitanal_fl && EmitJarr(em.kilpno, em.osuus) < 0)
-						addemitanal(&em, 0);
+						if (emitanal_fl && EmitJarr(em.kilpno, em.osuus) < 0)
+						   addemitanal(&em, 0);
 #endif
-					 setEmitJarr(em.kilpno, em.osuus, emitptr);
+						setEmitJarr(em.kilpno, em.osuus, emitptr);
+						eka0[em.kilpno*256 + em.osuus] = em.badge0 ? em.badge0 : em.badge;
+						}
+					 // Index of the earlier records of a card (emit_taydennys) is needed after a restart too
+					 emitkortti_asetus(&em, emitptr);
 					 if (estaemittoisto)
 						on_emit(&em, 0);
 					 }
 				  else {
-					 kysy++;
-					 swprintf(msg, L"Emit-koodia %ld vastaa eri kilpailijat KILP.DATissa %d ja %sissa %d",
-						em.badge, bdg2kno(em.badge, 0), emitfname, em.kilpno);
-					 kirj_err_file_w(msg, 1);
+					 // A re-read of the first card of the leg (V-027) is stored on the team with its raw code, which is
+					 // not in the code tables: it is not a mismatch when it equals the first card of the same leg
+					 std::map<int, INT32>::iterator ie = eka0.find(em.kilpno*256 + em.osuus);
+					 if (bkno <= 0 && ie != eka0.end() && ie->second == (em.badge0 ? em.badge0 : em.badge)) {
+						 emitkortti_asetus(&em, emitptr);
+						 }
+					 else {
+						 kysy++;
+						 swprintf(msg, L"Emit-koodia %ld vastaa eri kilpailijat KILP.DATissa %d ja %sissa %d",
+							em.badge, bkno, emitfname, em.kilpno);
+						 kirj_err_file_w(msg, 1);
+						 }
 					 }
 				  }
 			   if (em.kirjaus != TMAALI0/KSEK)
@@ -3656,6 +4165,7 @@ INT lueemitfile(void)
 			   }
 		 }
 	  }
+   emitlisa_palauta();
    emitptr = emithead-1;
    if (kysy) {
 	  swprintf(msg,

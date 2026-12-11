@@ -122,6 +122,7 @@ __published:	// IDE-managed Components
 	TLabel *Label16;
 	TMenuItem *oiminnot1;
 	TMenuItem *Etsileimojavastaavarata1;
+	TMenuItem *Luetoinenkortti1;
 	TMenuItem *MTRlaitteenohjaus1;
 	TMenuItem *emiTagluennanohjaus1;
 	TMenuItem *Maalintietokone1;
@@ -134,6 +135,7 @@ __published:	// IDE-managed Components
 	TMenuItem *Laskeuudelleen1;
 	TButton *BtnOhita;
 	TButton *BtnNaytaKartta;
+	TButton *BtnToinenKortti;
 	TLabel *Label18;
 	TComboBox *CBVaadi;
 	TMenuItem *Suljekaavake1;
@@ -157,6 +159,8 @@ __published:	// IDE-managed Components
 	TOpenDialog *OpenDialog1;
 	TMenuItem *Emitvaihdottuleville;
 	TBitBtn *BtnLoppuun;
+	TPanel *BtnPeruToinen;
+	TLabel *LblPeruToinen;
 	TLabel *Label17;
 	TMenuItem *Vaihdaluentaajat;
 	TMenuItem *Listietueksiteltvksi1;
@@ -239,6 +243,8 @@ __published:	// IDE-managed Components
           bool &Handled);
 	void __fastcall CRataChange(TObject *Sender);
 	void __fastcall Etsileimojavastaavarata1Click(TObject *Sender);
+	void __fastcall Luetoinenkortti1Click(TObject *Sender);
+	bool __fastcall YhdistaToisenaKorttina(void);
 	void __fastcall MTRlaitteenohjaus1Click(TObject *Sender);
 	void __fastcall emiTagluennanohjaus1Click(TObject *Sender);
 	void __fastcall Maalintietokone1Click(TObject *Sender);
@@ -253,6 +259,10 @@ __published:	// IDE-managed Components
 	void __fastcall EdtENimiKeyPress(TObject *Sender, System::WideChar &Key);
 	void __fastcall BtnOhitaClick(TObject *Sender);
 	void __fastcall BtnNaytaKarttaClick(TObject *Sender);
+	void __fastcall BtnToinenKorttiClick(TObject *Sender);
+	void __fastcall NaytaTietueSuoraan(int pos);
+	int __fastcall KorttiLista(int *pos);
+	void __fastcall PaivitaKorttiNappi(void);
 	void __fastcall CBVaadiChange(TObject *Sender);
 	void __fastcall Suljekaavake1Click(TObject *Sender);
 	void __fastcall Lhetnytetytleimattiedonsiirtoon1Click(TObject *Sender);
@@ -267,6 +277,7 @@ __published:	// IDE-managed Components
 	void __fastcall Kirjoitakopioemittiedoista1Click(TObject *Sender);
 	void __fastcall EmitvaihdottulevilleClick(TObject *Sender);
 	void __fastcall BtnLoppuunClick(TObject *Sender);
+	void __fastcall BtnPeruToinenClick(TObject *Sender);
 	void __fastcall VaihdaluentaajatClick(TObject *Sender);
 	void __fastcall Listietueksiteltvksi1Click(TObject *Sender);
 	void __fastcall Luetietojatiedostosta1Click(TObject *Sender);
@@ -283,6 +294,7 @@ private:	// User declarations
    void __fastcall NaytaKilp(void);
    void __fastcall NaytaEmit(void);
    void __fastcall Paivita(emittp *pEm);
+   void __fastcall TarjoaToinenKortti(void);
 	bool __fastcall HakuEhto(bool ylos);
 	void __fastcall TallVals(void);
 	bool __fastcall OnkoMuutoksia(void);

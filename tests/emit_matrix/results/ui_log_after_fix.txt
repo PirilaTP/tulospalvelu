@@ -1,0 +1,21 @@
+NOTE: the question box appeared in a different place when it came up before the import form was closed; clicks missed Yes/No (not a program loop)
+N01: approved (priming)
+D13: question Yes -> banner 'Puuttuvat rastit taydennetty toiselta kortilta - tulos OK.' (before fix: partial)
+D14 (card2 unregistered): question Yes -> Emit-muutokset -> Tallenna
+D14: banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). Puuttuvat rastit ta...' (before fix: partial)
+D15 (card2 registered, has 3,7): question Yes
+D15: banner 'Osa puuttuvista rasteista taydennetty toiselta kortilta, rasteja puuttuu...' (before fix: no controls found)
+D16 (card2 unregistered, has 3): question Yes -> Emit-muutokset -> Tallenna
+D16: banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). Osa puuttuvista rasteista...'
+D19 (card1 blank, card2 complete registered): error 'maaliaikaa...' for card 1, question Yes -> banner 'Puuttuvat rastit taydennetty toiselta kortilta - tulos OK. Maaliaika maaratty ...' (before fix: partial)
+D20 (card1 blank, card2 1..5 unregistered): error for card 1, question Yes -> Emit-muutokset -> Tallenna
+D22 next
+D22 (last control missing, card2 complete unregistered): error for card 1, question Yes -> Emit-muutokset -> Tallenna
+D20: banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). Osa/Puuttuvat rastit...'
+D22: banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). Puuttuvat rastit ta...'
+D27 (2,5,8 missing, card2 complete registered): question Yes -> banner 'Puuttuvat rastit taydennetty toiselta kortilta - tulos OK.' (before fix: partial)
+D28 (card1 misses 3,7; card2 misses 1,5 registered): question Yes -> banner in zoom
+D28: banner 'Puuttuvat rastit taydennetty toiselta kortilta - tulos OK.' (before fix: partial)
+D03 (regression, one gap, card2 registered): question Yes
+D03: banner 'Puuttuvat rastit taydennetty toiselta kortilta - tulos OK.' (regression ok)
+D12: banner 'Toisella kortilla ei loytynyt puuttuvia rasteja.' (wrong order still rejected)

@@ -264,6 +264,22 @@ int tunn_hae_kno(INT32 t);
 INT getem(emittp *em, INT kilpno, INT16 toinen);
 INT putem(emittp *em, INT32 ep, int inCrSc);
 INT tark_badge(emittp *em);
+INT tarkista_oik(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1, INT *oikeita);
+INT taydenna_toisella_kortilla(emittp *em1, emittp *em2, kilptietue *kilp);
+// vanha = true: em2 is an older record at *uusipos (not necessarily the last one); it is linked to kno
+INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t *msg, bool vanha = false);
+// Minimum size (wchar_t) of the message buffer passed to lue_toinen_badge and pros_emit.
+#define EMITMSG_LEN 300
+extern INT emitLisaKilpno;
+extern INT32 emitLisaAika;
+extern INT emitLisaValmis;
+extern INT emitLisaRekisteroi;
+// emitLisaAika value for a manually started second-card wait: it expires after 30 minutes
+// (the wait check expires 180 s after emitLisaAika)
+#define EMITLISA_30MIN ((INT32) time(NULL) + 27*60)
+extern INT emitRapKilpno;	// competitor whose report waits for the second card
+void emitlisa_tallenna(void);	// keep the second-card wait over a restart
+void emitlisa_palauta(void);
 INT lue_leimat(INT r);
 INT lue_radat(INT r);
 INT lue_radat_xml(INT r);
@@ -294,6 +310,9 @@ void poista_emit(emittp *em);
 INT leimat(void);
 void emitlista(tulostusparamtp *tulprm);
 void emit_rap(tulostusparamtp *tulprm, INT kilpno);
+void emit_rap_viivastetty(void);
+void emit_rap_suljettaessa(void);	// held-back report at program exit: asks whether to print it now
+void emit_jono_jarjesta(void);	// the first and the last queued unregistered cards swap places (HK-042)
 void tark_rap(tulostusparamtp *tulprm, INT kilpno);
 void tarkyhteenveto(wchar_t co);
 wchar_t tarktulostettavat(void);

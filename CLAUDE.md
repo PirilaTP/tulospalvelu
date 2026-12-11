@@ -61,6 +61,8 @@ If linker heap errors occur: run `bcdedit /set IncreaseUserVa 3072` as Administr
 doctest tests in `TPsource\V52\Tests\`: build `TPsource\V52\VS\Tests\TpTest.sln` and
 run `TpTest.exe`. CI does not run them yet, and `Tests/run.sh` (g++) is currently broken.
 
+There are no automated tests for the GUI or the database layers. Pure helper logic without dependencies (currently `TPsource/V52/include/emitmerge.h` and `emitanalyysi.h`) has standalone unit tests in `tests/`; run them with `tests\run-tests.ps1` (uses the clang-based `bcc32c` from the Embarcadero install, or pass `-Compiler`).
+
 ## Architecture documentation and editing rules
 
 Detailed, bilingual (Finnish/English) architecture docs are in `doc/arkkitehtuuri/`;
