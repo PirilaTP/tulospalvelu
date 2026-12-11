@@ -94,7 +94,12 @@ static const char *parseJsonInt(const char *p, long long *val)
 		}
 	start = p;
 	while (*p >= '0' && *p <= '9') {
-		v = v*10 + (*p - '0');
+		// Saturate instead of overflowing (signed overflow is undefined): a
+		// value this large is not a valid id/time/code anyway.
+		if (v <= (0x7FFFFFFFFFFFFFFFLL - 9) / 10)
+			v = v*10 + (*p - '0');
+		else
+			v = 0x7FFFFFFFFFFFFFFFLL;
 		p++;
 		}
 	if (p == start)
@@ -115,15 +120,24 @@ static const char *parseJsonInt(const char *p, long long *val)
 	return p;
 }
 
+// Maximum nesting depth of objects/arrays that skipJsonValue() follows. The
+// response comes from the network, so a deeply nested value must not be able
+// to overflow the stack through the recursion below.
+#define SI_JSON_MAXDEPTH 16
+
 // Skips one JSON value of any shape (string, number, true/false/null,
 // object, or array) starting at p, without extracting anything from it.
 // Used for fields this schema doesn't know about, so an unexpected shape
 // there (e.g. a nested object) doesn't fail the whole parse. Returns a
-// pointer past the value, or NULL if p isn't a valid JSON value.
-static const char *skipJsonValue(const char *p)
+// pointer past the value, or NULL if p isn't a valid JSON value or it is
+// nested deeper than SI_JSON_MAXDEPTH.
+static const char *skipJsonValue(const char *p, int depth)
 {
 	char tmp[256];
 	long long num;
+
+	if (depth > SI_JSON_MAXDEPTH)
+		return NULL;
 
 	if (*p == '"')
 		return parseJsonString(p, tmp, sizeof(tmp));
@@ -142,7 +156,7 @@ static const char *skipJsonValue(const char *p)
 				return NULL;
 			p++;
 			p = skipWs(p);
-			p = skipJsonValue(p);
+			p = skipJsonValue(p, depth+1);
 			if (!p)
 				return NULL;
 			p = skipWs(p);
@@ -162,7 +176,7 @@ static const char *skipJsonValue(const char *p)
 			return p+1;
 		for (;;) {
 			p = skipWs(p);
-			p = skipJsonValue(p);
+			p = skipJsonValue(p, depth+1);
 			if (!p)
 				return NULL;
 			p = skipWs(p);
@@ -243,7 +257,7 @@ static const char *parseJsonObject(const char *p, SIPunchTp *punch)
 		else {
 			// null, true/false, or a nested object/array in a field this
 			// schema doesn't know about - skip it without failing the parse
-			p = skipJsonValue(p);
+			p = skipJsonValue(p, 0);
 			if (!p)
 				return NULL;
 			}

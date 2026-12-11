@@ -317,3 +317,35 @@ TEST_CASE("siAikaSaaTallentaa: the uusinaika comparison works across midnight")
 	CHECK(siAikaSaaTallentaa(12L * TUNTI - SEK, -12L * TUNTI + SEK, raja));
 	CHECK(siAikaSaaTallentaa(10L * TUNTI, 10L * TUNTI + 24L * TUNTI + SEK, raja));
 }
+
+TEST_CASE("parseSIPunches: nesting a few levels deep in an unknown field is skipped")
+{
+	SIPunchTp out[10];
+	const char *json = "[{\"id\":1,\"card\":\"5\",\"x\":[[[[[{\"a\":[1,2]}]]]]],\"code\":31}]";
+	CHECK(parseSIPunches(json, out, 10) == 1);
+	CHECK(out[0].id == 1);
+	CHECK(out[0].code == 31);
+}
+
+TEST_CASE("parseSIPunches: extremely deep nesting is rejected instead of overflowing the stack")
+{
+	static char json[200000];
+	int i, n = 0;
+
+	n += sprintf(json + n, "[{\"id\":1,\"x\":");
+	for (i = 0; i < 50000; i++)
+		json[n++] = '[';
+	for (i = 0; i < 50000; i++)
+		json[n++] = ']';
+	n += sprintf(json + n, "}]");
+	SIPunchTp out[10];
+	CHECK(parseSIPunches(json, out, 10) == -1);
+}
+
+TEST_CASE("parseSIPunches: a number with far too many digits does not overflow")
+{
+	SIPunchTp out[10];
+	const char *json = "[{\"id\":123456789012345678901234567890,\"card\":\"5\",\"code\":7}]";
+	CHECK(parseSIPunches(json, out, 10) == 1);
+	CHECK(out[0].code == 7);
+}
