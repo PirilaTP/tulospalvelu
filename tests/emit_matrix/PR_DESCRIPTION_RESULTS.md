@@ -115,8 +115,8 @@ read twice, foreign cards while waiting) were retested in the GUI on HkKisaWin a
 * **Closing the program.** A report held back for a second card is printed when the program is closed, so it is not
   lost if the program is not started again. The wait itself stays in the file; the held-back field is cleared.
 * **Same card 2 on two legs of one team (relay).** A second card that is registered to the same team on another leg
-  is attached to the current leg as Badge2 instead of being rejected as a foreign card (VS-013, VS-016). Not tested
-  with a two-leg team here; only the single-leg case was re-run.
+  is attached to the current leg as Badge2 instead of being rejected as a foreign card (VS-013, VS-016). Tested with
+  a team with the same card on legs 1 and 3 (card 2 merged on both legs, restart after each leg without a startup dialog).
 * **Skipped card in a queue (HK GUI).** When the competitor's own unregistered card 2 is skipped in a queue and a later
   unknown card is offered, a question names both cards. The skipped card is still not merged: the merged record is
   appended to the end of the file, so only the last queued record can be extended.
