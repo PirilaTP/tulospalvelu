@@ -3,6 +3,7 @@ object Valitse: TValitse
   Top = 107
   HorzScrollBar.Visible = False
   VertScrollBar.Visible = False
+  BorderIcons = []
   Caption = 'Valitse'
   ClientHeight = 140
   ClientWidth = 525
@@ -195,6 +196,7 @@ object Valitse: TValitse
   OldCreateOrder = False
   Position = poOwnerFormCenter
   Scaled = False
+  OnCloseQuery = FormCloseQuery
   OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 14

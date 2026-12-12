@@ -36,6 +36,7 @@ __published:	// IDE-managed Components
 	void __fastcall ValittuKeyDown(TObject *Sender, WORD &Key, TShiftState Shift);
 	void __fastcall ValittuKeyPress(TObject *Sender, System::WideChar &Key);
 	void __fastcall FormShow(TObject *Sender);
+	void __fastcall FormCloseQuery(TObject *Sender, bool &CanClose);
 private:	// User declarations
 public:		// User declarations
 	wchar_t opts[100];

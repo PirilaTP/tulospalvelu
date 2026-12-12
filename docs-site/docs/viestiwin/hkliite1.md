@@ -59,7 +59,7 @@ tapaukissa muuttaa ohjelma kirjaimet isoiksi ennen käyttöä.
 
 |  |  |
 | --- | --- |
-| LISTA LISTA=nimi | nimi on kirjoittimen tai tiedoston nimi. Ilman koko parametria on oletuksena NUL eli ei tulostusta. Parametri LISTA ilman annettua nimeä viittaa oletuskirjoittimeen |
+| LISTA LISTA=nimi | nimi on kirjoittimen tai tiedoston nimi. Ilman koko parametria on oletuksena NUL eli ei tulostusta. Parametri LISTA ilman annettua nimeä viittaa oletuskirjoittimeen. ViestiMaali ja ViestiLuenta käyttävät nimestä enintään 75 ensimmäistä merkkiä: pidempi nimi lyhennetään ilmoittamatta, ja tuloste syntyy lyhennetyn nimiseen tiedostoon. |
 | LOKI(=tnimi) | pyytää kirjoittamaan lokitiedoston levytiedostoon tai kirjoittimelle |
 | MERKIT=xyy | vaihtaa listakirjoittimen merkistökoodit (x = G, I, R, A, W, P tai L), yy ilmoittaa mitä tiedostoja tai kirjoittimia koodit koskevat. Oletuksena G eli Windowsin kirjoitinajureiden käyttö. W soveltuu tekstitiedostoon ohjaukseen. Muita vaihtoehtoja ei tule käyttää, ellei poikkeuksellisesti haluta ohittaa Windowsin kirjoitinajureita. |
 | MUOTOILU(=tied.nimi) | pyytää lukemaan tulosluettelon muotoilumääritykset levytiedostosta ohjelman käynnistysvaiheessa. Jos tiedoston nimeä ei ilmoiteta, nimeksi oletetaan TULLUET.FMT. |

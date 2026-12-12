@@ -6702,7 +6702,7 @@ void yhtveto(wchar_t kohde, wchar_t tiedlaji, wchar_t yvlaji, wchar_t *listflnm,
 	tulprm.merkit = merkit;
 	tulprm.erotin = erotin;
 
-	wcscpy(listfname, listflnm);
+	wcsncpy(listfname, listflnm, sizeof(listfname)/2-1);
 	if (kohde == L'P' && tulprm.lstf == NULL) {
 		tulprm.printer = GDIPRINTER;
 		if ((tulprm.lstf = openprfile(listfname, 1, TRUE, FALSE, trlate, FALSE))
@@ -8817,7 +8817,7 @@ int list(wchar_t kohde, wchar_t tiedlaji, wchar_t tulostettava, wchar_t jarjesty
 	tulprm.erotin = erotin;
 	TiedRivi = 0;
 
-	wcscpy(listfname, kohdenimi);
+	wcsncpy(listfname, kohdenimi, sizeof(listfname)/2-1);
 	if (kohde == L'P' && tulprm.lstf == NULL) {
 		tulprm.printer = GDIPRINTER;
 		if ((tulprm.lstf = openprfile(listfname, 1, TRUE, FALSE, trlate, FALSE))

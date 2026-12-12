@@ -158,6 +158,7 @@ wchar_t *str_piste(int piste)
 
 wchar_t *IOFStatus(kilptietue *kilp)
 {
+	// '-' (tarkastamaton) on IOF 3.0:ssa Finished: maalissa, mutta tulosta ei ole vahvistettu
 	if (kilp->p_aika(0) || !kilp->hyv()) {
 		switch (kilp->tark()) {
 			case L'T':
