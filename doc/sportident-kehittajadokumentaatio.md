@@ -132,12 +132,22 @@ Asetukset luetaan `HkInit.cpp`:ssä/`VInit.cpp`:ssä ja tallennetaan rakenteesee
 | Asetus | Merkitys |
 |---|---|
 | `SIGPRS=modeemi` | modeemin sarjanumero(t) |
+| `SIUSER=tunnus` | SI Center -haun `user`-parametri (valinnainen, `SIGPRS`:n kanssa tai yksin) |
 | `SITIME=aika` | "after"-aika (ms, paikallinen aika); oletus kuluvan päivän alku |
 | `SIHAKUVALI=n` | hakuväli sekunneissa (vähintään 1) |
 | `SISTARTKOODI=koodi` | lähtörastin koodi: tyypin "Unknown" leima voi olla lähtö |
 | (isäntänimi) | `siParam.sihost`, haku portista 443 (HTTPS) |
 
+`siCenterHaku` käynnistää haun: konsoliohjelmissa ja ViestiWinissä `tausta()`-säikeestä, HkKisaWinissä
+`LukumaaratTh`-säikeestä (`cbHk/WinHk.cpp`), koska HkKisaWin ei käynnistä `tausta()`-säiettä.
 `siVahaku` (oma säie, käynnistetään `_beginthread`illa) hakee leimat `httphaku`-funktiolla.
+Pyynnön polun muodostaa `siPunchPolku` (`Tp/SICenterJson.cpp`, yksikkötestattu): `modem` (`SIGPRS`)
+kirjoitetaan sellaisenaan, `user` (`SIUSER`) prosenttikoodataan UTF-8:na. `SIGPRS`-arvo muunnetaan asetusten
+luvussa isoiksi kirjaimiksi, `SIUSER` säilyttää kirjainkoon.
+
+Kohdistin (`afterId`) tallennetaan tiedostoon `sicenter.sta` (päivä ja haun asetukset mukana,
+`siTilaMuodosta`/`siTilaLue`), joten uudelleenkäynnistys ei hae päivää uudelleen. `httphaku` palauttaa
+HTTP-tilakoodin, ja vain 200 käsitellään. Virheilmoitus näytetään katkon alussa ja lopussa (`siVirheIlmoitus`).
 Ensimmäisen haun jälkeen kysely tehdään viimeisimmän leiman tunnisteen (`afterId`)
 jälkeen. Vastaus puretaan `parseSIPunches`illa ja jokainen leima käsitellään
 `siParsePunch`illa:
@@ -174,12 +184,14 @@ Puhtaat moduulit testataan doctest-kehyksellä (`Tests/`, ks. `Tests/README.md`)
 |---|---|
 | `TulkSITest.cpp` | `tulkSI`, `siEmitLeimat`, `siLuku*`, badge-askel, toistuvat leimat |
 | `SID3PunchTest.cpp` | D3-purku, kehyksen haku, kaksoisleimat |
-| `SICenterJsonTest.cpp` | JSON-jäsennys, `siResolvePunch`, `siAikaSaaTallentaa` |
+| `SICenterJsonTest.cpp` | JSON-jäsennys, `siResolvePunch`, `siAikaSaaTallentaa`, `siPunchPolku` |
 | `EmitBadgeTest.cpp` | badge-numeron yhdistäminen |
 
 Ajo: `Tests/run.sh` (g++, CI:n `unit-tests-gcc`) tai `VS/Tests/TpTest.sln` (MSVC).
 Sarjaporttia, `lue_SI`-silmukkaa ja `siParsePunch`ia ei testata automaattisesti, vaan ne
 vaativat oikean aseman tai Center-yhteyden.
+
+GUI-testi ilman lukijaa (tiedostotuonti, toistuvat leimat): `tests/sportident_gui/README.md`.
 
 ## 8. Uuden korttityypin tai laitteen lisääminen
 

@@ -1194,6 +1194,7 @@ typedef struct {
 	                      // (or Finish/Check/Clear); Finish is identified
 	                      // via the existing maalirasti()/rastikoodi[] course
 	                      // convention instead, since it can differ per course.
+	wchar_t siuser[64];   // SIUSER: Center "user" parameter (optional, with or without SIGPRS)
 } siCenterParamTp;
 #endif
 

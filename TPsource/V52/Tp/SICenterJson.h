@@ -97,4 +97,24 @@ int siResolvePunch(const char *type, int code, int sistartkoodi, int isFinishCod
 // for start punches (the start field also holds the drawn start time).
 bool siAikaSaaTallentaa(long ed, long tm, int uusinaika);
 
+// Builds the path of the punches request into path[0..size). modem (SIGPRS) and user
+// (SIUSER) are optional, an empty string leaves the parameter out. modem is used as
+// written (serial numbers separated by commas), user is percent-encoded as UTF-8.
+// afterId > 0 selects the id cursor (afterId=), otherwise the time cursor (after=, ms).
+// Returns false if the path does not fit.
+bool siPunchPolku(wchar_t *path, int size, const wchar_t *modem, const wchar_t *user,
+	long afterId, long long after);
+
+// The punch cursor (afterId) is kept in a one-line state file so that a restart does not
+// fetch the whole day again (a start punch would overwrite a corrected start time). The
+// line holds the day (yyyymmdd) and avain, the request settings (host, modem, user,
+// SITIME), so another day or other settings start from the beginning.
+bool siTilaMuodosta(wchar_t *rivi, int size, long pvm, long afterId, const wchar_t *avain);
+// Returns the stored afterId, or 0 if the line is not for this day and these settings.
+long siTilaLue(const wchar_t *rivi, long pvm, const wchar_t *avain);
+
+// Outage messages: returns 1 when a failure should be shown (the first one of an outage),
+// 2 when the end of an outage should be shown and 0 otherwise. *ilmoitettu keeps the state.
+int siVirheIlmoitus(bool virhe, bool *ilmoitettu);
+
 #endif

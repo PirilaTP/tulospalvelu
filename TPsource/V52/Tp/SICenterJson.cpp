@@ -340,3 +340,177 @@ bool siAikaSaaTallentaa(long ed, long tm, int uusinaika)
 {
 	return ed == TMAALI0 || (uusinaika && labs((long) NORMKELLO(tm - ed)) < uusinaika);
 }
+
+// Appends s to path at *n; returns false (and leaves *n) if it does not fit.
+static bool siLisaa(wchar_t *path, int size, int *n, const wchar_t *s)
+{
+	int i, len = 0;
+
+	while (s[len])
+		len++;
+	if (*n + len >= size)
+		return false;
+	for (i = 0; i <= len; i++)
+		path[*n + i] = s[i];
+	*n += len;
+	return true;
+}
+
+// Percent-encodes s (UTF-8), keeping only the unreserved characters of RFC 3986.
+static bool siLisaaKoodattuna(wchar_t *path, int size, int *n, const wchar_t *s)
+{
+	static const wchar_t heksa[] = L"0123456789ABCDEF";
+
+	for (; *s; s++) {
+		unsigned long c = (unsigned long) *s;
+		unsigned char u[4];
+		int i, nu;
+		wchar_t t[4];
+
+		if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+			c == '-' || c == '.' || c == '_' || c == '~') {
+			t[0] = (wchar_t) c;
+			t[1] = 0;
+			if (!siLisaa(path, size, n, t))
+				return false;
+			continue;
+			}
+		// UTF-16 surrogate pair (wchar_t is 16 bits on Windows)
+		if (c >= 0xD800 && c < 0xDC00 && (unsigned long) s[1] >= 0xDC00 && (unsigned long) s[1] < 0xE000) {
+			c = 0x10000 + ((c - 0xD800) << 10) + ((unsigned long) s[1] - 0xDC00);
+			s++;
+			}
+		if (c < 0x80) {
+			u[0] = (unsigned char) c;
+			nu = 1;
+			}
+		else if (c < 0x800) {
+			u[0] = (unsigned char) (0xC0 | (c >> 6));
+			u[1] = (unsigned char) (0x80 | (c & 0x3F));
+			nu = 2;
+			}
+		else if (c < 0x10000) {
+			u[0] = (unsigned char) (0xE0 | (c >> 12));
+			u[1] = (unsigned char) (0x80 | ((c >> 6) & 0x3F));
+			u[2] = (unsigned char) (0x80 | (c & 0x3F));
+			nu = 3;
+			}
+		else {
+			u[0] = (unsigned char) (0xF0 | (c >> 18));
+			u[1] = (unsigned char) (0x80 | ((c >> 12) & 0x3F));
+			u[2] = (unsigned char) (0x80 | ((c >> 6) & 0x3F));
+			u[3] = (unsigned char) (0x80 | (c & 0x3F));
+			nu = 4;
+			}
+		for (i = 0; i < nu; i++) {
+			t[0] = L'%';
+			t[1] = heksa[u[i] >> 4];
+			t[2] = heksa[u[i] & 15];
+			t[3] = 0;
+			if (!siLisaa(path, size, n, t))
+				return false;
+			}
+		}
+	return true;
+}
+
+static bool siLisaaLuku(wchar_t *path, int size, int *n, long long v)
+{
+	wchar_t t[24];
+	int i = 23;
+	unsigned long long u = v < 0 ? 0ULL - (unsigned long long) v : (unsigned long long) v;
+
+	t[i] = 0;
+	do {
+		t[--i] = (wchar_t) (L'0' + (int) (u % 10));
+		u /= 10;
+		} while (u);
+	if (v < 0)
+		t[--i] = L'-';
+	return siLisaa(path, size, n, t + i);
+}
+
+bool siPunchPolku(wchar_t *path, int size, const wchar_t *modem, const wchar_t *user,
+	long afterId, long long after)
+{
+	int n = 0;
+	bool ok;
+
+	if (size <= 0)
+		return false;
+	path[0] = 0;
+	ok = siLisaa(path, size, &n, L"/api/rest/v1/punches?");
+	if (ok && modem && *modem)
+		ok = siLisaa(path, size, &n, L"modem=") && siLisaa(path, size, &n, modem) &&
+			siLisaa(path, size, &n, L"&");
+	if (ok && user && *user)
+		ok = siLisaa(path, size, &n, L"user=") && siLisaaKoodattuna(path, size, &n, user) &&
+			siLisaa(path, size, &n, L"&");
+	if (ok)
+		ok = afterId > 0 ?
+			siLisaa(path, size, &n, L"afterId=") && siLisaaLuku(path, size, &n, afterId) :
+			siLisaa(path, size, &n, L"after=") && siLisaaLuku(path, size, &n, after);
+	return ok;
+}
+
+bool siTilaMuodosta(wchar_t *rivi, int size, long pvm, long afterId, const wchar_t *avain)
+{
+	int n = 0;
+
+	if (size <= 0)
+		return false;
+	rivi[0] = 0;
+	return siLisaa(rivi, size, &n, L"SICENTER1;") && siLisaaLuku(rivi, size, &n, pvm) &&
+		siLisaa(rivi, size, &n, L";") && siLisaaLuku(rivi, size, &n, afterId) &&
+		siLisaa(rivi, size, &n, L";") && siLisaa(rivi, size, &n, avain);
+}
+
+// Reads digits at *p; false if there are none or the number is too large.
+static bool siLueLuku(const wchar_t **p, long *v)
+{
+	long n = 0;
+	const wchar_t *s = *p;
+
+	if (*s < L'0' || *s > L'9')
+		return false;
+	for (; *s >= L'0' && *s <= L'9'; s++) {
+		if (n > (2147483647L - 9) / 10)
+			return false;
+		n = n*10 + (*s - L'0');
+		}
+	*p = s;
+	*v = n;
+	return true;
+}
+
+long siTilaLue(const wchar_t *rivi, long pvm, const wchar_t *avain)
+{
+	const wchar_t *alku = L"SICENTER1;", *p = rivi;
+	long day, id;
+
+	while (*alku)
+		if (*p++ != *alku++)
+			return 0;
+	if (!siLueLuku(&p, &day) || *p++ != L';' || !siLueLuku(&p, &id) || *p++ != L';' || day != pvm)
+		return 0;
+	while (*avain)
+		if (*p++ != *avain++)
+			return 0;
+	if (*p && *p != L'\r' && *p != L'\n')
+		return 0;
+	return id;
+}
+
+int siVirheIlmoitus(bool virhe, bool *ilmoitettu)
+{
+	if (virhe) {
+		if (*ilmoitettu)
+			return 0;
+		*ilmoitettu = true;
+		return 1;
+		}
+	if (!*ilmoitettu)
+		return 0;
+	*ilmoitettu = false;
+	return 2;
+}

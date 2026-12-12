@@ -27,10 +27,11 @@
 // *katkaistu (jos annettu) asetetaan 1:ksi, jos vastaus ei mahtunut
 // puskuriin buf ja luku lopetettiin kesken - *dwTot on silloin < buflen,
 // joten kutsuja ei voi paatella katkaisua pelkasta pituudesta.
-int getwebPage(HINTERNET hSession, LPCWSTR host, int port, LPCWSTR page, int secure, char *buf, int buflen, FILE *outfile, int *dwTot, int *katkaistu)
+int getwebPage(HINTERNET hSession, LPCWSTR host, int port, LPCWSTR page, int secure, char *buf, int buflen, FILE *outfile, int *dwTot, int *katkaistu, int *tila)
 {
 	DWORD dwSize = 0;
 	DWORD dwDownloaded = 0;
+	DWORD virhe = 0;
 	LPSTR pszOutBuffer = 0, pbuf;
 	int  bResults = 0;
 	HINTERNET  hConnect = NULL,
@@ -43,6 +44,8 @@ int getwebPage(HINTERNET hSession, LPCWSTR host, int port, LPCWSTR page, int sec
 	*dwTot = 0;
 	if (katkaistu)
 		*katkaistu = 0;
+	if (tila)
+		*tila = 0;
 
 	// Specify an HTTP server.
 	hConnect = WinHttpConnect( hSession, host, port, 0 );
@@ -64,6 +67,14 @@ int getwebPage(HINTERNET hSession, LPCWSTR host, int port, LPCWSTR page, int sec
 	// End the request.
 	if( !bResults )
 		bResults = !WinHttpReceiveResponse( hRequest, NULL );
+
+	// HTTP status code of the response (*tila stays 0 if there is no response)
+	if (!bResults && tila) {
+		DWORD status = 0, len = sizeof(status);
+		if (WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+			WINHTTP_HEADER_NAME_BY_INDEX, &status, &len, WINHTTP_NO_HEADER_INDEX))
+			*tila = (int) status;
+		}
 
 	// Keep checking for data until there is nothing left.
 	if (!bResults)
@@ -125,6 +136,10 @@ int getwebPage(HINTERNET hSession, LPCWSTR host, int port, LPCWSTR page, int sec
 				}
 			} while( dwSize > 0 );
 		}
+	// Keep the error of a failed call: closing the handles clears it, and httphaku()
+	// would report success for a request that never reached the server.
+	if (bResults)
+		virhe = GetLastError();
 	if (hRequest) 
 		WinHttpCloseHandle(hRequest);
 	else 
@@ -133,10 +148,12 @@ int getwebPage(HINTERNET hSession, LPCWSTR host, int port, LPCWSTR page, int sec
 		WinHttpCloseHandle(hConnect);
 	else 
 		bResults = -5;
+	if (virhe)
+		SetLastError(virhe);
 	return(bResults);
 }
 
-int httphaku(wchar_t *host, int port, wchar_t *page, int secure, char *buf, int buflen, int *haettu, int *katkaistu)
+int httphaku(wchar_t *host, int port, wchar_t *page, int secure, char *buf, int buflen, int *haettu, int *katkaistu, int *tila)
 {
   int bResults = 0;
   HINTERNET  hSession = NULL;
@@ -156,7 +173,7 @@ int httphaku(wchar_t *host, int port, wchar_t *page, int secure, char *buf, int 
 
 	// Read the data.
 
-	 bResults = getwebPage(hSession, host, port, page, secure, buf, buflen, tmpfile, haettu, katkaistu);
+	 bResults = getwebPage(hSession, host, port, page, secure, buf, buflen, tmpfile, haettu, katkaistu, tila);
 		  // Free the memory allocated to the buffer.
 
 	if (bResults > -3 && bResults != 0)

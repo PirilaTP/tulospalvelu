@@ -19,6 +19,7 @@
 
 #include <string.h>
 #include <stdio.h>
+#include <wchar.h>
 #include <tptype.h>
 #include <TpDef.h>
 #include "SICenterJson.h"
@@ -348,4 +349,74 @@ TEST_CASE("parseSIPunches: a number with far too many digits does not overflow")
 	const char *json = "[{\"id\":123456789012345678901234567890,\"card\":\"5\",\"code\":7}]";
 	CHECK(parseSIPunches(json, out, 10) == 1);
 	CHECK(out[0].code == 7);
+}
+
+TEST_CASE("siPunchPolku: modem only, time cursor first, id cursor later")
+{
+	wchar_t p[200];
+
+	CHECK(siPunchPolku(p, 200, L"9000041", L"", 0, 1738364400000LL));
+	CHECK(wcscmp(p, L"/api/rest/v1/punches?modem=9000041&after=1738364400000") == 0);
+	CHECK(siPunchPolku(p, 200, L"9000041,9000042", NULL, 5985523L, 1738364400000LL));
+	CHECK(wcscmp(p, L"/api/rest/v1/punches?modem=9000041,9000042&afterId=5985523") == 0);
+}
+
+TEST_CASE("siPunchPolku: user alone and together with modem")
+{
+	wchar_t p[200];
+
+	CHECK(siPunchPolku(p, 200, L"", L"burkhard", 0, 5));
+	CHECK(wcscmp(p, L"/api/rest/v1/punches?user=burkhard&after=5") == 0);
+	CHECK(siPunchPolku(p, 200, L"9000041", L"Burkhard", 7, 5));
+	CHECK(wcscmp(p, L"/api/rest/v1/punches?modem=9000041&user=Burkhard&afterId=7") == 0);
+}
+
+TEST_CASE("siPunchPolku: user is percent-encoded so it cannot add parameters")
+{
+	wchar_t p[200];
+	const wchar_t user[] = { L'a', L'&', L'b', L'=', L' ', 0xE4, 0 };
+
+	CHECK(siPunchPolku(p, 200, L"", user, 0, 1));
+	CHECK(wcscmp(p, L"/api/rest/v1/punches?user=a%26b%3D%20%C3%A4&after=1") == 0);
+}
+
+TEST_CASE("siPunchPolku: too small buffer is reported, not overrun")
+{
+	wchar_t p[40];
+
+	CHECK_FALSE(siPunchPolku(p, 40, L"", L"a-very-long-user-name", 0, 1));
+	CHECK(wcslen(p) < 40);
+}
+
+TEST_CASE("siTila: the cursor is read back for the same day and settings only")
+{
+	wchar_t r[200];
+
+	CHECK(siTilaMuodosta(r, 200, 20261212L, 6100722L, L"host;9000041;;0"));
+	CHECK(siTilaLue(r, 20261212L, L"host;9000041;;0") == 6100722L);
+	CHECK(siTilaLue(r, 20261213L, L"host;9000041;;0") == 0);
+	CHECK(siTilaLue(r, 20261212L, L"host;9000042;;0") == 0);
+	CHECK(siTilaLue(r, 20261212L, L"host;9000041;;") == 0);
+	CHECK(siTilaLue(r, 20261212L, L"host;9000041;;01") == 0);
+}
+
+TEST_CASE("siTilaLue: a damaged or foreign line gives 0")
+{
+	CHECK(siTilaLue(L"", 1, L"k") == 0);
+	CHECK(siTilaLue(L"SICENTER1;x;5;k", 1, L"k") == 0);
+	CHECK(siTilaLue(L"SICENTER1;1;99999999999999999999;k", 1, L"k") == 0);
+	CHECK(siTilaLue(L"SICENTER2;1;5;k", 1, L"k") == 0);
+	CHECK(siTilaLue(L"SICENTER1;1;5;k\r\n", 1, L"k") == 5);
+}
+
+TEST_CASE("siVirheIlmoitus: one message when an outage starts and one when it ends")
+{
+	bool ilm = false;
+
+	CHECK(siVirheIlmoitus(false, &ilm) == 0);
+	CHECK(siVirheIlmoitus(true, &ilm) == 1);
+	CHECK(siVirheIlmoitus(true, &ilm) == 0);
+	CHECK(siVirheIlmoitus(true, &ilm) == 0);
+	CHECK(siVirheIlmoitus(false, &ilm) == 2);
+	CHECK(siVirheIlmoitus(false, &ilm) == 0);
 }

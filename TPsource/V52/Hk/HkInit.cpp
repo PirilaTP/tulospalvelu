@@ -2510,6 +2510,15 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 				wcsncpy(siParam.sigprs, p+1, sizeof(siParam.sigprs)/2-1);
 			continue;
 			}
+		 // SIUSER=name: the Center REST API "user" parameter. It can be used with SIGPRS or alone.
+		 // Taken from the original field (fld), not the upper-cased copy, because the value is
+		 // sent to the server as written.
+		 if( !wmemcmpU(fldn, L"SIUSER=",7)) {
+			wcsncpy(siParam.siuser, fld[ncl]+7, sizeof(siParam.siuser)/2-1);
+			for (p = siParam.siuser; *p && *p != L' '; p++) ;
+			*p = 0;
+			continue;
+			}
 		 // SITIME=time: the "after" parameter (ms since epoch, local time) -
 		 // only punches at or after this time are fetched. Updated
 		 // automatically after every successful poll.

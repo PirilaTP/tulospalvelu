@@ -14,14 +14,14 @@ ei ole korjattu; ne on kirjattu tähän, jotta ne eivät huku.
 
 ## SI Center -haku (SIGPRS, `Hk/HkIV.cpp` `siVahaku`, `Juk/VIv.cpp`)
 
-- **Uudelleenkäynnistys:** hakukohta (`siParam.afterId`) on vain muistissa. Ohjelman
-  käynnistyessä haetaan koko päivän leimat uudelleen (`SITIME`-oletus). Koska
-  lähtöleima korvaa lähtöajan aina (myös käsin korjatun), uudelleenkäynnistys voi
-  ylikirjoittaa korjatut lähtöajat. **Ehdotus:** tallenna `afterId` (esim. cfg- tai
-  tilatiedostoon) ja käytä sitä käynnistyksessä.
-- **Verkkokatko:** jokainen epäonnistunut haku näyttää virheilmoituksen, eli katkon
-  aikana ilmoitus tulee `SIHAKUVALI`-välein (oletus 5 s). **Ehdotus:** näytä ilmoitus
-  kerran katkon alussa ja kerran sen päättyessä.
-- **HTTP-tila:** `httphaku` (`com/gethttp.cpp`) ei tarkista vastauksen tilakoodia, joten
-  esim. 401/404/500-vastauksen runko yritetään tulkita leimoina. **Ehdotus:** palauta ja
-  tarkista tilakoodi; hyväksy vain 200.
+- **Tuntemattomat kortit:** jaetulla modeemilla tai pelkällä `SIUSER`-haulla jokaisesta kilpailuun kuulumattomasta
+  kortista tulee oma virheikkuna. `ILMTUNT=EI` poistaa ilmoitukset.
+- **Vastauksen koko:** palvelu antaa enintään 1000 leimaa kerralla; loput tulevat seuraavilla hauilla (`afterId`).
+  Käyttöliittymässä toista sivua ei ole testattu.
+- **Uudelleenkäynnistys:** hakukohta (`siParam.afterId`) tallennetaan jokaisen haun jälkeen tiedostoon
+  `sicenter.sta`, ja uudelleenkäynnistyksen jälkeen jatketaan siitä, jos tiedosto on tältä päivältä ja
+  asetukset (`SIHOST`, `SIGPRS`, `SIUSER`, `SITIME`) ovat samat. Jos päivän leimat halutaan hakea uudelleen,
+  poista `sicenter.sta`.
+- **Verkkokatko:** virheilmoitus näytetään kerran katkon alussa ja kerran sen päättyessä. Jokainen
+  epäonnistunut haku kirjataan lokiin (`LOKI`).
+- **HTTP-tila:** vain tilakoodi 200 tulkitaan leimoiksi; muusta näytetään virheilmoitus.

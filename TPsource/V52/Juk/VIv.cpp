@@ -2725,21 +2725,51 @@ static __int64 siTanaanAlku(void)
 	return (__int64) ((u.QuadPart - 116444736000000000ULL) / 10000ULL);
 }
 
+// Today as yyyymmdd (local time), for the cursor state file.
+static long siTanaanPvm(void)
+{
+	SYSTEMTIME st;
+
+	GetLocalTime(&st);
+	return st.wYear * 10000L + st.wMonth * 100L + st.wDay;
+}
+
 // Fetches and processes new punches from the Center REST API. Runs in
 // its own thread (_beginthread) so that a slow/laggy http call doesn't
 // block the tausta() loop - same principle as vahaku() for EMITHTTP.
 static void siVahaku(LPVOID lpCn)
 {
 	static char httpbuf[200000];
-	wchar_t page[300], msg[600], snippet[451];
+	static int alustettu = 0;
+	static bool virheIlmoitettu = false;
+	static wchar_t avain[300];
+	wchar_t page[800], msg[600], snippet[451], rivi[400];
 	SIPunchTp punches[1000];
-	int er, n, i, slen, katkaistu = 0;
+	int er, n, i, slen, katkaistu = 0, tila = 0;
 	long maxId;
 	__int64 maxTime;
+	FILE *tilaf;
 
 	siInHaku = 1;
 	siParam.buf = httpbuf;
 	siParam.buflen = sizeof(httpbuf);
+	// First poll of this run: continue from the cursor saved today with the
+	// same settings. The key is made before SITIME gets its default.
+	if (!alustettu) {
+		alustettu = 1;
+		swprintf(avain, L"%s;%s;%s;%I64d", siParam.sihost, siParam.sigprs, siParam.siuser,
+			siParam.sitime);
+		if (siParam.afterId <= 0 && (tilaf = _wfopen(L"sicenter.sta", L"rb")) != NULL) {
+			slen = (int) fread(rivi, sizeof(wchar_t), 399, tilaf);
+			rivi[slen] = 0;
+			fclose(tilaf);
+			siParam.afterId = siTilaLue(rivi, siTanaanPvm(), avain);	// SICenterJson.cpp, unit tested
+			if (siParam.afterId > 0 && loki) {
+				swprintf(msg, L"SIGPRS: jatketaan leiman %ld j\xe4lkeen (sicenter.sta)", siParam.afterId);
+				wkirjloki(msg);
+				}
+			}
+		}
 	// Ilman SITIME-parametria after=0 palauttaisi modeemin koko historian,
 	// joka ei yleensa mahdu puskuriin - haetaan oletuksena kuluvan
 	// vuorokauden leimat.
@@ -2750,25 +2780,20 @@ static void siVahaku(LPVOID lpCn)
 	// punch (afterId > 0), switch to the id-based afterId= cursor, which
 	// is the more precise/stable pagination cursor per the API docs -
 	// after= and afterId= are not meant to be combined in one request.
-	if (siParam.afterId > 0)
-		swprintf(page, L"/api/rest/v1/punches?modem=%s&afterId=%ld",
-			siParam.sigprs, siParam.afterId);
-	else
-		swprintf(page, L"/api/rest/v1/punches?modem=%s&after=%I64d",
-			siParam.sigprs, siParam.sitime);
+	siPunchPolku(page, sizeof(page)/sizeof(page[0]), siParam.sigprs, siParam.siuser,
+		siParam.afterId, siParam.sitime);	// SICenterJson.cpp, unit tested
 	er = httphaku(siParam.sihost, 443, page, 1,
-		siParam.buf, siParam.buflen, &siParam.haettu, &katkaistu);
-	if (er != 0) {
+		siParam.buf, siParam.buflen, &siParam.haettu, &katkaistu, &tila);
+	msg[0] = 0;
+	if (er != 0)
 		swprintf(msg, L"SIGPRS: virhe %d leimojen haussa", er);
-		writeerror_w(msg, 2000, true);
-		}
-	else if (katkaistu) {
+	else if (tila != 200)
+		swprintf(msg, L"SIGPRS: palvelin vastasi HTTP %d - leimoja ei haettu", tila);
+	else if (katkaistu)
 		// Katkaistua JSONia ei yriteta tulkita: kursori ei etenisi ja sama
 		// virhe toistuisi joka haulla.
 		swprintf(msg, L"SIGPRS: vastaus ei mahdu puskuriin (%d tavua) - aseta SITIME= my\xf6hemm\xe4ksi",
 			siParam.buflen);
-		writeerror_w(msg, 4000, true);
-		}
 	else if (siParam.haettu > 0 && siParam.haettu < siParam.buflen) {
 		siParam.buf[siParam.haettu] = 0;
 		n = parseSIPunches(siParam.buf, punches, sizeof(punches)/sizeof(punches[0]));
@@ -2792,7 +2817,6 @@ static void siVahaku(LPVOID lpCn)
 			snippet[slen] = 0;
 			swprintf(msg, L"SIGPRS: virheellinen JSON-vastaus (%d tavua, katso sigprs_dump.json): %s",
 				siParam.haettu, snippet);
-			writeerror_w(msg, 4000, true);
 			}
 		else if (n > 0) {
 			maxId = siParam.afterId;
@@ -2804,9 +2828,29 @@ static void siVahaku(LPVOID lpCn)
 				if (punches[i].time > maxTime)
 					maxTime = punches[i].time;
 				}
-			siParam.afterId = maxId;
 			siParam.sitime = maxTime;
+			if (maxId != siParam.afterId) {
+				siParam.afterId = maxId;
+				// saved after the punches are processed, for a restart
+				if (siTilaMuodosta(rivi, 400, siTanaanPvm(), maxId, avain) &&
+					(tilaf = _wfopen(L"sicenter.sta", L"wb")) != NULL) {
+					fwrite(rivi, sizeof(wchar_t), wcslen(rivi), tilaf);
+					fclose(tilaf);
+					}
+				}
 			}
+		}
+	// Each failure is logged; the message box is shown once when an outage
+	// starts and once when it ends, not at every poll.
+	if (msg[0] && loki)
+		wkirjloki(msg);
+	switch (siVirheIlmoitus(msg[0] != 0, &virheIlmoitettu)) {
+		case 1:
+			writeerror_w(msg, 4000, true);
+			break;
+		case 2:
+			writeerror_w(L"SIGPRS: leimojen haku toimii taas", 4000, true);
+			break;
 		}
 	siInHaku = 0;
 }
@@ -2818,7 +2862,7 @@ void siCenterHaku(void)
 	static int edhaku = -1;
 	int t;
 
-	if (!taustaon || !siParam.sigprs[0] || siInHaku)
+	if (!taustaon || (!siParam.sigprs[0] && !siParam.siuser[0]) || siInHaku)
 		return;
 	t = biostime(0, 0L);
 	// edhaku = edellisen haun kaynnistyshetki. Erotus lasketaan modulo
