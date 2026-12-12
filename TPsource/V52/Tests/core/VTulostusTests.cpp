@@ -16,7 +16,7 @@
 
 // H-001: relay text result output clears the 40-byte local stsk[20] with
 // memset(stsk, 0, sizeof(st)), where st is wchar_t[80] (160 bytes):
-// Juk/VTulostus.cpp:2228 in textjtulos and :3981 in textosuus (both
+// Juk/VTulostus.cpp:2238 in textjtulos and :4012 in textosuus (both
 // static; the public entry tulostasarja needs a full result index).
 // This file includes Juk/VTulostus.cpp so the static functions can be
 // called directly; TpCoreJuk leaves VTulostus.cpp out of its source list.
@@ -61,7 +61,7 @@ TEST_CASE("H-001a relay textjtulos clears past stsk (ASan)")
 	g_prm.kohde = L'E';
 	INT (*volatile f)(kilptietue *, tulostusparamtp *, int, INT) = textjtulos;
 	static const char *const expect[] = { "stack-buffer-overflow", "WRITE of size 160",
-		"VTulostus.cpp:2228 in textjtulos", 0 };
+		"VTulostus.cpp:2238 in textjtulos", 0 };
 	tp::armCrash("H-001", "textjtulos-memset-past-stsk", "asan", expect);
 	f(&k, &g_prm, 0, 1);
 	tp::disarmCrash();
@@ -78,7 +78,7 @@ TEST_CASE("H-001b relay textosuus clears past stsk (ASan)")
 	g_prm.tulostettava = L'H';
 	void (*volatile f)(kilptietue *, tulostusparamtp *, int, int) = textosuus;
 	static const char *const expect[] = { "stack-buffer-overflow", "WRITE of size 160",
-		"VTulostus.cpp:3981 in textosuus", 0 };
+		"VTulostus.cpp:4012 in textosuus", 0 };
 	tp::armCrash("H-001", "textosuus-memset-past-stsk", "asan", expect);
 	f(&k, &g_prm, 0, 1);
 	tp::disarmCrash();

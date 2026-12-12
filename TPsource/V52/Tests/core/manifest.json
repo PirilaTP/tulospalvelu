@@ -445,14 +445,14 @@
       "kind": "defect",
       "finding": "H-001",
       "mechanism": "textjtulos-memset-past-stsk",
-      "expected": "Correct: the memset stays inside stsk (40 bytes). Defect: ASan stack-buffer-overflow WRITE of size 160 (sizeof(st)) at Juk/VTulostus.cpp:2228 in a textjtulos stack frame.",
+      "expected": "Correct: the memset stays inside stsk (40 bytes). Defect: ASan stack-buffer-overflow WRITE of size 160 (sizeof(st)) at Juk/VTulostus.cpp:2238 in a textjtulos stack frame.",
       "timeout": 60,
       "evidence": {
         "bug_type": "stack-buffer-overflow",
         "access": "WRITE",
         "size": 160,
         "frame": "textjtulos",
-        "summary_contains": "VTulostus.cpp:2228 in textjtulos",
+        "summary_contains": "VTulostus.cpp:2238 in textjtulos",
         "stack_contains": [
           "textjtulos"
         ]
@@ -473,14 +473,14 @@
       "kind": "defect",
       "finding": "H-001",
       "mechanism": "textosuus-memset-past-stsk",
-      "expected": "Correct: the memset stays inside stsk (40 bytes). Defect: ASan stack-buffer-overflow WRITE of size 160 (sizeof(st)) at Juk/VTulostus.cpp:3981 in a textosuus stack frame.",
+      "expected": "Correct: the memset stays inside stsk (40 bytes). Defect: ASan stack-buffer-overflow WRITE of size 160 (sizeof(st)) at Juk/VTulostus.cpp:4012 in a textosuus stack frame.",
       "timeout": 60,
       "evidence": {
         "bug_type": "stack-buffer-overflow",
         "access": "WRITE",
         "size": 160,
         "frame": "textosuus",
-        "summary_contains": "VTulostus.cpp:3981 in textosuus",
+        "summary_contains": "VTulostus.cpp:4012 in textosuus",
         "stack_contains": [
           "textosuus"
         ]
