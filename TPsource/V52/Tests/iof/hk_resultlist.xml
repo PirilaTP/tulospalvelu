@@ -10,14 +10,19 @@
 		<Name>Testikisa</Name>
 		<StartTime>
 			<Date>2026-12-03</Date>
+			<Time>12:00:00+02:00</Time>
 		</StartTime>
+		<Race>
+			<RaceNumber>1</RaceNumber>
+			<Name>Testikisa</Name>
+		</Race>
 	</Event>
 	<ClassResult>
 		<Class>
 			<Id>H21</Id>
 			<Name>H21</Name>
 		</Class>
-		<Course>
+		<Course raceNumber="1">
 			<Length>5200</Length>
 			<Climb>120</Climb>
 		</Course>
@@ -29,13 +34,13 @@
 			</Name>
 		</Person>
 		<Organisation>
-			<Id />
 			<Name>OK B</Name>
+			<ShortName />
 		</Organisation>
-		<Result>
+		<Result raceNumber="1">
 			<BibNumber>4</BibNumber>
-			<StartTime>2026-12-03T22:03:00</StartTime>
-			<FinishTime>2026-12-03T22:39:40</FinishTime>
+			<StartTime>2026-12-03T22:03:00+02:00</StartTime>
+			<FinishTime>2026-12-03T22:39:40+02:00</FinishTime>
 			<Time>2200</Time>
 			<TimeBehind>0</TimeBehind>
 			<Position>1</Position>
@@ -50,13 +55,13 @@
 			</Name>
 		</Person>
 		<Organisation>
-			<Id />
 			<Name>IF Berg</Name>
+			<ShortName />
 		</Organisation>
-		<Result>
+		<Result raceNumber="1">
 			<BibNumber>2</BibNumber>
-			<StartTime>2026-12-03T22:01:00</StartTime>
-			<FinishTime>2026-12-03T22:39:20</FinishTime>
+			<StartTime>2026-12-03T22:01:00+02:00</StartTime>
+			<FinishTime>2026-12-03T22:39:20+02:00</FinishTime>
 			<Time>2300</Time>
 			<TimeBehind>100</TimeBehind>
 			<Position>2</Position>
@@ -71,13 +76,13 @@
 			</Name>
 		</Person>
 		<Organisation>
-			<Id />
 			<Name>OK A</Name>
+			<ShortName />
 		</Organisation>
-		<Result>
+		<Result raceNumber="1">
 			<BibNumber>3</BibNumber>
-			<StartTime>2026-12-03T22:02:00</StartTime>
-			<FinishTime>2026-12-03T22:41:10</FinishTime>
+			<StartTime>2026-12-03T22:02:00+02:00</StartTime>
+			<FinishTime>2026-12-03T22:41:10+02:00</FinishTime>
 			<Time>2350</Time>
 			<TimeBehind>150</TimeBehind>
 			<Position>3</Position>
@@ -92,13 +97,13 @@
 			</Name>
 		</Person>
 		<Organisation>
-			<Id />
 			<Name>OK Ääni</Name>
+			<ShortName />
 		</Organisation>
-		<Result>
+		<Result raceNumber="1">
 			<BibNumber>1</BibNumber>
-			<StartTime>2026-12-03T22:00:00</StartTime>
-			<FinishTime>2026-12-03T22:40:00</FinishTime>
+			<StartTime>2026-12-03T22:00:00+02:00</StartTime>
+			<FinishTime>2026-12-03T22:40:00+02:00</FinishTime>
 			<Time>2400</Time>
 			<TimeBehind>200</TimeBehind>
 			<Position>4</Position>
@@ -118,12 +123,12 @@
 			</Name>
 		</Person>
 		<Organisation>
-			<Id />
 			<Name>OK C</Name>
+			<ShortName />
 		</Organisation>
-		<Result>
+		<Result raceNumber="1">
 			<BibNumber>5</BibNumber>
-			<StartTime>2026-12-03T22:04:00</StartTime>
+			<StartTime>2026-12-03T22:04:00+02:00</StartTime>
 			<Status>DidNotFinish</Status>
 		</Result>
 	</PersonResult>

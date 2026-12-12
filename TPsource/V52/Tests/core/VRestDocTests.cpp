@@ -371,6 +371,15 @@ TEST_CASE("V-TST-4c relay API IOF XML is the program's IOF export")
 	std::string sample = readFile("expected_iof.xml");
 	REQUIRE(sample.size() > 0);
 	CHECK(norm == iofcheck::withoutCr(sample));
+
+	// An older competition may still hold the date as dd.mm.yyyy (the
+	// dialog saves yyyy-mm-dd): Event Date, Event Time and the times of
+	// the members are the same xs:date / xs:dateTime (V-TLS-44).
+	wcscpy(kilpparam.Date, L"03.12.2026");
+	std::string oldDate = iofcheck::withoutCr(iofcheck::normalize(apiIof(p)));
+	wcscpy(kilpparam.Date, L"2026-12-03");
+	CHECK(oldDate.find("<Date>2026-12-03</Date>") != std::string::npos);
+	CHECK(oldDate == norm);
 }
 
 extern INT potsfl;

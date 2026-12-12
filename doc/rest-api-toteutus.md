@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13). |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -2317,6 +2317,11 @@ reitti, ja vähimmäisrooli on `public`.
 löysivät ohjelman omasta IOF XML -viennistä seuraavat asiat. Korjaukset 1–3 muuttavat myös
 ohjelman omaa tiedostovientiä (ratkaisu 123).
 
+**Päivitys 2026-12-12 (luku 12.14):** upstreamin pull request #94 (issue #36) kirjoitti viestin
+IOF-viennin uudelleen ja korjasi kohtien 2 ja 3 virheet kattavammin. Yhdistämisessä otettiin sen
+versio, joten korjaukset 2 ja 3 eivät ole enää koodissa alla kuvatussa muodossa. Korjaus 1 ja
+kohta 4 ovat koodissa ennallaan. Alla oleva teksti kuvaa erän 4 tilannetta.
+
 1. **Radan nousu toisena `Length`-elementtinä** (HK sarjan ja kilpailijan `Course`, viestin
    osuuden `Course`). IOF XML 3.0 sallii yhden `Length`-elementin, ja nousu on `Climb`. Korjattu:
    nousu kirjoitetaan `Climb`-elementtiin (`TAGClimb` oli jo tagitaulukossa).
@@ -2401,7 +2406,9 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
 123. **Viennin virheet 1–3 korjattiin itse vientifunktioissa**, joten ne korjautuvat myös
      ohjelman omasta tiedostoviennistä. Pelkkä rajapinnan korjaus olisi vaatinut rinnakkaisen
      viennin, mikä on vastoin V-TLS-1:tä. Rekisteriin (`havainnot.md`) niitä ei ole kirjattu:
-     kirjataanko ne auditointihavainnoiksi korjauksineen?
+     kirjataanko ne auditointihavainnoiksi korjauksineen? Päivitys 2026-12-12: viestin korjaukset
+     2 ja 3 korvautuivat upstreamin muutoksella (#94, luku 12.14), joten ratkaisu koskee enää
+     korjausta 1 (`Climb`).
 124. **Piilotettu väliaikapiste poistaa sarjan kaikki `SplitTime`-elementit.** Kortin
      väliaikojen rasteja ei voi luotettavasti yhdistää väliaikapisteisiin, joten osittainen
      poisto voisi jättää piilotetun ajan näkyviin.
@@ -2906,3 +2913,68 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
      Kentät ovat Windowsin otsakkeessa, mutta niiden merkitystä ei ole dokumentoitu. Kutsuvan
      säikeen oma tila on niissä luotettava. Vaihtoehto olisi muuttaa tulostusputken lukot
      vartijoiksi, mikä olisi tuotantokoodin muutos ohjelman omassa tulostuksessa.
+
+### 12.14 Upstreamin `main` yhdistetty (tehty 2026-12-12)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A).
+
+Upstreamin `main` (`824fdc2`, 48 uutta committia) yhdistettiin eteenpäin samaan tapaan kuin luvussa
+11.2: `main` → `feature/rest-api` (`3e41496`) → `feature/rest-api-phase2` (`0bbf6bf`) →
+`feature/rest-api-phase3` (`9358598`) → `feature/rest-api-phase4` (`80a8a49`). Vaiheissa 1–3 ei ollut
+ristiriitoja. Kunkin haaran REST-testit, konsoli- ja GUI-käännökset menivät läpi.
+
+**Ristiriidat vaiheessa 4:**
+- `Juk/VXml_IOF30.cpp`: upstreamin pull request #94 (issue #36) kirjoitti viestin IOF-viennin
+  uudelleen ja korjasi samat virheet kuin erän 4 korjaukset 2 ja 3 (luku 12.10).
+  - Upstreamin korjaus on kattavampi: aikavyöhyke lasketaan kilpailupäivän mukaan (erän 4 versio
+    käytti muodostushetken siirtymää), keskiyön ylitys menee funktion `IOFpaivaSiirto` kautta, ja
+    `TimeBehind` sekä sijat lasketaan tietueista.
+  - Kaikissa neljässä kohdassa otettiin upstreamin versio. Erän 4 apufunktiot `IOFpvmNo` ja
+    `IOFaika` poistettiin, koska niitä ei enää käytetä.
+  - Vaiheen 4 omat lisäykset säilyivät: `vainluku`, `dociofstatus` ja `docnoids` (V-TLS-2,
+    V-TLS-41, V-TLS-6). Tapahtuman `Id` saa varan `KOODI`, koska lukutila ei aseta `kilpkoodi`a.
+  - Tapahtuman `Date` ja `Time` käyttävät päivämäärää, jonka upstreamin `DateNoTarkka` muuntaa
+    muotoon `vvvv-kk-pp` (ratkaisu 139). Upstream tallentaa päivämäärän tässä muodossa vasta, kun
+    kilpailun määritykset tallennetaan, joten vanhassa kilpailussa voi yhä olla pp.kk.vvvv. Se
+    rikkoisi skeeman (V-TLS-44). Osuusajoissa upstreamin `IOF30aikaPvm` muuntaa päivämäärän jo
+    samalla tavalla.
+  - HK:n vienti (`Hk/HkXml_IOF30.cpp`) yhdistyi automaattisesti. `Climb`-korjaus on mukana kerran,
+    ja rajapinnan liput ovat kaikissa tulospoluissa.
+- `doc/tietopohja/vikakortisto.md` (generoitu): tuotettiin uudelleen (`tietopohja.py lohkot`,
+  `kuittaa`, `kasikirja`, `kooste`) LF-työpuussa, joka tehtiin komennolla
+  `git -c core.autocrlf=false worktree add`.
+  - Upstreamin `tietopohja.py` vaatii, että korjatun havainnon kortin luku 13 on otsikoltaan
+    "Miten vika korjattiin". Korttien H-091, H-149 ja H-151 otsikko vaihdettiin. Sisältö kuvasi jo
+    korjauksen.
+
+**Vertailutiedostot muuttuivat** (`Tests/iof/hk_resultlist.xml`, `juk_resultlist.xml`), koska
+upstream muutti viennin tulostetta. Ydintestien pääväite on ennallaan: rajapinnan XML on sama kuin
+ohjelman oma vienti.
+- HK: tapahtumalla on alkuaika (`Event/StartTime/Time`) ja `Race`-elementti, `Course` ja `Result`
+  saavat määritteen `raceNumber`, seuran tyhjä `Id` vaihtui tyhjäksi `ShortName`ksi, ja ajoissa on
+  aikavyöhyke.
+- Viesti: tapahtumalla on alkuaika, `BibNumber` on joukkueen numero (ennen `3-1`), ja yhden
+  joukkueen 2. osuuden `Position type="Leg"` on 2 eikä 1. Uusi arvo on oikea, koska joukkueen
+  `TimeBehind` osuudella on 20 s.
+- Molemmat näytteet validoituvat IOF XML 3.0 -skeemaa vasten (`ValidateIof.java`, ajettu
+  paikallisesti JBangin JDK 21:llä).
+- Uusi tarkistus `juk-doc-iof`issa: kun `kilpparam.Date` on `03.12.2026`, luettelo on sama kuin
+  päivämäärällä `2026-12-03`. Tarkistusta ei ole ajettu ilman muunnosta.
+
+**Tulokset 2026-12-12 (`80a8a49` + vertailutiedostot):**
+- REST-testit: MSVC 283/283, g++ kolmella tavalla 264/264.
+- Ydintestit (`run_core_tests.py --allow-missing`): 53 PASS, 19 XFAIL (tunnetut viat, ennallaan),
+  16 SKIP (ASan-ohjelmat).
+- tputilv2, HkMaali, ViestiMaali, ViestiLuenta ja testiohjelmat kääntyvät MSVC:llä.
+  `build-gui.ps1` kääntää kaikki neljä GUI-projektia.
+- Tietopohjan tarkistukset (`tarkista_auditointi.py`, `synteesi.py --tarkista`, `viitteet.py`,
+  `tietopohja.py tarkista`, `sivusto.py --tarkista`) LF-työpuussa: ei virheitä.
+
+**Ei todennettu:** sopimustestiä ja GUI-ohjelmien IOF-päätepistettä ei ajettu yhdistämisen jälkeen.
+
+Oma ratkaisu, joka omistajan pitää vahvistaa:
+
+139. **Tapahtuman päivämäärä muunnetaan IOF XML:ään muotoon `vvvv-kk-pp`**, jos `kilpparam.Date` on
+     jossakin `DateNoTarkka`n hyväksymässä muodossa. Muunnos koskee myös ohjelman omaa vientiä.
+     Upstreamin rivi sellaisenaan kirjoittaisi vanhan kilpailun päivämäärän pp.kk.vvvv-muodossa,
+     ja tiedosto ei olisi skeeman mukainen.
