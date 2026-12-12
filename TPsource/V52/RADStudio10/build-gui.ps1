@@ -31,6 +31,13 @@
     dialog (e.g. the "Build" window after a failed compile, which blocks the
     log from being written), the dialog is closed so the log gets written.
 
+    Before anything is built, the REST API descriptions that HkKisaWin and
+    ViestiWin embed (Tp/RestApi.rc) are validated with
+    doc/api/tools/kuvaukset.py (requirement V-TST-7). The build stops if they
+    are invalid, if the generated JSON in doc/api/gen is out of date, or if
+    Python or the locked tool versions (doc/api/tools/requirements.lock) are
+    missing.
+
 .PARAMETER StudioRoot
     RAD Studio / C++Builder installation directory. Defaults to $env:BDS if set,
     otherwise C:\Program Files (x86)\Embarcadero\Studio\37.0 (C++Builder 13) if
@@ -48,6 +55,10 @@
     Directory for per-project build logs. Defaults to build-logs next to this
     script (git-ignored).
 
+.PARAMETER Python
+    Python 3 used for the description check. Defaults to $env:TP_PYTHON, then
+    'py -3', then 'python' on PATH (the Microsoft Store alias does not count).
+
 .EXAMPLE
     .\build-gui.ps1
     .\build-gui.ps1 -Tool msbuild -StudioRoot 'C:\Program Files (x86)\Embarcadero\Studio\23.0'
@@ -58,7 +69,8 @@ param(
     [ValidateSet('bds', 'msbuild')]
     [string]$Tool = 'bds',
     [int]$TimeoutMinutes = 10,
-    [string]$LogDir
+    [string]$LogDir,
+    [string]$Python
 )
 
 $ErrorActionPreference = 'Stop'
@@ -88,6 +100,39 @@ $rsvars = Join-Path $StudioRoot 'bin\rsvars.bat'
 
 if (-not (Test-Path $bdsExe)) {
     throw "bds.exe not found at '$bdsExe'. Set -StudioRoot or the BDS environment variable to the C++Builder installation directory."
+}
+
+# REST API descriptions (V-TST-7): validate before building; never skipped.
+# A Python candidate counts only if it really runs (the Store alias does not).
+$pythonCmd = $null
+$candidates = @()
+if ($Python) { $candidates += ,@($Python) }
+elseif ($env:TP_PYTHON) { $candidates += ,@($env:TP_PYTHON) }
+else { $candidates += ,@('py', '-3'); $candidates += ,@('python') }
+foreach ($c in $candidates) {
+    if (-not (Get-Command $c[0] -ErrorAction SilentlyContinue)) { continue }
+    $cArgs = @()
+    if ($c.Count -gt 1) { $cArgs = $c[1..($c.Count - 1)] }
+    try { & $c[0] @cArgs -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' 2>$null } catch { continue }
+    if ($LASTEXITCODE -eq 0) { $pythonCmd = $c; break }
+}
+if (-not $pythonCmd) {
+    throw "Python 3.8+ is needed to validate the REST API descriptions (doc/api/tools/kuvaukset.py, V-TST-7). Install Python, then: python -m pip install -r doc/api/tools/requirements.lock. Use -Python or TP_PYTHON to choose the interpreter."
+}
+$pyArgs = @()
+if ($pythonCmd.Count -gt 1) { $pyArgs = $pythonCmd[1..($pythonCmd.Count - 1)] }
+Write-Host "Checking the REST API descriptions with $($pythonCmd -join ' ')"
+# stderr is printed as plain text: with ErrorActionPreference Stop, Windows
+# PowerShell 5.1 would otherwise turn the first error line into an exception
+# and hide the rest of the messages.
+$savedPref = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+& $pythonCmd[0] @pyArgs -I (Join-Path $repoRoot 'doc\api\tools\kuvaukset.py') tarkista 2>&1 |
+    ForEach-Object { Write-Host "$_" }
+$checkExit = $LASTEXITCODE
+$ErrorActionPreference = $savedPref
+if ($checkExit -ne 0) {
+    throw "REST API description check failed (exit $checkExit); see the messages above. Nothing was built."
 }
 
 # Ordered list: libraries first, then the applications that link against them.

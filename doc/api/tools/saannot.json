@@ -1,0 +1,15 @@
+{
+  "comment": "Lint rules of the API descriptions (V-TST-7 b), read by kuvaukset.py.",
+  "openapi": {
+    "operation_required": ["operationId", "x-roles", "responses"],
+    "operation_text": ["summary", "description"],
+    "roles": ["public", "commentator", "safety", "operations", "entry"],
+    "error_response_required": true,
+    "error_response_exempt": ["getHealth"]
+  },
+  "asyncapi": {
+    "operation_required": ["action", "channel", "messages"],
+    "operation_text": ["summary", "description"],
+    "message_required": ["payload"]
+  }
+}
