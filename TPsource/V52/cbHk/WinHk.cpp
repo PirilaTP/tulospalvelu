@@ -1829,6 +1829,9 @@ static void tarkAutoTulostus(void)
 }
 //---------------------------------------------------------------------------
 void etHaku(void);
+#if defined(SPORTIDENT)
+void siCenterHaku(void);
+#endif
 
 void LukumaaratTh(LPVOID lpCn)
 	{
@@ -1864,6 +1867,9 @@ void LukumaaratTh(LPVOID lpCn)
 		else
 			ticks += 2;
 		etHaku();
+#if defined(SPORTIDENT)
+		siCenterHaku();	// SIGPRS: tausta() does not run in the GUI
+#endif
 	   }
 	}
 //---------------------------------------------------------------------------
