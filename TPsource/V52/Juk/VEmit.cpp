@@ -4116,6 +4116,13 @@ static bool emit_jono_siirra(INT32 badge)
    return(jonossa);
    }
 
+// HK-061: the card shown in the attach form is kept like a chosen card, so that a card read while the form
+// is open does not leave it behind in the queue. 0 = the operator discarded the card.
+void emit_jono_tarjottu(INT32 badge)
+   {
+   emitJonoKortti = badge;
+   }
+
 void emit_jono_jarjesta(bool (*onko)(INT kno, INT32 kortti, INT32 viimeinen))
    {
    emittp a, b;

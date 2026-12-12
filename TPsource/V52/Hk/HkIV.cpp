@@ -1198,7 +1198,7 @@ static bool kysy_jonokortti(INT kno, INT32 kortti, INT32 viimeinen)
    {
    wchar_t msg[160], wch = L' ';
 
-   swprintf(msg, L"Jonossa useita tuntemattomia. Onko %ld numeron %d toinen kortti (viimeisin %ld)? K/E",
+   swprintf(msg, L"Onko kortti %ld numeron %d toinen kortti? (viimeisin %ld) K/E",
 	  (long) kortti, (int) kno, (long) viimeinen);
    wselectopt(msg, L"KE", &wch);
    return(wch == L'K');

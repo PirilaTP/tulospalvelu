@@ -963,9 +963,22 @@ void __fastcall TFormEmit::ProsEmit(void)
 				if (!FormEmitMuutokset)
 					FormEmitMuutokset = new TFormEmitMuutokset(this);
 				EmitDialogOn = true;
+				emit_jono_tarjottu(Em.badge);
 				rek = FormEmitMuutokset->ValitseToinenKortti(Em.badge, kno, os);
 				EmitDialogOn = false;
 				PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
+				if (!rek)
+					emit_jono_tarjottu(0);
+				else if (emithead2 != emithead) {
+					// HK-061: cards were read while the form was open. The record is left in the queue:
+					// it is moved behind them and offered again (the merged record must be the last one)
+					emithead2--;
+					emitLisaKilpno = kno;
+					emitLisaOsuus = os;
+					emitLisaAika = (INT32) time(NULL);
+					BtnPeruToinen->Visible = true;
+					return;
+					}
 				}
 			tulos = lue_toinen_badge(&Em, kno, os, &upos, rek, msgtxt);
 			if (tulos >= 0)

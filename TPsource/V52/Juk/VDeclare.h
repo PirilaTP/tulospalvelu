@@ -290,6 +290,7 @@ void emit_rap(tulostusparamtp *tulprm, INT kilpno, INT os);
 void emit_rap_viivastetty(void);
 void emit_rap_suljettaessa(void);	// held-back report at program exit: asks whether to print it now
 // Queued unregistered cards during a wait: onko asks the operator which one is the second card (HK-042, HK-059)
+void emit_jono_tarjottu(INT32 badge);
 void emit_jono_jarjesta(bool (*onko)(INT kno, INT32 kortti, INT32 viimeinen) = NULL);
 // The card is the own card (badge[0]) of another leg of the team, not a second card of leg os (VS-019, VS-009)
 bool emit_toisen_osuuden_kortti(INT kno, INT os, INT32 badge);

@@ -974,7 +974,10 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 				if (!FormEmitMuutokset)
 					FormEmitMuutokset = new TFormEmitMuutokset(this);
 				KasittelyKesken = true;
+				emit_jono_tarjottu(ek.badge);
 				emitLisaRekisteroi = FormEmitMuutokset->ValitseToinenKortti(ek.badge, emitLisaKilpno);
+				if (!emitLisaRekisteroi)
+					emit_jono_tarjottu(0);
 				KasittelyKesken = false;
 				PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
 				}

@@ -94,5 +94,47 @@ Changes:
 | Same with Badge2 registered on leg 1, then card 2 (VS-009) | ViestiWin, team 106 | PASS: both legs get a result |
 | Same card 2 on legs 1 and 3 (VS-013) | ViestiWin, team 107 | PASS: card 2 attached to leg 3 and merged |
 
-Not tested: the console programs HkMaali and ViestiMaali (they build), a card that arrives after the
-operator has chosen (HK-061), real reader devices. Unit tests: 51 cases pass; they do not cover these paths.
+Console programs (same day). HkMaali and ViestiMaali were run with the cards preloaded into EMIT1.DAT /
+EMIT.DAT with the kirjaus field marked unprocessed. The queue question was cut off at the screen edge and was
+shortened, as was the relay "card of another team or leg" message.
+
+| Case | Program | Result |
+|---|---|---|
+| Foreign card, then own card 2 | HkMaali, ViestiMaali | PASS: No, own card attached as Badge2 and merged |
+| Own card 2, then foreign card | HkMaali, ViestiMaali | PASS: Yes, own card attached and merged |
+| Leg 2 card during a leg 1 wait | ViestiMaali, team 103 | PASS: stored for leg 2, message fits the screen |
+
+Seen and not changed: ViestiMaali offers to attach an unknown card that is not the last queued one (it is then
+refused), which HkMaali does not do. This predates these changes.
+
+HK-061: a card read while the attach form is open. HkKisaWin now keeps the offered card like a chosen one
+(emit_jono_tarjottu) and forgets it if the form is closed without saving. Before this, the case with No
+answered left the own card unmerged.
+
+| Case (late foreign card while the form is open) | Result |
+|---|---|
+| No to the queue question | PASS: second Save merges the own card |
+| Only the own card was queued | PASS: second Save merges the own card |
+| Yes to the queue question | PASS: second Save merges the own card |
+| Form for a foreign card closed, own card arrived meanwhile | PASS: own card offered and merged |
+
+HK-042, HK-059, HK-060 and the only-own-card case were rerun after the change: PASS with one Save.
+
+ViestiWin had the same gap, and Save on the reopened form attached the foreign card to the team (team 107,
+reproduced before the change). Now, if cards were read while the form was open, the offered card stays in the
+queue, is moved behind them and is offered again.
+
+| Case (ViestiWin, team 107, late foreign card while the form is open) | Result |
+|---|---|
+| Only the own card was queued | PASS: second Save merges the own card |
+| No to the queue question | PASS: second Save merges the own card |
+| Yes to the queue question | PASS: second Save merges the own card |
+| Form for a foreign card closed, own card arrived meanwhile | PASS: own card offered and merged |
+
+HK-042, HK-059, the only-own-card case and VS-019 were rerun after the change: PASS.
+
+Not covered: a late card that is registered to another competitor or team (from the code, the own card is
+skipped with the "other cards queued" message and has to be read again), and late cards in the console
+programs.
+
+Not tested: real reader devices. Unit tests: 51 cases pass; they do not cover these paths.
