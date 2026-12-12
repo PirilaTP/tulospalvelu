@@ -1,0 +1,18 @@
+/* Developer guide additions to /portal/portal.css. */
+.muted { color: var(--muted); }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 16px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 18px 12px; margin: 14px 0; }
+h3 { margin: 18px 0 6px; font-size: 1.02rem; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 0.93rem; }
+th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+.ops td:first-child { white-space: nowrap; }
+.keyform { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.keyform p { flex-basis: 100%; margin: 0; }
+.keyform input { padding: 6px 8px; min-width: 220px; }
+@media (max-width: 640px) {
+  table, thead, tbody, tr, th, td { display: block; }
+  thead { display: none; }
+  tr { border-bottom: 1px solid var(--line); padding: 6px 0; }
+  td { border: 0; padding: 2px 0; }
+}

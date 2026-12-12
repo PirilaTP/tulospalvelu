@@ -1,0 +1,126 @@
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Copyright (C) 2015 Pekka Pirila
+
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+// REST API: route table and matching (V-API-1, V-API-2, V-API-7, V-SPEC-4).
+// The table is the single list of implemented operations; the unit test
+// compares it with doc/api/openapi.yaml in both directions (V-TST-6).
+// Pure unit, C++03. Tested in Tests/rest/RestRouterTest.cpp.
+
+#ifndef RESTROUTER_DEFINED
+#define RESTROUTER_DEFINED
+
+#include <string>
+#include <vector>
+#include "RestAuth.h"
+
+namespace rest {
+
+// Operation identifiers; the same names are the operationId values in
+// openapi.yaml.
+enum RouteId {
+	R_API_ROOT,
+	R_API_VERSION,
+	R_API_HEALTH,
+	R_API_DOCS,
+	R_V1_ROOT,
+	R_V1_VERSION,
+	R_V1_OPENAPI_JSON,
+	R_V1_OPENAPI_YAML,
+	R_V1_ASYNCAPI_JSON,
+	R_V1_ASYNCAPI_YAML,
+	R_V1_COMPETITION,
+	R_V1_CLASSES,
+	R_V1_CLASS_SPLITS,
+	R_V1_CLASS_LEG_SPLITS,
+	R_V1_CONTROLS,
+	R_V1_STATUS,
+	R_V1_STATUS_CONNECTIONS,
+	R_V1_CLASS_STANDINGS,       // phase 2 (V-SRJ-1..6)
+	R_V1_CLASS_LEG_STANDINGS,
+	R_V1_CONTROL_PASSINGS,      // V-PST-1..5
+	R_V1_COMPETITORS,           // V-KLP-3
+	R_V1_COMPETITOR,            // V-KLP-1
+	R_V1_TEAM,                  // V-KLP-1, V-API-11
+	R_V1_TEAM_LEG,
+	R_V1_STATUS_API,            // V-STA-5, V-VM-10
+	R_V1_WS,                    // phase 3: WebSocket upgrade (V-WS-1, V-WS-2)
+	R_V1_SAFETY_SUMMARY,        // V-TUR-1, V-TUR-6
+	R_V1_SAFETY_IN_FOREST,      // V-TUR-2..4
+	R_V1_SAFETY_LAST_SEEN,      // V-TUR-6
+	R_V1_SAFETY_CHANGEOVER,     // V-TUR-10..15 (relay)
+	R_ROUTE_COUNT
+};
+
+enum RouteAccess {
+	ACCESS_OPEN,      // no key needed (version, health, descriptions; V-VER-6, V-VER-7)
+	ACCESS_ROLES      // one of minRoles needed
+};
+
+// Domain restriction of an operation (V-API-11).
+enum RouteDomain {
+	DOMAIN_ANY,
+	DOMAIN_RELAY_ONLY,
+	DOMAIN_INDIVIDUAL_ONLY
+};
+
+#pragma pack(push, 8)
+
+struct RouteDef {
+	RouteId id;
+	const char *method;       // "GET"
+	const char *pattern;      // "/api/v1/classes/{class}/splits"
+	const char *operationId;  // "getClassSplits"
+	RouteAccess access;
+	RoleSet roles;            // any one of these (after expandRoles)
+	RouteDomain domain;
+};
+
+struct PathParam {
+	std::string name;
+	std::string value;
+};
+
+enum MatchStatus {
+	MATCH_OK = 0,
+	MATCH_NOT_FOUND = 404,
+	MATCH_METHOD_NOT_ALLOWED = 405
+};
+
+struct RouteMatch {
+	MatchStatus status;
+	const RouteDef *route;            // set when MATCH_OK
+	std::vector<PathParam> params;
+	std::string allow;                // "GET, HEAD" for 405
+	RouteMatch() : status(MATCH_NOT_FOUND), route(0) {}
+	const std::string *param(const char *name) const;
+};
+
+#pragma pack(pop)
+
+// The route table of this build. count receives the number of entries.
+const RouteDef *routeTable(size_t &count);
+
+// Matches method and decoded path. HEAD matches GET routes. A trailing
+// slash is not ignored: "/api/v1/classes/" is 404. Path parameters
+// match one non-empty segment.
+RouteMatch matchRoute(const std::string &method, const std::string &path);
+
+// True if roles (expanded) permit the route.
+bool routeAllows(const RouteDef &r, RoleSet roles);
+
+} // namespace rest
+
+#endif

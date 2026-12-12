@@ -1,0 +1,1753 @@
+# REST-rajapinta: toteutuksen tila
+
+> Päivitetty 2026-12-02. Haarat `feature/rest-api` (vaihe 1), `feature/rest-api-phase2`
+> (vaihe 2) ja `feature/rest-api-phase3` (vaihe 3). Vaatimukset: `doc/rest-api-vaatimukset.md` (luonnos 14). Työn seuranta:
+> GitHub-issue [#97](https://github.com/PirilaTP/tulospalvelu/issues/97).
+>
+> Tämä tiedosto on jatko-ohje: mitä on tehty, miten se testataan ja mitä seuraavaksi tehdään.
+> Koodiviitteiden polut ovat suhteessa hakemistoon `TPsource/V52/`. Tiedon lajit (`AGENTS.md`):
+> luku 2 kuvaa tehtyä koodia, luku 5 nykyisen koodin kohtia, joihin seuraava erä kytkeytyy
+> (luettu revisiosta f7fe553, ei muuttunut d42aa5a:ssa), ja luvut 6–7 suunniteltua työtä.
+
+## 1. Tilanne lyhyesti
+
+Vaiheet 1–3 odottavat arviointia upstreamissa (PirilaTP/tulospalvelu), tilanne 2026-12-02:
+
+| Vaihe | Ali-issue | Pull request | Haara (fork `kiiski`) | CI |
+|---|---|---|---|---|
+| 1. Perusta | [#111](https://github.com/PirilaTP/tulospalvelu/issues/111) | [#113](https://github.com/PirilaTP/tulospalvelu/pull/113) | `feature/rest-api` | läpi; GUI-käännös ohitetaan forkin PR:ssä |
+| 2. CIS | [#112](https://github.com/PirilaTP/tulospalvelu/issues/112) | [#114](https://github.com/PirilaTP/tulospalvelu/pull/114) | `feature/rest-api-phase2` | läpi; GUI-käännös ohitetaan forkin PR:ssä |
+| 3. WebSocket ja tilannekuva | [#115](https://github.com/PirilaTP/tulospalvelu/issues/115) | [#116](https://github.com/PirilaTP/tulospalvelu/pull/116) | `feature/rest-api-phase3` | ensimmäisessä ajossa proxy-työn yksi e2e-tarkistus epäonnistui ajoituksen vuoksi (`e2e.py` lataa näkymän nyt tarvittaessa uudelleen); GUI-käännös ohitetaan forkin PR:ssä |
+
+Pull request #114 sisältää vaiheen 1, joten se arvioidaan #113:n jälkeen. Pull request #116
+sisältää vaiheet 1 ja 2, joten se arvioidaan #113:n ja #114:n jälkeen. Katselmoinnin havainnot ja
+niistä johdetut korjaustehtävät ovat luvussa 11. CI:n
+`build.yml` ajaa self-hosted-koneen GUI-käännöksen vain saman repon haaroista; GUI-ohjelmat on
+käännetty paikallisesti `build-gui.ps1`:llä.
+
+| Vaihe (vaatimukset luku 11) | Tila |
+|---|---|
+| 0. Esitehtävät (SportIdent-haaran merge, testien CI-kytkentä) | **Ohitettu toistaiseksi** omistajan päätöksellä: työ tehdään `main`in päältä (poikkeama V-ARK-8, kirjattu vaatimuksiin). REST-testit on kytketty CI:hin (luku 6.4); vanhan `Tests/run.sh`:n korjaus on yhä tekemättä. |
+| 1. Perusta, erä 1: puhtaat yksiköt | **Valmis.** Testattu g++:lla (Linux ja WSL) ja MSVC:llä. |
+| 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
+| 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
+| 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
+| 4–5 | Aloittamatta. |
+
+Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
+ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
+löytäneet: `RestConfig.cpp`:n nimetön nimiavaruus ei näe ympäröivän `rest`-nimiavaruuden
+funktioita (E2268). Kutsut on nyt kirjoitettu muodossa `rest::...`. Konsoliohjelmat (HkMaali,
+ViestiMaali, ViestiLuenta) kääntyvät MSVC:llä muutosten jälkeen (V-ARK-7).
+
+Päätökset, jotka ohjaavat toteutusta: K25 (C++ sovelluksen sisällä), K30 (käyttäjät vain
+edustapalvelimen kautta, erillään tulospalveluverkosta), K21 (vain HkKisaWin ja ViestiWin).
+Avoimet: K23, K26–K29, K31 (vaatimukset luku 13).
+
+## 2. Tehdyt tiedostot
+
+Kaikki uudet tiedostot ovat ASCII-muotoisia, LF-rivinvaihtoisia ja ilman BOMia
+(`doc/arkkitehtuuri/merkistot.md`; SportIdent-haaran käytäntö). Puhtaat yksiköt eivät lue
+globaaleja eivätkä sisällä `windows.h`:ta tai VCL:ää (V-TST-5). Jaetut rakenteet on lukittu
+`#pragma pack(push, 8)` -parilla (V-ARK-9), koska `tputil.h` asettaa bcc32:lle 1 tavun tasauksen.
+
+### 2.1 Yksiköt (`Tp/`, nimiavaruus `rest`)
+
+| Tiedosto | Sisältö | Vaatimukset |
+|---|---|---|
+| `RestHash.h/.cpp` | SHA-1, SHA-256, heksamuoto, Base64, `websocketAccept`, `constantTimeEquals` | V-YHT-2, V-AUT-1 |
+| `RestJson.h/.cpp` | `JsonWriter` (pilkut automaattisesti, virheellinen käyttö → `ok() == false`), `utf8FromWide` (16- ja 32-bittinen `wchar_t`, korvausparit), `utf8FromCp1252`, `appendJsonString`, `isValidUtf8` | V-ARK-4, V-YHT-1 |
+| `RestHttp.h/.cpp` | Lisäävä HTTP/1.1-jäsennin (`HttpRequestParser`, rajat `HttpLimits`), `HttpResponse::serialize`, `percentDecode`, `parseQuery`, `redactTarget` (avain pois lokeista), `clientAddress` (`X-Forwarded-For`/`Forwarded` vain luotetulta edustapalvelimelta) | V-SEC-2, V-SEC-5, V-PRX-12 |
+| `RestAuth.h/.cpp` | Roolibitit ja `expandRoles` (safety ⊃ commentator ⊃ public), `parseRoles`/`formatRoles`, `ApiKey`, `authenticate`, `RateLimiter` (kiinteä minuutti-ikkuna) | luku 4.1, V-AUT-1–3, V-SEC-2, V-SEC-4 |
+| `RestRouter.h/.cpp` | `RouteId`, reittitaulukko (`routeTable`), `matchRoute` (HEAD = GET, 404, 405 + `Allow`), `routeAllows` | V-API-1/2/7/11, V-SPEC-4 |
+| `RestConfig.h/.cpp` | `RestConfig` (kaikki V-KONF-2:n oletukset), `parseRestConfig` omalla pienellä XML-lukijalla, `describe()` (lokiin ja `admin/config`:iin, ei tiivisteitä), `parseIsoTime` | V-KONF-1–4 |
+| `RestService.h/.cpp` | Käsittelyketju `RestService::handle` ja `DataProvider`-rajapinta. Vakiot `REST_API_VERSION` (`1.0.0`), `REST_WS_PROTOCOL` | 5.12, V-API-10, V-VER-1–7, V-SEC-3 |
+| `RestModel.h/.cpp` (erä 2) | Sovittimien täyttämät rakenteet (`CompetitionInfo`, `ClassInfo`, `SplitDef`, `CourseDef`) ja niiden JSON. Säännöt: väliaikapisteiden ohituskerrat ja pistetunnisteet (`buildSplits`), etäisyyden lähde rata → teksti → sarjan matka, useiden ratojen väli, näkyvyysraja roolin ja `min_level`in mukaan (`visibilityLimit`), etäisyystekstin jäsennys, paikallisaika ISO 8601 -muotoon päivän vaihtuessa, sarjan haku nimellä tai tunnisteella (`findClass`) | V-KIL-1–3, V-VAP-1–5, V-JUL-1, V-API-5, V-API-8 |
+
+### 2.2 Käsittelyketju (`RestService::handle`)
+
+Järjestys jokaisessa pyynnössä:
+
+1. reitti (`matchRoute`): 404 / 405;
+2. CORS-esipyyntö (`OPTIONS`), vain asetetuille origineille (V-SEC-3);
+3. asiakkaan osoite (`clientAddress`, V-SEC-5);
+4. todennus (`authenticate`): väärä tai vanhentunut avain 401, väärä IP 403; epäonnistuminen lokiin;
+5. nopeusraja: 429 + `Retry-After` (ei koske `/api/health`ia);
+6. `docs.public = no`: avoimet operaatiot vaativat jonkin kelvollisen avaimen (ei `/api/health`);
+7. roolit: ilman avainta 401, väärä rooli 403;
+8. viestin osuuspolku henkilökilpailussa: 400 `leg_not_applicable`;
+9. käsittely: palvelu vastaa itse avoimiin operaatioihin, muuten `DataProvider::handle`.
+
+Datavastauksen runko: palvelu avaa olion ja kirjoittaa kentät `generated`, `stage`,
+`data_version` ja `source` (V-API-10). Sen jälkeen `DataProvider::handle` kirjoittaa omat
+kenttänsä samaan olioon ja palauttaa `HandlerResult`in. Jos tieto ei ole valmis
+(`ready() == false`), vastaus on 503 `not_ready` ja `Retry-After: 5`.
+
+Jokaisessa vastauksessa on `X-Api-Version`. Virheiden runko on `{"error","message"}`.
+`ServiceResult.log` sisältää pääsylokin rivin (avain peitettynä) ja tunnistautumisvirheet.
+`ServiceResult.headOnly` kertoo, että vastaus lähetetään `serialize(true)`:lla (HEAD).
+
+`RestService` ei ole säieturvallinen eikä ota lukkoja. Soketikerros joko sarjallistaa kutsut
+tai käyttää yhtä palvelua säiettä kohden (`RateLimiter` on palvelukohtainen, ks. luku 6.2).
+
+### 2.3 Reittitaulukko (vaihe 1)
+
+| Polku | Pääsy | Toteutus |
+|---|---|---|
+| `/api`, `/api/v1` | avoin | valmis (linkit, V-SPEC-7) |
+| `/api/version`, `/api/v1/version` | avoin | valmis (V-VER-1; `git_commit`, `started_at`, `uptime_s` vain `operations`-roolille, kun `docs.public_details = no`) |
+| `/api/health` | avoin | valmis (`not_ready`, `stale`, `no_data_provider` → 503) |
+| `/api/docs` | avoin | valmis, minimaalinen sivu reittitaulukosta (V-SPEC-6) |
+| `/api/v1/openapi.{json,yaml}`, `/api/v1/asyncapi.{json,yaml}` | avoin | valmis, jos sisältö annetaan `ApiDescriptions`issa; muuten 503 `not_available` |
+| `/api/v1/competition` | public | valmis (HK, viesti) |
+| `/api/v1/classes` | public | valmis (HK, viesti) |
+| `/api/v1/classes/{class}/splits` | public | valmis (HK; viestissä 1. osuus) |
+| `/api/v1/classes/{class}/legs/{leg}/splits` | public, vain viesti | valmis (viesti) |
+| `/api/v1/controls` | public | valmis (HK, viesti) |
+| `/api/v1/status` | commentator, operations | valmis (HK: luvut tietueista; viesti: ohjelman osuuslaskurit, luku 2.8) |
+| `/api/v1/status/connections` | operations | **seuraava erä**; nyt 503 `not_available` |
+
+Uusi operaatio lisätään kolmeen paikkaan: `RouteId` (`RestRouter.h`), `ROUTES[]`
+(`RestRouter.cpp`) ja `doc/api/openapi.yaml`. Testi `RestSpecTest` kaatuu, jos ne eroavat.
+
+### 2.4 Kuvaukset ja käyttöönotto (`doc/api/`)
+
+| Tiedosto | Tila |
+|---|---|
+| `openapi.yaml` | OpenAPI 3.1, vaiheen 1 operaatiot ja skeemat. Validoitu `openapi-spec-validator`illa (ei vielä osa käännöstä). Kenttien skeemat ovat ehdotuksia, jotka tarkennetaan sovitinta tehtäessä. |
+| `asyncapi.yaml` | AsyncAPI 3.0 -luonnos (`hello`, `subscribe`, `unsubscribe`, `passing`, `gap`, `error`). Valmistuu vaiheessa 3. |
+| `deploy/restapi.xml` | Esimerkkiasetukset. Esimerkkiavainten tiivisteet ovat sanojen `example-cis` ja `example-safety` SHA-256-arvot. |
+| `deploy/Caddyfile` | **Siirretty** tiedostoksi `proxy/Caddyfile` edustapalvelinpakettiin (luku 2.9). |
+
+### 2.5 `restapi.xml`-muoto
+
+Jokainen V-KONF-2:n osio on yksi elementti, ja asetukset ovat sen attribuutteja. Avaimet ovat
+`<auth>`-elementin `<key>`-lapsia: `client_id`, `description`, `sha256` (64 heksamerkkiä),
+`roles`, `ip` (pilkulla erotettu lista) ja `expires` (ISO 8601). Tuntematon osio tai asetus,
+virheellinen arvo, toistuva osio tai attribuutti, tekstisisältö ja virheellinen UTF-8 hylkäävät
+koko tiedoston. Kaikki virheet listataan rivinumeroineen. Totuusarvoiksi kelpaavat
+`yes/no/true/false/on/off/1/0`, ja desimaalipilkku hyväksytään.
+
+### 2.6 Winsock-palvelin (`com/RestServer.h/.cpp`, erä 2)
+
+`rest::RestServer` ottaa `RestService`-olion (ja sen `DataProvider`in) ja lokifunktion. Se ei
+lue globaaleja eikä koske VCL:ään (V-SUO-3). Winsock on vain `.cpp`-tiedostossa, joten otsikon
+voi sisällyttää VCL-yksikköön `<windows.h>`:n (`winsock.h`) jälkeen.
+
+- **Säikeet:** yksi hyväksyntäsäie ja yksi säie yhteyttä kohden, enintään
+  `server.max_connections`. Rajan ylittävä yhteys saa vastauksen 503 (`too_many_connections`,
+  `Retry-After: 5`) ilman omaa säiettä.
+- **Lukitus:** kaikki `RestService`-kutsut tehdään palvelimen omassa lukossa, koska palvelu ja
+  nopeusraja eivät ole säieturvallisia. `DataProvider::handle` kutsutaan siis yhdestä säikeestä
+  kerrallaan. Palvelin ei koske `tall_CriticalSection`iin. Lokifunktiota kutsutaan ilman lukkoa,
+  joten sen pitää itse olla säieturvallinen.
+- **Yhteys:** keep-alive ja liukuhihnoitus. Jäsentimen raja on `server.max_request_bytes`.
+  Jäsennysvirhe (400, 413, 414, 431, …) vastataan ja yhteys suljetaan (`Connection: close`).
+- **Aikakatkaisut (`RestServerTimeouts`):** joutoaika 15 s (yhteys suljetaan hiljaa), pyynnön
+  ensimmäisestä tavusta loppuun 30 s (408 `request_timeout`) ja yksi `send()` 30 s. Arvot eivät
+  ole `restapi.xml`:ssä, koska V-KONF-2 ei niitä määrittele.
+- **Pysäytys:** `stop()` sulkee kuuntelijan ja avoimet yhteydet ja odottaa säikeet. Odotus tehdään
+  `select()`-paloissa (100 ms), koska `shutdown()` toisesta säikeestä ei herätä estävää
+  `recv()`:tä Windowsissa. Testi vaatii, että pysäytys kestää alle 2 s. Palvelimen voi käynnistää
+uudelleen.
+- **Virheet:** portin varaus (`SO_EXCLUSIVEADDRUSE`) tai virheellinen osoite palauttaa
+  `start()`:sta virheilmoituksen (V-LUO-2). Palvelun poikkeus vastataan 500:lla
+  (`internal_error`), ja palvelin jatkaa (V-LUO-1).
+- **Rajaus:** vain IPv4 (`inet_addr`, `inet_ntoa`).
+
+Lokirivit: `listening <osoite>:<portti>`, palvelun pääsyloki ja tunnistusvirheet,
+`reject <osoite> <koodi>`, `error exception <osoite> <viesti>`, `start_failed <syy>`, `stopped`.
+
+Pieniä lisäyksiä erän 1 yksikköön: `HttpRequestParser::buffered()` (erottaa joutilaan yhteyden
+aloitetusta pyynnöstä) ja syyteksti 408 (`reasonPhrase`).
+
+### 2.7 Käynnistys ja sovittimet (erä 2)
+
+**Käyttö:** sovelluksen parametri `RESTAPI=1` (tiedosto `restapi.xml` kilpailun työkansiossa)
+tai `RESTAPI=<polku>` (`laskenta.cfg` tai komentorivi). Ilman parametria rajapinta ei käynnisty
+(V-SEC-1). Polku saa sisältää välilyöntejä ja on enintään 75 merkkiä (`fldn`-puskuri).
+
+| Tiedosto | Sisältö |
+|---|---|
+| `Tp/RestApp.h`, `com/RestApp.cpp` | Yhteinen käynnistys: parametri (`restApiSetParam`), asetustiedoston luku ja tarkistus, `RestService` ja `RestServer`, loki `restapi.log` työkansiossa (käynnistys, käytetyt asetukset ilman tiivisteitä, pääsy- ja tunnistusrivit). Virhe palautetaan käyttäjälle näytettäväksi (V-LUO-2). |
+| `Hk/HkRest.cpp` | HK:n `DataProvider`. Kopioi tarvittavat kentät `tall_CriticalSection`in sisällä ja muodostaa JSONin lukon ulkopuolella (V-SUO-1). Etäisyydet radasta `haerata_sarja(srj, k_pv)` (`ratatp.matka[]` on kumulatiivinen etäisyys metreinä, maali `viitmatka`). `ready()` on epätosi vaiheen vaihdon ajan (`vaiheenvaihto`). |
+| `Juk/VRest.cpp` | Viestin `DataProvider`. Osuudet 1..`ntosuus`, yhteislähdöt `ylahto[]`, päivämäärä `kilpparam.Date`-tekstistä (`DateNoFromSt`). Ratojen etäisyyksiä ei käytetä, koska viestin rata riippuu joukkueesta (hajonta); etäisyys tulee `va_matka`-tekstistä. |
+
+Muutokset olemassa oleviin tiedostoihin (merkistö, BOM ja rivinvaihdot ennallaan; tavutason
+lisäys, uudet rivit samalla rivinvaihdolla kuin naapuririvit):
+
+| Tiedosto | Muutos |
+|---|---|
+| `Hk/HkInit.cpp`, `Juk/VInit.cpp` | `RESTAPI` lisätty avainsanoihin, joiden arvo säilytetään sellaisenaan (ei isoiksi kirjaimiksi eikä katkaista välilyöntiin), ja käsittelijä `#ifndef _CONSOLE`-ehdon sisään. Konsoliversioissa parametri ei tee mitään. |
+| `cbHk/WinHk.cpp`, `ViestiWin/UnitMain.cpp` | `hkRestStart()` / `vRestStart()` tietojen latauksen jälkeen (ennen MySQL-automaattikäynnistystä) ja `hkRestStop()` / `vRestStop()` ennen `lopetus1()`:tä sulkemisessa. |
+| `RADStudio10/HkKisaWin.cbproj`, `ViestiWin.cbproj` | 11 uutta `CppCompile`-riviä (`BuildOrder` 150–160 / 148–158). Lisätty käsin: IDE tallentaa käännöksessä projektin uudella `ProjectVersion`illa, ja nämä muutokset palautetaan ennen committia. |
+
+**Ajotesti HkKisaWinillä (2026-11-29):** testikilpailu (kaksi sarjaa, kolme väliaikapistettä,
+toistuva rastikoodi, julkisuustasot Yes / Level3 / No), käynnistys `Init.cfg`:llä (`TULOSP`,
+`AVAA`, `CFG=`). Tulokset: nimi `REST-testikilpailu Äänekoski` oikein UTF-8:na, ensimmäiset
+lähdöt paikallisaikana (`2026-11-29T11:00:00+02:00`), etäisyydet tekstistä ja maali sarjan
+matkasta. `public` näkee vain julkiset pisteet, `commentator` myös tason 3 ja `safety` myös
+piilotetun toisen ohituksen (`31.2`). `min_level=5` tiukentaa rajaa, `min_level=x` antaa 400,
+HK:n osuuspolku 400 ja tuntematon sarja 404. Loki sisältää käynnistyksen ja asetukset.
+
+**Ajotesti ViestiWinillä (2026-11-29):** kaksi sarjaa, kolme osuutta, yhteislähtö 3. osuudella,
+päivämäärä muodossa `29.11.2026`. `classes` antaa `legs: 3` ja `mass_starts` (`null`, `null`,
+`12:30`), `…/splits` 1. osuuden, `…/legs/2/splits` 2. osuuden ja `…/legs/4/splits` 404.
+`controls` yhdistää rastin 51 käytöt sarjoittain ja osuuksittain. Viestin XML-luku tallentaa
+`Public=Yes`-pisteen tasolle 9 (HK: 10), mikä tukee luvun 4 kohtaa 10.
+
+**Portti varattu (V-LUO-2):** kun portti 8080 oli toisen ohjelman käytössä, HkKisaWin näytti
+virheikkunan, kirjasi `start_failed port in use: 127.0.0.1:8080` ja jatkoi toimintaansa.
+
+Testikilpailut olivat kansiossa `%LOCALAPPDATA%\tulospalvelu-dev\guitest` (polun pituus:
+`cfgfilename` kopioi enintään 120 merkkiä). Sulkemista ohjelman omalla tavalla (`FormCloseQuery`
+→ `hkRestStop`) ei testattu, koska vahvistusikkunaa ei automatisoitu; palvelimen pysäytys on
+testattu `RestServerTest`issä.
+
+### 2.8 Status (`GET /api/v1/status`, V-STA-1, V-STA-2)
+
+Tehty 2026-11-29 esimerkkisovellusta `mobile-status` varten (V-PRX-24).
+
+- **Puhdas osa** (`Tp/RestModel`): `StatusCounts` (`registered`, `results`, `dnf`, `dsq`, `dns`,
+  `open`), `countCompetitor(tila, maaliaika)` ja `writeStatus`. Ryhmittely on sama kuin ohjelman
+  omissa laskureissa (`Hk/HkIx.cpp`): H M = hylätty; K O X = keskeyttänyt; P V E B = ei
+  lähtenyt; muuten tulos, jos maaliaika on (`p_aika(0, 1) != 0`), ja muuten avoin. Pienet
+  kirjaimet luetaan isoina (V-API-6).
+- **HK** (`Hk/HkRest.cpp`): luvut lasketaan tietueista `1..nrec-1` (`GETREC`, poistetut
+  `kilpstatus != 0` ohitetaan), ei kopioida laskureista, koska niissä on H-139. Lukko varataan
+  tietue kerrallaan (V-SUO-1). Jos vaihe vaihtuu kesken, vastaus on 503 `not_ready`.
+- **Viesti** (`Juk/VRest.cpp`): ohjelman omat osuuskohtaiset laskurit (`nilm`, `ntulos`,
+  `nkesk`, `nhyl`, `neil`) kopioidaan lukon sisällä; H-139 koskee vain HK:ta. `by_class`:ssa on
+  jokaiselle sarjalle rivi ilman `leg`-kenttää (joukkueet = viimeinen osuus) ja rivi osuutta
+  kohden. Avoimet = ilmoittautuneet − (tulos + keskeyttänyt + hylätty + ei lähtenyt).
+- `card_system` on `emit`/`sportident` `badgelaji`n mukaan; `cards_presented`/`cards_read` ovat
+  vielä `null` (V-STA-2 osittain), samoin `points`, `last_result_at` ja `prizes_awarded`
+  (V-STA-1/3 osittain).
+
+### 2.9 Edustapalvelinpaketti (`proxy/`, V-PRX-19–26, luku 9.6.6)
+
+| Tiedosto | Sisältö |
+|---|---|
+| `proxy/Caddyfile` | `/api` sovellukseen, `/` → `/portal/`, `/portal/` (Caddy-mallipohja), `/developer/`, `/app/` (staattiset tiedostot, ei hakemistolistausta), HTML `Cache-Control: no-cache`, avain pois pääsylokista. Pakettihakemisto: Caddyn käynnistyshakemisto tai `TULOSPALVELU_PROXY_ROOT`. |
+| `proxy/portal/` | Portaali luetaan pyynnön aikana hakemistosta `app/` (`listFiles`, `include` + `fromJson`). Virheellinen `app.json` näytetään merkinnällä. Kaikki `app.json`-arvot kulkevat `html`-funktion läpi, koska Caddyn mallipohjat eivät ole HTML-tietoisia. |
+| `proxy/developer/` | Kehittäjäsivu englanniksi: yleiskuva, roolit ja avaimet, virheet ja rajat, ohje sovelluksen lisäämiseen. REST-operaatiot (polku, metodi, kuvaus, roolit, virheet) ja WebSocket-viestit luetaan selaimessa käynnissä olevan ohjelman kuvauksista. Kun kuvaukset vaativat avaimen, sivu pyytää sen. |
+| `proxy/app/mobile-status/` | Esimerkkisovellus (V-PRX-24): `/api/version`-tarkistus, sitten 15 s välein `competition` ja `status`; taulukko sarjoittain avoimet ja valmiit (`results + dnf + dsq`) sekä summat; avain `sessionStorage`ssa; 401/403 → avainlomake, 429 → `Retry-After`, 503 → uusi yritys. |
+| `proxy/README.md` | Asennus ja päivitys (englanniksi). |
+| `proxy/tools/paketoi.py` | `tarkista`: `app.json`-kentät, nimet `[a-z0-9-]`, `index.html`, ei ulkoisia osoitteita. `paketoi --version`: `tulospalvelu-proxy-<versio>.zip` (kiinteät aikaleimat, sama lähde → sama paketti). |
+| `proxy/tools/e2e.py` | Päästä päähän -testi (V-PRX-25): paketti puretaan, lisätään rikkinäinen ja HTML-otsikollinen testisovellus, käynnistetään vale-API ja Caddy, tarkistetaan 21 kohtaa, myös selaimella (Edge/Chrome headless) renderöity kehittäjäsivu ja `mobile-status`. Valinnaisesti kuvakaappaukset. |
+
+**Julkaisu:** `release.yml` tekee paketin `tulospalvelu-proxy-<tagi>.zip` ja liittää sen samaan
+GitHub-julkaisuun ohjelmapaketin rinnalle. **CI:** `build.yml`:n uusi työ `proxy` ajaa
+tarkistuksen ja päästä päähän -testin (Caddy 2.11.9 tarkistussummalla, Chrome).
+
+**Testit 2026-11-29:** `e2e.py` Windowsissa Caddy 2.11.9:llä ja Edgellä 21/21; Linuxissa (WSL,
+CI-työn vaiheet) 14/14 ilman selainta. Selaintesti löysi virheen: `display`-sääntö ohitti
+`hidden`-attribuutin, ja avainlomake näkyi taulukon kanssa; korjattu (`[hidden]
+{ display: none !important; }`) ja lisätty testi. Kuvakaappausten mukaan sivut toimivat
+puhelimen levyisinä.
+
+### 2.10 Palautekierroksen korjaukset (2026-11-30)
+
+Ulkoisen katselmoinnin kymmenen havaintoa tarkistettiin koodista, ja kaikki pitivät paikkansa.
+Kaikki korjattiin tällä haaralla omistajan päätöksellä.
+
+| # | Havainto | Korjaus | Testi |
+|---|---|---|---|
+| 1 | `Content-Length` 4294967296 pyörähti 32-bittisellä `size_t`:llä nollaksi, jolloin runko luettiin uutena pyyntönä. | `parseContentLength` kyllästää arvon maksimiin, joten tulos on aina 413 (`Tp/RestHttp.cpp`). | `RestHttpTest` "limits are enforced": 2^32, 2^32+5. Todellinen 32-bittinen ajo vain MSVC Win32 -käännöksessä (CI). |
+| 2 | Asiakas pystyi väärentämään osoitteensa `Forwarded`-otsakkeella, koska Caddy välitti sen sellaisenaan. | Caddy lisää oman hyppynsä otsakkeen perään (`proxy/Caddyfile`, `map` + `header_up`, IPv6 muodossa `"[...]"`). Sovellus yhdistää otsakkeen useat rivit (RFC 9110 5.3), joten toinen rivi ei peitä Caddyn merkintää. | `RestHttpTest` "forwarded headers", `e2e.py` "Forwarded: …" (Caddy 2.11.9). |
+| 3 | Vääriä avaimia ei rajoitettu, ja jokainen yritys kirjoitti lokirivin. | Oma rajoitin `authFailures_` (10 / min / osoite, päätös 25). Lokiin kirjoitetaan enintään 10 `auth_failure`-riviä ja yksi `auth_failure_limit`-rivi minuutissa osoitetta kohden. `RateLimiter::exhausted` tarkistaa laskematta. | `RestServiceTest` "failed key attempts are limited". |
+| 4 | Maalin etäisyytenä oli `viitmatka` (viimeinen rasti–maali), ei radan pituus. | `ratapit`. Jos se on 0, `matka[viim] + viitmatka` kuten `cbTp/UnitRadat.cpp` (`Hk/HkRest.cpp`). | Ei yksikkötestiä (VCL-sovitin); tarkistettava HkKisaWinissä RADAT XML -radoilla. |
+| 5 | Tilalaskurit laskivat poissaolevat (P) ilmoittautuneiksi ja dns:ksi, kun ohjelma ohittaa ne. | `countedInStage` = `HkIx.cpp`:n `onMukana`-sääntö, kun `ToimintaTila == 2` (`Hk/HkRest.cpp`). | Ei yksikkötestiä; vertaa HkKisaWinin Status-lomakkeeseen. |
+| 6 | `mobile-status` ei toiminut pelkällä operations-avaimella (`competition` 403). | 403 kohteesta `competition` ohitetaan, ja luvut näytetään ilman kilpailun perustietoja. | `e2e.py` "…competition is 403 (operations key)". |
+| 7 | Pitkä `RESTAPI=`-polku katkesi noin 75 merkkiin (`fldn[90]`). | Arvo luetaan katkaisemattomasta `fld[ncl]`-merkkijonosta (`Hk/HkInit.cpp`, `Juk/VInit.cpp`; CRLF ja cp1252 säilytetty). | Ei yksikkötestiä. |
+| 8 | `expires="2026-12-31"` tulkittiin UTC-ajaksi. | Paikallinen aika, `mktime` (päätös 5). Jos `mktime` ei pysty (32-bittinen `time_t` vuoden 2038 jälkeen), käytetään UTC:tä. | `RestConfigTest` "a date alone ends at local midnight" (TZ asetetaan testissä). |
+| 9 | Kun `docs.public="no"`, `mobile-status` ei kysynyt avainta, vaan yritti uudelleen loputtomasti. | `start()` käsittelee 401/403/429 kohteesta `/api/version`; avainlomake käynnistää versiotarkistuksen uudelleen. | `e2e.py` "…/api/version is 401". |
+| 10 | Osuusnumero `1abc` tulkittiin osuudeksi 1 (`atoi`). | Vain numerot, enintään kolme (`Juk/VRest.cpp`). | Ei yksikkötestiä. |
+
+## 3. Testit
+
+Ajo hakemistosta `TPsource/V52`:
+
+```
+./Tests/rest/run.sh                # g++, 32-bittinen wchar_t
+CXX="g++ -fsanitize=address,undefined -fno-sanitize-recover=all" ./Tests/rest/run.sh
+CXX="g++ -funsigned-char -fshort-wchar" ./Tests/rest/run.sh   # Windows-kääntäjiä vastaava char/wchar_t
+```
+
+Skripti kääntää ensin jokaisen yksikön erikseen tilassa `-std=c++03 -pedantic -Werror`
+(V-YHT-3) ja sitten testit (doctest, C++11). Tulos 2026-11-29 (WSL, Ubuntu 24.04, g++ 13.3):
+**72 testitapausta, kaikki läpi** kaikilla kolmella tavalla (62 ennen `RestModel`ia). Testiohjelma on `./RestTest`
+(`.gitignore`ssa).
+
+`.gitattributes` (`*.sh text eol=lf`) pitää skriptit LF-muotoisina myös Windows-checkoutissa
+(`core.autocrlf=true`), joten `run.sh` toimii WSL:ssä sellaisenaan. Ilman sitä `sh` antoi
+virheen `set: Illegal option -`. Vanhassa checkoutissa skriptit pitää hakea uudelleen
+(poista ja `git checkout -- <tiedosto>`).
+
+**MSVC:** `VS/Tests/RestTest.sln` (Release/Debug, Win32, v145). Samat testitiedostot ja lisäksi
+`RestServerTest.cpp` (vain Windows, Winsock). Ajetaan hakemistosta `TPsource/V52`, jotta
+`doc/api` löytyy:
+
+```
+MSBuild.exe VS\Tests\RestTest.sln /p:Configuration=Release /p:Platform=Win32
+VS\Tests\Release\RestTest.exe
+```
+
+Tulos 2026-11-29 (MSVC 19.52): **82 testitapausta, kaikki läpi** Release- ja Debug-käännöksellä.
+Palvelintestit ajettiin 10 kertaa peräkkäin, ja ne menivät joka kerta läpi. Erot g++-ajoon:
+yksi tarkistus vähemmän (16-bittinen `wchar_t`) ja 10 palvelintestiä.
+
+| Testitiedosto (`Tests/rest/`) | Kattaa |
+|---|---|
+| `RestHashTest.cpp` | RFC 3174 / FIPS 180-4 / RFC 4648 / RFC 6455 -testivektorit, täyttörajat 55/56/64 tavua |
+| `RestJsonTest.cpp` | UTF-8-muunnokset, korvausparit, yksinäiset korvausmerkit, cp1252, escape, kirjoittimen virheellinen käyttö |
+| `RestHttpTest.cpp` | Paloissa saapuva ja liukuhihnoitettu pyyntö, rajat, 15 virheellistä pyyntöä, keep-alive, avaimen peitto, luotetut edustapalvelimet |
+| `RestAuthTest.cpp` | Roolit, avainlähteet, todennuksen tulokset, `auth=off`, nopeusraja |
+| `RestRouterTest.cpp` | Reitit, parametrit, 404/405, roolivaatimukset, taulukon eheys |
+| `RestConfigTest.cpp` | Oletukset, täysi tiedosto, 16 hylättävää tiedostoa, avainten tarkistus, V-AUT-3, ISO 8601, esimerkkitiedosto `doc/api/deploy/restapi.xml` |
+| `RestServiceTest.cpp` | Valedatalla (`FakeData`): runko, versio, terveys, roolit, nopeusraja, ETag/304, CORS, lokit |
+| `RestSpecTest.cpp` | `openapi.yaml` ↔ reittitaulukko kumpaankin suuntaan, `info.version` (V-TST-6). Lukee YAMLin riveittäin; polku `REST_SPEC_DIR` (oletus `../../doc/api`). |
+| `RestServerTest.cpp` (vain MSVC) | Oikeat soketit `127.0.0.1`:ssä: keep-alive, liukuhihnoitus, HEAD, 400/413 ja sulku, joutoaika, 408, `max_connections` → 503, varattu portti ja virheellinen osoite (V-LUO-2), poikkeus → 500 (V-LUO-1), pysäytys ja uudelleenkäynnistys, 20 rinnakkaista asiakasta. |
+| `RestModelTest.cpp` | Näkyvyysraja rooleittain ja `min_level`, etäisyystekstit, ohituskerrat ja pistetunnisteet, etäisyyden lähteet, useiden ratojen väli, piilotetut pisteet, ISO-aika päivän vaihtuessa, `competition`-, `classes`-, `splits`- ja `controls`-JSON, sarjan haku nimellä tai tunnisteella |
+
+OpenAPI-validointi tehtiin käsin:
+`pip install openapi-spec-validator` ja `validate(read_from_filename('doc/api/openapi.yaml')[0])`.
+Toistettu 2026-11-29 (openapi-spec-validator 0.9.0): kelvollinen.
+
+### 3.1 Päästä päähän Caddyn kautta (2026-11-29)
+
+Kertaluonteinen käsitesti, ei vielä V-PRX-18:n automaattinen testi. Apuohjelma (ei repossa)
+käynnisti `RestServer`in valedatalla ja asetuksilla `doc/api/deploy/restapi.xml`
+(`127.0.0.1:8080`). Caddy 2.11.9 ajettiin `deploy/Caddyfile`n kopiolla, jossa
+`USER_NETWORK_ADDRESS:80` oli korvattu osoitteella `127.0.0.1:8081`. `caddy validate` hyväksyi
+profiilin, myös lokisuodattimen. Tulokset Caddyn kautta:
+
+| Pyyntö | Tulos |
+|---|---|
+| `GET /api`, `/api/health`, `/api/v1/competition` | 200, `X-Api-Version: 1.0.0` |
+| `GET /api/v1/status` ilman avainta / väärällä avaimella | 401 |
+| `GET /api/v1/status`, `X-Api-Key: example-cis` | 200 |
+| `GET /other` | 404 (Caddyn oma vastaus) |
+| Caddyn terveystarkistus | `GET /api/health` 10 s välein näkyy sovelluksen lokissa |
+| Caddyn pääsyloki | ei avainta eikä `X-Api-Key`-otsaketta |
+
+Huomio: `?key=` hyväksytään vain WebSocket-reiteillä (`extractKey`, `allowQueryKey`), joten
+REST-pyyntö kyselyavaimella saa 401:n. Tämä on suunniteltu toiminta.
+
+Vanha `Tests/run.sh` on rikki (rivinjatkomerkki puuttuu `Juk/VRinnakkaisOsuus.cpp`-rivin
+lopusta). Sitä ei korjattu, koska upstreamissa on haara `fix/run-sh-continuation`.
+
+## 4. Omat ratkaisut, jotka omistajan pitää vahvistaa
+
+1. **`restapi.xml`-muoto** (luku 2.5): vaatimukset eivät määrää muotoa.
+2. **`auth.allow_anonymous_privileged`** (oletus ei): uusi asetus V-AUT-3:n kohtaan "ellei
+   niitä ole erikseen sallittu". Kirjattu vaatimuksiin.
+3. **Ei avaimia ja `auth.mode = on`:** pyynnöt ilman avainta saavat nimettömien roolit.
+   Java-haara antaisi 503. V-AUT-3:n teksti on tässä epäselvä.
+4. **`auth.mode = off` ja kelvollinen avain:** avaimen roolit lisätään nimettömien rooleihin.
+   Väärä avain on virhe myös silloin, jotta asiakkaan väärä asetus huomataan.
+5. **`expires="2026-12-31"`** tarkoittaa päivän loppua (23:59:59) API-koneen paikallista aikaa,
+   kesäaika mukaan lukien (`mktime`). Muutettu 2026-11-30 (luku 2.10, kohta 8); aiemmin UTC.
+6. **Avaimen IP-rajaus** vertaa osoitetta merkkijonona; verkkoalueita (CIDR) ei tueta.
+7. **Kuvausten ETag** on SHA-256:n 32 ensimmäistä heksamerkkiä; heikko `W/`-tagi hyväksytään (V-PRX-7 b).
+
+Erä 2:
+
+8. **`source.mode = "local"` ja `last_update` = nyt.** Vaiheessa 1 ei tiedetä, milloin tieto on
+   viimeksi tullut verkosta, joten terveystarkistus antaisi muuten aina 503 `stale` ja Caddy
+   pudottaisi taustapalvelimen. Verkon tuoreus (V-VKA-3, `network-client`) tulee
+   yhteyskytkentöjen mukana. `local` ei ole OpenAPI-esimerkkien arvo.
+9. **`data_version` on 0**, kunnes muutoslaskuri (V-VM-1) tehdään vaiheessa 2.
+10. **Julkinen taso:** `public` näkee pisteet, joiden `va_piilota` ≥ 9, koska ohjelma näyttää
+    arvot ≥ 9 julkisina ("Julkinen", `cbHk/UnitVaPisteet.cpp`). V-JUL-1:n teksti sanoo
+    "vain tason 10".
+11. **Piste ilman rastikoodia** saa tunnisteen `va{index}` ja tyhjän `code`n. V-API-4 ei kata
+    tätä tapausta.
+12. **Lähtötapa (HK):** `luonne = 2` → `pursuit`, `lahtovali = 0` → `mass`, muuten `interval`.
+    Viestissä aina `mass`. Yhteislähdön tunnistus lähtövälistä on päättely, ei ohjelman oma tieto.
+13. **Kellonajat** lasketaan kuten ohjelman näyttö: aika + `t0` modulo 24 h vaiheen
+    päivämäärällä. Jos päivämäärää ei ole asetettu, käytetään kuluvaa päivää (`date` on silloin
+    `null`). Aikavyöhyke on palvelimen nykyinen, joten kesäaikaan siirtymisen yön ajat voivat
+    olla tunnin väärin.
+14. **Lajin nimet** ovat pieniä englanninkielisiä tunnisteita `Hk/HkXml.cpp`:n Dis/Sub-taulukoista
+    (`orienteering`, `skiing`, …). Skeema ei määrää arvojoukkoa.
+15. **Viestin etäisyydet** ovat vain `va_matka`-tekstistä, koska radat ovat joukkuekohtaisia.
+
+Kuvausten sulautus (luku 6.3):
+
+16. **Generoitu JSON on versionhallinnassa** (`doc/api/gen/`), ja käännös tarkistaa, että se
+    vastaa YAML-lähdettä. Vaihtoehto olisi tuottaa JSON vasta käännöksessä, mutta silloin
+    IDE:stä käännettäessä RC-tiedoston kohde puuttuisi. Nyt IDE-käännös toimii ilman Pythonia,
+    mutta se ei validoi kuvauksia; `build-gui.ps1` ja CI validoivat aina. V-TST-7:n "ohjelmaa ei
+    voi kääntää virheellisellä kuvauksella" toteutuu siis CI:n ja `build-gui.ps1`:n tasolla, ei
+    IDE:n.
+17. **`build-gui.ps1` vaatii Pythonin ja lukitut paketit** myös kehittäjän koneella ja
+    itse isännöidyllä CI-koneella.
+18. **AsyncAPI-skeema on kopioitu repoon** (Apache-2.0), jotta validointi ei tarvitse verkkoa
+    eikä Node.js:ää.
+19. **Lint-säännön "virhevastaukset" tulkinta:** vähintään yksi 4xx- tai 5xx-vastaus
+    operaatiota kohden. Siksi avoimiin operaatioihin kirjattiin 401 ja 429, jotka käsittelyketju
+    todella palauttaa.
+20. **Edustapalvelinpaketin sijainti** on uusi päähakemisto `proxy/` (vaatimuksissa V-PRX-14:n
+    `web/` muutettiin muotoon `proxy/app/<nimi>/`). Caddyfile siirrettiin sinne.
+21. **Portaali muodostetaan palvelimella** Caddyn mallipohjalla, ei selaimen JavaScriptillä:
+    toimii ilman skriptejä eikä vaadi hakemistolistauksen avaamista.
+22. **Kehittäjäsivun luettelot muodostetaan selaimessa** käynnissä olevan ohjelman kuvauksista,
+    eivät paketointivaiheessa, jotta ne vastaavat aina ohjelmaversiota (V-PRX-19).
+23. **`mobile-status` on englanninkielinen** kuten kehittäjämateriaali. Valmis = tulos +
+    keskeyttänyt + hylätty, avoin = muut paitsi ei lähteneet (V-PRX-24).
+24. **Viestin `status`** käyttää ohjelman osuuslaskureita; joukkuerivi = viimeinen osuus.
+
+Palautekierros (luku 2.10):
+
+25. **Väärien avainten raja on kiinteä 10 / min / osoite** (`AUTH_FAILURES_PER_MIN`,
+    `Tp/RestService.cpp`), ei asetus. Kun raja täyttyy, kaikki avaimen sisältävät pyynnöt siitä
+    osoitteesta saavat 429:n ikkunan loppuun, myös oikealla avaimella. Avaimettomat pyynnöt eivät
+    esty.
+26. **Caddy käsittelee `Forwarded`-otsakkeen kuten `X-Forwarded-For`:in:** se lisää oman hyppynsä
+    `for=<asiakas>` asiakkaan lähettämän otsakkeen perään (omistajan valinta 2026-11-30).
+    Sovellus lukee edelleen ensin `Forwarded`-otsakkeen ja valitsee oikeanpuoleisimman
+    osoitteen, joka ei ole `server.trusted_proxies`-listalla.
+
+## 5. Nykyisen koodin kohdat seuraavaa erää varten
+
+Luettu revisiosta f7fe553 (koodi ei muuttunut d42aa5a:ssa). Tarkista rivit ennen käyttöä.
+
+| Tarve | Kohta |
+|---|---|
+| Käynnistysparametri `RESTAPI` (V-KONF-1) | **Tehty** (luku 2.7). GUI:n asetuslomake (`cbHk/UnitCfg.cpp`, `TulkitseTiedot`) ei tunne parametria, joten sillä ei ole omaa kenttää. Rivi säilyy silti lomakkeen tekstissä, koska `PoistaTulkitut` poistaa vain tulkitut rivit. Oma kenttä on mahdollinen lisäys. |
+| Versiotiedot (V-VER-1) | `Hk/BuildNo.h:17-18` (`VERSIOKDI`, `BUILD`, `wchar_t`-literaaleja) |
+| Status-luvut (V-STA-1/2) | `cbHk/UnitStatus.cpp` (`TFormStatus::Lukumaarat`), globaalit luvussa 2.1 vaatimuksissa; H-139 (HK:n laskurivirhe) |
+| Yhteyksien tila (V-STA-4) | `naytayhteydet()` `cbHk/UnitStatus.cpp:153`, `ViestiWin/UnitStatus.cpp:93`; `lahettamatta()` `Tp/TpComY.cpp:471` |
+| Muutoslaskurin ja tapahtumien kytkentä (V-VM-1, V-VM-13) | `addtapahtuma` kutsut `Hk/HkDat.cpp:1247`, `Juk/vdat.cpp:795,807`; `kirjKilpSQL(d)` `Hk/HkDat.cpp:592`; konsolin tyhjät vastineet `HkConsole/HkCons0.cpp:79,141`, `JukConsole/laskent0.cpp:38` |
+| Väliaikapisteet (V-VAP-1/2) | `sarjatietue::va_matka`, `va_koodi`, `va_piilota`; ratatiedot `ratatp.rastikoodi[]`, `matka[]` (vaatimukset luku 2.1) |
+| Lukko | `tall_CriticalSection`; lue tietue vain lukon sisällä (V-ARK-6; H-007, SI-1) |
+| Winsock-pohja | `com/WinUDP.cpp` (TCP-palvelin; huomaa avoimet H-027, H-028, H-155 – älä kopioi niiden malleja) |
+| Projektit | `RADStudio10/HkKisaWin.cbproj`, `ViestiWin.cbproj`: `<CppCompile Include="..\Tp\TpComY.cpp"><BuildOrder>77</BuildOrder></CppCompile>` -muotoiset rivit |
+
+## 6. Erä 2: Windows-kytkentä (vaihe 1) ja mitä siitä on jäljellä
+
+Ehdotettu järjestys. Jokainen kohta on suunniteltu muutos (laji E).
+
+### 6.1 Ennen koodia
+
+- Arvioi ristiriitojen riski SportIdent-haaran kanssa (SI-11), koska tämä erä koskee `Hk/`-,
+  `Juk/`- ja GUI-tiedostoja (vaatimukset V-ARK-8, poikkeama).
+- Lue `doc/arkkitehtuuri/merkistot.md` ennen kuin muokkaat olemassa olevaa tiedostoa. Älä muuta
+  merkistöä, BOMia tai rivinvaihtoja. Uudet kommentit englanniksi ja ASCII:na.
+
+### 6.2 Uudet tiedostot (vain RAD Studio -projekteihin, V-ARK-7)
+
+Kohdat 1–4 tehty 2026-11-29 (luvut 2.6 ja 2.7). Jäljellä tästä erästä:
+
+1. ~~**`status`**~~ **Tehty 2026-11-29** (luku 2.8). Alkuperäinen suunnitelma: luvut sarjoittain. HK:n globaaleissa laskureissa on H-139, joten
+   luvut lasketaan tietueista, ei kopioida `nilm`/`ntulos`-taulukoista. Vaiheessa 1 tietueiden
+   läpikäynti pyynnöstä (lukko tietue kerrallaan, kuten V-VM-15); vaiheessa 2 lukumallista.
+2. **`status/connections`** (V-STA-4): `comopen`, `comtype`, `ipparam`, `lahettamatta()`
+   (luku 5).
+3. **Verkon tuoreus** (V-VKA-3): viimeisimmän vastaanotetun sanoman aika tiedonsiirrosta,
+   `source.mode = network-client` ja `stale` (ks. luku 4, kohta 8).
+4. **SportIdent-haaran ristiriitariski (SI-11)** arvioimatta. Erä muutti tiedostoja
+   `Hk/HkInit.cpp`, `Juk/VInit.cpp`, `cbHk/WinHk.cpp`, `ViestiWin/UnitMain.cpp` ja kahta
+   `.cbproj`-tiedostoa. Muutokset ovat lyhyitä lisäyksiä.
+5. Uudelleenluku (V-KONF-3) ja `git_commit` (`AppInfo`) odottavat edelleen.
+
+### 6.3 Kuvausten sulautus ja validointi (V-SPEC-2, V-TST-7)
+
+**Tehty 2026-11-29.**
+
+| Osa | Toteutus |
+|---|---|
+| Työkalu | `doc/api/tools/kuvaukset.py` (Python, `-I`). `tarkista`: validointi ja vertailu generoituihin tiedostoihin, ei kirjoita mitään. `tuota`: validointi ja `doc/api/gen/*.json` kirjoitus. Paluuarvo 0 = kunnossa, 1 = virhe kuvauksessa, 2 = työkalu puuttuu tai väärä versio. |
+| (a) skeemat | OpenAPI 3.1: `openapi-spec-validator`. AsyncAPI 3.0.0: virallinen skeema `doc/api/tools/schemas/asyncapi-3.0.0.json` (`@asyncapi/specs` 6.11.1, `3.0.0-without-$id.json`, Apache-2.0, lisenssi vieressä), `jsonschema` Draft 7. |
+| (b) lint | Säännöt `doc/api/tools/saannot.json`: `operationId` (yksilöllinen), `summary` tai `description`, `x-roles` tunnetuilla rooleilla, vähintään yksi 4xx/5xx-vastaus; AsyncAPI-operaatioilla `action`, `channel`, `messages` ja teksti, viesteillä `payload`. Kaikki `$ref`-viittaukset ratkeavat, ulkoiset kielletty. Avain ilman arvoa hylätään (YAML-lipsahdus). |
+| (c) esimerkit | Skeemojen `examples`, mediatyyppien ja parametrien `example`/`examples` sekä AsyncAPI-viestien `examples[].payload` validoidaan skeemaansa vasten (`$ref` ratkaistaan dokumentin sisällä, `format: date-time` tarkistetaan). |
+| (d) versio | `info.version` = `REST_API_VERSION` (`Tp/RestService.h`). |
+| Lukitus | `doc/api/tools/requirements.lock` (pip freeze); asennetut versiot verrataan siihen. YAML luetaan YAML 1.2:n tapaan: vain `true`/`false` ovat totuusarvoja eikä päivämääriä muunneta, joten JSON vastaa kirjoitettua. |
+| Sulautus | `Tp/RestApi.rc` (RCDATA: `REST_OPENAPI_YAML`, `REST_OPENAPI_JSON`, `REST_ASYNCAPI_YAML`, `REST_ASYNCAPI_JSON`) suoraan tiedostoista `doc/api/*.yaml` ja `doc/api/gen/*.json`. `ResourceCompile`-rivi kummassakin `.cbproj`:ssa (huom. ei `RcCompile`, jota C++Builderin MSBuild-kohteet eivät tunne). HkKisaWin kääntää resurssit `cgrc`:llä ja ViestiWin klassisella `brcc32`:lla; jälkimmäinen ei hyväksy `\\`-polkuja, joten RC-tiedostossa on kauttaviivapolut (ja varmuuden vuoksi C-kommentit). ViestiWin.cbproj:sta poistettiin vanha asetus `BRCC_UserSuppliedOptions` (`-I..\COMM;$(BDS)\include;…` ilman lainausmerkkejä): välilyönnillinen polku katkesi, ja brcc32 yritti avata tiedoston `files.RC`. Asetuksella ei ollut aiemmin vaikutusta, koska ViestiWinissä ei ollut RC-tiedostoja, ja sama hakupolku on jo asetuksessa `BRCC_IncludePath`. `com/RestApp.cpp` lukee resurssit käynnistyksessä (`FindResource`) ja `info.version`in JSONista (`jsonInfoVersion`, `Tp/RestModel`). Puuttuva resurssi kirjataan lokiin, ja operaatio vastaa 503 `not_available`. |
+| Käännös | `build-gui.ps1` ajaa `kuvaukset.py tarkista` ennen projekteja ja keskeyttää, jos tarkistus epäonnistuu tai Pythonia ei löydy (`-Python`, `TP_PYTHON`, `py -3`, `python`). |
+
+**Ajotesti (2026-11-29):** HkKisaWin ja ViestiWin palauttavat kaikki neljä kuvausta tavu
+tavulta samoina kuin lähdetiedostot; ehdollinen pyyntö ETagilla antaa 304, ja `/api/version`
+näyttää `openapi_version` ja `asyncapi_version` 1.0.0. Lokiin kirjautuu `descriptions openapi
+1.0.0, asyncapi 1.0.0`. (Testatut ohjelmat käännettiin ennen kuin `.gitattributes` lukitsi
+kuvaukset LF-muotoon, joten niissä YAML oli vielä CRLF-rivinvaihdoin.)
+
+Validointi löysi kuvauksista neljä aitoa virhettä, jotka korjattiin: avoimilta operaatioilta
+puuttuivat vastaukset 401 ja 429 (käsittelyketju palauttaa ne, luku 2.2), AsyncAPI-operaatioilta
+puuttui kuvausteksti, ja `Error`-skeeman `description` hajosi YAML:ssa pilkkujen kohdalta
+ylimääräisiksi avaimiksi.
+
+Jäljellä: `servers`-kenttien ja `info.x-application`in täyttö ajon aikana (V-SPEC-3), `/api/docs`
+kuvauksesta muodostettuna (V-SPEC-6) ja WebSocket-tapahtumatyyppien vertailu (V-TST-6, vaihe 3).
+
+### 6.4 Testit Windowsilla
+
+- ~~MSVC-testiprojekti REST-yksiköille~~ **Tehty 2026-11-29:** `VS/Tests/RestTest.sln` (luku 3).
+- **CI tehty 2026-11-29** (`.github/workflows/build.yml`):
+  - uusi työ `rest-linux` (ubuntu-latest, Python 3.13): lukitut työkalut, `kuvaukset.py
+    tarkista`, `run.sh` kolmella tavalla (tavallinen, ASan/UBSan, `-funsigned-char
+    -fshort-wchar`);
+  - työ `console`: `RestTest.sln` (v143) ja `RestTest.exe` hakemistosta `TPsource\V52`;
+  - työ `gui` (ja `release.yml`:n GUI-työ): Python ja lukitut työkalut omaan venv:iin,
+    `TP_PYTHON` → `build-gui.ps1` validoi kuvaukset ennen käännöstä.
+
+  Paikallisesti todennettu: Linux-työn vaiheet WSL:ssä (Python 3.12, kaikki läpi), GUI-työn
+  asennusvaihe puhtaaseen venv:iin ja `GITHUB_ENV` ilman BOMia. **Ei todennettu:** `RestTest`
+  työkalusarjalla v143 (ei asennettu tälle koneelle) eikä itse GitHub Actions -ajo, koska haaraa
+  ei ole pushattu. Itse isännöidyllä koneella pitää olla verkkoyhteys PyPI:hin, tai
+  `setup-python`in ja pip-pakettien välimuisti.
+- Sovittimille testiaineisto molemmista domaineista (V-TST-1).
+
+### 6.5 Käyttöönotto
+
+- ~~Aja `doc/api/deploy/Caddyfile` oikealla Caddylla~~ **Tehty 2026-11-29** Caddy 2.11.9:llä
+  (luku 3.1). Syntaksiin ei tarvittu muutoksia.
+- Käyttöönotto-ohje (V-DOK-2) verkkojen erotuksineen (V-SEC-6) on vaiheen 4 työ, mutta
+  erotuksen tarkistus kannattaa kirjata jo vaiheen 1 testiin.
+
+## 7. Myöhemmät vaiheet (muistilista)
+
+- Vaihe 2: lukumallit ja muutoslaskurit (9.3), tapahtumapuskuri (V-ARK-2), `standings`,
+  `passings`, `competitors`, CIS-selainsovellus, kuormitustesti.
+- Vaihe 3: WebSocket (kehykset ja kättely: `websocketAccept` on valmis), tilannekuva,
+  AsyncAPI valmiiksi. JSON-lukija (V-ARK-4) tarvitaan tilausviesteille.
+- Vaihe 4: tulosluettelot ja niiden välimuisti (5.11, 9.5); H-091 on ratkaistava ennen
+  dokumenttityösäiettä (V-TLS-4).
+- Vaihe 5: syötöt; K31 on päätettävä ennen V-VKA-4:n toteutusta.
+
+## 8. Ympäristöt
+
+**Erä 1:** Linux, g++ 14.2 (Debian). Windows-kääntäjiä ei ollut käytettävissä. Python-työkaluja
+(`pyyaml`, `openapi-spec-validator`) käytettiin vain kertaluonteiseen tarkistukseen; niitä ei
+ole lisätty repoon.
+
+**Erä 2 (2026-11-29):** Windows 11, VS 2026 Build Tools (MSVC 19.52, v145), Windows SDK
+10.0.26100.4188 (ei uudempaa, ks. CLAUDE.md), WSL 2 + Ubuntu 24.04 (g++ 13.3,
+`g++-mingw-w64-i686`), Python 3.13 (openapi-spec-validator 0.9.0, PyYAML 6.0.4), Caddy 2.11.9.
+Erän alkuosassa C++Builder ei ollut vielä asennettuna. Loppuosa tehtiin C++Builder 13
+Community (Studio 37.0, klassinen bcc32) -asennuksella: `build-gui.ps1` kääntää kaikki neljä
+GUI-projektia (perusta ennen muutoksia 372 s, muutosten jälkeen 157–176 s).
+
+## 9. Vaihe 2 (CIS): aloitus
+
+Kirjattu 2026-11-30. Luku 9.1 ja 9.3 kuvaavat nykyistä koodia (laji A, luettu revisiosta
+7363f76), luvut 9.2 ja 9.4 suunniteltua työtä (laji E).
+
+### 9.1 Lähtötilanne
+
+- Haara `feature/rest-api-phase2` tehtiin commitista 7363f76. Siinä on `feature/rest-api`
+  (vaihe 1) ja PirilaTP:n `main` (9640645: #77, #78, #88 `SETECUCODE`, #90 ja `Tests/run.sh`:n
+  korjaus). Merge meni ilman ristiriitoja. Molemmat puolet olivat muuttaneet tiedostoja
+  `Hk/HkInit.cpp` ja `Juk/VInit.cpp`, mutta eri kohdista (`SETECUCODE` ja `RESTAPI`).
+- Mergen jälkeen kaikki kääntyy ja testit menevät läpi: konsoliohjelmat (MSVC v145), neljä
+  GUI-projektia (bcc32, `build-gui.ps1`, kuvausten tarkistus mukana), `RestTest` 88/88 (MSVC)
+  ja 78/78 (g++), `TpTest` 51/51 (MSVC) ja `Tests/run.sh` 46/46 (g++). `Tests/run.sh` toimii
+  nyt upstreamin korjauksen ansiosta, joten luvun 1 maininta sen rikkinäisyydestä on vanhentunut.
+- Remote `upstream` = `https://github.com/PirilaTP/tulospalvelu.git` (`origin` on oma fork).
+
+### 9.2 Ehdotettu eräjako
+
+Jokainen erä kääntyy ja testataan erikseen. Puhtaat yksiköt ensin, kuten vaiheessa 1.
+
+| Erä | Sisältö | Vaatimukset |
+|---|---|---|
+| 1. Puhtaat yksiköt (`Tp/`, g++ ja MSVC) | Sijat ja erot järjestetystä taulukosta (tasatulokset, hylätyt); tapahtumapuskuri (`seq`, tyypit, `gap`, koko asetuksesta, oletus 5000); vastausvälimuisti (avaimen normalisointi, ETag, LRU, `cache.max_bytes`); viitelaskettu lukumallin säiliö; mediaaniarvio. Atomiset laskurit ohuen kääreen takana (`Interlocked*` Windowsilla, g++:n `__sync_*` testeissä), koska C++03:ssa ei ole `std::atomic`ia. | V-VM-3, V-VM-6–9, V-ARK-2, V-PST-3/4, V-ARV-1, V-TST-5, V-ARK-9 |
+| 2. Kytkentä tallennuspolkuun | Ilmoitus samasta kohdasta kuin `kirjKilpSQL` (luku 9.3): muutoslaskurit, likaisten joukko, synkroniset tapahtumat vanhan ja uuden tietueen vertailusta. Lisäkytkennät `addtall`, `deltall`, sarjat, pisteet, vaiheen vaihto. Konsoliversioissa tyhjät funktiot. | V-VM-1, V-VM-13–18, V-ARK-7 |
+| 3. Poimintamoduulit ja lukumalli | `Hk/HkSeuranta.cpp`, `Juk/VSeuranta.cpp` (VCL-riippumattomat, palauttavat rivejä); sarjan lukumallin rakentaja (lukko vain kopioinnin ajan); alkulataus taustasäikeessä ja 503 `not_ready`. | V-ARK-1, V-VM-2, V-VM-4, V-VM-15, V-SUO-1 |
+| 4. Päätepisteet | `standings` (HK ja viestin osuudet), `controls/{code}/passings`, `competitors` ja `teams` tunnisteineen ja hakuineen; `data_version` lukumallista (luku 4, kohta 9); `status/api` välimuistin luvuilla; OpenAPI-päivitys ja V-TST-6. Sijavertailu `sijat2`/`merk_sijat`-tulokseen molemmissa domaineissa. | V-SRJ-1–6, V-PST-1–5, V-PST-9, V-KLP-1–3, V-KLP-8, V-PAIV-1, V-VM-10, V-TST-3 |
+| 5. CIS-selainsovellus | `proxy/app/cis/`, versio- ja ominaisuustarkistus, avain istuntomuistissa, päästä päähän -testi Caddyn kautta (`proxy/tools/e2e.py`). | V-PRX-10–15, V-PRX-18 |
+| 6. Kuormitustesti | Aineistogeneraattori ja kuormitustyökalu `Tests/load/`, ajo suoraan ja Caddyn kautta. Raportti jää paikalliseksi (`Tests/load/results/`, ei versionhallintaan); seurattavat arvot ja havainnot kirjataan tähän dokumenttiin (V-KUO-9). | V-KUO-1–7, V-PRX-9, V-SUO-2 |
+
+S-prioriteetin kohdat (V-SRJ-7–13, V-PST-6–8, V-KLP-4–7) jätetään erän 4 jälkeen, ellei
+CIS-sovellus tarvitse niitä.
+
+### 9.3 Kytkentäkohdat revisiossa 7363f76
+
+Tarkistettu luvun 5 taulukosta. Ainoa siirtymä: upstreamin #78 muutti `Juk/vdat.cpp`:tä.
+
+| Tarve | Kohta |
+|---|---|
+| Tietueen tallennus (HK) | `kirjKilpSQL(d)` `Hk/HkDat.cpp:592`; `addtapahtuma(this, p)` `Hk/HkDat.cpp:1247` |
+| Tietueen tallennus (viesti) | `kirjKilpSQL(d)` `Juk/vkilp.cpp:247`; `addtapahtuma` `Juk/vdat.cpp:799` ja `:811` (aiemmin 795 ja 807) |
+| Nykyinen tapahtumapuskuri (GUI, `UnicodeString`) | HK `cbHk/UnitStatus.cpp:102` (`tyhjtapahtumat`), `:108` (`addtapahtuma`); viesti `ViestiWin/UnitMain.cpp:393` |
+| Konsolin tyhjät vastineet | `HkConsole/HkCons0.cpp:79` ja `:141`; `JukConsole/laskent0.cpp:38` |
+| Nykyinen sijalaskenta | `sijat2` `Hk/HkTulostus.cpp:1165`; `kilptietue::merk_sijat` `Hk/HkTls.cpp:1065`; viestin `merk_sijat` `Juk/vApu.cpp:374` |
+| Tilanne-näyttö | `TTilanneForm::PaivitaGrid` `cbHk/TulosUnit.cpp:480`, `ViestiWin/TulosUnit.cpp:248`; `SmartJarj` `cbHk/TulosUnit.cpp:261` |
+
+### 9.4 Päätettävää ennen erää 2
+
+1. **SportIdent-haara (V-ARK-8, SI-11).** `upstream/feature/sportident-reader` on yhä
+   yhdistämättä (71 committia `main`ia edellä, päivitetty 2026-11-30). Se muuttaa juuri vaiheen 2
+   kytkentätiedostoja: `cbHk/UnitStatus.cpp` ja `ViestiWin/UnitMain.cpp` (nykyiset
+   tapahtumapuskurit), `ViestiWin/UnitStatus.cpp`, `Hk/HkTulostus.cpp` (`sijat2`) ja molemmat
+   `.cbproj`-tiedostot. Erä 1 ei koske niitä. Ennen erää 2 pitää päättää: odotetaanko haaran
+   yhdistämistä, tehdäänkö erä 2 haaran päältä vai jatketaanko poikkeamaa ja hyväksytään
+   ristiriitojen ratkaisu myöhemmin.
+   **Päätetty 2026-11-30:** jatketaan poikkeamaa, ja ristiriidat ratkaistaan myöhemmin.
+   Erä 2 ei muuttanut tiedostoja `UnitStatus.cpp`, `UnitMain.cpp` tai `HkTulostus.cpp`.
+   Haaran kanssa yhteisiä tiedostoja ovat silti molemmat `.cbproj`-tiedostot (yksi rivi
+   kumpaankin) ja mahdollisesti jaetut tiedostot, joihin kytkentä lisättiin (luku 9.6).
+2. **Vaiheen 1 vienti upstreamiin.** Issuen #97 työnkulun mukaan jokainen vaihe viedään
+   `main`iin omana pull requestinaan. Vaihe 1 on vain forkin haarassa. Viedäänkö vaihe 1 ensin,
+   jotta vaiheen 2 pull request ei sisällä vaihetta 1?
+   **Tehty 2026-12-01:** vaihe 1 on pull requestissa #113 ja vaihe 2 pull requestissa #114,
+   joka arvioidaan #113:n jälkeen (luku 1).
+3. **Ali-issue ja haaran nimi.** Työnkulku edellyttää ali-issueta ja haaraa `<numero>-<slug>`.
+   Ali-issueta vaiheelle 2 ei vielä ole. Haara `feature/rest-api-phase2` on väliaikainen nimi.
+   **Tehty 2026-12-01:** ali-issuet #111 (vaihe 1) ja #112 (vaihe 2). Pull requestit tehtiin
+   omistajan pyynnöstä nykyisistä haaroista; haaroja ei nimetty uudelleen.
+4. **Kuormitustyökalun kieli (V-KUO-6):** JBang-Java haaran `poc-…` tapaan vai oma C++-työkalu.
+   **Päätetty 2026-12-01:** JBang-Java, koska testi kohdistuu REST-rajapintaan ja simuloi
+   loppukäyttäjien liikennettä (luku 9.10).
+5. **Tilanne-näytön siirto (V-ARK-1, V-VM-11):** V-SRJ-1 edellyttää samaa moduulia, mutta
+   näytön siirto on vasta vaiheen 2 jälkeen. Ehdotus: erän 4 testi vertaa lukumallin sijoja
+   `sijat2`/`merk_sijat`-tulokseen (V-TST-3). Se riittää, kunnes näyttö siirretään.
+
+### 9.5 Erä 1: puhtaat yksiköt (tehty 2026-11-30)
+
+Uudet tiedostot hakemistossa `Tp/`, nimiavaruus `rest`. Kuten vaiheen 1 yksiköt ne ovat
+ASCII-muotoisia, LF-rivinvaihtoisia, ilman BOMia ja C++03:a. Ne eivät ole säieturvallisia,
+vaan sovitin pitää lukkoa niiden ympärillä. Poikkeus on `RestAtomic`, joka toteuttaa
+atomiset operaatiot. Jokaisen otsikkotiedoston rakenteet on lukittu `#pragma pack(push, 8)`
+-parilla (V-ARK-9). Ohjelma ei vielä kutsu yksiköitä; ne kytketään erissä 2–4.
+
+| Yksikkö | Sisältö | Vaatimukset |
+|---|---|---|
+| `RestAtomic` | `atomicIncrement`/`Decrement`/`Add`/`Exchange`/`CompareExchange`/`Load` erillisille `volatile long` -laskureille, `SpinLock`. Windowsilla `Interlocked*`, g++:lla `__sync_*`. Ainoa REST-yksikkö `com/`-kerroksen ulkopuolella, joka sisällyttää `windows.h`:n. Otsikkotiedosto ei sisällytä sitä, joten muut puhtaat yksiköt pysyvät siitä vapaina. | V-VM-1, V-VM-6, V-ARK-9 |
+| `RestRank` | `rankOrdered` (sijat valmiista järjestyksestä samalla säännöllä kuin `sijat2`/`merk_sijat`), `rankValues` (lajittelu esim. osuusajoille), `gapsToLeader`, `median`, `estimateLeg` (`median_leg` → `median_pace` → `none`), `virtualRank`. | V-VM-3, V-SRJ-4, V-ARV-1, V-SRJ-8 |
+| `RestEvents` | `EventBuffer`: kiinteäkokoinen rengas kiinteäkokoisia tietueita (`Event`, 192 tavua, koko ja siirtymät tarkistetaan käännöksessä), `seq` alkaa 1:stä eikä koskaan pienene, suodatus pisteen, maalin, sarjojen ja tyyppien mukaan, `gap` ja `more`. | V-ARK-2, V-PST-1–5, V-PST-9, V-VM-13, V-VM-17 |
+| `RestCache` | `cacheKey` (normalisoitu avain), `makeEtag`, `etagMatches` (`If-None-Match`), `ResponseCache` (LRU, tavuraja, tilastot V-VM-10:lle). | V-VM-7–10 |
+| `RestSnapshot` | `Snapshot` (viitelaskettu, muuttumaton lukumalli), `SnapshotRef`, `SnapshotSlot` (vaihto kerralla), `decideBuild` (rakennetaanko, käytetäänkö vanhaa vai odotetaanko). | V-VM-4, V-VM-6, V-VM-9 |
+
+**Testit:** `Tests/rest/RestRankTest.cpp`, `RestEventsTest.cpp`, `RestCacheTest.cpp` ja
+`RestSnapshotTest.cpp`. Säiliötestit ajavat C++11-säikeitä spin-lukkoa ja viitelaskuria vastaan.
+`run.sh` linkittää siksi `-pthread`-lipulla. Tulokset 2026-11-30: g++ 120/120 kaikilla kolmella
+CI-asetuksella (tavallinen, ASan/UBSan, `-funsigned-char -fshort-wchar`), MSVC `RestTest`
+130/130, ja bcc32 kääntää yksiköt HkKisaWiniin ja ViestiWiniin ilman varoituksia.
+ThreadSanitizer (ajettu käsin, ei CI:ssä) löysi virheen g++-polun `atomicExchange`ista:
+`__sync_lock_test_and_set` on vain acquire-este, joten `SpinLock::unlock` ei ollut
+release-operaatio. Korjattu compare-and-swap-silmukaksi, jonka jälkeen TSan ei löydä
+kilpailutilanteita. Windows-polku (`InterlockedExchange`) oli jo täysieste.
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa** (jatkoa luvun 4 numeroinnille):
+
+27. **Tapahtumatietue on kiinteäkokoinen:** nimi enintään 63, seura 47 ja maa 3 tavua UTF-8:aa,
+    katkaistu merkin rajalta. Näin lisäys ei varaa muistia tallennuspolussa. Pidemmät nimet
+    voi hakea lukumallista tietuenumerolla (`record`).
+28. **Kyselyn semantiikka:** `newestFirst` (passings) palauttaa uusimmat `limit` tapahtumaa
+    `since`-arvon jälkeen ja asettaa `more`, jos niitä oli enemmän. Vanhimmasta alkaen
+    (jatkaminen, WebSocket) palauttaa seuraavat `limit`. Jos `since` on puskurin viimeistä
+    suurempi (esim. ohjelman uudelleenkäynnistyksen jälkeen), tuloksena on tyhjä vastaus ilman
+    `gap`-merkintää, ja `lastSeq` kertoo puskurin tilan.
+29. **Vaiheen vaihto tyhjentää puskurin, mutta `seq` jatkuu.** Asiakas saa `gap`-merkinnän
+    menetetyistä tapahtumista eikä näe numeroinnin alkavan alusta.
+30. **Sija verrataan vain edelliseen** (kuten `sijat2`): jos järjestys ei olisi lajiteltu, sama
+    tulos ei-peräkkäisillä riveillä ei jaa sijaa.
+31. **Mediaani** parillisella otosmäärällä on kahden keskimmäisen keskiarvo alaspäin
+    pyöristettynä. Vauhti lasketaan kokonaislukuna aikana kilometriä kohden.
+32. **Virtuaalinen sija** = 1 + niiden määrä, joiden aika on aidosti pienempi.
+33. **ETag** on `"v{versio}-{16 heksamerkkiä avaimen SHA-256:sta}"`, ja kellosta riippuviin
+    vastauksiin lisätään `-{sekunti}`. `If-None-Match` hyväksyy luettelon, `*`:n ja heikon
+    vertailun (`W/`).
+34. **Välimuistin koko** lasketaan avaimen, ETagin ja rungon tavuina sekä 128 tavun kiinteänä
+    lisänä merkintää kohden. Rajaa suurempaa vastausta ei tallenneta (`rejected`).
+35. **Rakennuspäätös:** `rebuild_min_interval_ms`-ajan sisällä käytetään aina edellistä mallia,
+    vaikka se olisi `stale_max_ms`-rajaa vanhempi. Vanhuus mitataan hetkestä, jolloin data
+    ensimmäisen kerran muuttui mallin jälkeen (`changedAtMs`). Sovittimen pitää kirjata tämä
+    hetki erässä 2. (Tehty: `ChangeTracker::pendingSinceMs`, luku 9.6.)
+
+### 9.6 Erä 2: kytkentä tallennuspolkuun (tehty 2026-11-30)
+
+Luku kuvaa koodia erän 2 jälkeen (laji A). Ohjelma ilmoittaa nyt jokaisesta tallennuksesta
+rajapinnalle, kun rajapinta on käynnissä. Ilmoitus kasvattaa muutoslaskureita, merkitsee
+tietueen muuttuneeksi ja muodostaa tapahtumat. Lukumallia, joka lukee merkinnät, ei vielä ole
+(erä 3), eivätkä tapahtumat näy vielä rajapinnassa (erä 4). Ainoa näkyvä muutos on
+`data_version`, joka on nyt koko kilpailun muutoslaskuri eikä enää 0.
+
+**Uusi puhdas yksikkö `Tp/RestChanges.h/.cpp`** (ASCII, LF, C++03, ei `windows.h`:ta):
+
+| Osa | Sisältö | Vaatimukset |
+|---|---|---|
+| `ChangeTracker` | Laskurit koko kilpailulle, sarjoille ja sarja + osuus -pareille: erilliset `volatile long` -muuttujat, luku ilman lukkoa. Muuttuneiden tietueiden joukko: yksi merkintä tietuetta kohden, ei voi ylivuotaa. Jos tietue tai sarja on alueen ulkopuolella, kaikki merkitään muuttuneiksi, joten muutosta ei menetetä. Lisäksi sarjan ensimmäisen muutoksen hetki edellisen rakennuksen jälkeen (`pendingSinceMs`, `decideBuild`in `changedAtMs`). | V-VM-1, V-VM-14, V-VM-16, V-ARK-9 |
+| `EventLog` | `EventBuffer` oman spin-lukon takana: tallennuspolku kirjoittaa, pyyntösäikeet lukevat. | V-ARK-2, V-PST-4 |
+| Vertailusäännöt | `classifyTime` (ohitus, korjaus, tyhjennys), `statusEventNeeded`, `msOfDay`, `setEventTextW` (UTF-8 kiinteään puskuriin ilman muistinvarausta, 16- ja 32-bittinen `wchar_t`). | V-VM-17, V-PST-5, V-PST-9 |
+
+**Kytkentäkohdat:**
+
+| Kohta | HK | Viesti |
+|---|---|---|
+| Tietueen tallennus | `kilptietue::PUTREC(d, 1)` (`Hk/HkDat.cpp`) ennen riviä `kilparr[d] = *this`, `kilpdat_CriticalSection`in sisällä: `restTallennus(d, &kilparr[d], this)` | `tallenna` (`Juk/vdat.cpp`) ennen riviä `kilp = *ekilp`, `tall_CriticalSection`in sisällä: `restTallennus(d, &kilp, ekilp)` |
+| Muu tallennus | (kaikki kulkevat `PUTREC(d, 1)`:n kautta) | `kilptietue::putrec(d, true)` (`Juk/vkilp.cpp`) SQL-kytkennän vieressä, SQL-asetuksesta riippumatta: `restMuutos(d, sarja)` |
+| Lisäys ja poisto | `addtall`, `deltall`: `restMuutos` | `addtall`, `deltall`: `restMuutos` |
+| Sarjat, väliaikapisteet, radat | `kirjsarjat` (`Hk/HkSrj.cpp`), `kirjEventXml` (`Hk/HkXml.cpp`, kun sarjat tai radat kirjoitetaan): `restSarjaMuutos` | `kirjsarjat` (`Juk/vSarjat.cpp`), `kirjEventXml` (`Juk/VXml.cpp`) |
+| Vaiheen vaihto | `cbHk/WinHk.cpp`, molemmat kohdat, joissa `vaiheenvaihto = false`: `hkRestStageChanged()` (kaikki versiot kasvavat, kaikki tietueet merkitään, tapahtumapuskuri tyhjenee ja `seq` jatkuu) | ei vaiheita |
+| Konsoliversiot (V-VM-18) | tyhjät funktiot `HkConsole/HkCons0.cpp`:ssä, esittely `Hk/HkDeclare.h`:ssa | kutsut `#ifndef _CONSOLE` -ehdon takana, esittely `Juk/VDeclare.h`:ssa |
+
+Sovittimet (`Hk/HkRest.cpp`, `Juk/VRest.cpp`) luovat seurannan ja tapahtumalokin, kun
+rajapinta käynnistyy. HK:ssa on `MAXSARJALUKU` sarjaa ja yksi osuus, viestissä `MAXSARJALUKU`
+sarjaa ja `MAXOSUUSLUKU` osuutta, ja tietueita on `maxrec + 1`. Tapahtumapuskurin koko tulee
+asetuksesta `events.buffer_size` (uusi `restApiEventsBufferSize()`). Ilman `RESTAPI`-parametria
+kytkentäfunktiot palaavat heti, koska seurantaa ei ole luotu. Kytkentä ei koskaan keskeytä
+tallennusta: poikkeukset (esim. muisti loppui) ohitetaan.
+
+**Tapahtumat** syntyvät vertaamalla tallennettua ja uutta tietuetta (V-VM-17):
+
+| Muutos | Tapahtuma | HK | Viesti |
+|---|---|---|---|
+| Lähtöaika muuttui | `start_change`, piste −1 | `p_aika(-1)` | juoksijan oma lähtö `ylahto` |
+| Väliaika tai maaliaika tuli | `passing` | `p_aika(piste)`, aika lähdöstä, kellonaika `maali()`, sija `p_sija()` | `Maali(osuus, va)`, aika `Tulos()` (joukkueen aika lähdöstä), sija 0 |
+| Aika muuttui | `correction` | samoin | samoin |
+| Aika poistui | `correction`, `cleared`, aika null (V-PST-9) | | |
+| Tila muuttui tuloksen ulkopuolelle tai takaisin | `status` | `tark()` | juoksijan `keskhyl` |
+| Ammunnan tai muut sakot muuttuivat | `penalty` | `asakot`, `sakko` | `ampsakot`, `sakko` |
+| Nimi, seura, maa, numero, kortti tai sarja muuttui | `competitor_update` | | joukkueen tiedot osuudella 0, juoksijan tiedot osuudellaan |
+
+**Testit:** `Tests/rest/RestChangesTest.cpp` (11 testitapausta, joista kaksi säikeillä). Tulokset
+2026-11-30:
+
+| Ajo | Tulos |
+|---|---|
+| g++ kolmella CI-asetuksella | 131/131 kullakin |
+| MSVC `RestTest` | 141/141 |
+| ThreadSanitizer (`RestChangesTest` ja `RestSnapshotTest`, käsin) | 3 ajoa, ei löydöksiä |
+| bcc32 (`build-gui.ps1`) | HkKisaWin ja ViestiWin OK, ei varoituksia muutetuista tiedostoista |
+| Konsoliohjelmat (MSVC) | HkMaali, ViestiMaali, ViestiLuenta OK |
+| `TpTest` | 51/51 |
+| Ydintestit (`Tests/run_core_tests.py`) | 20 PASS, 19 XFAIL (tunnetut viat). 8 FAIL ovat ASan- ja Debug-ohjelmia, joita ei käännetty ("program not built"). |
+
+Testeissä korjattiin kaksi ympäristöeroa. MSVC ei salli `const`-muuttujan implisiittistä
+kaappausta lambdassa. `-fshort-wchar`-ajossa libstdc++:n `std::wstring` olettaa yhä 32-bittisen
+`wchar_t`:n, joten testi käyttää taulukoita. bcc32 varoitti vakioehdosta
+`sizeof(wchar_t) == 2` (W8008); valinta tehdään nyt esikääntäjässä (`WCHAR_MAX`).
+
+**Ei todennettu:** kytkentää ei ole ajettu käynnissä olevassa HkKisaWinissä tai ViestiWinissä,
+koska tapahtumia ei vielä voi lukea rajapinnasta. Ensimmäinen ajotesti tehdään erässä 4
+(`passings`), tai sitä ennen testipäätepisteellä, jos omistaja haluaa.
+
+**Jäi myöhemmäksi:**
+
+- *Viimeiset tapahtumat* -näytöt (`cbHk/UnitStatus.cpp`, `ViestiWin/UnitMain.cpp`) lukevat yhä
+  omaa puskuriaan. V-ARK-2:n siirto tehdään erikseen, koska tiedostot ovat SportIdent-haarassa.
+- `punch`-tapahtumia (V-WS-6) ei muodosteta: leimaukset ovat emit-tietueissa, eivät
+  kilpailijatietueessa.
+- Viestissä polut, jotka kirjoittavat `PUTREC(&kilp, d)`:llä ilman `tallenna`a tai
+  `putrec(d, true)`:ta (esim. sijojen merkintä), eivät ilmoita muutosta. Lukumalli laskee sijat
+  itse (V-VM-3), joten tämä ei vaikuta siihen.
+- Taustasäie, joka lukee muuttuneet tietueet, ja alkulataus (erä 3).
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa:**
+
+36. **HK:n kytkentä on `PUTREC(d, 1)`:ssä** eikä `tallenna`ssa. Se kattaa kaikki tallennuspolut
+    (myös arvonnan ja sijojen kirjoituksen), ja vanha tietue on vielä `kilparr`issa. Seuraus:
+    tulosteiden sijojen tallennus (`sijat2`) kasvattaa versioita, vaikka vain sijat muuttuivat.
+    Se aiheuttaa ylimääräisiä lukumallin rakennuksia tulostuksen aikana, mutta ei tapahtumia.
+37. **Tapahtuman sija:** HK:ssa ohjelman oma sija (`haesija` ajetaan ennen `PUTREC`ia),
+    viestissä 0 (null), koska `tallenna` ei laske sijoja. Ero kärkeen (`gapMs`) on aina null.
+    Päätepiste voi täydentää molemmat lukumallista (erä 4).
+38. **`status`- ja `penalty`-tapahtumat saavat pisteen maali** (0), joten ne näkyvät maalin
+    suodatuksessa. Päätepiste rajaa tyypit tarvittaessa.
+39. **Sarjan vaihto** tuottaa vain `competitor_update`-tapahtuman, ei aikatapahtumia, koska
+    sarjojen pisteet eivät vastaa toisiaan.
+40. **Lisäys ja poisto** eivät tuota tapahtumia, vain laskurit ja merkinnän.
+41. **Viestin joukkuetason `competitor_update`** saa osuuden 0 ja tyhjän tilan. `Tark(-1)`
+    lukisi `ostiet[-1]`:n ennen kuin se käsittelee joukkueen.
+42. **Viestin tapahtuman aika** on `Tulos(osuus, va)` eli joukkueen aika lähdöstä, ei osuusaika.
+43. **Sarjatietojen kirjoitus** kasvattaa kaikkien sarjojen versiota (`kirjsarjat` ei kerro,
+    mikä sarja muuttui).
+44. **Seuranta ja tapahtumaloki vapautetaan vasta ohjelman päättyessä.** Kytkentä voi olla
+    käynnissä missä tahansa säikeessä, joten `hkRestStop`/`vRestStop` vain irrottavat ne.
+
+### 9.7 Erä 3: poimintamoduulit ja lukumalli (tehty 2026-11-30)
+
+Luku kuvaa koodia erän 3 jälkeen (laji A). Lukumalli rakennetaan ja ladataan, mutta mikään
+päätepiste ei vielä lue sitä (erä 4). Näkyvä muutos: rajapinta vastaa 503 `not_ready`, kunnes
+alkulataus on valmis (V-VM-15, V-VKA-2).
+
+**Uusi puhdas yksikkö `Tp/RestReadModel.h/.cpp`:**
+
+| Osa | Sisältö | Vaatimukset |
+|---|---|---|
+| `ModelRow`, `ClassModel` | Sarjan (viestissä sarja + osuus) muuttumaton kopio: numero, nimi, seura, maa, tunnisteet, tila, lähtöaika ja pisteittäin aika, kellonaika ja ohjelman järjestysavain. | V-VM-2, V-KLP-2 |
+| `computeStandings` | Sijat ja erot pisteittäin lukon ulkopuolella. Järjestys avaimen mukaan (tasatuloksissa numeron mukaan), sijasääntö `rankOrdered` (sama kuin `sijat2`/`merk_sijat`), ero näytetystä ajasta. | V-VM-3, V-SUO-1 |
+| `ModelStore` | Yksi voimassa oleva malli sarjaa (osuutta) kohden `SnapshotSlot`issa. Rakennus pyynnöstä, kun versio on muuttunut, enintään kerran `rebuild_min_interval_ms`-aikana. Rakennuksen aikana muut pyynnöt saavat edellisen mallin `stale_max_ms`-rajan sisällä tai odottavat. Pitää myös tietueiden sarjajäsenyyden, joten rakennus kopioi vain sarjan tietueet. Tilastot V-VM-10:lle. | V-VM-4, V-VM-6, V-VM-9 |
+| `ModelLoader` | Taustasäikeen kierros: täysi läpikäynti, kun seuranta pyytää sitä (käynnistys, vaiheen vaihto), muuten vain muuttuneet tietueet. Täyden läpikäynnin aikana tulleet muutokset jäävät merkityiksi ja käsitellään seuraavalla kierroksella. | V-VM-15, V-VM-14 |
+
+Erän 2 seurantaan tehtiin yksi muutos: ensimmäisen muutoksen hetki on nyt sarja + osuus
+-kohtainen (`pendingSinceMs(sarja, osuus)`), koska viestin malli rakennetaan osuuksittain.
+`RestAtomic`iin lisättiin `sleepMs`.
+
+**Poimintamoduulit (V-ARK-1):** `Hk/HkSeuranta.h/.cpp` ja `Juk/VSeuranta.h/.cpp`, vain
+GUI-projekteissa. Ne palauttavat `ModelRow`-rivejä eivätkä käytä VCL:ää. HK:n `countedInStage`
+siirtyi sovittimesta nimelle `hkSeurantaMukana`. Järjestysavaimet otetaan kuten ohjelman omassa
+järjestyksessä (`addjarjarr`):
+
+| | HK (`Hk/HkIx.cpp`) | Viesti (`Juk/VIx.cpp`) |
+|---|---|---|
+| Maali | `tulos_pv(k_pv, true, 2)`, kun `tulos_pv(k_pv, true, 1)` ≠ 0 | `jtulos(kilp, osuus, 0)`, kun < `jtulosaskel` (rogaining-poikkeus mukana) |
+| Väliaika | `pyoristatls(tulos2(piste, 1), 2)` hyväksytyille | `jtulos(kilp, osuus, va)` samoin ehdoin |
+| Ei sijaa | poissaolevat (`hkSeurantaMukana`), ei tulosta | ei tulosta tai hylätty |
+
+**Sovittimet:** `HkSource`/`VSource` lukevat tietueet ohjelman lukitusjärjestyksessä
+(`tall_CriticalSection`, sitten `kilpdat_CriticalSection`). HK lukee tietueen paikallaan
+`kilparr`ista kopioimatta koko tietuetta, viesti purkaa sen `GETREC`illä. Lukko pidetään vain
+sarjan kenttien kopioinnin ajan (V-SUO-1). Alkulatauksessa lukko pidetään yhden tietueen ajan.
+Taustasäie käy 50 ms välein. `ready()` on tosi vasta ensimmäisen täyden läpikäynnin jälkeen
+(HK:ssa myös `vaiheenvaihto` on epätosi). Taustasäie pysäytetään `hkRestStop`/`vRestStop`issa.
+
+**Testit:** `Tests/rest/RestReadModelTest.cpp` (10 testitapausta: sijat ja erot, jäsenyys,
+alkulataus, rakennusväli, vanha malli rakennuksen aikana, odotus, osuuskohtaiset mallit,
+epäonnistunut kopiointi, `dropAll`). Tulokset 2026-11-30: g++ kolmella CI-asetuksella kaikki
+läpi, MSVC `RestTest` 151/151, ThreadSanitizer kolme ajoa ilman löydöksiä, bcc32 HkKisaWin ja
+ViestiWin OK ilman varoituksia uusista tiedostoista. Ajotesti HkKisaWinillä
+(`RESTAPI=1`, testikilpailu ilman kilpailijoita): `status` vastasi 200 0,6 s käynnistyksestä,
+ja ohjelma sulkeutui siististi (taustasäie pysähtyi). Lukumallia kilpailijoiden kanssa ei ole
+ajettu ohjelmassa, koska mikään päätepiste ei vielä lue sitä. Konsoliohjelmia ei käännetty
+uudelleen: erä 3 ei muuttanut niiden käyttämiä tiedostoja.
+
+Käännöksessä IDE kirjoitti `.cbproj`-tiedostot uudelleen (ProjectVersion 20.3 ym.). Tarkoitetut
+muutokset palautettiin tallennetuista kopioista ja muut projektitiedostot gitistä.
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa:**
+
+45. **Tasatuloksen järjestys** on numeron mukaan. Ohjelma käyttää toissijaisena avaimena
+    esim. lähtöaikaa (HK:n maali), mutta sijat ovat samat. Erän 4 V-TST-3-vertailu tarkistaa sijat,
+    ei tasatulosten keskinäistä järjestystä.
+46. **Kierroskilpailu (`alalaji` D)**, jossa HK järjestää pisteiden mukaan, ja HK:n
+    yhteistulospiste (`valuku+1`) eivät ole vielä lukumallissa.
+47. **Viestin rinnakkaisosuus** (nosuus > 1): rivillä on osuuden ensimmäinen juoksija, sija on
+    joukkueen (`jtulos`). Juoksijakohtaiset rivit tulevat tarvittaessa erässä 4.
+48. **Odotus toisen rakennuksen valmistumiseen** on enintään 5 s, minkä jälkeen pyyntö saa sen,
+    mitä slotissa on (myös tyhjän).
+49. **Vaiheen vaihto** tyhjentää kaikki mallit (`dropAll`) ja jäsenyydet. Rajapinta vastaa 503,
+    kunnes uusi läpikäynti on valmis.
+
+### 9.8 Erä 4: päätepisteet (tehty 2026-11-30–12-01)
+
+Luku kuvaa koodia erän 4 jälkeen (laji A).
+
+**Uudet päätepisteet** (OpenAPI-kuvaus päivitetty, reittitaulukko ja kuvaus vertaillaan
+testissä V-TST-6):
+
+| Päätepiste | Roolit | Lähde | Välimuisti |
+|---|---|---|---|
+| `GET /api/v1/classes/{class}/standings` | public | sarjan lukumalli (viestissä viimeinen osuus) | ETag, 304, vastausvälimuisti; ETag vaihtuu sekunneittain (`result_age_s`, V-VM-8) |
+| `GET /api/v1/classes/{class}/legs/{leg}/standings` | public | osuuden lukumalli, vain viesti | sama |
+| `GET /api/v1/controls/{code}/passings` | commentator | tapahtumaloki (erä 2) | ei (V-VM-12) |
+| `GET /api/v1/competitors?iof_id=&national_id=&text_id=&name=` | commentator | kaikkien sarjojen (viestissä osuuksien) lukumallit | ei |
+| `GET /api/v1/competitors/{bib}` | public (tunnisteet commentator) | sarjan lukumalli, vain HK | ETag, 304 |
+| `GET /api/v1/teams/{bib}` | public | kaikkien osuuksien mallit, vain viesti | ei |
+| `GET /api/v1/teams/{bib}/legs/{leg}` | public | osuuden malli, vain viesti | ETag, 304 |
+| `GET /api/v1/status/api` | operations | palvelun ja sovittimen tilastot (V-VM-10) | ei; vastaa myös ennen latausta |
+
+`standings`-parametrit: `point` (`finish`, `start`, `dnf` tai väliaikapisteen tunniste),
+`upcoming`, `include=dnf,dsq,dns`, `splits=all|{id},…`, `split_mode=cumulative|leg` ja
+`min_level`.
+
+**Uudet puhtaat yksiköt:** `Tp/RestStandings` (tilakoodit V-API-6, aikojen esitys V-API-5,
+pistetunnisteet V-API-4, kyselyparametrit, JSON), `Tp/RestPassings` (tapahtumakysely ja JSON) ja
+`Tp/RestCompetitors` (kilpailijan tiedot, matkalla olevan juoksuaika ja virtuaalinen sija,
+tunnisteet V-KLP-2/8, haku V-KLP-3). Lukumalliin (`ClassModel`) kopioidaan nyt samassa
+lukossa myös sarjan nimi, väliaikapisteet, radat, päivämäärä ja ajan tarkkuus. Rivillä on nimi
+osina (V-API-9) ja viestissä joukkueen nimi ja numero.
+
+**Palvelukerros:** `DataProvider` sai kaksivaiheisen kutsun `prepare` → `handle` → `done`.
+Sovitin varaa lukumallin `prepare`ssa, ja sen versio menee kuoren `data_version`-kenttään
+(V-VM-4). Palvelu laskee ETagin avaimesta (polku, parametrit, roolit) ja mallin versiosta,
+vastaa `If-None-Match`-pyyntöön 304:llä mitään rakentamatta ja tallentaa valmiin vastauksen
+`ResponseCache`en (`cache.max_bytes`). Pyynnöt käsitellään yksi kerrallaan
+(`RestServer`in `serviceLock`), joten sovitin voi pitää mallia jäsenmuuttujassa `done`en asti.
+
+**Löydetty ja korjattu virhe (V-ARK-9).** Ensimmäinen ajotesti HkKisaWinillä antoi roskaa
+`data_version`-kenttään, jätti ETagin pois ja antoi tuntemattomasta sarjasta 500. Syy oli
+uusi `PrepareResult`-rakenne (siinä `long long`), joka oli `RestService.h`:ssa
+`#pragma pack`-parin ulkopuolella. bcc32 kääntää sovittimet 1 tavun pakkauksella (`tputil.h`),
+mutta `RestService.cpp`:n oletuspakkauksella, joten kentät olivat eri kohdissa. g++- ja
+MSVC-testit eivät huomanneet virhettä. Korjaus: pack-alue kattaa nyt koko tiedoston
+`RestService.h`, `RestHttp.h`, `RestAuth.h` ja `RestSnapshot.h` (niissä oli vaiheesta 1 ja
+erästä 1 viisi samanlaista rakennetta, jotka eivät vielä olleet aiheuttaneet virhettä) ja
+`RestJson.h`:n `JsonWriter`. Uusi testi `Tests/rest/RestLayoutTest.cpp` kääntää kaikki
+REST-otsikot sekä 1 tavun että oletuspakkauksella ja vertaa jokaisen rakenteen kokoa.
+Tarkistettu, että testi löytää alkuperäisen virheen. Varmuuden vuoksi REST-yksiköiden
+bcc32-objektit poistettiin ennen käännöstä.
+
+**V-TST-3 (HK).** Uusi ydintesti `hk-rest-ranks` (`Tests/core/HkRestRankTests.cpp`, TpCoreHk):
+yhdeksän kilpailijaa tuotannon tiedostoon, ohjelma järjestää ne (`teejarj`) ja laskee sijat
+`haesija`lla, kuten `tallenna`. Lukumallin sijat (`HkSeuranta` + `computeStandings`) ovat
+samat maalissa ja molemmilla väliajoilla. Mukana on tasatulos eri lähtöajoilla, 0,2 sekunnin
+ero (pyöristys tekee siitä tasatuloksen molemmissa), hylätty ajan kanssa, keskeyttänyt,
+matkalla oleva ja lähtemätön. Havainto (laji A): `merk_sijat` (`Hk/HkTls.cpp`) tallentaa
+väliajan sijan vain, jos kilpailijalla on aika myös seuraavassa pisteessä
+(ehto `tulos2(piste + 1)`), joten matkalla olevan viimeisen väliajan `p_sija` jää 0:ksi, kunnes
+`tallenna` laskee sen. Lukumalli antaa sijan aina. Havaintoa ei ole kirjattu rekisteriin.
+
+**V-TST-3 (viesti).** Ydintesti `juk-rest-ranks` (`Tests/core/VRestRankTests.cpp`, TpCoreJuk,
+aineisto `Tests/data/juk/vtst3_kilpsrj.xml`: yksi sarja, kolme osuutta, kaksi väliaikaa
+osuudella): kuusi joukkuetta tuotannon tiedostoon, ohjelma järjestää ne (`teejarj`) ja
+laskee sijat `merk_sijat`illa (`Juk/vApu.cpp`), joka käy järjestetyn listan läpi ja antaa
+saman joukkueajan samalle sijalle. Lukumallin sijat (`VSeuranta` + `computeStandings`) ovat
+samat kaikissa 54 vertailussa: osuuden maali ja molemmat väliajat kolmella osuudella. Mukana
+on tasatulos osuuden maalissa ja loppumaalissa, 0,2 sekunnin ero (viestin järjestys erottaa
+sen), hylätty osuus aikoineen (seuraavat osuudet ilman sijaa), keskeyttänyt ja matkalla oleva
+joukkue. Viestin `haesija` (`Juk/VIx.cpp`) ei sovi vertailukohdaksi, koska se laskee
+väliajankin sijan osuuden maaliavaimella (`jtulos(kilp, osuus, 0)`); `tallenna` ei kutsu sitä.
+
+**Testit 2026-11-30:**
+
+| Ajo | Tulos |
+|---|---|
+| g++ kolmella CI-asetuksella | kaikki läpi |
+| MSVC `RestTest` | 167/167 |
+| ThreadSanitizer | 3 ajoa, ei löydöksiä |
+| Ydintestit | 22 PASS (uudet `hk-rest-ranks` ja `juk-rest-ranks` mukana), 19 XFAIL; 8 FAIL ovat ASan- ja Debug-ohjelmia, joita ei käännetty |
+| bcc32 | HkKisaWin ja ViestiWin OK, ei varoituksia uusista tiedostoista |
+| Ajotesti HkKisaWin (testikilpailu ilman kilpailijoita) | `standings` 200 + ETag, `If-None-Match` 304, tuntematon sarja ja piste 404, osuuspolku 400, `passings` 200, haku 200, tuntematon kilpailija 404, `teams` 400 `relay_only`, `status/api` ilman avainta 401 |
+
+ViestiWiniä ei ole ajettu, eikä kumpaakaan ohjelmaa ole ajettu kilpailijoiden kanssa.
+
+**Tekemättä:**
+
+- Sarjayhdistelmät (V-API-8) `standings`-päätepisteessä: nyt 404 `class_not_found`.
+- `passings` ei rajaa piilotettuja väliaikapisteitä (`va_piilota`); siksi päätepiste on
+  commentator-roolille.
+- Välimuistin avain ei täydennä oletusarvoja (`?point=finish` ja ilman parametria ovat eri
+  avaimia; molemmat oikein, vain välimuistin osumat vähenevät).
+- Kilpailijahaku rakentaa tarvittaessa kaikkien sarjojen mallit. Koko kilpailun malli (V-VM-5)
+  kuuluu vaiheeseen 3.
+- Lukumallin rakennus tapahtuu pyyntölukon (`serviceLock`) sisällä, joten rakennuksen ajan
+  muut pyynnöt odottavat. Kuormitustesti (erä 6) näyttää, riittääkö tämä.
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa:**
+
+50. **IOF-tila** kuten ohjelman oma IOF XML (`IOFStatus`): T = OK, - ja I = Finished,
+    P/V = DidNotEnter. Ohjelma jättää M, O ja X tilaan Active, rajapinta antaa niille
+    MissingPunch, OverTime ja NotCompeting. Lisäksi `status_code` on ohjelman tilakirjain.
+51. **Aikojen esitys:** `M:SS` alle tunnin, muuten `H:MM:SS`, desimaalit pisteen jälkeen
+    katkaistuna; desimaalien määrä `laika`-asetuksesta (`laika` − 9, enintään 3).
+52. **Viestin `standings` ilman osuutta** on viimeinen osuus (joukkueen tulos).
+53. **`point=start`** listaa kaikki lähtöajalliset lähtöjärjestyksessä; `upcoming=true` vain ne,
+    joilla ei ole aikoja eikä lopputilaa ja joiden lähtöaika ei ole vielä mennyt.
+54. **`include`-rivit** tulevat sijoitettujen jälkeen numerojärjestyksessä; `point=dnf` listaa
+    hylätyt ja keskeyttäneet numerojärjestyksessä.
+55. **`split_mode=leg`:** aika edellisestä *näkyvästä* pisteestä; sija niiden kesken, joilla on
+    sija pisteessä.
+56. **Ero kärkeen** lasketaan näytetystä ajasta, ei järjestysavaimesta.
+57. **`passings`** on commentator-roolille, oletustyypit `passing` ja `correction`, `limit`
+    1–500. Tapahtuman sija on ohjelman sija tallennushetkellä (HK), ero on aina null.
+58. **Haku** palauttaa enintään 100 osumaa (`more`), nimi täsmää osana ilman kirjainkokoa
+    (vain ASCII-kirjaimet); kaikkien annettujen ehtojen pitää täsmätä. Haku on
+    commentator-roolille.
+59. **Tunnisteet** (`ids`) näytetään commentator-roolille ja sitä ylemmille, vain olemassa olevat;
+    viestissä `iof` on aina null.
+60. **Matkalla oleva** (`running`): lähtenyt, ei maaliaikaa eikä lopputilaa. Virtuaalinen sija
+    lasketaan maaliin tulleiden aikoihin.
+
+### 9.9 Erä 5: CIS-selainsovellus (tehty 2026-12-01)
+
+Luku kuvaa tehtyä (laji A). Uusi sovellus `proxy/app/cis/` (`index.html`, `app.js`,
+`style.css`, `app.json`), kirjastoton HTML, CSS ja JavaScript kuten `mobile-status`.
+Käyttöliittymä on suomeksi, `app.json` ja portaalin tekstit englanniksi (V-PRX-23).
+
+| Näkymä | Rajapinta | Päivitys |
+|---|---|---|
+| Tilanne: sarja, osuus (viesti), piste (maali, väliaikapisteet, lähtö, hylätyt ja keskeyttäneet), valinnat hylätyistä ja väliajoista | `classes/{class}/splits`, `classes/{class}/standings` tai `…/legs/{leg}/…` | 5 s; selain lähettää `If-None-Match`, ja muuttumaton sarja on 304 |
+| Rasti: ohitukset uusin ensin, sarjasuodatin | `controls`, `controls/{code}/passings?since=` | 3 s jatkaen viimeisestä `seq`-arvosta; `gap` aloittaa listan alusta |
+| Haku: nimen osa tai tunniste | `competitors?name=` ja `text_id=`, numerolla `iof_id=` ja `national_id=` | haettaessa |
+| Kilpailija (rivin napsautus): väliajat, sijat, erot, tulos, matkalla olevan juoksuaika ja virtuaalinen sija, tunnisteet | `competitors/{bib}` tai `teams/{bib}/legs/{leg}` | 5 s |
+
+Käynnistyksessä sovellus lukee `GET /api/version` ja pysähtyy selkeään ilmoitukseen, jos
+pääversio ei ole 1 (V-PRX-13), ja valitsee henkilö- tai viestipolut `domain`-kentästä. Avain on
+vain `sessionStorage`ssa samalla nimellä kuin `mobile-status`issa, ja se lähetetään
+`Authorization`-otsakkeessa (V-PRX-11). Ilman avainta sovellus toimii `auth.anonymous_roles`-
+rooleilla; 401 ja 403 avaavat avainlomakkeen. Tiedon ikä näkyy otsikossa (`generated`), ja yli
+60 s vanha tieto (`source.last_update_age_s`) korostetaan (V-PRX-17). Näkymä on URL:n
+#-osassa (`#view=passings&control=31`), joten sen voi tallentaa kirjanmerkiksi.
+
+**Välimuistiohjeet (V-PRX-15).** Aiemmin Caddy antoi `no-cache`-otsakkeen vain HTML:lle, joten
+selain saattoi päivityksen jälkeen käyttää vanhaa `app.js`:ää heuristisesta välimuistista. Nyt
+kaikki sovellustiedostot tarkistetaan joka latauksella (`no-cache`, Caddy vastaa 304 tiedoston
+ETagilla), ja tiedostot, joiden nimessä on tiiviste (`app.3f2a9c1d.js`), saavat
+`max-age=31536000, immutable`.
+
+**Testit (V-PRX-18):** `proxy/tools/e2e.py` laajennettiin. Valerajapinta antaa CIS:lle
+henkilökilpailun testidatan (`classes`, `controls`, `splits`, `standings` maalissa ja
+väliajalla, `passings`, haku ja kilpailija). Edge (headless) avaa jokaisen näkymän ja tarkistaa
+sisällön: sijat ja järjestys, tuoreen tuloksen korostus, matkalla oleva, ohitukset uusin ensin,
+hakuosuma tunnisteineen, kilpailijan väliajat ja tulos sekä avainlomake, kun ohitukset vaativat
+avaimen. Lopuksi kaikki sovelluksen tekemät pyynnöt verrataan `openapi.json`-kuvaukseen: polun on
+oltava kuvauksessa ja jokaisen kyselyparametrin dokumentoitu kyseiselle operaatiolle.
+Tarkistuksen oma koe varmistaa, että tuntematon polku ja dokumentoimaton parametri hylätään.
+Tulos 2026-12-01: 39/39. Lisäksi CIS ajettiin käsin Caddyn kautta oikeaa HkKisaWiniä vastaan
+(testikilpailu ilman kilpailijoita): kaikki neljä näkymää latautuvat ilman virheitä.
+
+**Ei tehty:** viestiä ei ole testattu selaimessa (valerajapinta on henkilökilpailu), eikä
+sovellusta ole ajettu kilpailijoiden kanssa. WebSocket tulee vaiheessa 3 (V-PRX-17:n
+uudelleenyhdistäminen koskee sitä).
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa:**
+
+61. **Käyttöliittymä on suomeksi** (kuuluttajat), sovelluksen kuvaus englanniksi.
+62. **Pollausvälit:** tilanne ja kilpailija 5 s, ohitukset 3 s. Yksi avoin näkymä tekee enintään
+    20 pyyntöä minuutissa (nopeusraja 600/min/avain).
+63. **Haun tulkinta:** pelkät numerot haetaan IOF- ja lisenssitunnisteena, muu teksti nimen osana
+    ja tekstitunnisteena; tulokset yhdistetään.
+64. **Tuore tulos** (alle 60 s, `result_age_s`) korostetaan, kärki merkitään vihreällä, ja
+    kärjen eroa ei näytetä.
+65. **Kaikki sovellustiedostot `no-cache`**, tiivisteelliset vuoden välimuistiin (V-PRX-15).
+
+### 9.10 Erä 6a: kuormitustesti loppukäyttäjien liikenteellä (tehty 2026-12-01)
+
+Luku kuvaa tehtyä ja mitattua (laji A). Omistajan päätös 2026-12-01: kuormitustyökalu tehdään
+JBang-Javalla, koska testi kohdistuu REST-rajapintaan ja simuloi loppukäyttäjien liikennettä
+(luvun 9.4 kohta 4 ratkaistu).
+
+**Tiedostot (`Tests/load/`, ohje `README.md`):**
+
+| Tiedosto | Sisältö |
+|---|---|
+| `GenerateLoadData.java` | Kilpailuhakemisto: 3000 kilpailijaa (HK) tai 3000 joukkuetta kolmella osuudella (viesti), 10 väliaikapistettä, 100 sarjaa tai yksi sarja (V-KUO-1). `KILP.DAT` kirjoitetaan ohjelman omassa tietuemuodossa (HK `Hk/HkDat.cpp`:n kenttätaulukot, viesti `Juk/vdat.cpp`:n `pack`). Kilpailu on puolivälissä: noin 60 % maalissa, 25 % matkalla, 10 % lähtemättä, 3 % keskeyttänyt ja 2 % hylätty. |
+| `LoadTest.java` | Asiakkaat virtuaalisäikeinä ja mittaukset, Markdown-raportti. Ei riippuvuuksia JDK:n ulkopuolelta. |
+| `run-load.ps1` | Yksi ajo: aineisto, ohjelma, valinnaisesti Caddy, kuorma, raportti ja siisti sulkeminen. |
+| `results/` | Paikalliset raportit; eivät ole versionhallinnassa (V-KUO-6). Seurattavat arvot (V-KUO-9) on kirjattu tähän lukuun. |
+
+Asiakkaat ovat vaiheen 2 osa V-KUO-3:sta:
+- 50 tilanteen pollaajaa kerran sekunnissa, kukin eri sarjaa (viestissä osuutta); joka kolmas
+  väliaikoineen, kaikki `If-None-Match`-otsakkeella.
+- 5 ohitusten seuraajaa `since`-parametrilla.
+- 5 kilpailijan tai joukkueen osuuden katselijaa.
+- 1 hakija.
+
+Pahimmassa tapauksessa kaikki 50 tilanteen pollaajaa kyselevät samaa 3000 kilpailijan sarjaa.
+
+**Tulokset 2026-12-01** (120 s mittaus 10 s lämmittelyn jälkeen, sama kone, Windows 11;
+ajotunnus `2026-12-01`). Tilanteen sarakkeessa on tilanteen 95. persentiili,
+suurempi kahdesta (ilman väliaikoja / väliajoin).
+
+| Ajo | Tilanne 95 % | Ohitukset 95 % | Virheet | Lukko rakennuksessa, enintään | CPU yhdestä ytimestä | Muisti |
+|---|--:|--:|--:|--:|--:|--:|
+| HK, 100 sarjaa, suoraan | 6,3 ms | 5,1 ms | 0 | 3 ms | 8 % | 73 MB |
+| HK, 100 sarjaa, Caddy | 7,9 ms | 6,2 ms | 0 | 2 ms | 8 % | 73 MB |
+| HK, 1 sarja, kaikki samaan, suoraan | 66,0 ms | 49,1 ms | 0 | 1 ms | 33 % | 76 MB |
+| HK, 1 sarja, kaikki samaan, Caddy | 72,1 ms | 24,7 ms | 0 | 4 ms | 33 % | 77 MB |
+| Viesti, 100 sarjaa, suoraan | 6,1 ms | 4,3 ms | 0 | 3 ms | 8 % | 54 MB |
+| Viesti, 100 sarjaa, Caddy | 8,1 ms | 5,6 ms | 0 | 2 ms | 8 % | 54 MB |
+| Viesti, 1 sarja, kaikki samaan, suoraan | 70,5 ms | 19,2 ms | 0 | 10 ms | 31 % | 58 MB |
+| Viesti, 1 sarja, kaikki samaan, Caddy | 74,8 ms | 38,6 ms | 0 | 20 ms | 29 % | 58 MB |
+
+Kaikki ajot täyttävät V-KUO-5:n rajat (tilanne alle 200 ms, ei virheitä, lukko enintään
+20 ms). Ohjelma avaa 3000 kilpailijan aineiston ja on valmis sekunnissa.
+
+**Havainnot:**
+
+1. **Viestin lukko oli rajalla** (korjattu, luku 9.11). Yhden 3000 joukkueen osuuden rakennus piti lukkoa 10–20 ms.
+   HK:ssa vastaava oli 1–4 ms. Ero syntyy siitä, että `VSeuranta` purkaa jokaisen joukkueen
+   `GETREC`illä ja laskee `jtulos`-avaimet lukon sisällä, kun HK lukee tietueen paikallaan.
+   Avainten laskennan voi siirtää lukon ulkopuolelle kopioimalla tarvittavat ajat ensin.
+   Tämä on syytä tehdä ennen vaihetta 3, koska tulosvirta lisää rakennuksia.
+2. **304-vastauksia on vähän** (alle 1 %). Tilanteen ETag vaihtuu joka sekunti, koska
+   vastauksessa on kellosta riippuva `result_age_s` (V-VM-8), ja asiakas kyselee kerran
+   sekunnissa. Välimuisti toimii silti: sama vastaus muodostetaan sarjaa kohden kerran
+   sekunnissa, ja muut saavat sen välimuistista (osumia noin 95 %).
+3. **Pyynnöt käsitellään yksi kerrallaan** (`serviceLock`). Isossa sarjassa yksi vastaus on
+   satoja kilotavuja, ja muut pyynnöt odottavat sen kirjoitusta. Siksi ohitusten ja kilpailijan
+   viiveet kasvavat pahimmassa tapauksessa (95. persentiili 20–50 ms). Raja täyttyy, mutta
+   rinnakkainen käsittely (esim. lukko vain välimuistin ja mallin varaukselle) on luonteva
+   parannus myöhemmin.
+4. **Prosessorikuorma** on noin 8 % yhdestä ytimestä tavallisessa tapauksessa ja noin 30 %
+   pahimmassa. Muisti kasvaa ajon aikana 5–15 MB (välimuisti ja mallit).
+5. Caddy lisää viivettä noin 1–2 ms.
+
+**Generaattorin ja ajon aikana löydetyt virheet** (korjattu tässä erässä):
+- `HkSeuranta` ja `VSeuranta` eivät täyttäneet nimen osia (`first_name`, `last_name`) eivätkä
+  viestin joukkueen nimeä ja numeroa (erän 4 puute; valerajapintaa käyttänyt e2e-testi ei
+  huomannut sitä). Korjattu, ja `hk-rest-ranks`- ja `juk-rest-ranks`-ydintestit tarkistavat ne
+  nyt.
+
+**Ei tehty (erä 6b ja myöhemmin):**
+- Tulosvirta nykyisen tiedonsiirron kautta (V-KUO-2): tehty erässä 6b (luku 9.12).
+- Turvallisuus, WebSocket ja dokumentit (vaiheet 3 ja 4).
+- GitHub Actionsin `workflow_dispatch`-työnkulku itse ylläpidetylle ajokoneelle (V-KUO-6).
+- Vertailumittaus nykyisellä toteutustavalla (V-KUO-8).
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa:**
+
+66. **Kuormitusajon `restapi.xml`** sallii 256 yhteyttä ja käytännössä rajattoman pyyntömäärän,
+    koska kaikki asiakkaat tulevat samasta osoitteesta ilman avainta.
+67. **Ajojen järjestys ja kesto:** 120 s mittaus 10 s lämmittelyn jälkeen, kahdeksan ajoa
+    (kaksi domainia, kaksi muunnelmaa, suoraan ja Caddyn kautta).
+68. **Hyväksyntä** tarkistetaan työkalussa (paluukoodi), muisti ja prosessori vain raportoidaan.
+
+### 9.11 Viestin lukkoajan korjaus (tehty 2026-12-01)
+
+Omistajan päätös 2026-12-01: korjaus tehdään ennen tulosvirtaa (6b). `VSource::copyClass`
+(`Juk/VRest.cpp`) kopioi nyt lukkojen (`tall_CriticalSection`, `kilpdat_CriticalSection`) aikana
+vain sarjan jäsenten pakatut tietueet `kilparr`ista (yksi `memcpy` tietuetta kohden). Purku
+(`unpack`), sarjan tarkistus ja `VSeuranta`n kentät ja `jtulos`-avaimet lasketaan kopiosta lukkojen
+vapauttamisen jälkeen (V-SUO-1). Laskenta lukee tietueen lisäksi vain `Sarjat`- ja
+`kilpparam`-tietoja, kuten HK:n lukumallikin lukee ne.
+
+| Viesti, 1 sarja, kaikki samaan | Lukko ennen | Lukko jälkeen | Rakennus jälkeen | Tilanne 95 % ennen / jälkeen |
+|---|--:|--:|--:|--:|
+| suoraan | 10 ms | 1 ms | 14 ms | 70,5 / 64,2 ms |
+| Caddyn kautta | 20 ms | 2 ms | 12 ms | 74,8 / 79,8 ms |
+
+Ajotunnus `2026-12-01b`. Sisältö tarkistettiin ajetusta
+ViestiWinistä (osuuden 3 tilanne: 636 maaliin tullutta kuten statuksessa, nimet ja joukkueet
+oikein). Vastausaikoihin korjaus ei juuri vaikuta, koska ne määräytyvät suuren vastauksen
+kirjoituksesta (havainto 3).
+
+**Oma ratkaisu, jonka omistajan pitää vahvistaa:**
+
+69. **Sarjamäärittelyt (`Sarjat`) luetaan viestin rivejä laskettaessa ilman lukkoa.** Ne
+    muuttuvat vain, kun käyttäjä muokkaa sarjoja; silloin yksittäinen rakennus voi käyttää osin
+    vanhaa määrittelyä, ja seuraava rakennus korjaa sen (sarjojen tallennus kasvattaa versiota,
+    luku 9.6).
+
+### 9.12 Erä 6b: tulosvirta tiedonsiirron kautta (tehty 2026-12-01)
+
+Luku kuvaa tehtyä ja mitattua (laji A). Kuormitustestiin on lisätty tulosvirta (V-KUO-2).
+Omistajan päätös 2026-12-01: kuormitusraportteja ei tallenneta versionhallintaan. Seurattavat
+arvot on määritelty vaatimuksessa V-KUO-9, ja ne sekä havainnot kirjataan tähän dokumenttiin.
+Erän 6a raportit poistettiin versionhallinnasta, ja `Tests/.gitignore` jättää
+`load/results/`-hakemiston pois.
+`Tests/load/ResultStream.java` toimii maalikoneena. Se lähettää ohjelmalle väli- ja maaliaikoja,
+korjauksia ja tilamuutoksia ohjelman omalla UDP-tiedonsiirrolla, kuten toinen työasema
+(`doc/arkkitehtuuri/tiedonsiirto.md`). Ohjelma tallentaa paketit tavallista vastaanottopolkuaan
+(`tarkcom` → `tallenna`), joten muutoskoukut, tapahtumapuskuri ja lukumallit näkevät oikeita
+tallennuksia. Ohjelmaan ei tarvittu muutoksia lähettäjää varten.
+
+**Toteutus (`Tests/load/`, ohje `README.md`):**
+
+| Osa | Sisältö |
+|---|---|
+| `ResultStream.java` | Lukee kilpailun tilan `KILP.DAT`ista ja lähettää tallennukset UDP-yhteydelle. Kuori `STX`, vastausportti ja konetunnus; kehys `SOH`, id, 255−id, luokka, pituus ja 16-bittinen tarkistussumma; aluksi ALKUT; yksi kuittaamaton paketti kerrallaan, NAKin jälkeen uusinta 5 ms:n tauon jälkeen. HK: `VAIN_TULOST` (aika ja tila). Viesti: `VAIN_TULOST` (aika) ja `TARKT` (tila). Noin 90 % uusia väli- tai maaliaikoja, 5 % aiemman ajan korjauksia, 5 % keskeytyksiä. |
+| `GenerateLoadData.java` | `--udp-port` lisää `laskenta.cfg`:hen vastaanottavan yhteyden `YHTEYS1=UDPI:15901:AUTO`; `--no-api` jättää `RESTAPI`-rivin pois. Edellisen ajon `COMFILE.DAT` poistetaan. |
+| `run-load.ps1` | `-Stream` ajaa tulosvirran kuormituksen aikana. Tasainen virta 20/s koko ajon ajan, purske 100/s 60 s:n ajan alkaen 30 s mittauksen alusta. `-NoApi` ajaa saman virran ilman rajapintaa ja asiakkaita vertailuksi (V-KUO-4). |
+| `LoadTest.java` | Raportti viittaa tulosvirran raporttiin. |
+
+Tulosvirran raportti (`…-results.md`) kertoo vaiheittain toteutuneen tahdin, jäljessäolon,
+kuittausviiveen (lähetyksestä ACKiin, NAK-uusinnat mukana) ja näkyvyysviiveen (lähetyksestä
+siihen, että ohitus näkyy `controls/all/passings`-vastauksessa, kysely 50 ms:n välein). Ajo
+epäonnistuu, jos jokin aikatallennus ei tule näkyviin.
+
+**Tulokset 2026-12-01** (120 s mittaus 10 s lämmittelyn jälkeen, sama kone;
+ajotunnus `2026-12-01c`, ohjelmat erän 6b koodista). Kuormitusasiakkaat ovat samat kuin luvussa 9.10.
+
+| Ajo | Tilanne 95 % | Virheet | Lukko enintään | Rakennuksia | CPU | Tahti tasainen / purske | ACK 95 % tasainen / purske | Näkyvyys 50 % / 95 % |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| HK, 100 sarjaa, suoraan | 5,4 ms | 0 | 2 ms | 1416 | 13 % | 16,1 / 16,1 /s | 66 / 67 ms | 148 / 173 ms |
+| HK, 1 sarja, kaikki samaan, suoraan | 106,6 ms | 0 | 14 ms | 485 | 54 % | 16,2 / 16,1 /s | 66 / 66 ms | 151 / 217 ms |
+| HK, 1 sarja, kaikki samaan, Caddy | 101,5 ms | 0 | 13 ms | 486 | 53 % | 16,1 / 16,1 /s | 66 / 66 ms | 153 / 207 ms |
+| HK, 1 sarja, ilman rajapintaa | – | – | – | – | – | 15,9 / 15,9 /s | 67 / 67 ms | – |
+| Viesti, 100 sarjaa, suoraan | 6,6 ms | 0 | 1 ms | 1507 | 14 % | 20,0 / 32,6 /s | 0 / 35 ms | 38 / 64 ms |
+| Viesti, 1 sarja, kaikki samaan, suoraan | 108,9 ms | 0 | 3 ms | 1201 | 72 % | 20,0 / 32,3 /s | 0 / 38 ms | 47 / 118 ms |
+| Viesti, 1 sarja, kaikki samaan, Caddy | 161,6 ms | 0 | 4 ms | 1209 | 77 % | 20,0 / 31,3 /s | 0 / 40 ms | 50 / 127 ms |
+| Viesti, 1 sarja, ilman rajapintaa | – | – | – | – | – | 20,0 / 32,2 /s | 0 / 36 ms | – |
+
+Näkyvyysviive on tasaisen vaiheen arvo. Muut V-KUO-9:n arvot:
+
+| Ajo | Tilanne 99 % / suurin | Rakennus keskim. / suurin | Lukko keskim. | Vanhentuneet vastaukset | Osumat / ohitukset | Muistin kasvu | Jäljessä purskeen lopussa | Näkymättömät / jumit |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| HK, 100 sarjaa, suoraan | 7,5 / 34 ms | 0 / 16 ms | 0 ms | 1 | 6459 / 358 | 5 MB | 52 s | 0 / 0 |
+| HK, 1 sarja, suoraan | 135 / 210 ms | 16 / 35 ms | 9 ms | 6053 | 6515 / 310 | 10 MB | 52 s | 0 / 0 |
+| HK, 1 sarja, Caddy | 129 / 164 ms | 16 / 44 ms | 9 ms | 6042 | 6515 / 310 | 10 MB | 52 s | 0 / 0 |
+| Viesti, 100 sarjaa, suoraan | 16 / 25 ms | 0 / 14 ms | 0 ms | 0 | 6459 / 366 | 8 MB | 40 s | 0 / 0 |
+| Viesti, 1 sarja, suoraan | 134 / 200 ms | 16 / 60 ms | 0 ms | 3456 | 6506 / 319 | 16 MB | 41 s | 0 / 0 |
+| Viesti, 1 sarja, Caddy | 201 / 578 ms | 17 / 73 ms | 0 ms | 3716 | 6504 / 319 | 16 MB | 41 s | 0 / 0 |
+
+Tilanteen sarakkeissa on suurempi kahdesta (ilman väliaikoja / väliajoin). Jäljessäolo on se,
+kuinka paljon purskeen aikataulusta jäi lähettämättä purskeen loppuun mennessä (purskeen
+pituus 60 s). Kaikki ajot täyttävät V-KUO-5:n rajat: tilanne alle
+200 ms, ei virheitä, lukko enintään 20 ms. Jokainen aika ja korjaus tuli näkyviin ohitusvirtaan.
+Kuittausviive on rajapinnan kanssa sama kuin ilman sitä: HK:ssa 95. persentiili 66 / 67 ms,
+viestin purskeessa 38 / 36 ms. Tallennusviiveen raja (kasvu enintään 50 ms) täyttyy siis tällä
+mittarilla (oma ratkaisu 72).
+
+**Havainnot:**
+
+1. **Ohjelman vastaanotto rajoittaa tahtia, ei rajapinta.** Vastaanottosäie kuittaa paketin,
+   kun se mahtuu saapuvien jonoon, mutta muilla kuin RS-yhteyksillä jonossa on yksi paikka
+   (`addseur`, `Tp/TpComY.cpp`). `tarkcom` tyhjentää paikan ja nukkuu sitten, kun paikka on
+   tyhjä: HK 50 ms (`Hk/HkCom32.cpp`) ja viesti 15 ms (`Juk/VCom.cpp`). Siksi HK ottaa vastaan
+   noin 16 tallennusta sekunnissa eikä saavuta edes tasaista 20/s:a. Viesti saavuttaa 20/s:n,
+   mutta purskeessa vain noin 32/s:n. Tahti on sama ilman rajapintaa. V-KUO-2:n 100/s:n purske
+   ei toteudu yhden yhteyden kautta kummassakaan ohjelmassa. Useampi yhteys ei auta, koska paikka
+   on yhteinen koko ohjelmalle (laji A, mitattu; lähdekohta `tiedonsiirto.md`, luku "Kehys ja
+   kuittaus"). Tahdin nostaminen vaatisi muutoksen tiedonsiirtoon (oma ratkaisu 71).
+2. **Viestin lukko nousi tulosvirran aikana 44 ms:iin** (koeajo). Syy oli kopiopuskurin
+   varaus (`raw.resize`, noin 2,3 MB 3000 joukkueella) lukon sisällä: kun HTTP-säikeet varaavat
+   samalla muistia, varaus ja sivujen nollaus venyvät. Puskuri varataan nyt ennen lukkoja
+   (`Juk/VRest.cpp`, `kilprecsize` on kiinteä käynnistyksen jälkeen). Korjauksen jälkeen lukko on
+   enintään 4 ms.
+3. **HK:n lukko oli 3000 kilpailijan sarjassa tulosvirran aikana 9–14 ms** (korjattu,
+   ajotunnus `2026-12-01d`). Ilman muutoksia se oli 1–4 ms, ja 100 sarjan ajossa 2 ms. HK laski
+   rivit (`hkSeurantaRivi`) lukon sisällä, ja kuorman aikana muistinvaraukset ja suoritin
+   kilpailivat HTTP-säikeiden kanssa. Nyt `HkSource::copyClass` (`Hk/HkRest.cpp`) varaa
+   kopio-oliot ennen lukkoja (konstruktorit varaavat vaihe- ja väliaikataulukot) ja kopioi lukon
+   alla vain sarjan tietueet `kilptietue::operator=`-sijoituksella. Sijoitus kopioi kentät
+   valmiisiin taulukoihin varaamatta muistia. Rivit lasketaan kopioista lukkojen vapauttamisen
+   jälkeen. Jos vaihe vaihtuu laskennan aikana, rakennus hylätään (oma ratkaisu 74). Sisältö
+   tarkistettiin ajetusta HkKisaWinistä: 3000 kilpailijan sarjan tilanteessa on 1775 sijoitettua
+   kuten statuksessa, järjestys on aikajärjestys, ja nimet ja väliajat ovat mukana.
+
+   | HK, tulosvirran kanssa | Lukko keskim. / enintään ennen | jälkeen | Rakennus keskim. / enintään jälkeen | Tilanne 95 % ennen / jälkeen |
+   |---|--:|--:|--:|--:|
+   | 100 sarjaa, suoraan | 0 / 2 ms | 0 / 2 ms | 0 / 16 ms | 5,4 / 5,8 ms |
+   | 1 sarja, kaikki samaan, suoraan | 9 / 14 ms | 0 / 2 ms | 17 / 35 ms | 106,6 / 102,6 ms |
+   | 1 sarja, kaikki samaan, Caddy | 9 / 13 ms | 0 / 2 ms | 17 / 39 ms | 101,5 / 103,9 ms |
+
+   Tulosvirta ei muuttunut: tahti 16,0/s, kuittausviiveen 95. persentiili 66–67 ms rajapinnan
+   kanssa ja 67 ms ilman, näkyvyysviiveen mediaani 148–159 ms. Kaikki tallennukset tulivat
+   näkyviin, eikä jumeja ollut. Muistin kasvu oli ennallaan (5 MB / 11 MB).
+4. **Vanhentuneita vastauksia** (`stale_answers`) on 1 sarjan ajoissa 3000–6000: pollaaja saa
+   edellisen mallin, kun uusi rakennus on kesken (V-VM-5). Viesti-Caddy-ajossa tilanteen
+   99. persentiili oli 200 ms ja suurin 578 ms. Prosessori oli 77 % yhdestä ytimestä
+   (pahin tapaus).
+5. **Pakettinumeroiden kierto toimii:** yksi ajo lähetti 2000–3700 pakettia, eli numerot
+   kiersivät 255:n yli useasti, ilman jumeja.
+
+**Ei tehty:** tilamuutokset eivät näy ohitusvirrassa, joten niiden näkyvyyttä ei mitata.
+Tallennusviivettä ei mitata ohjelman sisältä: ohitusten `recorded_at` on sekunnin
+tarkkuudella. Rinnakkaista lähetystä usealta koneelta ei ole, koska saapuvien paikka on yhteinen.
+
+**Omat ratkaisut, jotka omistajan pitää vahvistaa:**
+
+70. **Tulosvirran sekoitus ja tahti:** 90 % uusia aikoja, 5 % korjauksia, 5 % keskeytyksiä.
+    Purske alkaa 30 s mittauksen alusta. Jäljelle jäänyt jono puretaan purskeen jälkeen, ja ajo
+    pysähtyy kellon mukaan.
+71. **Ohjelman vastaanottotahtia ei muuteta tässä erässä.** V-KUO-2:n 100/s:n purske jää
+    toteutumatta nykyisellä tiedonsiirrolla (havainto 1). Tahdin nosto (esimerkiksi `tarkcom`in
+    odotus vain tyhjällä jonolla, tai useampi saapuvien paikka) on tiedonsiirron muutos, joka
+    kuuluu tiedonsiirron korjauskokonaisuuksiin eikä REST-työhön.
+72. **Tallennusviiveen vertailu tehdään kuittausviiveellä.** Seuraavan paketin kuittaus odottaa,
+    että `tarkcom` on käsitellyt edellisen (tallennus, muutoskoukut), joten kuittausviive kasvaa,
+    jos rajapinta hidastaa tallennusta. Vertailuajo on sama virta ilman `RESTAPI`a.
+73. **Näkyvyys mitataan ohjelman omasta portista** myös Caddy-profiilissa, jotta välityspalvelimen
+    välimuisti ei vaikuta mittaukseen.
+74. **HK:n rivit lasketaan lukon ulkopuolella** (havainto 3). `Sarjat`-, `pvparam`- ja
+    `kilpparam`-tiedot luetaan ilman lukkoa kuten viestissä (ratkaisu 69). Aktiivinen vaihe
+    (`k_pv`) luetaan lukon alla; jos se on laskennan jälkeen eri tai vaiheen vaihto on käynnissä,
+    rakennus hylätään ja tehdään uudelleen seuraavalla pyynnöllä.
+
+### 9.13 Kilpailun toisto (tehty 2026-12-01)
+
+Luku kuvaa tehtyä ja ajettua (laji A). Työkalu toistaa oikean, päättyneen HK-kilpailun tulokset
+HkKisaWiniin valitulla nopeudella, jotta kisan etenemistä voi seurata rajapinnan ja sen
+sovellusten (CIS, mobiilitila) kautta. Se on kokeilu- ja esittelytyökalu, ei mittaus; mittaukset
+ovat luvuissa 9.10–9.12.
+
+| Tiedosto (`Tests/load/`) | Sisältö |
+|---|---|
+| `replay-results.py` | `prepare`: kilpailukansion kopio ilman tuloksia (ajat, sijat ja tilat T/K/H nollattu; muut tilat, kuten E, säilyvät), `laskenta.cfg` (`RESTAPI=1`, `YHTEYS1=UDPI:15901:AUTO`), `restapi.xml` ja `Init.cfg`. `send`: alkuperäiset väli- ja maaliajat sekä tilat `VAIN_TULOST`-sanomina kisan aikajärjestyksessä, tiivistettynä annettuun aikaan; tila T 60 s, H 120 s ja K 300 s kisa-aikaa kilpailijan viimeisen ajan jälkeen. `check`: ohjelman `KILP.DAT` vastaa lähdettä. Python 3.8+, ei paketteja. |
+| `run-replay.ps1` | Koko ajo: alkutila, ohjelma, valinnaisesti Caddy (`-Proxy`), toisto ja tarkistus. Ohjelma jää käyntiin katselua varten (`-Close` sulkee). |
+
+Käyttöohje: `Tests/load/README.md`, luku "Replay of a competition".
+
+**Ajot 2026-12-01** (commit 9869c7d:n binäärit): yösuunnistus, 159 kilpailijaa, 36 sarjaa ja 490
+tallennusta. 10 minuutin toisto (18-kertainen nopeus) ja 1 minuutin toisto Caddyn kautta
+(180-kertainen, noin 8 tallennusta sekunnissa). Lopputila vastasi lähdettä kaikilla
+kilpailijoilla. Rajapinnan `status`-näkymän luvut vastasivat lähteen tiloja (140 tulosta, 5
+keskeyttänyttä, 1 hylätty).
+
+**Havainto:** 10 minuutin ajossa ohjelma ei kuitannut yhtä tallennusta (457/490) kahden sekunnin
+odotusajassa eikä uuden ALKUT-kättelyn jälkeen. Ohjelma ja rajapinta toimivat koko ajan, eikä
+ohjelmassa ollut avoinna ilmoitusikkunaa. Kun samaa tallennusta yritettiin hetken kuluttua
+uudelleen, se meni läpi. Myös loput tallennukset menivät läpi. Syytä ei selvitetty. Työkalun
+oletusodotusaika on siksi 10 s, ja keskeytynyt toisto jatkuu `--skip`-parametrilla. Ensimmäisessä
+yrityksessä HkKisaWin sulkeutui hallitusti (REST-loki `stopped`). Samaan aikaan työkalun
+ensimmäinen versio lähetti liian pitkiä sanomia (ALKUT 9 tavua, `VAIN_TULOST` 26 tavua).
+Yhteyttä sulkeutumiseen ei todettu, koska sulkeutuminen saattoi johtua myös ikkunasta tehdystä
+sulkemisesta. Kumpikin on syytä selvittää, ennen kuin vastaanoton toimintavarmuudesta tehdään
+päätelmiä.
+
+## 10. Vaihe 3 (WebSocket ja tilannekuva): aloitus
+
+Kirjattu 2026-12-02. Luvut 10.1 ja 10.3 kuvaavat nykyistä koodia (laji A, luettu revisiosta
+5bd5e53), luvut 10.2 ja 10.4 suunniteltua työtä (laji E) ja luku 10.5 tehtyä erää (laji A).
+
+### 10.1 Lähtötilanne
+
+- Haara `feature/rest-api-phase3` tehtiin commitista 5bd5e53 (vaiheen 2 haaran kärki, pull
+  request #114). Vaiheen 3 ali-issue on #115 ja pull request #116 (avattu 2026-12-02). Koska
+  haara sisältää vaiheet 1 ja 2, #116 arvioidaan #113:n ja #114:n jälkeen; siihen asti sen
+  diffissä näkyvät myös niiden muutokset.
+- Valmiina vaiheesta 1: `websocketAccept` (`Tp/RestHash`), asetukset `websocket.max_clients`,
+  `ping_interval_s`, `max_queue` sekä `safety.*` ja `cache.snapshot_interval_ms`
+  (`Tp/RestConfig`), OpenAPI:n `features.websocket` ja `websocket_protocol`, AsyncAPI-luonnos
+  (117 riviä) ja Caddyfilen tyhjäkäyntiraja WebSocketille (V-PRX-7 a).
+- Valmiina vaiheesta 2: tapahtumapuskuri ja sen lukko (`Tp/RestEvents`, `EventLog` tiedostossa
+  `Tp/RestChanges`), tapahtumat tallennuspolulta molemmissa domaineissa, `passings`-muoto
+  (V-PST-1), luokkakohtaiset lukumallit ja vastausvälimuisti.
+- Puuttuu: WebSocket-yhteys palvelimessa, JSON-lukija (V-ARK-4), koko kilpailun lukumalli
+  (V-VM-5), `safety/*`, `expected`, johdetut tapahtumat, Tilannekuva-sovellus ja
+  WebSocket CIS-sovelluksessa. Sovittimet eivät tuota `punch`-tapahtumia (V-WS-6) eivätkä
+  merkitse tapahtumaan rastin ohituskertaa.
+
+### 10.2 Ehdotettu eräjako
+
+| Erä | Sisältö | Vaatimukset |
+|---|---|---|
+| 1. Puhtaat yksiköt | JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit ja palvelimen viestit (luku 10.5). | V-ARK-4, V-WS-1, V-WS-3, V-WS-4, V-VER-5, V-TST-5 |
+| 2. WebSocket palvelimessa | `GET /api/v1/ws` reittitaulukkoon ja kuvauksiin. Päivitys `RestServer`issa: todennus avaimella (`Authorization` tai `?key=`, vähimmäisrooli `commentator`), `hello`, tilaukset, puskurin tapahtumat `since`-arvosta tai `gap`, uudet tapahtumat, ping/pong ja sulku, `max_clients`, lähetysjonon raja ja hitaan asiakkaan katkaisu. Ohituskerta (`occurrence`) ja `punch`-tapahtuma sovittimiin. AsyncAPI valmiiksi. | V-WS-1–8, V-VER-5, V-SPEC-8, V-PRX-7 |
+| 3. Koko kilpailun lukumalli | Kevyt taulukko kaikista kilpailijoista (viestissä osuuksien juoksijoista): rata, lähtöpaikka, lähtöaika, viimeisin havainto, maaliaika, tila, kortti ja kortin luenta. Rakennetaan taustasäikeessä enintään kerran `cache.snapshot_interval_ms` välein. Poiminta `Hk/HkSeuranta.cpp`:hen ja `Juk/VSeuranta.cpp`:hen. | V-VM-5, V-VM-6, V-VM-8, V-ARK-1 |
+| 4. Tilannekuvan päätepisteet | `safety/summary`, `safety/in-forest`, `safety/last-seen`, viestin `safety/changeover`; myöhässä- ja epäselvä-säännöt puhtaana yksikkönä; `stale`. `controls/{code}/expected` ja johdettu `new_leader`, jos ne mahtuvat (S). | V-TUR-1–6, V-TUR-9–15, V-PST-6–7 (S), V-SRJ-8 (S) |
+| 5. Sovellukset | Tilannekuva `proxy/app/dashboard/` (rooli `safety`), WebSocket CIS-sovellukseen (uudelleenyhdistys ja `since`), valinnainen IP-rajaus Caddyfileen, päästä päähän -testit Caddyn kautta. | V-PRX-13, V-PRX-16–18 |
+| 6. Kuormitustesti | 10 WebSocket-asiakasta ja 5 tilannekuvan pollaajaa nykyisten asiakkaiden lisäksi, tulosvirran kanssa, suoraan ja Caddyn kautta. WebSocket-viive tallennuksesta viestiksi (alle 500 ms). | V-KUO-3, V-KUO-7, V-KUO-9, V-WS-5, V-PRX-9 |
+
+S-prioriteetin kohdat (V-TUR-7, V-TUR-8, V-TUR-16, V-WS-6b, V-WS-6d) jätetään vaiheen jälkeen,
+ellei sovellus tarvitse niitä.
+
+### 10.3 Kytkentäkohdat revisiossa 5bd5e53
+
+| Tarve | Kohta |
+|---|---|
+| Yhteyden säie | `com/RestServer.cpp`: yksi säie yhteyttä kohden, enintään `server.max_connections`. WebSocket-yhteys jää omaan säikeeseensä päivityksen jälkeen. |
+| Palvelun lukko | Palvelin sarjallistaa `RestService`-kutsut omalla lukollaan. WebSocket-säie ei saa pitää sitä odottaessaan, joten tapahtumat luetaan suoraan `EventLog`ista, jolla on oma spin-lukko. |
+| Tapahtumat | `EventLog::append` tallennuspolulla (`Hk/HkRest.cpp`, `Juk/VRest.cpp`), luku `EventLog::query`. |
+| Ohituskerta | `Event::occurrence` lisättiin erässä 1 tietueen täytetavuun (koko pysyi 192 tavuna; erän 2 `badge` kasvatti sen 200 tavuun); sovittimet täyttävät sen erässä 2 samasta pistetaulukosta kuin `standings`-pistetunnisteet. |
+| Päivityspyyntö | `RestService`: reitti ja todennus kuten muissa pyynnöissä; vastaus 101 tehdään palvelimessa (`wsAcceptResponse`). |
+
+### 10.4 Päätettävää ennen erää 2
+
+**Päätetty 2026-12-02:** kohdat 1–5 ehdotusten mukaan (luku 10.6).
+
+1. **Uusien tapahtumien herätys.** Ehdotus: WebSocket-säie tarkistaa `EventLog`in `lastSeq`-arvon
+   100 ms välein odottaessaan asiakkaan dataa (`select`-aikakatkaisu). Tallennuspolkuun ei tule
+   uutta kutsua, ja viive pysyy selvästi alle 500 ms:n (V-WS-5). Vaihtoehto on Windows-tapahtuma,
+   joka herätetään jokaisessa tallennuksessa.
+2. **Yhteyksien määrä.** WebSocket-yhteydet lasketaan sekä `server.max_connections`- että
+   `websocket.max_clients`-rajaan. Ylitys `max_clients`-rajassa: 503 ennen päivitystä.
+3. **Johdetut tapahtumat (V-PST-6, S).** Ehdotus: vain `new_leader` vaiheessa 3, koska
+   vaatimusten esimerkki (luku 12) käyttää sitä; `top_n` ja `vip_passing` myöhemmin.
+4. **`punch`-tapahtuma (V-WS-6, K28).** Ehdotus: oletus pysyy, eli vain tallennetut väliajat
+   (EXTRA-sanomaa ei käytetä). `punch` julkaistaan samalla tallennuksella ennen `passing`ia
+   (V-WS-6a).
+5. **Tilannekuva-sovelluksen polku.** Ehdotus: `proxy/app/dashboard/` kuten V-PRX-16. Nykyinen
+   `mobile-status` jää ennalleen.
+
+### 10.5 Erä 1: puhtaat yksiköt (tehty 2026-12-02)
+
+Luku kuvaa tehtyä koodia (laji A).
+
+| Yksikkö (`Tp/`) | Sisältö |
+|---|---|
+| `RestJsonReader` | Yleinen JSON-lukija (V-ARK-4): koko teksti yhtenä arvona, UTF-8-tarkistus, escapet UTF-8:ksi (yksinäinen korvausmerkki on virhe), toistuva avain on virhe, rajat koolle, syvyydelle ja arvojen määrälle. Solmut yhdessä vektorissa (C++03), `JsonRef`-kahva hakuihin. |
+| `RestWebSocket` | Kättelyn tarkistus (GET ja HTTP/1.1, `Upgrade`, `Connection`, versio 13 tai 426, avain 16 tavua Base64:nä) ja aliprotokolla (V-VER-5: tarjotuista oltava `tulospalvelu.v1`, muuten 403; ilman tarjousta oletus ilman otsaketta); 101-vastaus. Asiakkaan kehykset: maskaus pakollinen, varatut bitit, ohjauskehysten rajat, pirstotut tekstiviestit, ping ja pong välissä, pituuden lyhin muoto, UTF-8, viestin enimmäiskoko, sulkukoodit (RFC 6455 7.4). Palvelimen kehykset ja sulkukehys. |
+| `RestSubscribe` | Asiakasviestit `subscribe`, `unsubscribe` ja `ping` (V-WS-3), pistetunnisteet `start`, `finish`, `{code}` ja `{code}.{n}` (V-API-4), luokat nimellä tai tunnisteella (V-API-8), tyypit. Tilauksen tila ja suodatin: mitään ei lähetetä ennen ensimmäistä tilausta, tyhjä joukko tarkoittaa kaikkia, `unsubscribe` ilman listoja päättää tilauksen. Palvelimen viestit `hello` (V-VER-5), `subscribed`, tapahtuma (V-WS-4), `gap`, `pong` ja `error`. |
+
+Muut muutokset: `Event::occurrence` (`Tp/RestEvents.h`) ja `writeEventFields`
+(`Tp/RestPassings`), jonka `passings` ja WebSocket jakavat, jotta tapahtuman muoto on sama
+(V-WS-4).
+
+**Testit:** `Tests/rest/RestJsonReaderTest.cpp`, `RestWebSocketTest.cpp` (RFC 6455:n
+kättely- ja kehysesimerkit, 14 virhetapausta) ja `RestSubscribeTest.cpp`. g++ (WSL, kolme tapaa):
+174 testitapausta läpi. MSVC Release ja Debug: 184 läpi, ei varoituksia testiohjelman
+ulkopuolella. bcc32 (`-w`, erilliskäännös): uudet yksiköt kääntyvät. bcc32 löysi saman virheen
+kuin vaiheessa 1: nimettömän nimiavaruuden funktio ei näe `rest`-nimiavaruuden funktiota
+(E2268), joten kutsu on muodossa `rest::equalsIgnoreCase`. Yksiköitä ei ole vielä lisätty
+GUI-projekteihin; se tehdään erässä 2.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+75. **Tilauksen semantiikka.** Tilaukset kasautuvat, ja tyhjä joukko tarkoittaa kaikkia myös
+    silloin, kun sen viimeinen kohta on poistettu. Ennen ensimmäistä `subscribe`-viestiä ei
+    lähetetä tapahtumia.
+76. **`{code}` tarkoittaa koodin ensimmäistä ohitusta**, kuten `standings`-pistetunnisteissa.
+    Tapahtuma, jonka ohituskertaa ei tiedetä, vastaa koodin kaikkia ohituksia.
+77. **Virheellinen asiakasviesti ei katkaise yhteyttä**: palvelin vastaa `error`-viestillä.
+    Protokollavirhe (esim. maskaamaton kehys, binääridata) katkaisee yhteyden RFC 6455:n
+    sulkukoodilla.
+
+### 10.6 Erä 2: WebSocket palvelimessa (tehty 2026-12-02)
+
+Luku kuvaa tehtyä koodia (laji A). Luvun 10.4 ehdotukset 1–5 hyväksyttiin 2026-12-02
+sellaisinaan.
+
+| Kohta | Toteutus |
+|---|---|
+| Reitti | `GET /api/v1/ws` (`R_V1_WS`, `openWebSocket`), rooli `commentator` (myös `safety`). Avain otsakkeessa tai `?key=`-parametrissa vain tällä reitillä (V-WS-2); lokissa avain peitetään kuten ennen (V-PRX-12). |
+| Päivitys | `RestService::handle`: `wsCheckUpgrade`, 426 (`Upgrade`- ja `Sec-WebSocket-Version`-otsakkeet), 403 tuntemattomalle aliprotokollalle, 503 `not_ready` ennen alkulatausta, 503 `too_many_clients`, kun `websocket.max_clients` täyttyy (0 = pois päältä). Hyväksytty päivitys palauttaa 101-otsakkeet ja yhteyden tilan (`WsSession`). `features.websocket` on `true`, kun `max_clients` > 0. |
+| Yhteyden logiikka | `RestService::wsOpen` (`hello`), `wsText` (tilaukset, `pong`, `error`, jatko `since`-arvosta), `wsPoll` (uudet tapahtumat kursorista, enintään 200 kerralla), `wsClosed`. Puskurista jatketaan vain, jos tapahtumat ovat yhä tallessa ja niitä on enintään `websocket.max_queue`; muuten lähetetään `gap`. Jos asiakas on jäänyt yli `max_queue` tapahtumaa jälkeen, yhteys suljetaan koodilla 1008. Kortin numero (`card`) näytetään vain `safety`-roolille (V-WS-6). |
+| Palvelin | `com/RestServer.cpp`: päivityksen jälkeen yhteyden säie jää `wsLoop`-silmukkaan: kehykset 100 ms:n jaksoissa, palvelun kutsut lukon alla, ping `websocket.ping_interval_s` välein ja sulku, jos pongia ei tule seuraavaan pingiin mennessä. Protokollavirhe suljetaan RFC 6455:n koodilla. Päivityspyynnön perässä samassa paketissa tulleet kehykset käsitellään (`HttpRequestParser::remaining`). `stop()` antaa WebSocket-säikeille 500 ms aikaa lähettää sulkukehys (1001). Lokiin kirjoitetaan `ws_open` ja `ws_close <syy> messages=<n>`. |
+| Sovittimet | Tapahtumaan merkitään rastin ohituskerta (`occurrence`, sama laskutapa kuin `standings`-pistetunnisteissa) ja kortin numero (`badge`). Väliaikapisteen tallennettu aika, jolla on rastikoodi, julkaistaan ensin `punch`- ja sitten `passing`- tai `correction`-tapahtumana (V-WS-6, V-WS-6a). Tyhjennys ei tuota `punch`-tapahtumaa. `queryEvents` ja `eventContext` palvelulle; `passings` käyttää samaa `eventContext`ia. |
+| Tapahtuma | `Event::badge` lisättiin, joten tapahtuman koko on nyt 200 tavua (192 aiemmin). Puskuri, jossa on 5000 tapahtumaa, vie noin 1 MB. |
+| Kuvaukset | OpenAPI: `/api/v1/ws` (101, 400, 401, 403, 426, 429, 503), tunniste `events`, `Passing.card` ja `ApiStatus.websocket`. AsyncAPI valmiiksi (V-SPEC-8): yhteys, aliprotokolla, avaimen välitystavat, asiakasviestit (`subscribe`, `unsubscribe`, `ping`), palvelimen viestit (`hello`, `subscribed`, `unsubscribed`, `pong`, `gap`, `error`) ja kaikki seitsemän tapahtumatyyppiä yhteisellä skeemalla. `kuvaukset.py tarkista` hyväksyy molemmat. |
+| `status/api` | `websocket`: `clients`, `max_clients`, `opened`, `dropped_slow`, `messages`. |
+| GUI-projektit | `RestJsonReader`, `RestWebSocket` ja `RestSubscribe` HkKisaWiniin ja ViestiWiniin. |
+
+**Testit:**
+- Uusi `Tests/rest/RestWsServiceTest.cpp`: päivitys, roolit, avain kyselyssä, rajat, `hello`, tilaukset, `punch` ennen `passing`ia, kortti vain `safety`-roolille, jatko puskurista, `gap` puskurin kierryttyä ja liian monesta tapahtumasta sekä hitaan asiakkaan sulku (1008).
+- `RestServerTest.cpp` (MSVC, oikeat soketit): päivitys, jonka kanssa samassa paketissa tulee tilaus; tapahtuma alle 500 ms:ssa (V-WS-5); ping ja pong; sulkukättely; `max_clients`; maskaamaton kehys (1002); 426; pysäytys (1001).
+- g++ (WSL, kolme tapaa): 179 testitapausta läpi. MSVC Release ja Debug: 191 läpi, ei varoituksia testiohjelman ulkopuolella. Palvelintestit 10 kertaa peräkkäin: kaikki läpi. GUI-ohjelmat kääntyvät bcc32:lla (`build-gui.ps1`).
+
+**Ajot 2026-12-02:**
+- HkKisaWin, kilpailun toisto (luku 9.13, 2 min) ja kaksi WebSocket-asiakasta, toinen Caddyn kautta (V-PRX-7) ja toinen suoraan. Molemmat tilasivat `since: 0`:sta.
+  - Caddyn kautta: 199 `punch`-, 344 `passing`- ja 6 `status`-tapahtumaa. Jokainen `punch` tuli juuri ennen saman tallennuksen väliaikaohitusta.
+  - Suoraan (maali, `passing` ja `status`): 145 maaliohitusta ja 6 tilamuutosta, kuten lähteessä.
+  - Lopputila vastasi lähdettä (`check`).
+- ViestiWin, kuormitustestin viestiaineisto, tulosvirta 45 s ja WebSocket-asiakas: 852 `punch`-tapahtumaa, ja jokaista 831 väliaikaohitusta edelsi oma `punch`. Ajon lopussa palvelin sulki yhteyden koodilla 1001. Kuormitustestin rajat täyttyivät (`standings` 95 % 8 ms, lukko enintään 1 ms), ja kaikki tallennukset tulivat näkyviin.
+
+**Jäljellä vaiheen 3 WebSocket-osasta:** V-WS-6c (`status/api` kertoo oman leimalähteen ja lokiin
+varoitus `SIGPRS`-asetuksesta) ja V-WS-6b (S, saman leimauksen julkaisu vain kerran). Ne tehdään
+erässä 4 tilannekuvan päätepisteiden yhteydessä. Varsinainen viivemittaus kuormassa tehdään
+erässä 6.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+78. **Puskurista jatketaan vain, jos jatkettavia tapahtumia on enintään `websocket.max_queue`**;
+    muuten asiakas saa `gap`-viestin ja hakee tilanteen REST-rajapinnasta. Näin uudelleen
+    yhdistävä asiakas ei joudu heti hitaan asiakkaan sulkuun.
+79. **`punch` julkaistaan myös korjauksesta** (aika muuttuu), ei tyhjennyksestä. V-WS-6 sanoo
+    "asetetaan tai muuttuu".
+80. **`Event::badge`** kasvatti tapahtuman 200 tavuun. Vaihtoehto olisi ollut kortin haku
+    tietueesta lähetyshetkellä, mutta silloin kortti voisi olla jo vaihtunut.
+
+### 10.7 Erä 3: koko kilpailun lukumalli (tehty 2026-12-02)
+
+Luku kuvaa tehtyä koodia (laji A).
+
+| Kohta | Toteutus |
+|---|---|
+| Malli | `Tp/RestRoster` (puhdas yksikkö). `RosterModel` sisältää rivin jokaisesta kilpailijasta (viestissä jokaisesta juoksijasta, myös rinnakkaisosuuksista) ja sarjakohtaiset tiedot (viestissä sarja ja osuus). Rivillä: numero, nimi, seura, maa, sarja ja osuus, tila, mukana-tieto, rata, lähtöpaikka, lähtöaika (oma tai sarjan ensimmäinen lähtö, merkitty), maaliaika ja tulos, väliaikojen määrä, viimeisin väliaikapiste (indeksi, rastikoodi, kellonaika), kortti ja kortin luenta. Viestissä lisäksi osuuden yhteislähtö (`ylahto`) ja edellisen osuuden joukkuetila (`tTark(yosuus-1)`, V-TUR-12). Sarjasta: nimi, matka, väliaikapisteet ja radat (kuten luokan mallissa), aikaraja (`tul_raja`, HK), sarjan lähtö, lähtö- ja maalipaikka (`lno`, `mno`), `piilotatulos` sekä kärjen tulos ja rivimäärä (`finishRoster`). Mallissa on vain kellonajat; juoksuajat ja myöhässä-tiedot lasketaan vastausta kirjoitettaessa (V-VM-8). |
+| Poiminta | `hkTilanneSarja`/`hkTilanneRivi` (`Hk/HkSeuranta.cpp`) ja `vTilanneSarja`/`vTilanneRivi` (`Juk/VSeuranta.cpp`) Maastossa-ikkunoiden sääntöjen mukaan (`cbHk/UnitMaastossa.cpp`, `ViestiWin/UnitMaastossa.cpp`): lähtöpaikka on sarjan `lno` ja radan lähtö, lähtöaika on oma tai sarjan ensimmäinen lähtö, viimeisin havainto on suurin väliaikapiste, jolla on aika. Kortin luenta tulee emit-hakemistosta (`emitjarr`). |
+| Rakennus | Sovittimen lataussäie (`maybeBuildRoster` jokaisen kierroksen jälkeen) rakentaa mallin, kun kilpailun muutoslaskuri on muuttunut, kuitenkin enintään kerran `cache.snapshot_interval_ms` aikana (oletus 1000 ms) ja vasta alkulatauksen jälkeen. HK kopioi tietueet lukon alla sijoituksella valmiiksi rakennettuihin kopioihin, kuten luokan malli. Viesti kopioi pakatut tietueet yhdellä muistikopiolla etukäteen varattuun puskuriin. Rivit ja sarjat muodostetaan lukkojen jälkeen; `Sarjat`, `pvparam` ja radat luetaan ilman lukkoa (ratkaisu 74). Vaiheen vaihto rakennuksen aikana hylkää mallin. Valmis malli julkaistaan kerralla (`SnapshotSlot`, V-VM-6). |
+| `status/api` | `competition_model`: `builds`, `failures`, `rows`, `version`, `build_ms_last`/`_max`, `lock_ms_last`/`_max`. |
+
+**Testit:** `Tests/rest/RestRosterTest.cpp`: paikat, rivimäärät, kärki (vain mukana olevat ja tilaltaan juoksevat, ei hylättyjä), viestin luokka- ja osuuspaikat, rakennuksen ajoitus ja tilasto-olio. g++ (WSL, kolme tapaa): 183 testitapausta läpi. MSVC: 195 läpi. GUI-ohjelmat kääntyvät bcc32:lla.
+
+**Ajot 2026-12-02** (kuormitustesti 100 sarjaa, tulosvirta, 60 s; `status/api` luettu sekunnin välein):
+
+| Ohjelma | Rivejä | Rakennuksia | Rakennus keskim. / enintään | Lukko keskim. / enintään | `standings` 95 % |
+|---|--:|--:|--:|--:|--:|
+| HkKisaWin | 3000 | 66, ei epäonnistuneita | 10 / 26 ms | 1 / 2 ms | 6,7 ms |
+| ViestiWin | 9000 (3000 joukkuetta × 3) | 66, ei epäonnistuneita | 29 / 47 ms | 1 / 2 ms | 7,0 ms |
+
+Kuormitustestin rajat täyttyivät, ja kaikki tulosvirran tallennukset tulivat näkyviin. Mallin
+sisältöä ei vielä lueta rajapinnasta, joten poiminnan oikeellisuus tarkistetaan erässä 4
+tilannekuvan päätepisteiden kautta (vertailu Maastossa-ikkunaan).
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+81. **Malli rakennetaan lataussäikeessä**, ei omassa säikeessään. Rakennus (enintään 50 ms)
+    viivästyttää muuttuneiden tietueiden käsittelyä enintään saman verran.
+82. **Kortin luenta luetaan `emitjarr`-hakemistosta ilman emit-lukkoa**, ohjelman lukkojen
+    alla. Pahimmillaan tieto on yhden rakennuksen verran myöhässä.
+83. **Viestin rivejä on yksi juoksijaa kohden** (`osuusluku`, myös rinnakkaisosuudet).
+    Sarjatiedot ovat osuuksittain (`ntosuus`).
+
+### 10.8 Erä 4: tilannekuvan päätepisteet (tehty 2026-12-02)
+
+Luku kuvaa tehtyä koodia (laji A).
+
+| Päätepiste | Rooli | Sisältö |
+|---|---|---|
+| `GET /api/v1/safety/summary` | safety | Luvut yhteensä sekä sarjoittain (viestissä sarja ja osuus), radoittain, lähtöpaikoittain ja viimeksi nähdyn rastin mukaan (V-TUR-1, V-TUR-6): ilmoittautuneet, lähtöaika ohitettu, ei lähteneet, maastossa, maalissa, keskeyttäneet, hylätyt, epäselvät ja myöhässä olevat. Viestissä lisäksi `teams_in_forest`. |
+| `GET /api/v1/safety/in-forest` | safety | Maastossa olevat (V-TUR-2): numero, nimi, seura, sarja, rata, lähtöpaikka, lähtöaika, juoksuaika, `last_seen` (rastikoodi, indeksi, kellonaika, etäisyys lähdöstä radan mukaan), `expected_finish` (lähtö + sarjan tulosten mediaani), kortti, `overdue` sekä käytetty raja ja sen lähde (V-TUR-3), `uncertain` ja syy (V-TUR-4). Suodattimet `class`, `course`, `start` ja `last_code` (`start` = ei vielä väliaikaa). |
+| `GET /api/v1/safety/last-seen` | safety | Maastossa olevien määrät viimeksi nähdyn rastin mukaan (V-TUR-6). |
+| `GET /api/v1/safety/changeover` | safety, vain viesti | Vaihtoaluearvio (V-TUR-10–15): `waiting_before_start`, `waiting_for_handover`, `finished_unchecked` ja `total`, yhteensä, sarjoittain (vaihe ennen lähtöä tai sen jälkeen) ja osuuksittain. Suodattimet `class` ja `leg`; `list=true` lisää juoksijat ja perusteen. |
+
+**Säännöt** (`Tp/RestSafety`, puhdas yksikkö; laskenta pyynnön hetkellä, V-VM-8):
+- *Maastossa* = lähtöaika ohitettu, ei maaliaikaa eikä tilaa K, H tai E. Tilat P ja V sekä vaiheessa mukana olemattomat jätetään pois laskuista, kuten Maastossa-ikkuna tekee.
+- Viestin juoksija, jolla ei ole omaa lähtöaikaa, on lähtenyt, kun osuuden yhteislähtö on ohitettu (V-TUR-14).
+- *Myöhässä*: juoksuaika ylittää pienimmän rajoista sarjan aikaraja, `safety.max_time_min` ja kärjen tulos × `safety.leader_factor`. Kärkeä käytetään vain, kun sarjassa on maalituloksia. Pyynnön `max_time_min` ja `leader_factor` korvaavat asetuksen sen pyynnön ajaksi (V-TUR-3). Käytetyt rajat ovat vastauksen `limits`-kentässä.
+- *Epäselvä*: (a) lähtöaika ohitettu yli `safety.start_grace_min`, eikä yhtään väliaikaa; (b) maaliaika on, mutta korttia ei ole luettu, kun kilpailussa luetaan kortteja (`badgelaji` E tai I) (V-TUR-4).
+- Vaihtoalue: säännön V-TUR-13 juoksija (maaliaika, tila yhä `-`) lasketaan aina. Ennen sarjan lähtöä odottavat kaikki avoimet juoksijat (V-TUR-11). Lähdön jälkeen odottavat osuuksien 2…n avoimet juoksijat, joiden joukkueen edellisellä osuudella ei ole tark-merkintää eikä oman osuuden yhteislähtö ole ohitettu (V-TUR-12, V-TUR-14). Kukin juoksija lasketaan yhteen sääntöön.
+- Kellonajat ovat vuorokauden millisekunteja; yli 12 tunnin ero taaksepäin tulkitaan seuraavaksi päiväksi, joten yön yli kestävä kisa toimii.
+- `stale` (V-TUR-9) on aina `false`, koska tiedot ovat ohjelman omia (`source.mode` `local`); verkkoasiakkaan tila tulee myöhemmin.
+- Tilannekuva ei noudata näkyvyystasoja eikä `piilotatulos`-asetusta (V-TUR-5). Reitit vaativat `safety`-roolin; muilla rooleilla vastaus on 401 tai 403.
+
+Muut muutokset: `features.safety` on `true`. OpenAPI:in tulivat neljä polkua, tunniste `safety` ja skeemat sekä `ApiStatus.competition_model`. `restApiSafetyConfig()` (`Tp/RestApp.h`). Molempien sovittimien `handle` kutsuu yhteistä `handleSafety`-funktiota koko kilpailun mallilla (503 `not_ready`, kunnes malli on rakennettu).
+
+**Testit:** `Tests/rest/RestSafetyTest.cpp`: kellonajat keskiyön yli, tilat, epäselvät (a ja b), myöhässä-rajan valinta, yhteenveto, viimeksi nähty, maastossa-lista suodattimineen ja etäisyyksineen, pyynnön ohitusarvot, vaihtoalueen säännöt ja luvut sekä reittikäsittelijä. Testit ajettiin g++:lla kolmella tavalla (190 läpi) ja MSVC:llä (202 läpi). GUI-ohjelmat kääntyvät bcc32:lla.
+
+**Ajot 2026-12-02:**
+- HkKisaWin, kilpailun toisto pysäytettynä puolivälissä (55 s kahden minuutin toistosta):
+  - `in-forest` antoi 70 kilpailijaa. Ohjelman `KILP.DAT`ista Maastossa-ikkunan säännöillä laskettu joukko oli sama: samat numerot ja sama viimeisin väliaikapiste kaikilla.
+  - `summary`: 154 ilmoittautunutta, 70 maastossa, 71 maalissa, 8 ei lähtenyttä, 4 keskeyttänyttä ja 1 hylätty.
+  - Epäselviä oli 114, koska toisto ei toista emit-luentaa (kortteja ei luettu). Rata (`course`) oli tyhjä, koska ohjelma ei löytänyt tälle aineistolle ratoja.
+- ViestiWin, kuormitustestin viestiaineisto (9000 juoksijaa):
+  - `summary`, `changeover` ja `last-seen` vastasivat johdonmukaisesti: 3556 maaliin tullutta ja tarkastamatonta (V-TUR-13). Koska tietokoneen kello oli ennen aineiston kisan lähtöä (klo 10), loput 5077 avointa juoksijaa olivat ennen lähtöä (V-TUR-11).
+  - Ilman avainta vastaus oli 401.
+  - Viestin maastossa-laskenta tarkistettiin vain yksikkötesteillä, koska aineiston kellonajat eivät osu tietokoneen kelloon.
+
+**Jäljellä vaiheesta 3:** V-PST-7 `controls/{code}/expected` ja V-PST-6 `new_leader` (molemmat S) sekä V-TUR-7, V-TUR-8 ja V-TUR-16 (S). V-WS-6c ei koske tätä haaraa: `SIGPRS`-asetus on vain SportIdent-haarassa, jota ei ole yhdistetty (poikkeama V-ARK-8). Tarkistus lisätään, kun haara yhdistetään.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+84. **`expected_finish` = lähtö + sarjan (osuuden) maalitulosten mediaani.** Rastikohtainen arvio
+    (V-ARV-1) tulee `expected`-päätepisteen yhteydessä.
+85. **Tilat P ja V eivät ole mukana luvuissa** (eivät edes ilmoittautuneina), kuten
+    Maastossa-ikkunassa.
+86. **Epäselvä (b) koskee kaikkia maaliin tulleita, joiden korttia ei ole luettu**, kun
+    kilpailussa luetaan kortteja, vaikka kilpailijalla ei olisi korttia.
+87. **Vaihtoalueen sääntö V-TUR-12 ei koske juoksijaa, jonka osuuden yhteislähtö on
+    ohitettu** (V-TUR-14), vaikka edellisen osuuden tila olisi yhä avoin.
+
+### 10.9 Erä 5: sovellukset (tehty 2026-12-02)
+
+Luku kuvaa tehtyä koodia (laji A).
+
+| Kohta | Toteutus |
+|---|---|
+| Tilannekuva | Uusi sovellus `proxy/app/dashboard/` (`app.json`: rooli `safety`), suomenkielinen. Näkymät: Yhteenveto (luvut korteissa, sarjoittain ja lähtöpaikoittain, myöhässä ja epäselvät korostettuina, rajat tekstinä), Maastossa (lista: myöhässä ensin, sitten epäselvät, sitten pisimpään matkalla olleet; suodattimet sarja, vain myöhässä, vain epäselvät), Viimeksi nähty (määrät rasteittain palkkeina) ja viestissä Vaihtoalue. Näkymät pollaavat 10 s välein, koska tilannekuva riippuu kellosta. Jos palvelimella on WebSocket, sovellus tilaa `passing`- ja `status`-tapahtumat ja päivittää näkymän 1,5 s tallennuksen jälkeen. Katkennut yhteys avataan uudelleen viiveellä, joka kasvaa 30 sekuntiin asti (V-PRX-17). Tuoreus näkyy, ja `stale` tai yli 60 s vanha tieto korostetaan (V-TUR-9). Ennen käyttöä sovellus tarkistaa version ja `features.safety`-ominaisuuden (V-PRX-13). Avain pidetään `sessionStorage`ssa. |
+| CIS | Rasti-näkymä hakee ensin listan REST-rajapinnasta ja saa sen jälkeen uudet ohitukset WebSocketilla (`subscribe` tyypeillä `passing` ja `correction`, `since` = viimeisin `seq`). Rastia ei rajata tilauksessa vaan selaimessa, jotta toistuva rastikoodi näyttää kaikki ohitukset kuten REST-lista. `gap` lataa listan uudelleen. Katkoksen aikana näkymä pollaa 3 s välein ja avaa yhteyden uudelleen kasvavalla viiveellä. Tila näkyy alapalkissa (`reaaliaikainen` / `päivitys 3 s välein`). |
+| Caddyfile | Valinnainen IP-rajaus polulle `/app/dashboard/` valmiina kommentoituna (V-PRX-16). Varsinainen suojaus on rajapinnan `safety`-rooli. |
+| Päästä päähän -testi | `proxy/tools/e2e.py`: valerajapintaan tulivat tilannekuvan päätepisteet ja yksinkertainen WebSocket-palvelin (kättely, `hello`, `subscribed` ja yksi tapahtuma). Testi tarkistaa CIS:n reaaliaikaisen ohituksen Caddyn kautta. Tilannekuvasta se tarkistaa avainlomakkeen, yhteenvedon, maastossa-listan järjestyksen ja suodattimen, viimeksi nähdyt, viestin vaihtoalueen, WebSocket-tilauksen ja tilan näytön. Lisäksi tarkistetaan, että sovellukset lähettävät vain AsyncAPI:n asiakasviestejä dokumentoiduin kentin ja tyypein ja käyttävät vain OpenAPI:n polkuja ja parametreja (V-PRX-18), ja että IP-rajaus on päälle kytkettynä kelvollinen Caddy-asetus (`caddy adapt`). |
+
+**Testit:** `e2e.py` antoi 58/58 kahdessa peräkkäisessä ajossa (Edge headless, Caddy 2.11.9), ja `paketoi.py tarkista` hyväksyi paketin. Selaintarkistus oikeaa HkKisaWiniä vasten kilpailun toiston aikana Caddyn kautta: CIS:n Rasti-näkymä näytti REST-rajapinnasta 23 maaliintuloa, ja tilaksi tuli `reaaliaikainen`, eli WebSocket-tilaus onnistui. Ohjelman lokissa näkyivät `GET /api/v1/ws 101` ja `ws_open`. Itse tapahtumien kulku oikealta palvelimelta Caddyn kautta todettiin erässä 2 (luku 10.6).
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+88. **Tilannekuva pollaa 10 s välein**, ja WebSocket-tapahtuma vain aikaistaa seuraavaa
+    hakua. Luvut lasketaan palvelimella kellon mukaan, joten tapahtumista ei voi päivittää niitä
+    selaimessa.
+89. **CIS rajaa rastin selaimessa** eikä tilauksessa: tilauksen `{code}` tarkoittaa
+    ensimmäistä ohitusta (ratkaisu 76), mutta REST-listalla rasti kattaa kaikki ohitukset.
+
+### 10.10 Erä 6: kuormitustesti (tehty 2026-12-02)
+
+Luku kuvaa tehtyä ja mitattua (laji A). Ajot ovat V-KUO-7:n vaiheen 3 lopun kuormitustesti.
+
+**Työkalujen muutokset (`Tests/load/`):**
+
+| Tiedosto | Muutos |
+|---|---|
+| `LoadTest.java` | Uudet asiakkaat (V-KUO-3): 5 tilannekuvan pollaajaa kerran sekunnissa (`safety/summary`; viestissä joka toinen pyyntö `safety/changeover`, `safety`-avain) ja 10 WebSocket-asiakasta, joista kukin tilaa yhden rastin (maali ja rastit vuorotellen, tyyppi `passing`) ja laskee tapahtumat, `gap`-viestit, virheet ja palvelimen sulut. Raportissa on lisäksi koko kilpailun mallin ja ohjelman WebSocket-tilastot `status/api`sta. Uudet hyväksymisrajat: `safety/summary` 95 % alle 300 ms (V-KUO-5), lukon raja koskee myös koko kilpailun mallia, ja jokaisen WebSocket-asiakkaan tilaus on voimassa koko ajon ajan. |
+| `ResultStream.java` | WebSocket-viive (V-WS-5): oma WebSocket tilaa kaikki ohitukset ja korjaukset. Viive mitataan tallennuksen lähetyksestä siihen, kun ohitus tulee WebSocketista (sama avain kuin REST-näkyvyydessä). Raja 95 % alle 500 ms. Mittaus sisältää UDP-siirron ja tallennuksen, joten se on vaatimuksen viiveen (tallennuksesta viestiksi) yläraja. |
+| `GenerateLoadData.java`, `run-load.ps1` | `safety`-avain `load-test-safety` (vain testiaineistoon) ja sen välitys. |
+| `README.md` | Asiakkaat ja rajat. |
+
+Ensimmäisessä ajossa jokainen raportti hylättiin, koska työkalu tulkitsi palvelimen vastauksen
+omaan sulkupyyntöönsä (1000) virheeksi. Korjauksen jälkeen kaksi raskainta muunnelmaa ajettiin
+uudelleen (ajotunnus `2026-12-02b`), ja ne päättyivät virhekoodiin 0. Muiden ajojen luvut eivät
+muuttuneet korjauksesta, koska se koskee vain ajon lopun tulkintaa.
+
+**Tulokset** (ajotunnukset `2026-12-02` ja `2026-12-02b`, sama kone kuin luvuissa 9.10–9.12, tulosvirta mukana, 120 s mittaus 10 s lämmittelyn jälkeen):
+
+| Ajo | Tilanne 95 % / suurin | `safety/summary` 95 % | `changeover` 95 % | `passings` 95 % | Lukko enintään (luokat / koko kilpailu) | Koko kilpailun malli, rakennus viim. / suurin | CPU |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| HK, 100 sarjaa, suoraan | 5,8 / 48 ms | 5,1 ms | – | 4,7 ms | 2 / 3 ms | 12 / 35 ms | 16 % |
+| HK, 1 sarja, kaikki samaan, suoraan | 96,0 / 240 ms | 73,0 ms | – | 60,0 ms | 2 / 2 ms | 5 / 36 ms | 52 % |
+| HK, 1 sarja, kaikki samaan, Caddy | 117,7 / 364 ms | 111,5 ms | – | 60,1 ms | 2 / 3 ms | 2 / 24 ms | 55 % |
+| HK, 1 sarja, Caddy (`2026-12-02b`) | 111,1 / 196 ms | 79,9 ms | – | 67,8 ms | 3 / 3 ms | 8 / 43 ms | 56 % |
+| Viesti, 100 sarjaa, suoraan | 7,6 / 35 ms | 8,6 ms | 8,1 ms | 4,6 ms | 2 / 5 ms | 25 / 57 ms | 20 % |
+| Viesti, 1 sarja, kaikki samaan, suoraan | 114,1 / 189 ms | 88,4 ms | 88,0 ms | 92,4 ms | 2 / 3 ms | 24 / 60 ms | 74 % |
+| Viesti, 1 sarja, kaikki samaan, Caddy | 119,4 / 243 ms | 104,0 ms | 98,8 ms | 89,1 ms | 2 / 2 ms | 38 / 67 ms | 73 % |
+| Viesti, 1 sarja, Caddy (`2026-12-02b`) | 162,5 / 585 ms | 143,9 ms | 143,4 ms | 132,2 ms | 3 / 3 ms | 43 / 101 ms | 78 % |
+
+| Ajo | Tahti | REST-näkyvyys 95 % | WebSocket 95 % / suurin | WebSocket-tapahtumia 10 asiakkaalle | Muistin kasvu | Virheet, näkymättömät, sulut |
+|---|--:|--:|--:|--:|--:|--:|
+| HK, 100 sarjaa, suoraan | 16,1 /s | 173 ms | 229 / 247 ms | 1621 | 6 MB | 0 |
+| HK, 1 sarja, suoraan | 16,2 /s | 217 ms | 256 / 402 ms | 1630 | 12 MB | 0 |
+| HK, 1 sarja, Caddy | 16,2 /s | 227 ms | 266 / 363 ms | 1629 | 11 MB | 0 |
+| HK, 1 sarja, Caddy (`b`) | 16,1 /s | 224 ms | 260 / 334 ms | 1628 | 11 MB | 0 |
+| Viesti, 100 sarjaa, suoraan | 20,0 / 32 /s | 109 ms | 165 / 184 ms | 2947 | 10 MB | 0 |
+| Viesti, 1 sarja, suoraan | 20,0 / 32 /s | 175 ms | 208 / 294 ms | 2937 | 17 MB | 0 |
+| Viesti, 1 sarja, Caddy | 20,0 / 32 /s | 170 ms | 210 / 344 ms | 2932 | 17 MB | 0 |
+| Viesti, 1 sarja, Caddy (`b`) | 20,0 / 32 /s | 195 ms | 229 / 343 ms | 2929 | 16 MB | 0 |
+
+Kaikki V-KUO-5:n rajat täyttyivät kaikissa ajoissa:
+- `standings` 95 % enintään 163 ms (raja 200).
+- `safety/summary` 95 % enintään 144 ms (raja 300).
+- Lukko enintään 5 ms (raja 20).
+- Ei virheitä, ja WebSocket-viive 95 % enintään 266 ms (raja 500).
+
+Kaikki tallennukset tulivat näkyviin REST-rajapinnassa ja WebSocketissa. Yksikään
+WebSocket-asiakas ei saanut `gap`-viestiä eikä tullut suljetuksi (`dropped_slow` 0). Caddyn
+kautta kulkivat myös kuormitustestin WebSocket-asiakkaat (V-PRX-7, V-PRX-9).
+
+**Havainnot (V-KUO-9):**
+
+1. **Viestin REST-näkyvyys heikkeni yli 20 % vaiheen 2 ajoista** (luku 9.12). 95. persentiili kasvoi 100 sarjan ajossa 64 → 109 ms, yhden sarjan ajossa suoraan 118 → 175 ms ja Caddyn kautta 127 → 170–195 ms. HK:n näkyvyys pysyi ennallaan (173, 217, 227 ms). Arvot ovat selvästi rajojen sisällä. Todennäköinen syy, jota ei ole todennettu: palvelu käsittelee pyynnöt yksi kerrallaan palvelimen lukon alla. Viestissä jokainen tilannekuvan pyyntö laskee 9000 rivin yhteenvedon (95 % 88–144 ms yhden sarjan ajoissa), ja näkyvyyttä mittaava `passings`-kysely odottaa sen takana. Myös 11 WebSocket-yhteyden kyselyt kulkevat saman lukon kautta 100 ms välein, mutta ne ovat lyhyitä. Jos viive kasvaa myöhemmin, korjausvaihtoehtoja on kaksi: tilannekuvan laskenta palvelimen lukon ulkopuolelle (malli on jo jaettava, V-VM-6) tai yhteenvedon välimuisti sekunniksi (V-VM-8).
+2. **WebSocket-viive** (lähetyksestä viestiksi, yläraja vaatimuksen viiveelle) on 95 %:lla 165–266 ms ja enintään 402 ms. Se on noin 40–60 ms REST-näkyvyyttä suurempi, koska REST-kysely ajetaan 50 ms välein, kun taas WebSocket-säie tarkistaa uudet tapahtumat 100 ms välein (ratkaisu 10.4/1).
+3. **Koko kilpailun malli** rakennettiin kerran sekunnissa (noin 125 kertaa ajossa). Rakennus kesti viestin 9000 rivillä enintään 101 ms ja lukko enintään 5 ms. Rakennus ei näkynyt luokkamallien rakennuksissa eikä tallennusten kuittausviiveessä (ACK 95 % HK 66 ms, viesti 36–40 ms kuten ennen).
+4. **Ohjelman vastaanottotahti** on ennallaan: HK noin 16 ja viesti noin 32 tallennusta sekunnissa (ratkaisu 71).
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+90. **Viestin näkyvyyden heikkenemä hyväksytään toistaiseksi**, koska kaikki rajat täyttyvät.
+    Tilannekuvan laskennan siirto palvelimen lukon ulkopuolelle tehdään, jos kuormitus kasvaa
+    tai raja lähestyy.
+91. **WebSocket-viive mitataan lähetyksestä**, ei tallennushetkestä, koska työkalu ei näe
+    ohjelman tallennushetkeä millisekunnin tarkkuudella (`recorded_at` on sekunnin tarkkuudella).
+
+## 11. Katselmointihavainnot (#113, #114) ja korjaustehtävät
+
+Kirjattu 2026-12-02, korjaukset 2026-12-03. Luku 11.1 tiivistää pull requestien katselmoinnin
+havainnot (laji C: katselmoijan havainto). Luvut 11.2–11.4 olivat suunnitelma (laji E); luku 11.5
+kuvaa tehdyt korjaukset ja sen, mitä ei ole vielä tarkistettu (laji A). Rivinumerot viittaavat haarojen kärkiin: vaihe 1 `08ee307`
+(`feature/rest-api`), vaihe 2 `5bd5e53` (`feature/rest-api-phase2`, katselmoijan revisio) ja
+vaihe 3 `3876b20` (`feature/rest-api-phase3`).
+
+### 11.1 Havainnot
+
+Lähteet: artopuro-ahon kommentti #113:ssa (2026-12-02, kohdat 1–2) ja npsalon katselmointi
+#113:ssa ja #114:ssä (2026-12-02, kohdat 1–6 ja huomiot). npsalo luki koodin revisiosta 5bd5e53,
+käänsi HkKisaWinin ja toisti kohdat 1 ja 5 ajossa. Hänen arvionsa: kohdat 1, 2, 3 ja 5 korjataan
+ennen yhdistämistä.
+
+| # | Havainto | Syntynyt | Vakavuus (katselmoija) |
+|---|---|---|---|
+| 1 | `tall_CriticalSection` (ja `kilpdat_CriticalSection`) jää pysyvästi varatuksi, jos lukon sisällä heitetään poikkeus (`utf8FromWide`, `push_back`, `resize`, `GETREC`). Pyyntökäsittelijässä `callService` vastaa 500, mutta lukko jää yhteyden säikeelle; lataussäikeen `catch (...)` nielee virheen ilman lokiriviä. Ajanotto, GUI:n tallennukset, verkon vastaanotto ja ohjelman sulkeminen (`talljarj`) jäätyvät. bcc32:n `catch (...)` VCL-ohjelmassa sieppaa myös prosessorin poikkeukset, joten kaatuminen lukon sisällä muuttuu hiljaiseksi jäätymiseksi. Toistettu koeversiolla (`std::bad_alloc` `HkSource::copyClass`issa). | #113, laajempi #114:ssä; vaihe 3 lisää kohtia | korkea, toistettu |
+| 2 | Turvattomat oletukset: `RestConfig()` asettaa `bindAddress = "0.0.0.0"` ja anonyymeille `public` + `commentator` (`Tp/RestConfig.cpp:32`, `:38`). `restapi.xml` ilman `<server>`-elementtiä kuuntelee siis kaikissa liittymissä, myös ajanottoverkossa (vrt. H-033, H-061, H-071, H-072 ja V-SEC-6). Esimerkki `doc/api/deploy/restapi.xml` väittää näyttävänsä oletukset, mutta näyttää `127.0.0.1` ja `public`. V-KONF-2 dokumentoi oletukseksi `0.0.0.0`. | #113 | korkea |
+| 3 | Ohjelman sulkeminen voi odottaa rajatta: `RestServer::stop` odottaa yhteyssäikeitä `WaitForSingleObject(p->allClosed, INFINITE)` (`com/RestServer.cpp:496-499`) pääsäikeessä ilman viestisilmukkaa. Jos yhteyssäie odottaa `tall_CriticalSection`ia (kohta 1, tai H-153:n ja H-167:n kaltainen `SendMessage` lukon alla), sulkeminen jää jumiin. | #113 | keskitaso |
+| 4 | Muutos voi kadota muistinvarauksen epäonnistuessa: `ChangeTracker::recordChanged` (`Tp/RestChanges.cpp`) asettaa `dirtyMark_[record] = 1` ennen `dirty_.push_back(record)`. Jos `push_back` heittää, tietue jää merkityksi mutta listan ulkopuolelle eikä sitä lueta ennen seuraavaa täyttä latausta. | #114 | matala |
+| 5 | Pyyntöloki voi täyttää levyn: jokainen pyyntö (myös 404 ja jäsentämättömät, kohde enintään 2048 tavua) kirjoitetaan `restapi.log`iin työkansioon (`com/RestApp.cpp:151`) ilman kokorajaa, kiertoa tai poiskytkentää; nopeusrajoitin koskee vain tunnettuja reittejä (`Tp/RestService.cpp:336`). Mitattu: 4 asiakasta, 10 s, 133 632 pyyntöä, loki kasvoi 274 MB (noin 98 GB tunnissa), samalla levyllä kuin `KILP.DAT`. | #113 | korkea, toistettu |
+| 6 | Muisti 32-bittisessä prosessissa: vastausvälimuistin oletus 64 MB (`Tp/RestConfig.cpp:60`) lukumallien ja tapahtumapuskurin lisäksi tekee kohdan 1 `bad_alloc`in todennäköisemmäksi. | #114 | matala |
+| H1 | CI ohitti GUI-käännöksen (bcc32) molemmissa PR:issä; kytkentää ei ole käännetty CI:ssä bcc32:lla. | – | huomio |
+| H2 | `source.mode` on aina `local` ja `last_update` aina nykyhetki, joten katkos pääkoneeseen ei näy vastauksissa (V-API-10). Käyttöönotto-ohjeen pitäisi sanoa tämä. | #113 | huomio |
+| H3 | Mikään koodissa ei estä rajapinnan käyttöä pääkoneella tai ajanottotyöasemalla; se nojaa käyttöönotto-ohjeeseen (vaatimusten luku 3). | #113 | huomio |
+| H4 | `ResultStream` jatkaa kaikkien maaliintulon jälkeen pelkkiä korjauksia `--duration`in loppuun, joten esittelyajossa maaliajat muuttuvat sekunteja. | #114 | huomio |
+
+Katselmoija totesi myös, mikä on kunnossa: rajapinta pois päältä ei muuta ohjelmaa, koukut
+ottavat vain kaksi omaa spin-lukkoa, REST-koodi ottaa ohjelman lukot ohjelman järjestyksessä
+(tall, sitten kilpdat), HTTP-jäsennin, rajat, avainten käsittely, JSON-escapet ja CIS:n DOM ovat
+kunnossa, eikä muutetuissa lähdetiedostoissa ole merkistömuutoksia.
+
+### 11.2 Toimintatapa
+
+1. **Korjaus tehdään haaraan, jossa kohta syntyi** (luku 11.3, sarake Haara): vaiheen 1 kohdat
+   `feature/rest-api`-haaraan (#113), vaiheen 2 kohdat `feature/rest-api-phase2`-haaraan (#114)
+   ja vaiheen 3 kohdat `feature/rest-api-phase3`-haaraan (#116).
+2. **Korjaukset viedään eteenpäin yhdistämällä** (merge), ei uudelleenpohjustamalla: ensin
+   `feature/rest-api` → `feature/rest-api-phase2`, sitten `feature/rest-api-phase2` →
+   `feature/rest-api-phase3`. Haarat ja PR:t ovat jo julkisia, joten historiaa ei kirjoiteta
+   uudelleen. Jokaisen yhdistämisen jälkeen ajetaan kyseisen haaran testit (kohta 5).
+3. **Kohta 1 koskee kaikkia kolmea haaraa**: vartija tehdään vaiheen 1 haaraan, ja kunkin
+   haaran omat lukkokohdat muutetaan siinä haarassa yhdistämisen jälkeen. Lopuksi
+   `git grep -n "EnterCriticalSection\|LeaveCriticalSection" -- TPsource/V52/Hk/HkRest.cpp
+   TPsource/V52/Juk/VRest.cpp` ei saa löytää yhtään paljasta paria.
+4. **Commitit** viittaavat PR:ään ja havainnon numeroon (esim. "Review #113/1: RAII guard for
+   tall_CriticalSection"). CHANGELOG-rivi päivitetään tarvittaessa (luvun 1 työtapa).
+5. **Testit jokaisessa haarassa:** REST-yksikkötestit g++:lla (`Tests/rest/run.sh`, kolme tapaa)
+   ja MSVC:llä (`VS/Tests/RestTest.sln`), GUI-käännös `build-gui.ps1`:llä (bcc32; H1 ja
+   REST-otsakkeiden `#pragma pack(push, 8)` -sääntö) ja konsolikäännös MSVC:llä. Vaiheissa 2 ja 3
+   lisäksi kuormitustestin yksi muunnelma tulosvirralla, vaiheessa 3 `proxy/tools/e2e.py`.
+6. **Vastaus katselmoijille** kirjoitetaan PR:iin vasta, kun korjaukset on pushattu, ja vain
+   ihmisen hyväksynnällä (AGENTS.md, sääntö 4). Vastauksessa kerrotaan kohta kohdalta commit ja
+   testi.
+
+### 11.3 Tehtävät
+
+| Tunnus | Havainto | Haara (PR) | Kohteet | Korjaus | Testi |
+|---|---|---|---|---|---|
+| KH-1 | 1 | `feature/rest-api` (#113) | Uusi `Tp/RestLock.h`; `Hk/HkRest.cpp` 195–208, 216–218, 254–263, 270–283; `Juk/VRest.cpp` 164–173, 182–184, 242–277 | RAII-vartija (`CriticalSectionGuard`, C++03, ei kopioitavissa; `#pragma pack(push, 8)`) jokaiselle `Enter`/`Leave`-parille. Muistinvaraukset pois lukon alta, kun se on mahdollista: puskurit varataan ennen lukkoa, merkkijonot (`utf8FromWide`) muodostetaan lukon jälkeen. | Yksikkötesti: poikkeus vartijan sisällä, toinen säie saa lukon (`TryEnterCriticalSection`). Koeversio kuten katselmoijalla (ei commitoida): 500, sen jälkeen `/api/health` vastaa ja ohjelma sulkeutuu. |
+| KH-2 | 2 | `feature/rest-api` (#113) | `Tp/RestConfig.cpp:32`, `:38`; `doc/api/deploy/restapi.xml`; `doc/rest-api-vaatimukset.md` (V-KONF-2); `com/RestApp.cpp` (käynnistysloki) | Oletukset `127.0.0.1` ja anonyymeille vain `public`. Esimerkin kommentti oikeaksi. Käynnistyksessä lokiin varoitus, jos kuunnellaan muuta kuin loopback-osoitetta ja anonyymeillä on enemmän kuin `public`. Vaatimusmuutos V-KONF-2:een samassa PR:ssä (vaatimusmuutokset tehdään PR:n kautta). | `RestConfigTest`: oletukset ja varoituksen ehto. e2e:n valerajapinnan oletus (`anonymous_commentator`) ja CIS-ohje päivitetään vaiheiden 2 ja 3 haaroissa yhdistämisen jälkeen; kuormitustesti ja toisto asettavat arvot itse. |
+| KH-3 | 3 | `feature/rest-api` (#113) | `com/RestServer.cpp:485`, `:496-499` | Rajattu odotus (5 s, kuten lataussäikeellä); sen jälkeen sulkeminen jatkuu ja lokiin `api did not stop`. Myös `acceptThread`-odotus rajataan. Vaiheen 3 haarassa sama kohta on muuttunut (WebSocket-säikeiden 500 ms, rivit 653–668): ristiriita ratkaistaan yhdistäessä niin, että kokonaisodotus pysyy rajattuna. | `RestServerTest` (MSVC): käsittelijä, joka jää odottamaan; `stop()` palaa rajassa. |
+| KH-4 | 5 | `feature/rest-api` (#113) | `com/RestApp.cpp:74`, `:151`; `Tp/RestService.cpp:264`, `:336`, `:530`; `Tp/RestConfig` | Lokin kokoraja ja kierto (esim. 10 MB, `restapi.log.1`), lokitettavan kohteen katkaisu (esim. 200 merkkiä), 404- ja hylkäysrivien rajoitus tai kooste ("n riviä jätetty pois"), lokin polku ja poiskytkentä asetuksista (`restapi.xml`, uusi asetusavain dokumentoidaan). Tuntemattomat reitit myös nopeusrajoittimen piiriin. | Yksikkötesti kierrolle ja katkaisulle. Katselmoijan mittaus uudelleen (4 asiakasta, 10 s, 2 KB:n polku): lokin koko pysyy rajassa ja ohjelma vastaa. |
+| KH-5 | 1 | `feature/rest-api-phase2` (#114) | `Hk/HkRest.cpp` 180–211, 224–237 ja käsittelijät 474–482, 504–507, 576–578, 613–619, 636–649, 657–659, 695–704, 711–724; `Juk/VRest.cpp` 196–231, 249–265, 487–498, 572–577, 706–709, 748–754, 773–782, 791–793, 840–875 | KH-1:n vartija kaikkiin pareihin (myös `kilpdat_CriticalSection`). Lataussäikeen `catch (...)` (`HkRest.cpp:259`, `VRest.cpp:288`) kirjoittaa lokiin `error loader ...` rajoitetusti ja jatkaa silmukkaa. | Kuten KH-1, koeversiolla `copyClass`issa; lisäksi lokirivi näkyy. Kuormitustesti: lukkoajat ennallaan (2–4 ms). |
+| KH-6 | 4 | `feature/rest-api-phase2` (#114) | `Tp/RestChanges.cpp` (`recordChanged`) | Merkintä `push_back`in jälkeen, tai `dirty_` varataan täyteen kokoon etukäteen. | `RestChangesTest`: järjestys; tarvittaessa varauksen epäonnistumisen simulointi. |
+| KH-7 | 6 | `feature/rest-api-phase2` (#114) | `Tp/RestConfig.cpp:60`; asetusten ohje | Välimuistin oletus pienemmäksi (esim. 16 MB); arvo perustellaan kuormitustestin välimuistitilastoilla (`status/api`). | Kuormitustesti: osumaprosentti ja vasteajat V-KUO-5:n rajoissa. |
+| KH-8 | H4 | `feature/rest-api-phase2` (#114) | `Tests/load/ResultStream.java`, `Tests/load/README.md` | Tulosvirta lopettaa, kun kaikki ovat maalissa (tai valinta `--stop-when-finished`), tai README kertoo käytöksen. | Lyhyt tulosvirta-ajo. |
+| KH-9 | 1 | `feature/rest-api-phase3` (#116) | `Hk/HkRest.cpp` 300–329 ja `Juk/VRest.cpp` 344–367 (`buildRoster`) sekä vaiheen 3 muut uudet parit; `catch (...)` mallin rakennuksessa (`HkRest.cpp:402`, `VRest.cpp:442`); WebSocket-polku `com/RestServer.cpp` (`wsLoop` kutsuu palvelua lukon alla) | KH-1:n vartija; lokirivi mallin rakennuksen poikkeuksesta. Tarkistetaan, ettei WebSocket-säie voi jäädä pitämään palvelun lukkoa poikkeuksen jälkeen. | Kuten KH-5; lisäksi WebSocket-yhteys poikkeuksen jälkeen. Kuormitustesti ja e2e. |
+| KH-10 | 5 | `feature/rest-api-phase3` (#116) | `com/RestServer.cpp` (`ws_open`, `ws_close`) | KH-4:n rajat koskevat myös WebSocket-rivejä; varmistetaan yhdistämisen jälkeen. | KH-4:n mittaus `/api/v1/ws`-päivityksillä. |
+| KH-11 | H2, H3 | `feature/rest-api` (#113) | `doc/api/deploy/` (käyttöönoton ohjeteksti), `proxy/README.md` | Lyhyt ohje nyt: rajapinta ajetaan erillisellä koneella, ei pääkoneella eikä ajanottotyöasemalla; `source.mode` on aina `local`, eikä katkos pääkoneeseen näy vielä vastauksissa. Varsinainen käyttöönotto-opas tulee vaiheessa 4 (V-DOK-2). | Tekstin tarkistus. |
+| KH-12 | H1 | kaikki | – | CI:n GUI-työ ei aja forkin PR:issä; jokaisen korjauksen jälkeen `build-gui.ps1` paikallisesti ja tulos PR:n vastaukseen. | – |
+
+### 11.4 Järjestys
+
+1. Vaihe 1 (`feature/rest-api`): KH-1, KH-2, KH-3, KH-4, KH-11. Push ja #113:n CI.
+2. Yhdistäminen vaiheen 2 haaraan, sitten KH-5, KH-6, KH-7, KH-8. Push ja #114:n CI.
+3. Yhdistäminen vaiheen 3 haaraan, sitten KH-9, KH-10 sekä KH-2:n seuraukset e2e-testiin ja
+   sovellusten ohjeisiin. Push ja #116:n CI.
+4. Vastaukset katselmoijille #113:ssa ja #114:ssä (ihmisen hyväksynnällä).
+
+Avoin päätös omistajalle: KH-2 muuttaa dokumentoitua oletusta (V-KONF-2). Katselmoijat
+suosittelevat muutosta; vaihtoehto on pitää oletus ja korjata vain esimerkin kommentti ja
+lisätä käynnistysvaroitus.
+
+### 11.5 Tehdyt korjaukset (2026-12-03)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A) sekä sitä, mitä ei ole tarkistettu (laji A,
+negatiivinen: ei ajettu). Korjaukset tehtiin luvun 11.2 mukaan syntyhaaroihin ja vietiin eteenpäin
+yhdistämällä:
+
+| Haara | Commit | Sisältö |
+|---|---|---|
+| `feature/rest-api` (#113) | `47843d5` | Vaatimusluonnos 16: V-KONF-2 turvalliset oletukset (K33). |
+| `feature/rest-api` (#113) | `ec28282` | KH-1, KH-2, KH-3, KH-4, KH-11. |
+| `feature/rest-api-phase2` (#114) | `1850951` | Yhdistäminen vaiheesta 1, KH-5, KH-6, KH-7, KH-8. |
+| `feature/rest-api-phase3` (#116) | `da48b3e` | Yhdistäminen vaiheesta 2, KH-9, KH-10. |
+
+Yhdistämisessä oli konflikteja tiedostoissa `Tests/rest/run.sh`, `VS/Tests/RestTest.vcxproj`,
+`Tp/RestService.cpp`, `Tp/RestService.h`, `Tests/rest/RestServerTest.cpp` ja `proxy/tools/e2e.py`
+(molemmat puolet säilytettiin) sekä sovittimissa `Hk/HkRest.cpp` ja `Juk/VRest.cpp`: ne otettiin
+kunkin haaran omasta versiosta ja lukkokohdat muunnettiin uudelleen samalla skriptillä, joten
+sovittimiin ei jäänyt käsin sovitettuja kohtia.
+
+| Tunnus | Tila | Toteutus | Testit |
+|---|---|---|---|
+| KH-1 | Tehty | `Tp/RestLock.h`: `rest::CsGuard` (vartija kriittiselle lohkolle) ja yleinen `ScopedLockT`. Jokainen `EnterCriticalSection`/`LeaveCriticalSection`-pari tiedostoissa `Hk/HkRest.cpp`, `Juk/VRest.cpp`, `com/RestServer.cpp` ja `com/RestApp.cpp` on vartija; `Leave` on `release()`, joten rakenne ei muuttunut. Muistinvarauksia ei siirretty lukon ulkopuolelle muuten kuin missä vaihe 2 oli jo siirtänyt ne (puskurit ennen lukkoa, V-SUO-1): kopioinnin tarkoitus on kopioida tietueet lukon alla, ja vartija tekee poikkeuksen turvalliseksi. | `Tests/rest/RestRobustTest.cpp`: vartija vapauttaa poikkeuksessa, aikaisessa vapautuksessa ja sisäkkäin; todellinen `CRITICAL_SECTION` on poikkeuksen jälkeen toisen säikeen saatavilla (Windows); lähdetekstitesti: neljässä tiedostossa ei saa olla paljasta lukkokutsua. |
+| KH-2 | Tehty | `Tp/RestConfig.cpp`: `bind_address` 127.0.0.1, `anonymous_roles` vain `public`. `RestConfig::exposureWarning()` ja `isLoopbackAddress()`; `com/RestApp.cpp` kirjaa varoituksen (`warning open_api ...`) käynnistyksessä. `doc/api/deploy/restapi.xml` ja `proxy/README.md` päivitetty; vaatimus V-KONF-2, V-AUT-3, V-SEC-1, V-PRX-2 ja päätös K33 (`47843d5`). | `RestConfigTest.cpp`: oletukset, osoitteet, varoituksen ehdot, esimerkkitiedosto jäsentyy. |
+| KH-3 | Tehty | `RestServer::stop()` odottaa kutakin säieryhmää enintään `RestServerTimeouts::stopWaitMs` (5 s) ja palauttaa `false`, jos säie jäi käyntiin; palvelin jää silloin muistiin (`abandoned()`). `restApiStop()` palauttaa totuusarvon; `hkRestStop`/`vRestStop` eivät vapauta datalähdettä, jos palvelin tai lataussäie ei pysähtynyt. | `RestServerTest.cpp` (MSVC, oikeat soketit): jumittunut käsittelijä, `stop()` palaa alle 3 s ja palauttaa `false`; normaali sulkeminen palauttaa `true`. |
+| KH-4 | Tehty | `Tp/RestLog.h`: `LogFile` (kokoraja ja yksi varmuuskopio `.1`), `LineBudget` (4xx-rivit minuutissa, loput yhteen riviin), `shortenTarget`. `RestConfig.log`: `file`, `max_bytes`, `max_target`, `max_reject_lines_per_min`; tyhjä `file` kytkee lokin pois. Pyynnöt, jotka eivät vastaa mitään reittiä, ovat asiakasosoitekohtaisen nopeusrajan piirissä. Vaatimus V-SEC-7. | `RestRobustTest.cpp` (kierto, kokoraja, budjetti, kellon taaksepäin meno, katkaisu), `RestServiceTest.cpp` (tuntemattomien polkujen raja, budjetti ja yhteenvetorivi, katkaistu kohde, avain ei vuoda), `RestConfigTest.cpp` (`log`-osa). |
+| KH-5 | Tehty | Vartijat vaiheen 2 koodissa. Lataussäikeen `catch (...)` kirjaa virheen (`error loader exception ...`, ensimmäinen kerta ja sen jälkeen joka 200.) ja jatkaa. | Vartijat: KH-1:n lähdetekstitesti. Lokirivi on VCL-sovittimessa eikä ole yksikkötestattu. |
+| KH-6 | Tehty | `ChangeTracker::recordChanged` merkitsee tietueen vasta, kun se on listalla; jos varaus epäonnistuu, kaikki tietueet luetaan uudelleen (`allDirty_`). | `RestRobustTest.cpp`: koko testiohjelman `operator new` heittää haluttaessa `bad_alloc`; muutos ei katoa eikä poikkeus karkaa. |
+| KH-7 | Tehty ja mitattu | `cache.max_bytes` oletus 16 MB (64 MB). Perustelu: kuormitustestin suurin käyttö oli 4,4 MB (viesti, yksi sarja) ja HK:n 1,5 MB. | Oletus testattu `RestConfigTest`issä ja `RestServiceTest`issä. Kuormitusajot 2026-12-03 uudella oletuksella: välimuistin käyttö 4,4 MB ja 1,5 MB, ei yhtään poistoa (`evictions` 0), osumia 6506 / 319 ohitusta (viesti) ja 6454 / 358 (HK), eli osumasuhde sama kuin ennen (ks. alla). |
+| KH-8 | Tehty | `ResultStream.java --stop-when-finished`: tulosvirta loppuu, kun kukaan ei ole radalla. Oletus ennallaan, joten mittaukset eivät muutu. `Tests/load/README.md` kertoo asiasta. | `jbang build ResultStream.java` onnistuu; ajoa ei tehty. |
+| KH-9 | Tehty | Vaiheen 3 uudet parit (`buildRoster`, WebSocket-polku `com/RestServer.cpp`: `wsService`, `wsLoop`, `callService`) ovat vartijoita; mallin rakennuksen poikkeus kirjataan kuten KH-5:ssä. | KH-1:n lähdetekstitesti kattaa `com/RestServer.cpp`:n. |
+| KH-10 | Tehty | WebSocket-päivityspyynnöt ovat tavallinen reitti: nopeusraja (`rate_limit`) ja lokibudjetti koskevat niitä, ja `ws_open`/`ws_close`-rivit menevät samaan kokorajattuun lokitiedostoon. | `RestWsServiceTest.cpp`: 100 päivitysyritystä, 30 saa 401 ja 70 saa 429, ja lokiin kirjoitetaan 4 riviä. |
+| KH-11 | Tehty | Käyttöönotto-ohjeet `doc/api/deploy/restapi.xml` (kommentti) ja `proxy/README.md` (luku "Where the API runs and what to know"): oma kone, oletukset, `source.mode` aina `local` (V-API-10), lokin rajat. | Tekstin tarkistus. |
+| KH-12 | Tehty | `bcc32` kääntää erillisinä yksiköinä `Tp/RestConfig.cpp`, `Tp/RestService.cpp`, `Tp/RestChanges.cpp`, `Tp/RestSubscribe.cpp`, `Tp/RestSafety.cpp`, `com/RestServer.cpp` ja `com/RestApp.cpp` ilman virheitä (vaiheen 3 puussa; vaiheen 1 haarassa neljä ensimmäistä ja viimeiset kolme). | `build-gui.ps1` onnistui kaikissa kolmessa haarassa 2026-12-03 (vaihe 3: 197 s, vaihe 2: 192 s, vaihe 1: 169 s; kaikki neljä projektia OK), ja vaiheen 3 haara käännettiin uudelleen kuormitusajoa varten. |
+
+**Ajetut testit** (viimeisin ajo: haara `feature/rest-api-phase3`, `da48b3e`):
+- g++ (WSL, `Tests/rest/run.sh`, kolme tapaa ja C++03-tarkistus): 213 testitapausta läpi.
+- MSVC Release (`VS/Tests/RestTest.sln`, sisältää Winsock-testit): 228 testitapausta läpi, kolme
+  peräkkäistä ajoa.
+- `proxy/tools/e2e.py` Caddyn kautta: 58/58; `paketoi.py tarkista` hyväksyy paketin.
+- Vaiheiden 1 ja 2 haarat testattiin samoin ennen yhdistämistä: vaihe 1 g++ 99 ja MSVC 111
+  (MSVC ennen lähdetekstitestin lisäystä), vaihe 2 g++ 179 ja MSVC 192 testitapausta läpi.
+
+**Kuormitusajot 2026-12-03** (haara `feature/rest-api-phase3`, GUI-käännös `da48b3e`:n koodista, uusi
+välimuistin oletus 16 MB ja lokin rajat, tulosvirta mukana, 120 s mittaus, suoraan): molemmat ajot
+päättyivät virhekoodiin 0, eli V-KUO-5:n rajat täyttyvät.
+
+| Ajo | `standings` 95 % | `safety/summary` 95 % | Lukko enintään | WebSocket 95 % | Välimuisti, tavua / poistoja | Osumia / ohituksia | Virheet, näkymättömät, WebSocket-aukot |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Viesti, 1 sarja, kaikki samaan | 96,9 ms | 95,3 ms | 3 ms | 211 ms | 4 359 687 / 0 | 6506 / 319 | 0 |
+| HK, 100 sarjaa | 5,1 ms | 5,3 ms | 3 ms | 231 ms | 1 470 812 / 0 | 6454 / 358 | 0 |
+
+Ohjelman `restapi.log` näytti uudet `config log.*` -rivit, eikä `warning open_api` -varoitusta
+tullut, koska kuormitusaineiston `restapi.xml` kuuntelee osoitteessa 127.0.0.1. Lokitiedostot
+olivat 4–8 MB eli kokorajan (10 MB) sisällä.
+
+**Tarkistamatta** (ei ajettu, ei väitetä toimivaksi):
+1. Katselmoijan toistama koeversio (`bad_alloc` `HkSource::copyClass`issa: ohjelma jäätyi) ja
+   4 asiakkaan lokimittaus (10 s, 2 kB:n polku) käynnissä olevalla ohjelmalla. Samat tilanteet on
+   testattu yksikkötasolla (vartija ja poikkeus, lokin kokoraja ja budjetti, nopeusraja
+   tuntemattomille poluille), mutta oikeaa ohjelmaa vasten niitä ei ole toistettu.
+2. `warning open_api` -varoituksen näkyminen oikeassa `restapi.log`issa (ehto testattu yksikkönä;
+   ajoa avoimella `bind_address`illa ei tehty).
+3. Konsoliohjelmat (MSVC `HkMaali`, `ViestiMaali`) eivät sisällä REST-koodia; niitä ei käännetty
+   uudelleen tässä työssä.
+4. `ResultStream.java --stop-when-finished`: vain käännös (`jbang build`), ei ajoa.
+
+**CI:n löytämät testivirheet (2026-12-03).** Kolmen PR:n CI ajettiin korjausten pushauksen jälkeen.
+#113 meni läpi sellaisenaan. Kaksi virhettä oli testikoodissa, ei tuotantokoodissa:
+- #114 ja #116, g++-työn AddressSanitizer-ajo: `RestRobustTest.cpp`in allokaatiovirheen
+  syöttö (KH-6) korvasi vain `operator new`in tavalliset muodot, mutta `std::stable_sort` varaa
+  apupuskurinsa `nothrow`-muodolla, ja se vapautettiin korvatulla `operator deletellä`
+  (`alloc-dealloc-mismatch`). Koko perhe korvataan nyt (`f516e82`, yhdistetty vaiheeseen 3).
+  Toistettu ja korjattu paikallisesti CI:n kolmella g++-ajolla (tavallinen, ASan+UBSan,
+  `-funsigned-char -fshort-wchar`).
+- #116, proxy-työ: kojelaudan tarkistus `dashboard live indicator after the WebSocket
+  subscription` epäonnistui kerran, koska selain tallensi sivun ennen kuin WebSocket oli auennut
+  (sama ajoitusilmiö kuin CIS-näkymässä aiemmin). Näkymä ladataan tarvittaessa uudelleen
+  (enintään kolme kertaa); `e2e.py` antoi paikallisesti 58/58 kolme kertaa peräkkäin.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+92. **Välimuistin oletus 16 MB** (KH-7). Arvo on mittauksen mukaan nelinkertainen suurimpaan
+    käyttöön nähden; muutetaan, jos kuormitusajo uudella oletuksella osoittaa osumasuhteen
+    putoavan.
+93. **`log.file` on vain ASCII-merkkejä** (`fopen` ja kapea polku), ja tyhjä arvo kytkee lokin
+    pois. Rivin pituus rajataan 1024 merkkiin vielä tiedostoon kirjoitettaessa.
+94. **Tuntemattomien reittien nopeusraja käyttää samaa arvoa** (`rate_limit.requests_per_min_per_key`)
+    omalla laskurillaan (`unknown:<osoite>`), jolloin oikeat reitit eivät kuluta sitä.
+95. **Jos `stop()` ei saa säikeitä loppumaan, palvelu ja datalähde jätetään muistiin tarkoituksella**
+    (vuoto prosessin sulkeutuessa) sen sijaan, että vielä käynnissä oleva säie käyttäisi vapautettua muistia; palvelin kirjaa
+    `error stop ...` ja `stopped_with_threads_running`.
+96. **`ResultStream` jatkaa oletuksena korjauksia kestoon asti** (vakaa tahti mittauksissa);
+    `--stop-when-finished` on esittelyä varten.
+97. **`ws_open`/`ws_close` eivät saa omaa budjettia.** Niiden määrää rajaa päivityspyyntöjen
+    nopeusraja ja lokitiedoston kokoraja; erillinen budjetti lisätään, jos lokista tulee kohinaa.

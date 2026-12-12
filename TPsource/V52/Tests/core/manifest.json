@@ -581,6 +581,34 @@
           "dst": "KilpSrj.xml"
         }
       ]
+    },
+    {
+      "id": "juk-rest-ranks",
+      "program": "TpCoreJuk",
+      "test_case": "V-TST-3 relay read model ranks equal the program's ranks",
+      "kind": "control",
+      "expected": "PASS: the REST read model ranks (VSeuranta + computeStandings) equal Sija() after teejarj and merk_sijat at the leg finish and both splits of three legs, including a tie, a sub-second difference, a disqualified leg and a team on the course",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/juk/vtst3_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "hk-rest-ranks",
+      "program": "TpCoreHk",
+      "test_case": "V-TST-3 HK read model ranks equal the program's ranks",
+      "kind": "control",
+      "expected": "PASS: the REST read model ranks (HkSeuranta + computeStandings) equal p_sija after teejarj and haesija (as tallenna) at the finish and both splits, including a tie with different start times and a sub-second difference",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
     }
   ]
 }

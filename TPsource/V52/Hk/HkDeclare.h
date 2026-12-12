@@ -69,6 +69,10 @@ void delfrec(INT d);
 void deleterec(int d);
 int kirjKilpDat(wchar_t *fname);
 void kirjKilpSQL(int d);
+// REST API change hooks (Hk/HkRest.cpp; empty in HkConsole/HkCons0.cpp, V-VM-18)
+void restTallennus(int d, kilptietue *vanha, kilptietue *uusi);
+void restMuutos(int d, int srj);
+void restSarjaMuutos(void);
 INT n_avoin(INT srj);
 int haeseurvapaa(int seurvapaa);
 int haeSeurVapaaKno(int ipv, int alku);

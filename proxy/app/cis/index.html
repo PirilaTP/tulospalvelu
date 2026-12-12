@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f5fbf">
+<title>Kuuluttaja</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<!-- Commentator information system (CIS) of the tulospalvelu proxy (requirements
+     V-PRX-10..15, V-PRX-18; doc/rest-api-toteutus.md 9.9). Plain HTML, CSS and
+     JavaScript, relative API paths only, the key only in sessionStorage. The view
+     is kept in the URL fragment, e.g. #view=passings&control=31. -->
+<header>
+  <div class="head">
+    <div>
+      <h1 id="title">Kuuluttaja</h1>
+      <p id="details" class="muted"></p>
+    </div>
+    <p id="freshness" class="muted fresh"></p>
+  </div>
+  <nav id="tabs" hidden>
+    <a href="#view=standings" data-view="standings">Tilanne</a>
+    <a href="#view=passings" data-view="passings">Rasti</a>
+    <a href="#view=search" data-view="search">Haku</a>
+  </nav>
+</header>
+
+<main>
+  <p id="message" class="message" hidden></p>
+
+  <form id="keyform" class="keyform" hidden>
+    <label for="key">API-avain (rooli commentator)</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <button type="submit">Käytä</button>
+  </form>
+
+  <section id="standings" class="view" hidden>
+    <div class="controls">
+      <label>Sarja <select id="s-class"></select></label>
+      <label id="s-leg-label" hidden>Osuus <select id="s-leg"></select></label>
+      <label>Piste <select id="s-point"></select></label>
+      <label class="check"><input type="checkbox" id="s-out"> Hylätyt ja keskeyttäneet</label>
+      <label class="check"><input type="checkbox" id="s-splits"> Väliajat</label>
+    </div>
+    <table id="s-table" class="list">
+      <thead><tr id="s-head"></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="s-empty" class="muted" hidden>Ei tuloksia tässä pisteessä.</p>
+  </section>
+
+  <section id="passings" class="view" hidden>
+    <div class="controls">
+      <label>Rasti <select id="p-control"></select></label>
+      <label>Sarjat <input id="p-classes" placeholder="kaikki, esim. H21,D21"></label>
+    </div>
+    <p id="p-gap" class="message" hidden>Osa ohituksista ehti poistua puskurista; lista aloitettiin alusta.</p>
+    <table id="p-table" class="list">
+      <thead><tr><th>Klo</th><th>Sarja</th><th class="num">Nro</th><th>Nimi</th><th>Seura</th><th class="num">Aika</th><th class="num">Sija</th><th>Huom.</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="p-empty" class="muted" hidden>Ei ohituksia vielä.</p>
+  </section>
+
+  <section id="search" class="view" hidden>
+    <form id="q-form" class="controls">
+      <label>Nimi tai tunniste <input id="q-text" placeholder="nimen osa, IOF-, lisenssi- tai tekstitunniste" required></label>
+      <button type="submit">Hae</button>
+    </form>
+    <table id="q-table" class="list">
+      <thead><tr><th class="num">Nro</th><th>Nimi</th><th>Seura</th><th>Sarja</th><th>Tunnisteet</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="q-empty" class="muted" hidden>Ei osumia.</p>
+  </section>
+
+  <section id="competitor" class="view" hidden>
+    <p><a href="#" id="c-back">&larr; Takaisin</a></p>
+    <h2 id="c-name"></h2>
+    <p id="c-info" class="muted"></p>
+    <p id="c-ids" class="ids"></p>
+    <p id="c-result" class="result"></p>
+    <p id="c-running" class="running" hidden></p>
+    <table id="c-table" class="list">
+      <thead><tr><th>Piste</th><th class="num">Aika</th><th class="num">Sija</th><th class="num">Ero</th><th class="num">Klo</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <p class="muted"><a href="/portal/">Sovellukset</a> <a href="#" id="forget" hidden>· Unohda avain</a>
+    <span id="live" class="live" hidden></span></p>
+</footer>
+</body>
+</html>
