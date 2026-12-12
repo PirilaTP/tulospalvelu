@@ -5510,6 +5510,10 @@ static void va_sijat(emitvaclass *emptr, INT k, INT n)
 				else
 					edtls = 0;
 				}
+			 // A leg whose later control was punched first has no leg time and no
+			 // rank; as an unsigned difference it would sort first.
+			 if (ii && (INT32)edtls < 0)
+			 	edtls = 0;
 			 if (edtls) {
 				rs[i].tls = edtls;
 				i++;
