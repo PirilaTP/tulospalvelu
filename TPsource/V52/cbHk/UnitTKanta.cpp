@@ -1755,7 +1755,13 @@ void __fastcall TFormTKanta::hTGridKeyDown(TObject *Sender, WORD &Key, TShiftSta
 //	aktHenk = ensHenk + hTGrid->Row - 1;
 	if (!hTGrid->Options.Contains(goRowSelect))
 		return; // cell edit mode: keys and clicks belong to the cell editor
-	aktHenk = rowHenk[hTGrid->Row];
+	if (rowHenk == NULL) {
+		// empty person database: there is no row table, only Esc has something to do
+		if (Key != VK_ESCAPE)
+			return;
+		}
+	else
+		aktHenk = rowHenk[hTGrid->Row];
 	if (Caller == NULL)
 		return;
 	if (Key == VK_RETURN && !Shift.Contains(ssShift) && !Shift.Contains(ssCtrl) && !Shift.Contains(ssAlt)
@@ -1789,6 +1795,8 @@ void __fastcall TFormTKanta::hTGridDblClick(TObject *Sender)
 //	aktHenk = ensHenk + hTGrid->Row - 1;
 	if (!hTGrid->Options.Contains(goRowSelect))
 		return; // cell edit mode: keys and clicks belong to the cell editor
+	if (rowHenk == NULL)
+		return; // empty person database: nothing to pick
 	aktHenk = rowHenk[hTGrid->Row];
 	if (Caller == NULL)
 		return;
