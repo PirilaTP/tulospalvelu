@@ -2934,7 +2934,7 @@ ristiriitoja. Kunkin haaran REST-testit, konsoli- ja GUI-käännökset menivät 
   - Vaiheen 4 omat lisäykset säilyivät: `vainluku`, `dociofstatus` ja `docnoids` (V-TLS-2,
     V-TLS-41, V-TLS-6). Tapahtuman `Id` saa varan `KOODI`, koska lukutila ei aseta `kilpkoodi`a.
   - Tapahtuman `Date` ja `Time` käyttävät päivämäärää, jonka upstreamin `DateNoTarkka` muuntaa
-    muotoon `vvvv-kk-pp` (ratkaisu 139). Upstream tallentaa päivämäärän tässä muodossa vasta, kun
+    muotoon `vvvv-kk-pp` (ratkaisu 139, vahvistettu). Upstream tallentaa päivämäärän tässä muodossa vasta, kun
     kilpailun määritykset tallennetaan, joten vanhassa kilpailussa voi yhä olla pp.kk.vvvv. Se
     rikkoisi skeeman (V-TLS-44). Osuusajoissa upstreamin `IOF30aikaPvm` muuntaa päivämäärän jo
     samalla tavalla.
@@ -2972,7 +2972,7 @@ ohjelman oma vienti.
 
 **Ei todennettu:** sopimustestiä ja GUI-ohjelmien IOF-päätepistettä ei ajettu yhdistämisen jälkeen.
 
-Oma ratkaisu, joka omistajan pitää vahvistaa:
+Oma ratkaisu, vahvistettu 2026-12-12:
 
 139. **Tapahtuman päivämäärä muunnetaan IOF XML:ään muotoon `vvvv-kk-pp`**, jos `kilpparam.Date` on
      jossakin `DateNoTarkka`n hyväksymässä muodossa. Muunnos koskee myös ohjelman omaa vientiä.
