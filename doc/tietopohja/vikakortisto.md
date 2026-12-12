@@ -194,6 +194,7 @@
 | [H-177](#h-177) | HkMaalin konsolin seuratulosnäkymä (noin 325 riviä koodia) on käännetty pois eikä edes kääntyisi takaisin päälle kytkettynä | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
 | [H-178](#h-178) | Henkilötietokantaan lisättiin vakantteja (tyhjiä paikkoja), kun "Lisää kilpailijat tietokantaan" ajettiin | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-179](#h-179) | Henkilötietokanta-ikkunan sarakevalinnat eivät tallennu: esimerkiksi Yhdistys-sarake katoaa joka käynnistyksellä | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-180](#h-180) | Tyhjässä henkilötietokantaluettelossa nuolinäppäin tai kaksoisnapsautus antoi virheilmoituksen | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [T-001](#t-001) | Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot | avoin | - | keskitaso | - |
 | [T-002](#t-002) | Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen | avoin | - | keskitaso | - |
 | [T-003](#t-003) | Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä | avoin | - | keskitaso | - |
@@ -312,8 +313,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `dc7cd0b`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` b34cd9fdc46b; `riskiarvio.csv` bebc99be1fe4; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 041cdac65d69; `korjauskokonaisuudet.csv` 57aac11817ea.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `f899080`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` d5ba58d9f40a; `riskiarvio.csv` d00db7da2d3c; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 6639d04dd02e; `korjauskokonaisuudet.csv` 8d6b4ac23ff2.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -12811,7 +12812,7 @@ kuntosuunnistustiloja eikä tätä vikaa.
 | Liittyvät havainnot | H-112 |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:373`, `:418`, `:464`; `ViestiWin/UnitImport.cpp:911`, `:986`; `ViestiWin/UnitAjanotto.cpp:998`, `:1096`, `:1101`; C-7: `TallennaVaihto`n alustamaton `kno` (W8013) siirretty H-112:een / moved to H-112 |
 
-Rekisteririvien tiiviste nyt: `1556fb16773e`.
+Rekisteririvien tiiviste nyt: `1f25f9da5f4f`.
 
 
 ---
@@ -14998,7 +14999,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitSakkoKierr.cpp:153`, `:167`, `:251`, `:256`; `ViestiWin/UnitMain.cpp:1932` |
 
-Rekisteririvien tiiviste nyt: `51040880bfab`.
+Rekisteririvien tiiviste nyt: `86fe3430ccd8`.
 
 
 ---
@@ -15187,7 +15188,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbTp/UnitMaalikello.cpp:252`, `:271-290`, `:327-353`, `:485-506`; `include/wincom.h:44` |
 
-Rekisteririvien tiiviste nyt: `1c4c5aa21b95`.
+Rekisteririvien tiiviste nyt: `3f3e7a98d36d`.
 
 
 ---
@@ -15365,7 +15366,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTaulu.cpp:316`, `:495`, `:766`; `ViestiWin/UnitGAZ.cpp:515` |
 
-Rekisteririvien tiiviste nyt: `df98ffe92cb4`.
+Rekisteririvien tiiviste nyt: `987c16c04ae5`.
 
 
 ---
@@ -15558,7 +15559,7 @@ Omistajan päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kunto
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitArvonta.cpp:806-828`, `:914-917`, `:957-958`, `:1019-1021`, `:1052`; C-7: toinen laukaisija jakotavassa 'P': tyhjä tai virheellinen sarjanimi välirivillä → alustamaton `msrj[rs]` → `setSarjaAll(roska)` / second trigger in split mode 'P' (`cbHk/UnitArvonta.cpp:949-984`, `:1048-1060`; `../gui-liiketoimintalogiikka.md` luku 6) |
 
-Rekisteririvien tiiviste nyt: `cc421c9866b1`.
+Rekisteririvien tiiviste nyt: `2eeb27720fd8`.
 
 
 ---
@@ -21884,7 +21885,7 @@ päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistus
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:375`, `:387`, `:442-455`, `:219-228` |
 
-Rekisteririvien tiiviste nyt: `9f6a75eaf590`.
+Rekisteririvien tiiviste nyt: `641aee8b6937`.
 
 
 ---
@@ -22060,7 +22061,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1663-1681`, `:1698-1745`, `:203-206`, `:1592-1598` |
 
-Rekisteririvien tiiviste nyt: `102c03416540`.
+Rekisteririvien tiiviste nyt: `7f2cfc4fb7e4`.
 
 
 ---
@@ -22241,7 +22242,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1615`, `:693-703`, `:722-727`; `Hk/HkIV.cpp:1577-1622`; `Hk/HkDat.cpp:950`, `:1055-1064` |
 
-Rekisteririvien tiiviste nyt: `e165e37ba50a`.
+Rekisteririvien tiiviste nyt: `6342a48cb543`.
 
 
 ---
@@ -22578,7 +22579,7 @@ päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistus
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:35`, `:154-181` |
 
-Rekisteririvien tiiviste nyt: `678e0bd8824d`.
+Rekisteririvien tiiviste nyt: `f848b1c52caf`.
 
 
 ---
@@ -22748,7 +22749,7 @@ tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistustiloja (sarja
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:81`, `:353`, `:404-460`, `:480` |
 
-Rekisteririvien tiiviste nyt: `14b93f560ee7`.
+Rekisteririvien tiiviste nyt: `435af52b8fab`.
 
 
 ---
@@ -22919,7 +22920,7 @@ tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistustiloja (sarja
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitArvonta.cpp:575`, `:677-678`, `:708-716` |
 
-Rekisteririvien tiiviste nyt: `5388971aad98`.
+Rekisteririvien tiiviste nyt: `dc4bafdfabd8`.
 
 
 ---
@@ -23322,7 +23323,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitAjanotto.cpp:633`, `:947`, `:291-332`; `ViestiWin/UnitEmit.cpp:949-950`, `:1002-1006`; `ViestiWin/UnitJoukkuetiedot.cpp:1459-1462` |
 
-Rekisteririvien tiiviste nyt: `bb64d2a73885`.
+Rekisteririvien tiiviste nyt: `9ac865a42928`.
 
 
 ---
@@ -23548,7 +23549,7 @@ GUI-testejä. Kohta 3 liittyy kuntosuunnistustiloihin; sarja c odottaa päätös
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1350-1352`, `:1588`, `:1597`; `cbHk/UnitKilpailijatiedot.cpp:1089-1101`, `:1358`, `:1895-1898`; `ViestiWin/UnitJoukkuetiedot.cpp:843-856`; `cbHk/UnitAjanotto.cpp:239-272`, `:719-725` |
 
-Rekisteririvien tiiviste nyt: `7803c0ac8b0e`.
+Rekisteririvien tiiviste nyt: `3ce563927a19`.
 
 
 ---
@@ -32242,7 +32243,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio ab10f88, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:113`; `cbHk/UnitEmit.cpp:186-193`; `cbHk/UnitEmit.cpp:3196-3197`; `ViestiWin/UnitEmit.cpp:113`; `Hk/HkInit.cpp:820` |
 
-Rekisteririvien tiiviste nyt: `370769e907c0`.
+Rekisteririvien tiiviste nyt: `f1e1240d154e`.
 
 
 ---
@@ -32713,7 +32714,7 @@ Commit `f049ff9` (issue #121). Jo tietokantaan päässeet rivit poistetaan käsi
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:1590`; `Hk/HkTls.cpp:1194-1201`; `Hk/HkSrj.cpp:50-51`; `Hk/HkDat.cpp:1396-1403` |
 
-Rekisteririvien tiiviste nyt: `97c746b5ad18`.
+Rekisteririvien tiiviste nyt: `43eb87bd75e4`.
 
 
 ---
@@ -32844,7 +32845,135 @@ Korjattu: uusi `tkantaIkkParamClass` ja osio `Ikkuna Laji="Henkilotietokanta"` i
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:740-757`, `:1139-1143`; `cbHk/WinParamXml.cpp:1431-1560` |
 
-Rekisteririvien tiiviste nyt: `fe3d17355d0f`.
+Rekisteririvien tiiviste nyt: `05e90cfbc850`.
+
+
+---
+
+<a id="h-180"></a>
+
+## H-180 – Tyhjässä henkilötietokantaluettelossa nuolinäppäin tai kaksoisnapsautus antoi virheilmoituksen
+
+> **H-180** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
+> Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+### 1. Lyhyesti
+
+Jos henkilötietokannassa ei ollut yhtään henkilöä, nuolinäppäin tai kaksoisnapsautus Henkilötietokanta-ikkunan
+luettelossa antoi virheilmoituksen "Access violation". Vahvistettu ajamalla ohjelmaa. Tuloksiin tai ajanottoon vika
+ei vaikuta.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Henkilötietokanta-ikkunan luettelosta valitaan henkilö näppäimillä tai kaksoisnapsauttamalla, kun tiedot
+halutaan poimia kilpailijalle.
+
+### 3. Mikä menee vikaan
+
+Ohjelma etsii valitun rivin henkilön erillisestä taulusta, joka kertoo, kuka kullakin rivillä on. Taulu
+tehdään vasta, kun henkilöitä on luettu. Tyhjässä tietokannassa taulua ei ole, mutta ohjelma luki sitä silti.
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+HkKisaWin, Henkilötietokanta-ikkuna auki ja luettelo tyhjä. Vahvistettu: tyhjä Henkilot.csv, nuolinäppäin ja
+kaksoisnapsautus. Päätelty, ei ajettu: sama tilanne syntyy, jos tiedostoa ei lueta lainkaan.
+
+### 5. Mitä käyttäjä voi huomata
+
+Ruudulle tulee virheilmoitus "Access violation ... Read of address 00000004".
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Vika on henkilötietokannan selausikkunassa; se ei muuta kilpailijatietoja eikä tuloksia. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan ajanottoon ei vaikutusta; vika laukeaa vain henkilöluettelon toiminnoista. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei vaikutusta (perusteltu) | Vika ei kosketa korttien lukua. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Kaatuva kohta vain lukee riviviittaustaulua, jota ei ole; mitään ei kirjoiteta. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Mahdollinen | Access violation -ilmoitus on nähty ajossa; ohjelman jatkumista ilmoituksen jälkeen ei ajettu. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Aineisto ei kuvaa lukkiutumista. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Ei vaikutusta (perusteltu) | Vika näkyy heti virheilmoituksena. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Vika koskee paikallista henkilötietokantaikkunaa. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei vaikutusta (perusteltu) | Ikkuna ei ole tulosten julkaisun lähde. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tietoturvavaikutusta ei ole. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | Mahdollinen | Edellyttää, että henkilötietokannassa ei ole henkilöitä, esimerkiksi uusi tyhjä tiedosto. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | **Vahvistettu** | Tyhjällä Henkilot.csv-tiedostolla nuolinäppäin ja kaksoisnapsautus antoivat virheen (GUI-ajo). |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | **Vahvistettu** | Ruudulle tulee virheilmoitus Access violation (GUI-ajo). |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: älä käytä nuolinäppäimiä tai kaksoisnapsautusta tyhjässä luettelossa. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: sulje ilmoitus OK-painikkeella. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Vahvistettu: virheilmoitus. Ei vaikutusta tuloksiin, ajanottoon tai leimauksiin. Ohjelman jatkumista
+ilmoituksen jälkeen ei ole ajettu (luku 11).
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** sulje virheilmoitus.
+- **Normaalin toiminnan palauttaminen:** päätelty, ei ajettu: ikkunaa voi käyttää ilmoituksen jälkeen.
+- **Tietojen palauttaminen:** tietoa ei muuteta.
+- **Uusiutuminen:** korjatussa ohjelmassa ei. Vanhassa ohjelmassa sama toimenpide tyhjässä luettelossa toistaa virheen.
+- **Muut työasemat:** ei koske muita työasemia.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaus (commit `f899080`). Peruste: ajo tyhjällä
+  tietokannalla: virhettä ei tullut.
+- [Perusteltu, testaamaton suositus] Vanhassa ohjelmassa älä käytä nuolinäppäimiä tai kaksoisnapsautusta
+  tyhjässä luettelossa.
+
+### 10. Tekninen juurisyy
+
+`TFormTKanta::hTGridKeyDown` ja `hTGridDblClick` (`cbHk/UnitTKanta.cpp`) lukivat taulua `rowHenk`
+tarkistamatta. `LueHenkilot` varaa taulun vain, kun tiedostossa on henkilöitä. Juurisyy: yksittäinen vika.
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: toistettu ajamalla HkKisaWiniä tyhjällä henkilötietokannalla (nuolinäppäin ja
+kaksoisnapsautus). Korjatulla ohjelmalla samat toimet eivät antaneet virhettä, eivät myöskään pienellä
+tietokannalla.
+(b) Käytännön seuraus: virheilmoitus on nähty.
+
+### 12. Mitä ei vielä tiedetä
+
+Jatkuuko ohjelman käyttö normaalisti ilmoituksen jälkeen, ei ole ajettu.
+
+### 13. Miten vika korjattiin
+
+Korjattu: molemmat käsittelijät tarkistavat, että taulu on olemassa. Esc palaa edelleen kutsuneelle
+lomakkeelle. Commit `f899080`.
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-180 |
+| Rekisterin kuvaus | HkKisaWin Henkilötietokanta-ikkuna: kun tietokannassa ei ole yhtään henkilöä, nuolinäppäin tai kaksoisnapsautus luettelossa antoi virheen "Access violation ... Read of address 00000004", koska `hTGridKeyDown` ja `hTGridDblClick` lukivat riviviittaustaulua `rowHenk`, jota ei luoda ilman henkilöitä / a key press or double-click in an empty person database list read the never-created row table and raised an access violation |
+| Erä | ? |
+| Tila | korjattu (korjaus: f899080 (branch for issue #121, PR #122): both grid handlers check rowHenk; Esc still returns to the calling form. Test: GUI run with an empty Henkilot.csv (arrow key and double-click: violation before, none after) and with a small one (no error after).) |
+| Vakavuus (rekisteri) | matala / low |
+| Varmuus (rekisteri) | [todennettu] koodi ja ajo (GUI, tyhjä Henkilot.csv: nuolinäppäin ja kaksoisnapsautus) / code and run verified |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Prioriteetti | P5 |
+| Riskiarvio | vakavuus matala; saavutettavuus asetus; todennus koe_tai_testikehys; tulokset ei; ajanotto ei; palautettavuus itsestaan; tietoturva ei |
+| Riskiarvion peruste | Found while testing window restore for PR #122: an access violation appeared when the person database list was empty and it got a key press or a double-click. Reproduced on demand and verified fixed in a GUI run. Priority P5: needs an empty person database; an error message, no effect on results, timing or stored data. |
+| Lähde (raportti) | PR #122, käyttäjän ilmoitus / user report |
+| Näytön laji | ajo ja staattinen, lähdekoodi / run and static, source |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin (peruste: tarkistettu) |
+| Korjauskokonaisuus | KK-C13-15 GUI: syöterajat ja pienet logiikkaviat; vaihe 3, aalto 4; haara `korjaus/kk-c13-15-gui-syoterajat` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kokonaisuuden KK-C13-15 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:1702`, `:1736`, `:665-671` |
+
+Rekisteririvien tiiviste nyt: `402315c98da1`.
 
 
 ---

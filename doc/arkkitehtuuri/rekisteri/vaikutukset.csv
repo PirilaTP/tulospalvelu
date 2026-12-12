@@ -2847,3 +2847,19 @@ H-179,poikkeustilanne,ei_perusteltu,"Vika ilmenee tavallisessa käynnistyksessä
 H-179,havaittavuus,vahvistettu,Käyttäjä huomaa heti: ottamansa sarake (esim. Yhdistys) puuttuu seuraavalla käynnistyksellä.,H-179; käyttäjän ilmoitus
 H-179,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus: ota sarakkeet käyttöön uudelleen jokaisella käynnistyksellä. Korjattu ea1aac3:ssa.",H-179
 H-179,palautuminen,ei_sovellu,Tietoa ei menetetä; valinnat tehdään uudelleen tai käytetään korjattua versiota.,H-179
+H-180,tulokset,ei_perusteltu,Vika on henkilötietokannan selausikkunassa; se ei muuta kilpailijatietoja eikä tuloksia.,"H-180; GUI-ajo, PR #122"
+H-180,ajanotto,ei_perusteltu,Riskiarvion mukaan ajanottoon ei vaikutusta; vika laukeaa vain henkilöluettelon toiminnoista.,"H-180; GUI-ajo, PR #122"
+H-180,leimaukset,ei_perusteltu,Vika ei kosketa korttien lukua.,"H-180; GUI-ajo, PR #122"
+H-180,tietojen_sailyminen,ei_perusteltu,"Kaatuva kohta vain lukee riviviittaustaulua, jota ei ole; mitään ei kirjoiteta.","H-180; GUI-ajo, PR #122"
+H-180,kaatuminen,mahdollinen,Access violation -ilmoitus on nähty ajossa; ohjelman jatkumista ilmoituksen jälkeen ei ajettu.,"H-180; GUI-ajo, PR #122"
+H-180,lukkiutuminen,ei_perusteltu,Aineisto ei kuvaa lukkiutumista.,"H-180; GUI-ajo, PR #122"
+H-180,hiljainen_hairio,ei_perusteltu,Vika näkyy heti virheilmoituksena.,"H-180; GUI-ajo, PR #122"
+H-180,tiedonsiirto,ei_sovellu,Vika koskee paikallista henkilötietokantaikkunaa.,"H-180; GUI-ajo, PR #122"
+H-180,laitteet,ei_sovellu,"Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia.","H-180; GUI-ajo, PR #122"
+H-180,julkaisu,ei_perusteltu,Ikkuna ei ole tulosten julkaisun lähde.,"H-180; GUI-ajo, PR #122"
+H-180,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,"H-180; GUI-ajo, PR #122"
+H-180,normaalikaytto,mahdollinen,"Edellyttää, että henkilötietokannassa ei ole henkilöitä, esimerkiksi uusi tyhjä tiedosto.","H-180; GUI-ajo, PR #122"
+H-180,poikkeustilanne,vahvistettu,Tyhjällä Henkilot.csv-tiedostolla nuolinäppäin ja kaksoisnapsautus antoivat virheen (GUI-ajo).,"H-180; GUI-ajo, PR #122"
+H-180,havaittavuus,vahvistettu,Ruudulle tulee virheilmoitus Access violation (GUI-ajo).,"H-180; GUI-ajo, PR #122"
+H-180,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus: älä käytä nuolinäppäimiä tai kaksoisnapsautusta tyhjässä luettelossa.","H-180; GUI-ajo, PR #122"
+H-180,palautuminen,mahdollinen,"Perusteltu, testaamaton suositus: sulje ilmoitus OK-painikkeella.","H-180; GUI-ajo, PR #122"
