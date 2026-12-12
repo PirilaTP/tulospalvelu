@@ -18,6 +18,7 @@
 #include "VRestDoc.h"
 #include "RestDocJson.h"
 #include "DocSinkCheck.h"
+#include "DocFailCheck.h"
 #include "IofCheck.h"
 #include "PdfOutput.h"
 
@@ -492,4 +493,93 @@ TEST_CASE("V-TST-4e relay API PDF: capture and replay equal the program's printe
 	unavailable = false;
 	CHECK_FALSE(vTulosPdf(p, L"No such printer 1234", L"api_tmp.pdf", pdf, t, 0, 0, err, unavailable));
 	CHECK(unavailable);
+}
+
+// Review of pull request #118, finding 1, relay: as in HkRestDocTests.cpp.
+TEST_CASE("relay API documents: an exception under the locks leaves no lock held")
+{
+	fixture();
+	using docfailcheck::freeForOtherThread;
+	VDocParams p;
+	p.classes.push_back(0);
+	p.restricted = true;                         // the global field lists are masked for the build
+	int badge = -1;
+	for (int i = 0; i < n_fileflds; i++)
+		if (fileflds[i].id == F_BADGE)
+			badge = i;
+	if (badge >= 0)
+		fileflds[badge].len = 8;
+	std::string html, err;
+	VDocTimes t;
+	// 1. The lock callback throws right after both locks are taken.
+	CHECK_THROWS_AS(vTulosHtml(p, L"api_tmp.html", html, t, docfailcheck::throwingOnLock, 0, err),
+		std::runtime_error);
+	CHECK(freeForOtherThread(&tall_CriticalSection));
+	CHECK(freeForOtherThread(&print_CriticalSection));
+	if (badge >= 0)
+		CHECK(fileflds[badge].len == 8);         // the program's list is put back
+	_wremove(L"api_tmp.html");
+	std::string again = apiHtml(p);              // the next build works
+	CHECK(again.find("OK A") != std::string::npos);
+
+	// 2. The structured list fails inside the pipeline.
+	docfailcheck::FailingSink failing;
+	p.sink = &failing;
+	CHECK_FALSE(vTulosHtml(p, L"api_tmp.html", html, t, 0, 0, err));
+	CHECK(err.find("structured list") != std::string::npos);
+	CHECK(tp::fileSize("api_tmp.html") < 0);
+	CHECK(freeForOtherThread(&tall_CriticalSection));
+	CHECK(freeForOtherThread(&print_CriticalSection));
+	p.sink = 0;
+	CHECK(apiHtml(p) == again);
+
+	// 3. IOF XML.
+	VIofParams ip;
+	ip.classes.push_back(0);
+	std::string xml;
+	CHECK_THROWS_AS(vTulosIof(ip, L"api_tmp.xml", xml, t, docfailcheck::throwingOnLock, 0, err),
+		std::runtime_error);
+	CHECK(freeForOtherThread(&tall_CriticalSection));
+	CHECK(freeForOtherThread(&print_CriticalSection));
+	_wremove(L"api_tmp.xml");
+	CHECK(apiIof(ip).find("ResultList") != std::string::npos);
+}
+
+TEST_CASE("relay API PDF: an exception under the locks restores the print state")
+{
+	fixture();
+	if (!tp::pdfPrinterAvailable(PDF_PRINTER)) {
+		tp::reportSkip("Microsoft Print to PDF is not installed");
+		return;
+	}
+	using docfailcheck::freeForOtherThread;
+	int badge = -1;
+	for (int i = 0; i < n_prtflds; i++)
+		if (prtflds[i].id == F_BADGE)
+			badge = i;
+	if (badge >= 0)
+		prtflds[badge].len = 8;
+	int inGDIdoc0 = inGDIdoc;
+	INT potsfl0 = potsfl;
+	GDIfontTp curr0 = CurrFnt;
+	VDocParams p;
+	p.classes.push_back(0);
+	p.restricted = true;
+	std::string pdf, err;
+	VDocTimes t;
+	bool unavailable = false;
+	CHECK_THROWS_AS(vTulosPdf(p, PDF_PRINTER, L"api_tmp.pdf", pdf, t, docfailcheck::throwingOnLock, 0, err,
+		unavailable), std::runtime_error);
+	CHECK(freeForOtherThread(&tall_CriticalSection));
+	CHECK(freeForOtherThread(&print_CriticalSection));
+	CHECK(inGDIdoc == inGDIdoc0);
+	CHECK(potsfl == potsfl0);
+	CHECK(memcmp(&CurrFnt, &curr0, sizeof(CurrFnt)) == 0);
+	if (badge >= 0)
+		CHECK(prtflds[badge].len == 8);
+	p.restricted = false;
+	bool built = vTulosPdf(p, PDF_PRINTER, L"api_tmp.pdf", pdf, t, 0, 0, err, unavailable);
+	INFO("error: " << err);
+	REQUIRE(built);
+	CHECK(pdf.compare(0, 5, "%PDF-") == 0);
 }

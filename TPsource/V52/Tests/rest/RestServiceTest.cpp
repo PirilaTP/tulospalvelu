@@ -539,7 +539,7 @@ TEST_CASE("model operations: version in the envelope, ETag, 304 and cache (V-VM-
 	store.lookup("k", DOC_PDF, "", "v", NOW);
 	s.setDocStore(&store);
 	r = s.handle(get("/api/v1/status/api", "ops-key"), "10.0.0.1", NOW, 180);
-	CHECK(r.response.body.find("\"documents\":{\"cache\":{\"entries\":0") != std::string::npos);
+	CHECK(r.response.body.find("\"documents\":{\"disabled\":false,\"cache\":{\"entries\":0") != std::string::npos);
 	CHECK(r.response.body.find("\"pdf\":{\"requests\":1,") != std::string::npos);
 	// The PDF printer (V-TLS-32): not found unless set.
 	CHECK(r.response.body.find("\"pdf_printer\":{\"available\":false,\"printer\":\"Microsoft Print to PDF\"}") !=

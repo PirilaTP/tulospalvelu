@@ -584,6 +584,12 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 						sendError(res, &req, 503, "busy", "The document queue is full; try again.");
 						res.response.setHeader("Retry-After", itos(l.retryAfterS));
 					}
+					else if (l.kind == DOC_DISABLED) {
+						// After an unknown exception in a build (review of PR
+						// #118, finding 1): no Retry-After, a restart is needed.
+						sendError(res, &req, 503, "documents_disabled",
+							"Result lists are switched off after an internal error; restart the program.");
+					}
 					else {
 						res.docWait = true;
 						res.docStore = documents_;

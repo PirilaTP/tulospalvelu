@@ -352,6 +352,58 @@ TEST_CASE("DocStore: runOnce turns a builder exception into 500; wake-up on queu
 	REQUIRE(o.state == DOC_FAILED);
 	CHECK(o.status == 500);
 	CHECK(o.message.find("boom") != std::string::npos);
+	// A std::exception (e.g. bad_alloc) fails one document only.
+	CHECK_FALSE(s.disabled());
+	CHECK(s.lookup("k", DOC_HTML, "", "v", 102).kind == DOC_WAIT);
+}
+
+namespace {
+struct ThrowsUnknown : DocBuilder {
+	DocBuildResult build(const DocJob &) { throw 42; }
+};
+std::vector<std::string> g_disabled;
+void onDisabled(const std::string &reason) { g_disabled.push_back(reason); }
+} // namespace
+
+TEST_CASE("DocStore: an unknown exception switches the documents off (review of PR #118, finding 1)")
+{
+	DocStore s(settings());
+	g_disabled.clear();
+	s.setDisabledHook(onDisabled);
+	g_now = 100;
+	Echo e;
+	s.lookup("old", DOC_HTML, "", "v", 100);
+	REQUIRE(s.runOnce(e, fakeClock));
+	CHECK(s.cachedEntries() == 1);
+	DocLookup a = s.lookup("a", DOC_HTML, "", "v", 100);
+	DocLookup b = s.lookup("b", DOC_PDF, "", "v", 100);
+	REQUIRE(a.kind == DOC_WAIT);
+	REQUIRE(b.kind == DOC_WAIT);
+	ThrowsUnknown t;
+	REQUIRE(s.runOnce(t, fakeClock));          // HTML "a" first (V-TVM-7)
+	DocOutcome oa = s.poll("a", a.ticket, 100, 101);
+	REQUIRE(oa.state == DOC_FAILED);
+	CHECK(oa.status == 500);
+	CHECK(s.disabled());
+	REQUIRE(g_disabled.size() == 1);
+	CHECK(g_disabled[0].find("html") != std::string::npos);
+	// The queued job fails at once; nothing is cached or built any more.
+	DocOutcome ob = s.poll("b", b.ticket, 100, 101);
+	REQUIRE(ob.state == DOC_FAILED);
+	CHECK(ob.status == 503);
+	CHECK(ob.error == "documents_disabled");
+	CHECK(s.queued() == 0);
+	CHECK(s.cachedEntries() == 0);
+	CHECK(s.lookup("old", DOC_HTML, "", "v", 102).kind == DOC_DISABLED);
+	CHECK(s.lookup("c", DOC_JSON, "", "v", 102).kind == DOC_DISABLED);
+	CHECK_FALSE(s.runOnce(e, fakeClock));
+	s.disable("again", 103);                     // the hook is called once
+	CHECK(g_disabled.size() == 1);
+	JsonWriter w;
+	w.beginObject();
+	s.writeStats(w);
+	w.endObject();
+	CHECK(w.str().find("\"disabled\":true") != std::string::npos);
 }
 
 TEST_CASE("DocStore: clear drops the cache; stats JSON")
@@ -365,7 +417,7 @@ TEST_CASE("DocStore: clear drops the cache; stats JSON")
 	s.writeStats(w);
 	w.endObject();
 	std::string j = w.str();
-	CHECK(j.find("\"documents\":{\"cache\":{\"entries\":1") != std::string::npos);
+	CHECK(j.find("\"documents\":{\"disabled\":false,\"cache\":{\"entries\":1") != std::string::npos);
 	CHECK(j.find("\"iof\":{\"requests\":1,\"hits\":0,\"hit_percent\":0") != std::string::npos);
 	CHECK(j.find("\"queue\":{\"queued\":0,\"running\":0,\"max\":3}") != std::string::npos);
 	CHECK(j.find("\"capture_ms_max\":3") != std::string::npos);

@@ -98,6 +98,13 @@ void restApiLog(const std::string &line)
 	logFile.writeLine(text);
 }
 
+// DocStore hook: documents were switched off after an unknown exception
+// in a build (review of PR #118, finding 1).
+static void logDocumentsDisabled(const std::string &reason)
+{
+	restApiLog("error documents disabled after " + reason + ": result lists answer 503 until restart");
+}
+
 static void serverLog(void *, const char *line)
 {
 	restApiLog(line);
@@ -209,6 +216,7 @@ bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error, D
 		// Result lists (phase 4): one worker thread builds the documents
 		// (V-TLS-4, decision 12.4/3).
 		docStore = new DocStore(DocSettings::from(cfg.documents));
+		docStore->setDisabledHook(logDocumentsDisabled);
 		docWorker = new DocWorker(docStore, builder);
 		if (docWorker->start()) {
 			service->setDocStore(docStore);

@@ -12,6 +12,7 @@
 #include "HkRestDoc.h"
 #include "RestDocJson.h"
 #include "PdfOutput.h"
+#include "RestLock.h"
 
 void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm);   // Hk/HkTulostus.cpp
 void htmlloppu(tulostusparamtp *tulprm);
@@ -77,6 +78,25 @@ struct FieldMask {
 			saved[i].first->len = saved[i].second;
 		saved.clear();
 	}
+	~FieldMask()
+	{
+		restore();
+	}
+};
+
+// The program's GDI print state (globals of HkTulostus.cpp), kept as it
+// was when a PDF build ends, also through an exception.
+struct PrintStateKeep {
+	int inGDIdoc0;
+	int potsfl0;
+	GDIfontTp currFnt0;
+	PrintStateKeep() : inGDIdoc0(inGDIdoc), potsfl0(potsfl), currFnt0(CurrFnt) {}
+	~PrintStateKeep()
+	{
+		inGDIdoc = inGDIdoc0;
+		potsfl = potsfl0;
+		CurrFnt = currFnt0;
+	}
 };
 
 // Buffers of the club, district, sex and age filters; they must live as
@@ -138,6 +158,29 @@ void clearFilters(tulostusparamtp &prm)
 	prm.sukuprajaus = 0;
 	prm.ikasarjat = 0;
 }
+
+// Ends a build's use of docPrm: closes the output file and clears the API
+// fields and the filter pointers. Runs at the end of the scope, also when
+// an exception leaves the build, before print_CriticalSection is released
+// (review of PR #118, finding 1).
+struct DocPrmReset {
+	tulostusparamtp &prm;
+	explicit DocPrmReset(tulostusparamtp &p) : prm(p) {}
+	~DocPrmReset()
+	{
+		if (prm.lstf) {
+			closeprfile(prm.lstf);
+			prm.lstf = NULL;
+		}
+		prm.docsink = 0;
+		prm.dociofstatus = 0;
+		prm.docnoids = false;
+		clearFilters(prm);
+	}
+private:
+	DocPrmReset(const DocPrmReset &);
+	DocPrmReset &operator=(const DocPrmReset &);
+};
 
 // Reads the UTF-8 file the pipeline wrote, without a BOM, and deletes it.
 bool readDocFile(const wchar_t *tempFile, std::string &out, std::string &error)
@@ -262,47 +305,56 @@ bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &htm
 			if (restrictedField(flds[i].id))
 				flds[i].len = 0;      // a column is printed when len > 0
 
-	EnterCriticalSection(&print_CriticalSection);
-	tulostusparamtp &prm = docPrm;
-	prm.nollaa();
-	prm.kohde = p.mobile ? L'M' : L'H';
-	prm.tulmuot = p.mobile ? mobiltulosmuot : filetulosmuot;
-	prm.p_fld = &flds[0];
-	prm.n_fld = nfld;
-	prm.merkit = L'8';            // UTF-8 (V-TLS-21)
-	prm.yksihtml = true;          // one page: class links are anchors (V-TLS-23)
-	prm.vainluku = true;          // nothing is saved or sent (V-TLS-2)
-	prm.docsink = p.sink;
-	FilterBuffers buf;
-	setFilters(prm, p, buf);
-	prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
-	if (!prm.lstf) {
-		LeaveCriticalSection(&print_CriticalSection);
-		error = "temporary file could not be written";
+	// The locks are taken through guards, and the levels that an exception
+	// passing through the pipeline leaves held are given back at the end
+	// (review of PR #118, finding 1). The sink keeps its exceptions inside.
+	rest::CsOwnedRestore tallRestore(&tall_CriticalSection);
+	rest::CsOwnedRestore printRestore(&print_CriticalSection);
+	tp::SafeDocSink sink(p.sink);
+	{
+		rest::CsGuard printLock(&print_CriticalSection);
+		tulostusparamtp &prm = docPrm;
+		prm.nollaa();
+		DocPrmReset reset(prm);
+		prm.kohde = p.mobile ? L'M' : L'H';
+		prm.tulmuot = p.mobile ? mobiltulosmuot : filetulosmuot;
+		prm.p_fld = &flds[0];
+		prm.n_fld = nfld;
+		prm.merkit = L'8';            // UTF-8 (V-TLS-21)
+		prm.yksihtml = true;          // one page: class links are anchors (V-TLS-23)
+		prm.vainluku = true;          // nothing is saved or sent (V-TLS-2)
+		prm.docsink = p.sink ? &sink : 0;
+		FilterBuffers buf;
+		setFilters(prm, p, buf);
+		prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
+		if (!prm.lstf) {
+			error = "temporary file could not be written";
+			return false;
+		}
+		DWORD t0 = GetTickCount();
+		{
+			rest::CsGuard tallLock(&tall_CriticalSection);
+			if (onLock)
+				onLock(ctx, false);
+			if (!p.fragment)
+				htmlalku(kilpailu, kilpailu, 0, &prm);
+			for (size_t i = 0; i < p.classes.size(); i++) {
+				INT srj = (INT)p.classes[i];
+				INT l = 0, sv = 0;
+				tulostasarja(&srj, &prm, &l, &sv, LIST_AUTOTL);
+			}
+			if (!p.fragment)
+				htmlloppu(&prm);
+			if (onLock)
+				onLock(ctx, true);
+		}
+		t.captureMs = (long)(GetTickCount() - t0);
+	}                                 // file closed, filters cleared, print lock left
+	if (sink.failed()) {
+		_wremove(tempFile);
+		error = "the structured list could not be made";
 		return false;
 	}
-	DWORD t0 = GetTickCount();
-	EnterCriticalSection(&tall_CriticalSection);
-	if (onLock)
-		onLock(ctx, false);
-	if (!p.fragment)
-		htmlalku(kilpailu, kilpailu, 0, &prm);
-	for (size_t i = 0; i < p.classes.size(); i++) {
-		INT srj = (INT)p.classes[i];
-		INT l = 0, sv = 0;
-		tulostasarja(&srj, &prm, &l, &sv, LIST_AUTOTL);
-	}
-	if (!p.fragment)
-		htmlloppu(&prm);
-	if (onLock)
-		onLock(ctx, true);
-	LeaveCriticalSection(&tall_CriticalSection);
-	t.captureMs = (long)(GetTickCount() - t0);
-	closeprfile(prm.lstf);
-	prm.lstf = NULL;
-	prm.docsink = 0;
-	clearFilters(prm);            // the buffers end here
-	LeaveCriticalSection(&print_CriticalSection);
 	return readDocFile(tempFile, html, error);
 }
 
@@ -317,119 +369,123 @@ bool hkTulosPdf(const HkDocParams &p, const wchar_t *printer, const wchar_t *tem
 
 	// 1. Capture (V-TVM-8): the pipeline runs as the program's printer
 	// list (list() with kohde P), drawing into the command list and
-	// measuring text on the PDF printer's information context.
-	EnterCriticalSection(&print_CriticalSection);
-	PRFILE *pf = openprfileGDIrec(printer, &cap, 1);
-	if (!pf) {
-		LeaveCriticalSection(&print_CriticalSection);
-		unavailable = true;
-		error = "the PDF printer could not be opened";
-		return false;
-	}
-	// The printer rows (prttulos) read the global field lists by field id,
-	// not tulprm->p_fld: the restricted columns are switched off there for
-	// the build and restored below, under print_CriticalSection (V-TLS-6).
-	FieldMask mask;
-	if (p.restricted) {
-		mask.hide(prtflds, n_prtflds);
-		mask.hide(prtfldsm, n_prtfldsm);
-		mask.hide(prtflds1, n_prtflds1);
-	}
-	// Print state shared with the program's own prints (globals of
-	// HkTulostus.cpp): kept as they were.
-	int inGDIdoc0 = inGDIdoc, potsfl0 = potsfl;
-	GDIfontTp currFnt0 = CurrFnt;
-	tulostusparamtp &prm = docPrm;
-	prm.nollaa();
-	prm.lstf = pf;
-	initgdiprinter(&prm);
-	prm.kohde = L'P';
-	prm.tulmuot = tulosmuot;
-	prm.paa_alkuteksti = lsttulparam.paa_alkuteksti;
-	prm.sivu_alkuteksti = lsttulparam.sivu_alkuteksti;
-	prm.sivu_alateksti = lsttulparam.sivu_alateksti;
-	prm.lopputeksti = lsttulparam.lopputeksti;
-	prm.tulmuot.amarg = lsttulparam.tulmuot.amarg;
-	prm.tulmuot.ymarg = lsttulparam.tulmuot.ymarg;
-	prm.tulmuot.marg = lsttulparam.tulmuot.marg;
-	prm.p_fld = prtflds;
-	prm.n_fld = n_prtflds;
-	prm.vainluku = true;          // nothing is saved or sent (V-TLS-2)
-	FilterBuffers buf;
-	setFilters(prm, p, buf);
-	inGDIdoc = 0;
-	DWORD t0 = GetTickCount();
-	EnterCriticalSection(&tall_CriticalSection);
-	if (onLock)
-		onLock(ctx, false);
-	INT l = 0, sv = 0;
-	initpage(&prm, NULL);
-	if (prm.paa_alkuteksti) {
-		kirjPaaAlku(&prm, &l);
-		potsfl = TRUE;
-	}
-	else if (paaots[0] && wcscmpU(paaots, sarjaots)) {
-		if (prm.tulmuot.esirivit) {
-			newline(&prm, prm.tulmuot.esirivit);
-			l = prm.tulmuot.esirivit;
+	// measuring text on the PDF printer's information context. Locks,
+	// docPrm, the field lists and the print state are given back at the
+	// end of the scope, also through an exception (review of PR #118,
+	// finding 1); the capture keeps its exceptions inside (cap.failed()).
+	rest::CsOwnedRestore tallRestore(&tall_CriticalSection);
+	rest::CsOwnedRestore printRestore(&print_CriticalSection);
+	{
+		rest::CsGuard printLock(&print_CriticalSection);
+		tulostusparamtp &prm = docPrm;
+		prm.nollaa();
+		DocPrmReset reset(prm);
+		prm.lstf = openprfileGDIrec(printer, &cap, 1);
+		if (!prm.lstf) {
+			unavailable = true;
+			error = "the PDF printer could not be opened";
+			return false;
 		}
-		paaots_on(&prm);
-		putfld(&prm, otsTeksti(NULL, paaots, 80, k_pv), 0, 80, 0, 0);
-		endline(&prm, -1);
-		paaots_pois(&prm);
-		if (tulostus_lisateksti_tul[0]) {
-			aliots_on(&prm);
-			putfld(&prm, tulostus_lisateksti_tul, 0, (int)wcslen(tulostus_lisateksti_tul), 0, 0);
-			endline(&prm, -1);
-			aliots_pois(&prm);
+		PRFILE *pf = prm.lstf;
+		// The printer rows (prttulos) read the global field lists by field
+		// id, not tulprm->p_fld: the restricted columns are switched off
+		// there for the build and restored at the end of the scope, under
+		// print_CriticalSection (V-TLS-6).
+		FieldMask mask;
+		if (p.restricted) {
+			mask.hide(prtflds, n_prtflds);
+			mask.hide(prtfldsm, n_prtfldsm);
+			mask.hide(prtflds1, n_prtflds1);
 		}
-		potsfl = TRUE;
-		l += 2;
-	}
-	bool pageClosed = false;
-	for (size_t i = 0; i < p.classes.size(); i++) {
-		INT srj = (INT)p.classes[i];
-		if (pageClosed)
+		// Print state shared with the program's own prints (globals of
+		// HkTulostus.cpp): kept as they were.
+		PrintStateKeep keep;
+		initgdiprinter(&prm);
+		prm.kohde = L'P';
+		prm.tulmuot = tulosmuot;
+		prm.paa_alkuteksti = lsttulparam.paa_alkuteksti;
+		prm.sivu_alkuteksti = lsttulparam.sivu_alkuteksti;
+		prm.sivu_alateksti = lsttulparam.sivu_alateksti;
+		prm.lopputeksti = lsttulparam.lopputeksti;
+		prm.tulmuot.amarg = lsttulparam.tulmuot.amarg;
+		prm.tulmuot.ymarg = lsttulparam.tulmuot.ymarg;
+		prm.tulmuot.marg = lsttulparam.tulmuot.marg;
+		prm.p_fld = prtflds;
+		prm.n_fld = n_prtflds;
+		prm.vainluku = true;          // nothing is saved or sent (V-TLS-2)
+		FilterBuffers buf;
+		setFilters(prm, p, buf);
+		inGDIdoc = 0;
+		DWORD t0 = GetTickCount();
+		{
+			rest::CsGuard tallLock(&tall_CriticalSection);
+			if (onLock)
+				onLock(ctx, false);
+			INT l = 0, sv = 0;
 			initpage(&prm, NULL);
-		pageClosed = false;
-		if (nilm[srj])
-			tulostasarja(&srj, &prm, &l, &sv, LIST_AUTOTL);
-		// page_break=class (V-TLS-12): as the dialog's "every class on
-		// its own page".
-		if (p.pageBreak && l != 0 && i + 1 < p.classes.size()) {
-			if (prm.sivu_alateksti)
-				kirjSivuAla(&prm, &l);
-			endpage(&prm);
-			pageClosed = true;
-			l = 0;
+			if (prm.paa_alkuteksti) {
+				kirjPaaAlku(&prm, &l);
+				potsfl = TRUE;
+			}
+			else if (paaots[0] && wcscmpU(paaots, sarjaots)) {
+				if (prm.tulmuot.esirivit) {
+					newline(&prm, prm.tulmuot.esirivit);
+					l = prm.tulmuot.esirivit;
+				}
+				paaots_on(&prm);
+				putfld(&prm, otsTeksti(NULL, paaots, 80, k_pv), 0, 80, 0, 0);
+				endline(&prm, -1);
+				paaots_pois(&prm);
+				if (tulostus_lisateksti_tul[0]) {
+					aliots_on(&prm);
+					putfld(&prm, tulostus_lisateksti_tul, 0, (int)wcslen(tulostus_lisateksti_tul), 0, 0);
+					endline(&prm, -1);
+					aliots_pois(&prm);
+				}
+				potsfl = TRUE;
+				l += 2;
+			}
+			bool pageClosed = false;
+			for (size_t i = 0; i < p.classes.size(); i++) {
+				INT srj = (INT)p.classes[i];
+				if (pageClosed)
+					initpage(&prm, NULL);
+				pageClosed = false;
+				if (nilm[srj])
+					tulostasarja(&srj, &prm, &l, &sv, LIST_AUTOTL);
+				// page_break=class (V-TLS-12): as the dialog's "every class on
+				// its own page".
+				if (p.pageBreak && l != 0 && i + 1 < p.classes.size()) {
+					if (prm.sivu_alateksti)
+						kirjSivuAla(&prm, &l);
+					endpage(&prm);
+					pageClosed = true;
+					l = 0;
+				}
+			}
+			if (l != 0) {
+				if (prm.sivu_alateksti)
+					kirjSivuAla(&prm, &l);
+				if (prm.lopputeksti)
+					kirjLoppu(&prm, &l);
+				endpage(&prm);
+			}
+			else if (prm.lopputeksti) {
+				kirjLoppu(&prm, &l);
+				endpage(&prm);
+			}
+			enddocGDI(pf);
+			if (onLock)
+				onLock(ctx, true);
 		}
-	}
-	if (l != 0) {
-		if (prm.sivu_alateksti)
-			kirjSivuAla(&prm, &l);
-		if (prm.lopputeksti)
-			kirjLoppu(&prm, &l);
-		endpage(&prm);
-	}
-	else if (prm.lopputeksti) {
-		kirjLoppu(&prm, &l);
-		endpage(&prm);
-	}
-	enddocGDI(pf);
-	if (onLock)
-		onLock(ctx, true);
-	LeaveCriticalSection(&tall_CriticalSection);
-	t.captureMs = (long)(GetTickCount() - t0);
-	closeprfile(pf);
-	prm.lstf = NULL;
-	clearFilters(prm);
-	inGDIdoc = inGDIdoc0;
-	potsfl = potsfl0;
-	CurrFnt = currFnt0;
-	mask.restore();
-	LeaveCriticalSection(&print_CriticalSection);
+		t.captureMs = (long)(GetTickCount() - t0);
+	}                                 // printer closed, state restored, print lock left
 	if (captured)
 		*captured = cap;
+	if (cap.failed()) {
+		error = "the print could not be recorded";
+		return false;
+	}
 
 	// 2. Replay outside the locks (V-TVM-8): the commands on the PDF
 	// printer into tempFile (V-TLS-30, V-TLS-31).
@@ -459,56 +515,58 @@ bool hkTulosIof(const HkIofParams &p, const wchar_t *tempFile, std::string &xml,
 {
 	xml.clear();
 	t.captureMs = 0;
-	EnterCriticalSection(&print_CriticalSection);
-	tulostusparamtp &prm = docPrm;
-	prm.nollaa();
-	// As list() sets the file print of IOF XML (kohde I, tiedlaji X):
-	// results of the finished (the dialog's default), order by result.
-	prm.kohde = L'X';
-	prm.xmlstd = L'I';
-	prm.tulmuot = filetulosmuot;
-	prm.p_fld = fileflds;
-	prm.n_fld = n_fileflds;
-	prm.rajaus = L'L';
-	prm.enssija = 1;
-	prm.viimsija = 99999;
-	wcscpy(prm.muottied, lsttulparam.muottied);
-	prm.merkit = L'8';            // UTF-8, as the XML declaration says
-	prm.vainluku = true;          // nothing is saved or sent (V-TLS-2)
-	prm.dociofstatus = p.status;
-	prm.docnoids = p.restricted;
-	prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
-	if (!prm.lstf) {
-		LeaveCriticalSection(&print_CriticalSection);
-		error = "temporary file could not be written";
-		return false;
-	}
-	DWORD t0 = GetTickCount();
-	EnterCriticalSection(&tall_CriticalSection);
-	if (onLock)
-		onLock(ctx, false);
-	xmlots(&prm);
-	for (size_t i = 0; i < p.classes.size(); i++) {
-		INT srj = (INT)p.classes[i];
-		INT l = 0, sv = 0;
-		bool splits = p.splits;
-		for (size_t k = 0; k < p.noSplits.size(); k++)
-			if (p.noSplits[k] == srj)
-				splits = false;
-		// SplitTime comes from the card reads (tulostettava 'E').
-		prm.tulostettava = splits ? L'E' : L'T';
-		prm.xmlva = splits ? L'E' : L'M';
-		tulostasarja(&srj, &prm, &l, &sv, LIST_AUTOTL);
-	}
-	xmlloppu(&prm);
-	if (onLock)
-		onLock(ctx, true);
-	LeaveCriticalSection(&tall_CriticalSection);
-	t.captureMs = (long)(GetTickCount() - t0);
-	closeprfile(prm.lstf);
-	prm.lstf = NULL;
-	prm.dociofstatus = 0;
-	prm.docnoids = false;
-	LeaveCriticalSection(&print_CriticalSection);
+	// Guards and the end of the scope as in hkTulosHtml (review of PR #118,
+	// finding 1).
+	rest::CsOwnedRestore tallRestore(&tall_CriticalSection);
+	rest::CsOwnedRestore printRestore(&print_CriticalSection);
+	{
+		rest::CsGuard printLock(&print_CriticalSection);
+		tulostusparamtp &prm = docPrm;
+		prm.nollaa();
+		DocPrmReset reset(prm);
+		// As list() sets the file print of IOF XML (kohde I, tiedlaji X):
+		// results of the finished (the dialog's default), order by result.
+		prm.kohde = L'X';
+		prm.xmlstd = L'I';
+		prm.tulmuot = filetulosmuot;
+		prm.p_fld = fileflds;
+		prm.n_fld = n_fileflds;
+		prm.rajaus = L'L';
+		prm.enssija = 1;
+		prm.viimsija = 99999;
+		wcscpy(prm.muottied, lsttulparam.muottied);
+		prm.merkit = L'8';            // UTF-8, as the XML declaration says
+		prm.vainluku = true;          // nothing is saved or sent (V-TLS-2)
+		prm.dociofstatus = p.status;
+		prm.docnoids = p.restricted;
+		prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
+		if (!prm.lstf) {
+			error = "temporary file could not be written";
+			return false;
+		}
+		DWORD t0 = GetTickCount();
+		{
+			rest::CsGuard tallLock(&tall_CriticalSection);
+			if (onLock)
+				onLock(ctx, false);
+			xmlots(&prm);
+			for (size_t i = 0; i < p.classes.size(); i++) {
+				INT srj = (INT)p.classes[i];
+				INT l = 0, sv = 0;
+				bool splits = p.splits;
+				for (size_t k = 0; k < p.noSplits.size(); k++)
+					if (p.noSplits[k] == srj)
+						splits = false;
+				// SplitTime comes from the card reads (tulostettava 'E').
+				prm.tulostettava = splits ? L'E' : L'T';
+				prm.xmlva = splits ? L'E' : L'M';
+				tulostasarja(&srj, &prm, &l, &sv, LIST_AUTOTL);
+			}
+			xmlloppu(&prm);
+			if (onLock)
+				onLock(ctx, true);
+		}
+		t.captureMs = (long)(GetTickCount() - t0);
+	}                                 // file closed, print lock left
 	return readDocFile(tempFile, xml, error);
 }

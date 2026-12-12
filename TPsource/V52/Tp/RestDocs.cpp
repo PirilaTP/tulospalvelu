@@ -95,7 +95,8 @@ size_t DocStore::entrySize(const std::string &key, const Document &d)
 }
 
 DocStore::DocStore(const DocSettings &s)
-	: s_(s), bytes_(0), seq_(0), evictions_(0), rejected_(0), wake_(0), wakeArg_(0)
+	: s_(s), bytes_(0), seq_(0), evictions_(0), rejected_(0), wake_(0), wakeArg_(0), disabled_(false),
+	disabledHook_(0)
 {
 }
 
@@ -180,6 +181,10 @@ DocLookup DocStore::lookup(const std::string &key, int format, const std::string
 	bool queuedNew = false;
 	{
 		SpinGuard g(lock_);
+		if (disabled_) {
+			out.kind = DOC_DISABLED;
+			return out;
+		}
 		int f = (format >= 0 && format < DOC_FORMAT_COUNT) ? format : DOC_HTML;
 		DocFormatStats &st = st_[f];
 		st.requests++;
@@ -292,6 +297,8 @@ DocOutcome DocStore::poll(const std::string &key, long long ticket, long long si
 bool DocStore::next(DocJob &job, long long nowMs)
 {
 	SpinGuard g(lock_);
+	if (disabled_)
+		return false;
 	std::map<std::string, DocJob>::iterator best = queue_.end();
 	for (std::map<std::string, DocJob>::iterator it = queue_.begin(); it != queue_.end(); ++it) {
 		if (it->second.notBeforeMs > nowMs)
@@ -441,6 +448,7 @@ bool DocStore::runOnce(DocBuilder &b, long long (*clockMs)())
 		return false;
 	long long t0 = clockMs();
 	DocBuildResult r;
+	bool unknown = false;
 	try {
 		r = b.build(job);
 	}
@@ -449,10 +457,54 @@ bool DocStore::runOnce(DocBuilder &b, long long (*clockMs)())
 	}
 	catch (...) {
 		r = DocBuildResult::fail(500, "internal_error", "Document build failed.");
+		unknown = true;
 	}
 	long long t1 = clockMs();
 	complete(job, r, t1, (long)(t1 - t0));
+	if (unknown)
+		disable("unknown exception in the " + std::string(docFormatName(job.format)) + " build of " + job.key, t1);
 	return true;
+}
+
+void DocStore::disable(const std::string &reason, long long nowMs)
+{
+	void (*hook)(const std::string &) = 0;
+	{
+		SpinGuard g(lock_);
+		if (disabled_)
+			return;
+		disabled_ = true;
+		hook = disabledHook_;
+		// The requests waiting for a queued job get the answer now.
+		for (std::map<std::string, DocJob>::iterator it = queue_.begin(); it != queue_.end(); ++it) {
+			Done d;
+			d.gen = ++gen_[it->first];
+			d.atMs = nowMs;
+			d.status = 503;
+			d.error = "documents_disabled";
+			d.message = "Result lists are switched off after an internal error; restart the program.";
+			d.hasDoc = false;
+			done_[it->first] = d;
+		}
+		queue_.clear();
+		cache_.clear();
+		lru_.clear();
+		bytes_ = 0;
+	}
+	if (hook)
+		hook(reason);
+}
+
+bool DocStore::disabled()
+{
+	SpinGuard g(lock_);
+	return disabled_;
+}
+
+void DocStore::setDisabledHook(void (*fn)(const std::string &reason))
+{
+	SpinGuard g(lock_);
+	disabledHook_ = fn;
 }
 
 void DocStore::clear()
@@ -496,8 +548,10 @@ void DocStore::writeStats(JsonWriter &w)
 	size_t entries, bytes, queued, running, maxBytes;
 	unsigned long evictions, rejected;
 	int queueMax;
+	bool disabled;
 	{
 		SpinGuard g(lock_);
+		disabled = disabled_;
 		for (int i = 0; i < DOC_FORMAT_COUNT; i++)
 			st[i] = st_[i];
 		entries = cache_.size();
@@ -510,6 +564,7 @@ void DocStore::writeStats(JsonWriter &w)
 		queueMax = s_.queueMax;
 	}
 	w.key("documents").beginObject();
+	w.field("disabled", disabled);
 	w.key("cache").beginObject()
 		.field("entries", (long long)entries)
 		.field("bytes", (long long)bytes)

@@ -798,11 +798,67 @@
       ]
     },
     {
+      "id": "hk-doc-fail",
+      "program": "TpCoreHk",
+      "test_case": "HK API documents: an exception under the locks leaves no lock held",
+      "kind": "control",
+      "expected": "PASS: after an exception from the lock callback (HTML, IOF XML) or a failing structured list inside the pipeline, another thread can take tall and print, the failing sink gives an error and the next build works (review of PR #118, finding 1; unfixed code: the locks stay held)",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "hk-doc-pdf-fail",
+      "program": "TpCoreHk",
+      "test_case": "HK API PDF: an exception under the locks restores the print state",
+      "kind": "control",
+      "expected": "PASS: after an exception from the lock callback the locks are free, inGDIdoc, potsfl, CurrFnt and the printer field list are as before, and the next PDF is made (SKIP without Microsoft Print to PDF)",
+      "timeout": 90,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
       "id": "juk-doc-pdf",
       "program": "TpCoreJuk",
       "test_case": "V-TST-4e relay API PDF: capture and replay equal the program's printer list",
       "kind": "control",
       "expected": "PASS: the PDF of the capture and replay has the same pages and text as the program's direct print on Microsoft Print to PDF; the records and KILP.DAT unchanged; leg results are their own list; an unknown printer is unavailable (SKIP without Microsoft Print to PDF)",
+      "timeout": 90,
+      "data": [
+        {
+          "src": "data/juk/vtst3_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "juk-doc-fail",
+      "program": "TpCoreJuk",
+      "test_case": "relay API documents: an exception under the locks leaves no lock held",
+      "kind": "control",
+      "expected": "PASS: after an exception from the lock callback (HTML, IOF XML) or a failing structured list inside the pipeline, another thread can take tall and print, the masked field list is put back and the next build works (review of PR #118, finding 1)",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/juk/vtst3_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "juk-doc-pdf-fail",
+      "program": "TpCoreJuk",
+      "test_case": "relay API PDF: an exception under the locks restores the print state",
+      "kind": "control",
+      "expected": "PASS: after an exception from the lock callback the locks are free, the print state and the printer field list are as before, and the next PDF is made (SKIP without Microsoft Print to PDF)",
       "timeout": 90,
       "data": [
         {

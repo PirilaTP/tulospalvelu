@@ -54,11 +54,17 @@ public:
 	const std::vector<LOGFONTW> &fonts() const { return fonts_; }
 	int pages() const;                         // START_PAGE commands
 	bool aborted() const;
+	// A call could not be recorded (out of memory). The recording methods
+	// keep their exceptions inside, because they are called from the
+	// print pipeline under the program's locks (review of PR #118,
+	// finding 1); the capture is then incomplete and must not be used.
+	bool failed() const { return failed_; }
 	// The text of every page, lines "y x text"; pages separated by "\f\n".
 	std::wstring pageText() const;
 
 private:
 	bool draw_;
+	bool failed_;
 	std::wstring output_;
 	std::vector<GdiCmd> cmds_;
 	std::vector<LOGFONTW> fonts_;

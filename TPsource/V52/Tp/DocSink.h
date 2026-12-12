@@ -48,6 +48,60 @@ public:
 	virtual void rowEnd() = 0;
 };
 
+// Forwards to another sink and keeps its exceptions inside (review of PR
+// #118, finding 1). The sink is called from the print pipeline while the
+// pipeline holds tall_CriticalSection with bare calls: an exception that
+// passed through the pipeline would leave the lock held and the pipeline's
+// own state half done. After the first exception nothing more is
+// forwarded and failed() is true; the build then fails with an error.
+class SafeDocSink : public DocSink {
+public:
+	explicit SafeDocSink(DocSink *inner) : inner_(inner), failed_(false) {}
+	bool failed() const { return failed_; }
+	void classBegin(int srj, const wchar_t *name)
+	{
+		if (ok()) try { inner_->classBegin(srj, name); } catch (...) { failed_ = true; }
+	}
+	void header(const char *key, const wchar_t *text)
+	{
+		if (ok()) try { inner_->header(key, text); } catch (...) { failed_ = true; }
+	}
+	void counts(int started, int dnf, int dq, int open)
+	{
+		if (ok()) try { inner_->counts(started, dnf, dq, open); } catch (...) { failed_ = true; }
+	}
+	bool wantColumns() const
+	{
+		if (!inner_ || failed_)
+			return false;
+		try { return inner_->wantColumns(); } catch (...) { failed_ = true; }
+		return false;
+	}
+	void column(int field, const wchar_t *title, int race, int point)
+	{
+		if (ok()) try { inner_->column(field, title, race, point); } catch (...) { failed_ = true; }
+	}
+	void rowBegin()
+	{
+		if (ok()) try { inner_->rowBegin(); } catch (...) { failed_ = true; }
+	}
+	void cell(int col, const wchar_t *value)
+	{
+		if (ok()) try { inner_->cell(col, value); } catch (...) { failed_ = true; }
+	}
+	void rowEnd()
+	{
+		if (ok()) try { inner_->rowEnd(); } catch (...) { failed_ = true; }
+	}
+
+private:
+	SafeDocSink(const SafeDocSink &);
+	SafeDocSink &operator=(const SafeDocSink &);
+	bool ok() const { return inner_ && !failed_; }
+	DocSink *inner_;
+	mutable bool failed_;
+};
+
 } // namespace tp
 
 #endif

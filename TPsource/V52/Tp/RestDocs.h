@@ -13,7 +13,9 @@
 //              queued (V-TVM-4),
 //   DOC_WAIT   nothing usable: a build is queued, and the request polls
 //              with poll() until it is done or timeoutMs has passed,
-//   DOC_BUSY   the queue is full and nothing is cached (503 + Retry-After).
+//   DOC_BUSY   the queue is full and nothing is cached (503 + Retry-After),
+//   DOC_DISABLED  documents are switched off after an unknown exception in
+//              a build (503 documents_disabled until the program restarts).
 // The request thread must not hold the service lock while it waits, so
 // the store has its own lock and is safe to call from any thread.
 //
@@ -126,7 +128,7 @@ public:
 	virtual DocBuildResult build(const DocJob &job) = 0;
 };
 
-enum DocLookupKind { DOC_FRESH, DOC_STALE, DOC_WAIT, DOC_BUSY };
+enum DocLookupKind { DOC_FRESH, DOC_STALE, DOC_WAIT, DOC_BUSY, DOC_DISABLED };
 
 struct DocLookup {
 	DocLookupKind kind;
@@ -194,7 +196,17 @@ public:
 	void complete(const DocJob &job, const DocBuildResult &r, long long nowMs, long buildMs);
 	// next(), build and complete(); exceptions from the builder become a
 	// 500 for the waiters. clockMs gives the time. False if nothing was due.
+	// An exception that is not a std::exception (with bcc32 also a crash
+	// inside the print pipeline) disables the store: the program's print
+	// state may then be broken (review of PR #118, finding 1).
 	bool runOnce(DocBuilder &b, long long (*clockMs)());
+	// Switches the documents off until the program restarts: lookup()
+	// answers DOC_DISABLED, the queued jobs fail with 503
+	// documents_disabled, nothing more is built and the cache is dropped.
+	// The hook (setDisabledHook) is called once, outside the store lock.
+	void disable(const std::string &reason, long long nowMs);
+	bool disabled();
+	void setDisabledHook(void (*fn)(const std::string &reason));
 	// Milliseconds until the next queued job is due (0 = now), -1 if the
 	// queue is empty.
 	long long msUntilDue(long long nowMs);
@@ -263,6 +275,8 @@ private:
 	DocFormatStats st_[DOC_FORMAT_COUNT];
 	void (*wake_)(void *);
 	void *wakeArg_;
+	bool disabled_;
+	void (*disabledHook_)(const std::string &);
 };
 
 // Format version (V-TVM-3): grows when the application saves its print

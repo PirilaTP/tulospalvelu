@@ -230,6 +230,66 @@ TEST_CASE("guard: a real critical section is free for another thread after an ex
 	CHECK(otherThreadGetsLock(&cs));             // the bug of finding 1: this stayed held
 	DeleteCriticalSection(&cs);
 }
+
+namespace {
+
+// As the print pipeline inside a document build: takes the lock again with
+// a bare call and leaves it at its end, which an exception skips.
+void pipelineThrows(CRITICAL_SECTION *cs)
+{
+	EnterCriticalSection(cs);
+	throw std::runtime_error("failure inside the pipeline");
+}
+
+void buildThrows(CRITICAL_SECTION *cs)
+{
+	CsOwnedRestore restore(cs);
+	CsGuard g(cs);
+	pipelineThrows(cs);
+}
+
+} // namespace
+
+TEST_CASE("owned restore: levels left by an exception inside the pipeline are given back (PR #118, finding 1)") {
+	CRITICAL_SECTION cs;
+	InitializeCriticalSection(&cs);
+	CHECK(CsOwnedRestore::owned(&cs) == 0);
+	// Without the restore the guard gives back its own level only.
+	try {
+		CsGuard g(&cs);
+		pipelineThrows(&cs);
+	}
+	catch (std::runtime_error &) {
+	}
+	CHECK(CsOwnedRestore::owned(&cs) == 1);
+	CHECK_FALSE(otherThreadGetsLock(&cs));
+	LeaveCriticalSection(&cs);
+	CHECK(otherThreadGetsLock(&cs));
+
+	// With the restore every extra level is given back.
+	CHECK_THROWS_AS(buildThrows(&cs), std::runtime_error);
+	CHECK(CsOwnedRestore::owned(&cs) == 0);
+	CHECK(otherThreadGetsLock(&cs));
+
+	// Levels the thread held before the restore was made are kept.
+	EnterCriticalSection(&cs);
+	CHECK_THROWS_AS(buildThrows(&cs), std::runtime_error);
+	CHECK(CsOwnedRestore::owned(&cs) == 1);
+	CHECK_FALSE(otherThreadGetsLock(&cs));
+	LeaveCriticalSection(&cs);
+	CHECK(otherThreadGetsLock(&cs));
+
+	// Normal path: nothing extra to give back.
+	{
+		CsOwnedRestore restore(&cs);
+		CsGuard g(&cs);
+		CHECK(CsOwnedRestore::owned(&cs) == 1);
+		g.release();
+		CHECK(restore.restore() == 0);
+	}
+	CHECK(otherThreadGetsLock(&cs));
+	DeleteCriticalSection(&cs);
+}
 #endif
 
 namespace {
@@ -271,9 +331,11 @@ std::vector<std::string> bareLockLines(const std::string &path, bool &found)
 
 TEST_CASE("the REST code takes its locks only through the guard (finding 1)") {
 	// The adapters hold the program's locks (tall, kilpdat); the server and
-	// the start-up code hold the service, connection and log locks.
-	const char *files[] = { "Hk/HkRest.cpp", "Juk/VRest.cpp", "com/RestServer.cpp", "com/RestApp.cpp" };
-	for (int i = 0; i < 4; i++) {
+	// the start-up code hold the service, connection and log locks; the
+	// document builders hold print and tall (review of PR #118, finding 1).
+	const char *files[] = { "Hk/HkRest.cpp", "Juk/VRest.cpp", "com/RestServer.cpp", "com/RestApp.cpp",
+		"Hk/HkRestDoc.cpp", "Juk/VRestDoc.cpp" };
+	for (int i = 0; i < 6; i++) {
 		bool found = false;
 		std::vector<std::string> bad = bareLockLines(files[i], found);
 		INFO(files[i]);

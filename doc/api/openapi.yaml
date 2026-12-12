@@ -1494,7 +1494,9 @@ components:
       description: >-
         Data not loaded yet (not_ready), result lists not available (not_available), the document
         queue full with nothing cached (busy), the document not built within documents.timeout_s
-        (timeout; see Retry-After) or the PDF printer not available (pdf_unavailable, V-TLS-32).
+        (timeout; see Retry-After), the PDF printer not available (pdf_unavailable, V-TLS-32) or
+        result lists switched off after an internal error until the program restarts
+        (documents_disabled).
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -2248,6 +2250,11 @@ components:
           type: object
           description: Result documents (V-TVM-14). Present when the document store is in use.
           properties:
+            disabled:
+              type: boolean
+              description: >-
+                True after an unknown exception in a document build: result lists answer 503
+                documents_disabled until the program restarts.
             cache:
               type: object
               properties:

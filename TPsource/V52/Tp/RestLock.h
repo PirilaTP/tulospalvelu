@@ -64,6 +64,49 @@ struct CsOps {
 };
 
 typedef ScopedLockT<CRITICAL_SECTION, CsOps> CsGuard;
+
+// Gives back the levels of cs that the calling thread took after the
+// object was made and still holds when it goes out of scope (review of
+// PR #118, finding 1). The program's print pipeline takes
+// tall_CriticalSection again with bare calls; an exception that passes
+// through it leaves that level held although the caller's guards have
+// been released. Made before the guards of a document build, the object
+// leaves such levels at the end of the scope. On the normal path the
+// thread holds as many levels as at the start, and nothing is done.
+// Reads the owner and recursion fields of the critical section: they
+// tell the calling thread's own state reliably (another thread cannot
+// make them name the calling thread).
+class CsOwnedRestore {
+public:
+	explicit CsOwnedRestore(CRITICAL_SECTION *cs) : cs_(cs), base_(owned(cs)) {}
+	~CsOwnedRestore()
+	{
+		restore();
+	}
+	// Leaves the extra levels now; returns how many were left.
+	int restore()
+	{
+		int n = 0;
+		while (n < 1000 && owned(cs_) > base_) {
+			CsOps::leave(cs_);
+			n++;
+		}
+		return n;
+	}
+	// Levels of cs held by the calling thread; 0 when it does not own cs.
+	static long owned(CRITICAL_SECTION *cs)
+	{
+		if ((DWORD)(ULONG_PTR)cs->OwningThread != GetCurrentThreadId())
+			return 0;
+		return cs->RecursionCount;
+	}
+
+private:
+	CsOwnedRestore(const CsOwnedRestore &);
+	CsOwnedRestore &operator=(const CsOwnedRestore &);
+	CRITICAL_SECTION *cs_;
+	long base_;
+};
 #endif
 
 #pragma pack(pop)

@@ -13,7 +13,7 @@
 namespace tp {
 
 GdiCapture::GdiCapture(bool drawOnDevice, const wchar_t *output)
-	: draw_(drawOnDevice), output_(output ? output : L"")
+	: draw_(drawOnDevice), failed_(false), output_(output ? output : L"")
 {
 }
 
@@ -38,14 +38,25 @@ GdiCmd cmd(int kind)
 
 } // namespace
 
+// Every recording method catches its own exceptions (failed()).
 void GdiCapture::startDoc()
 {
-	cmds_.push_back(cmd(GdiCmd::START_DOC));
+	try {
+		cmds_.push_back(cmd(GdiCmd::START_DOC));
+	}
+	catch (...) {
+		failed_ = true;
+	}
 }
 
 void GdiCapture::startPage()
 {
-	cmds_.push_back(cmd(GdiCmd::START_PAGE));
+	try {
+		cmds_.push_back(cmd(GdiCmd::START_PAGE));
+	}
+	catch (...) {
+		failed_ = true;
+	}
 }
 
 // The font as a LOGFONT: the font handle belongs to the program's font
@@ -56,38 +67,63 @@ void GdiCapture::selectFont(void *hfont)
 	memset(&lf, 0, sizeof(lf));
 	if (!hfont || !GetObjectW((HGDIOBJ)hfont, sizeof(lf), &lf))
 		return;
-	size_t i = 0;
-	while (i < fonts_.size() && memcmp(&fonts_[i], &lf, sizeof(lf)) != 0)
-		i++;
-	if (i == fonts_.size())
-		fonts_.push_back(lf);
-	GdiCmd c = cmd(GdiCmd::FONT);
-	c.font = (int)i;
-	cmds_.push_back(c);
+	try {
+		size_t i = 0;
+		while (i < fonts_.size() && memcmp(&fonts_[i], &lf, sizeof(lf)) != 0)
+			i++;
+		if (i == fonts_.size())
+			fonts_.push_back(lf);
+		GdiCmd c = cmd(GdiCmd::FONT);
+		c.font = (int)i;
+		cmds_.push_back(c);
+	}
+	catch (...) {
+		failed_ = true;
+	}
 }
 
 void GdiCapture::textOut(int x, int y, const wchar_t *s, int n)
 {
-	GdiCmd c = cmd(GdiCmd::TEXT);
-	c.x = x;
-	c.y = y;
-	c.text.assign(s, s + n);
-	cmds_.push_back(c);
+	try {
+		GdiCmd c = cmd(GdiCmd::TEXT);
+		c.x = x;
+		c.y = y;
+		c.text.assign(s, s + n);
+		cmds_.push_back(c);
+	}
+	catch (...) {
+		failed_ = true;
+	}
 }
 
 void GdiCapture::endPage()
 {
-	cmds_.push_back(cmd(GdiCmd::END_PAGE));
+	try {
+		cmds_.push_back(cmd(GdiCmd::END_PAGE));
+	}
+	catch (...) {
+		failed_ = true;
+	}
 }
 
 void GdiCapture::endDoc()
 {
-	cmds_.push_back(cmd(GdiCmd::END_DOC));
+	try {
+		cmds_.push_back(cmd(GdiCmd::END_DOC));
+	}
+	catch (...) {
+		failed_ = true;
+	}
 }
 
 void GdiCapture::abortDoc()
 {
-	cmds_.push_back(cmd(GdiCmd::ABORT_DOC));
+	try {
+		cmds_.push_back(cmd(GdiCmd::ABORT_DOC));
+	}
+	catch (...) {
+		failed_ = true;
+	}
 }
 
 int GdiCapture::pages() const

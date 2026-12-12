@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisterin päivitys commitin jälkeen). |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -2768,3 +2768,139 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
 136. **H-149:n yhden tiedoston tila lähettää nyt tiedoston TCP-yhteydellä.** Korjaus siirsi
      tiedoston sulkemisen yhteiseen loppuosaan, jolloin yhden tiedoston tila toimii kuten listatila.
      Aiemmin lähetys luki vapautettua muistia, joten oikeaa aiempaa toimintaa ei ollut.
+
+### 12.13 Katselmoinnin korjaukset (#118, tehty 2026-12-12)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A). Katselmoija kommentoi pull requestiin #118
+2026-12-05: yksi estävä havainto ja neljä huomiota. Hän ajoi ohjelman commitista `b6db484`.
+
+**Havainto 1 (estävä): dokumenttien muodostajat ottivat ohjelman lukot ilman vartijaa.** Tämä on
+sama virhe kuin vaiheen 1 katselmoinnin havainto 1 (KH-1, luku 11.5).
+- `hkTulosHtml`, `hkTulosPdf` ja `hkTulosIof` (`Hk/HkRestDoc.cpp`) sekä viestin vastaavat
+  (`Juk/VRestDoc.cpp`) ottivat `print_CriticalSection`in ja `tall_CriticalSection`in suorilla
+  kutsuilla. Jos välissä tuli poikkeus, `DocStore::runOnce` sieppasi sen ja työsäie jatkoi, mutta
+  molemmat lukot jäivät työsäikeelle.
+- Katselmoija kokeili tätä koeversiolla, joka heitti `bad_alloc`in heti lukon ottamisen jälkeen.
+  Tulosluettelo sai vastauksen 500, minkä jälkeen `competition`, `standings` ja `health` eivät
+  vastanneet, ja ohjelman sulkeminen jäi jumiin.
+- Lähdetekstitesti (`RestRobustTest.cpp`) ei tarkistanut näitä tiedostoja.
+
+Pelkkä vartija ei riittänyt. Tulostusputki ottaa `tall_CriticalSection`in itse uudelleen suorilla
+kutsuilla (HK `Hk/HkTulostus.cpp` `tulostasarja0`, viestissä vastaavasti). Jos poikkeus tuli putken
+sisältä (JSON-luettelon `DocSink`, PDF:n GDI-kaappaus tai putki itse), putken oma taso jäi
+pidetyksi, vaikka muodostajan vartija vapautti oman tasonsa. Korjaus on kolmessa kerroksessa:
+
+1. **Vartijat ja siivous kaikissa kuudessa funktiossa.**
+   - Lukot otetaan `rest::CsGuard`illa, myös aikaisissa paluissa.
+   - Uusi `DocPrmReset` (sulkee tiedoston, nollaa `docsink`in, `dociofstatus`in ja `docnoids`in sekä
+     rajausten osoittimet) ajetaan vaikutusalueen lopussa ennen `print`-lukon vapautusta.
+   - PDF:ssä `PrintStateKeep` palauttaa `inGDIdoc`in, `potsfl`in ja `CurrFnt`in.
+   - `FieldMask` palauttaa kenttälistat purkajassaan, myös viestin HTML-luettelossa.
+   - Normaali kulku on sama kuin ennen, ja siivous tehdään samassa järjestyksessä.
+2. **Poikkeukset eivät kulje vanhan putken läpi.**
+   - `tp::SafeDocSink` (`Tp/DocSink.h`) välittää kutsut varsinaiselle `DocSink`ille ja sieppaa sen
+     poikkeukset. Ensimmäisen virheen jälkeen se ei välitä enää mitään. Muodostaja palauttaa
+     virheen "the structured list could not be made", jolloin sovitin vastaa 500
+     `document_failed`, eikä tulosta tallenneta välimuistiin.
+   - `GdiCapture` (`Tp/PdfOutput.cpp`) sieppaa omien tallennusmetodiensa poikkeukset ja asettaa
+     lipun `failed()`. PDF epäonnistuu silloin ennen toistoa.
+   - Tulostusputken koodia ei muutettu.
+3. **Varaverkko.**
+   - `rest::CsOwnedRestore` (`Tp/RestLock.h`) muistaa, montako tasoa kutsuva säie piti
+     lukosta alussa. Vaikutusalueen lopussa se vapauttaa tasot, jotka ovat sen jälkeen jääneet
+     pidetyiksi. Se lukee `CRITICAL_SECTION`in kenttiä `OwningThread` ja `RecursionCount`
+     (ratkaisu 138).
+   - Normaalilla kululla ylimääräisiä tasoja ei ole, eikä mitään tehdä.
+   - Muu kuin `std::exception`-poikkeus, bcc32:lla myös muistinsuojausvirhe putkessa, kytkee
+     dokumentit pois päältä (`DocStore::disable`, ratkaisu 137):
+     - tulosluettelot vastaavat 503 `documents_disabled` ilman `Retry-After`ia ohjelman
+       uudelleenkäynnistykseen asti;
+     - jonossa olevat työt saavat saman vastauksen, eikä välimuistia käytetä;
+     - lokiin kirjoitetaan rivi `error documents disabled after ...`;
+     - `status/api` näyttää kentän `documents.disabled`.
+   - `std::exception` (esimerkiksi `bad_alloc`) epäonnistuttaa vain yhden dokumentin, kuten ennenkin.
+- Lähdetekstitesti kattaa nyt myös tiedostot `Hk/HkRestDoc.cpp` ja `Juk/VRestDoc.cpp`, eikä niissä
+  ole yhtään suoraa lukkokutsua.
+- OpenAPI: `documents.disabled` (`status/api`) ja virhekoodi `documents_disabled` vastauksessa
+  `DocumentUnavailable`. `doc/api/gen` on tuotettu uudelleen.
+
+**Testit:**
+- `RestRobustTest.cpp`:
+  - `CsOwnedRestore` oikealla `CRITICAL_SECTION`illa: pelkkä vartija jättää putken tason
+    pidetyksi, ja `CsOwnedRestore` vapauttaa sen;
+  - kutsujan aiemmin pitämät tasot säilyvät;
+  - normaalilla kululla mitään ei vapauteta;
+  - lähdetekstitesti kuudelle tiedostolle.
+- `RestDocsTest.cpp`:
+  - tuntematon poikkeus kytkee dokumentit pois (odottaja saa 500, jonossa oleva työ 503
+    `documents_disabled`, välimuisti tyhjenee, `lookup` antaa `DOC_DISABLED`, mitään ei enää
+    muodosteta, ja koukku kutsutaan kerran);
+  - `std::exception` ei kytke pois.
+- `RestResultDocsTest.cpp`: palvelu vastaa 503 `documents_disabled` ilman `Retry-After`ia.
+- Ydintestit `hk-doc-fail`, `hk-doc-pdf-fail`, `juk-doc-fail` ja `juk-doc-pdf-fail`
+  (`Tests/core/DocFailCheck.h`):
+  - lukkotakaisinkutsu heittää heti lukkojen ottamisen jälkeen (katselmoijan koe) HTML:ssä, IOF
+    XML:ssä ja PDF:ssä;
+  - `DocSink` epäonnistuu putken sisällä kolmannessa solussa;
+  - jokaisessa tapauksessa toinen säie saa molemmat lukot, ohjelman kenttälistat sekä PDF:ssä
+    `inGDIdoc`, `potsfl` ja `CurrFnt` ovat ennallaan, ja seuraava muodostus onnistuu.
+- Korjaamattomalla koodilla (muodostajat `b6db484`:n versiona) kaikki neljä ydintestiä
+  epäonnistuvat:
+  - lukot jäävät pidetyiksi;
+  - kenttälistat ja `CurrFnt` jäävät muutetuiksi;
+  - seuraava muodostus epäonnistuu, koska `docPrm`in tiedosto jäi auki.
+
+**Testin korjaus (`hk-af-tcp`, osa 6c).** Koko ydintestiajossa `hk-af-tcp` päättyi kerran koodiin
+`0xC0000409`, vaikka kaikki tarkistukset olivat menneet läpi.
+- Syy oli testissä: viimeinen `autofile(0)`-kutsu käynnisti lähetyssäikeen, ja testiohjelma päättyi
+  odottamatta sitä.
+- Testi odottaa nyt säikeen loppuun kuten silmukassa. Sen jälkeen 25 erillistä ajoa meni läpi.
+- Viestin testit odottivat jo jokaisen lähetyksen (`afWaitSent`).
+
+**Tulokset 2026-12-12:**
+- REST-testit: MSVC 283/283, g++ kolmella tavalla 264/264. `kuvaukset.py tarkista` OK.
+- Ydintestit (`run_core_tests.py --allow-missing`): 53 PASS, 19 XFAIL (tunnetut viat, ennallaan),
+  16 SKIP (ASan-ohjelmat).
+- `build-gui.ps1` kääntää kaikki neljä GUI-projektia (297 s).
+- Konsoliohjelmia ei saatu käännettyä. Kesken työn kehityskoneella alkoi Visual Studio Build
+  Toolsin päivitys, joka jätti `mspdbcore.dll`:n vanhaan versioon (37029, muut 37032). Siksi
+  linkkeri antaa virheen LNK1101. Muutetut tiedostot eivät kuulu konsoliohjelmiin (V-ARK-7), mutta
+  käännös tehdään, kun työkalut on korjattu. REST- ja ydintestien ohjelmat käännettiin ennen
+  päivitystä.
+
+**Huomiot 2–5:**
+- 2. Katselmoija mittasi lukkoajat (katselmoijan mittaus, ei toistettu): HK, 3000 kilpailijaa,
+  100 sarjaa, 10 väliaikapistettä, tulosvirta 5 tallennusta sekunnissa, kaikki sarjat yhdessä
+  dokumentissa. `lock_ms_max` oli HTML 32 ms, JSON 16 ms, IOF XML (koko kilpailu) 47 ms ja
+  PDF-kaappaus 16 ms (toisto 7,0 s lukkojen ulkopuolella). `competition`-kutsun viive
+  muodostusten aikana oli enintään 44 ms. Mittaus tukee ratkaisua 108. Kuormitustesti V-KUO-5a
+  ajetaan yhä ennen julkaisua.
+- 3. `GETREC` tarkistaa lukutilan jokaisessa luvussa (yksi muistin luku), eivätkä muut säikeet näe
+  lukutilan taulukkoa. Tämä lisätään PR:n kuvaukseen.
+- 4. H-091:n korjaus: jatkuva sivutuloste tulostuu hetken tallennuksen jälkeen omassa säikeessään,
+  ja tietue luetaan silloin uudelleen, joten välissä muuttunut tietue tulostuu uudessa tilassaan.
+  Säiettä ei pysäytetä ohjelman lopussa. Tämä lisätään PR:n kuvaukseen.
+- 5. `PRFILE`:n uusi kenttä `u.wp.rec` on nolla kaikissa ohjelman omissa tulosteissa. Ei
+  toimenpiteitä.
+
+**Ei todennettu:**
+- Katselmoijan koeversiota ei ole toistettu käynnissä olevaa ohjelmaa vasten. Sama tilanne on
+  testattu ydintesteissä (heittävä lukkotakaisinkutsu).
+- Muistinsuojausvirheen polkua (bcc32:n `catch (...)`) ei ole ajettu. Pois kytkeminen on testattu
+  `DocStore`-tasolla poikkeuksella, joka ei ole `std::exception`.
+- `GdiCapture`n muistivirheen polulle ei ole testiä, koska muistinvarausta ei voi kaataa
+  ydintesteissä.
+- Sopimustestiä ei ajettu uudelleen. Ainoa kuvauksen muutos on kenttä `documents.disabled`, joka on
+  mukana `status/api`-vastauksessa.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+137. **Tuntematon poikkeus dokumentin muodostuksessa kytkee tulosluettelot pois
+     uudelleenkäynnistykseen asti.** Tuntematon poikkeus tarkoittaa bcc32:lla yleensä
+     muistinsuojausvirhettä tulostusputkessa, jolloin ohjelman tulostustila tai muisti voi olla
+     rikki. Ajanotto jatkuu, mutta uusia dokumentteja ei muodosteta. `std::exception`
+     epäonnistuttaa vain yhden dokumentin.
+138. **`CsOwnedRestore` lukee `CRITICAL_SECTION`in kenttiä `OwningThread` ja `RecursionCount`.**
+     Kentät ovat Windowsin otsakkeessa, mutta niiden merkitystä ei ole dokumentoitu. Kutsuvan
+     säikeen oma tila on niissä luotettava. Vaihtoehto olisi muuttaa tulostusputken lukot
+     vartijoiksi, mikä olisi tuotantokoodin muutos ohjelman omassa tulostuksessa.

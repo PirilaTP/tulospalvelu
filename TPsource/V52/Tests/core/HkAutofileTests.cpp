@@ -74,6 +74,16 @@ TEST_CASE("H-151 HK autofile with a TCP link: the thread clears the closed file 
 	// The thread has finished: the next round runs again.
 	Sleep(100);
 	CHECK(autofile(0) == 0);
+	// Let that round's send thread end before the test program exits: the
+	// process ending under a running thread failed now and then with
+	// 0xC0000409 after every check had passed.
+	int waited = 0;
+	while (aftulparam.lstf != NULL && waited < 5000) {
+		Sleep(10);
+		waited += 10;
+	}
+	CHECK(aftulparam.lstf == NULL);
+	Sleep(100);
 }
 
 TEST_CASE("H-151 HK autofile without a TCP link closes the file (control)")

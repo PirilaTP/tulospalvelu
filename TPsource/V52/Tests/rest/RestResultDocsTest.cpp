@@ -753,3 +753,19 @@ TEST_CASE("RestService PDF lists: 503 pdf_unavailable without the printer (V-TLS
 	CHECK(*rh(w.response, "Content-Disposition") == "attachment; filename=\"tulokset_H21.pdf\"");
 	s.setDocStore(0);
 }
+
+TEST_CASE("RestService result lists: 503 documents_disabled after an unknown build error (PR #118)")
+{
+	DocData d;
+	RestService s(docConfig(), AppInfo(), ApiDescriptions(), &d);
+	DocSettings ds;
+	DocStore store(ds);
+	s.setDocStore(&store);
+	store.disable("test", T0);
+	ServiceResult u = s.handle(req("/api/v1/results/classes/H21.html"), "10.0.0.1", T0, 120);
+	CHECK(u.response.status == 503);
+	CHECK(u.response.body.find("documents_disabled") != std::string::npos);
+	CHECK(rh(u.response, "Retry-After") == 0);
+	CHECK_FALSE(u.docWait);
+	s.setDocStore(0);
+}
