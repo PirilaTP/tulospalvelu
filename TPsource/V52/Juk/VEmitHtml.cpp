@@ -53,9 +53,10 @@ void EmitHtmlTulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
    INT edva, va[51];
    emittp em;
    ratatp *rt;
-   INT ep = -1, os, i, sj1, maxrlkm;
+   INT ep = -1, os, i, sj1 = 0, maxrlkm;
    INT32 tl, tl0 = TMAALI0;
 
+	as[0] = 0;
 	if (kilp.Maali(0, 0) != TMAALI0 ||
 		(wcswcind(kilp.Tark(0, 1), L"E-") < 0)) {
 
@@ -67,7 +68,12 @@ void EmitHtmlTulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 				aikatowstr_cols_n(as, tl, 0, tulprm->decsep, kilpparam.laika2);
 				wpoistanollat(as);
 				}
-			swprintf(st, L"<p><b>%d. %d ", sj1, kilp.kilpno);
+			// No place (and no time) when the approved team has no overall result yet, e.g. only
+			// the first of several legs is read: sj1 and as were left uninitialised then
+			if (sj1 > 0)
+				swprintf(st, L"<p><b>%d. %d ", sj1, kilp.kilpno);
+			else
+				swprintf(st, L"<p><b>%d ", kilp.kilpno);
 			}
 		else {
 			swprintf(st, L"<p><b>%d ", kilp.kilpno);

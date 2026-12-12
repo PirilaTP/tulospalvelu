@@ -1960,6 +1960,14 @@ int vatulkinta(emittp *em, int *valiajat)
 				break;
 			i = (i + MAXEMITVA - 1) % MAXEMITVA;
 			}
+		// SportIdent repeated punches: the walk can end at a later punch of the first control that
+		// tarkista marked extra (negative): step back to the first punch of that run, which counts
+		while (tulkinta[i] < 0) {
+			j = (i + MAXEMITVA - 1) % MAXEMITVA;
+			if (onlukija(em->ctrlcode[j]) || abs(tulkinta[j]) != -tulkinta[i])
+				break;
+			i = j;
+			}
 		alku[n] = i;
 		arvio[n] = 5*(puuttuu + vaara) + ylim;
 		n++;
