@@ -505,6 +505,28 @@ TEST_CASE("V-TST-4e relay API PDF: capture and replay equal the program's printe
 }
 
 // Review of pull request #118, finding 1, relay: as in HkRestDocTests.cpp.
+TEST_CASE("relay API documents: the lock time leaves out the wait for the lock")
+{
+	// As the HK test: the wait for tall_CriticalSection is in captureMs,
+	// not in lockMs (V-KUO-5a).
+	fixture();
+	VDocParams p;
+	p.classes.push_back(0);
+	p.restricted = false;
+	std::string html, err;
+	VDocTimes t;
+	{
+		docfailcheck::LockHolder save(&tall_CriticalSection, 400);
+		REQUIRE(vTulosHtml(p, L"api_tmp.html", html, t, 0, 0, err));
+	}
+	tp::info(tp::fmt("captureMs %ld, lockMs %ld", t.captureMs, t.lockMs));
+	CHECK(t.captureMs >= 300);
+	CHECK(t.lockMs >= 0);
+	CHECK(t.lockMs < 200);
+	CHECK(t.lockMs <= t.captureMs);
+	CHECK(html.size() > 0);
+}
+
 TEST_CASE("relay API documents: an exception under the locks leaves no lock held")
 {
 	fixture();

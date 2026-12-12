@@ -691,6 +691,29 @@ TEST_CASE("HK API documents: an exception under the locks leaves no lock held")
 	CHECK(apiIof(ip).find("ResultList") != std::string::npos);
 }
 
+TEST_CASE("HK API documents: the lock time leaves out the wait for the lock")
+{
+	// The load test (V-KUO-5a) reads the lock time of a capture: while a
+	// timing save holds tall_CriticalSection, the build waits, and that
+	// wait is in captureMs but not in lockMs.
+	fixture();
+	HkDocParams p;
+	p.classes.push_back(0);
+	p.restricted = false;
+	std::string html, err;
+	HkDocTimes t;
+	{
+		docfailcheck::LockHolder save(&tall_CriticalSection, 400);
+		REQUIRE(hkTulosHtml(p, L"api_tmp.html", html, t, onLock, 0, err));
+	}
+	tp::info(tp::fmt("captureMs %ld, lockMs %ld", t.captureMs, t.lockMs));
+	CHECK(t.captureMs >= 300);
+	CHECK(t.lockMs >= 0);
+	CHECK(t.lockMs < 200);
+	CHECK(t.lockMs <= t.captureMs);
+	CHECK(html.find("Aalto") != std::string::npos);
+}
+
 TEST_CASE("HK API PDF: an exception under the locks restores the print state")
 {
 	fixture();

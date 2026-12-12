@@ -295,6 +295,7 @@ bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &htm
 {
 	html.clear();
 	t.captureMs = 0;
+	t.lockMs = 0;
 	// The program's field list for the target, with the restricted columns
 	// switched off in a copy (the global list is not touched).
 	const FldFrmtTp *src = p.mobile ? mobilflds : fileflds;
@@ -334,6 +335,7 @@ bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &htm
 		DWORD t0 = GetTickCount();
 		{
 			rest::CsGuard tallLock(&tall_CriticalSection);
+			DWORD tLock = GetTickCount();     // lockMs: held, the wait not included
 			if (onLock)
 				onLock(ctx, false);
 			if (!p.fragment)
@@ -347,6 +349,7 @@ bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &htm
 				htmlloppu(&prm);
 			if (onLock)
 				onLock(ctx, true);
+			t.lockMs = (long)(GetTickCount() - tLock);
 		}
 		t.captureMs = (long)(GetTickCount() - t0);
 	}                                 // file closed, filters cleared, print lock left
@@ -363,6 +366,7 @@ bool hkTulosPdf(const HkDocParams &p, const wchar_t *printer, const wchar_t *tem
 {
 	pdf.clear();
 	t.captureMs = 0;
+	t.lockMs = 0;
 	t.replayMs = 0;
 	unavailable = false;
 	tp::GdiCapture cap;
@@ -419,6 +423,7 @@ bool hkTulosPdf(const HkDocParams &p, const wchar_t *printer, const wchar_t *tem
 		DWORD t0 = GetTickCount();
 		{
 			rest::CsGuard tallLock(&tall_CriticalSection);
+			DWORD tLock = GetTickCount();     // lockMs: held, the wait not included
 			if (onLock)
 				onLock(ctx, false);
 			INT l = 0, sv = 0;
@@ -477,6 +482,7 @@ bool hkTulosPdf(const HkDocParams &p, const wchar_t *printer, const wchar_t *tem
 			enddocGDI(pf);
 			if (onLock)
 				onLock(ctx, true);
+			t.lockMs = (long)(GetTickCount() - tLock);
 		}
 		t.captureMs = (long)(GetTickCount() - t0);
 	}                                 // printer closed, state restored, print lock left
@@ -515,6 +521,7 @@ bool hkTulosIof(const HkIofParams &p, const wchar_t *tempFile, std::string &xml,
 {
 	xml.clear();
 	t.captureMs = 0;
+	t.lockMs = 0;
 	// Guards and the end of the scope as in hkTulosHtml (review of PR #118,
 	// finding 1).
 	rest::CsOwnedRestore tallRestore(&tall_CriticalSection);
@@ -547,6 +554,7 @@ bool hkTulosIof(const HkIofParams &p, const wchar_t *tempFile, std::string &xml,
 		DWORD t0 = GetTickCount();
 		{
 			rest::CsGuard tallLock(&tall_CriticalSection);
+			DWORD tLock = GetTickCount();     // lockMs: held, the wait not included
 			if (onLock)
 				onLock(ctx, false);
 			xmlots(&prm);
@@ -565,6 +573,7 @@ bool hkTulosIof(const HkIofParams &p, const wchar_t *tempFile, std::string &xml,
 			xmlloppu(&prm);
 			if (onLock)
 				onLock(ctx, true);
+			t.lockMs = (long)(GetTickCount() - tLock);
 		}
 		t.captureMs = (long)(GetTickCount() - t0);
 	}                                 // file closed, print lock left

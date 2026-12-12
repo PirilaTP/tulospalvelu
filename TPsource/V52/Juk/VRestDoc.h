@@ -41,9 +41,10 @@ struct VDocParams {
 };
 
 struct VDocTimes {
-	long captureMs;
+	long captureMs;             // the capture, the wait for tall_CriticalSection included
+	long lockMs;                // tall_CriticalSection held (from getting it to leaving it)
 	long replayMs;              // PDF: the replay on the printer, no locks
-	VDocTimes() : captureMs(0), replayMs(0) {}
+	VDocTimes() : captureMs(0), lockMs(0), replayMs(0) {}
 };
 
 typedef void (*VDocLockFn)(void *ctx, bool after);

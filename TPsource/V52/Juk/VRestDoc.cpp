@@ -253,6 +253,7 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 {
 	html.clear();
 	t.captureMs = 0;
+	t.lockMs = 0;
 	// The locks are taken through guards, and the levels that an exception
 	// passing through the pipeline leaves held are given back at the end
 	// (review of PR #118, finding 1). The sink keeps its exceptions inside.
@@ -285,6 +286,7 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 		DWORD t0 = GetTickCount();
 		{
 			rest::CsGuard tallLock(&tall_CriticalSection);
+			DWORD tLock = GetTickCount();     // lockMs: held, the wait not included
 			if (onLock)
 				onLock(ctx, false);
 			if (!p.fragment)
@@ -299,6 +301,7 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 				htmlloppu(&prm);
 			if (onLock)
 				onLock(ctx, true);
+			t.lockMs = (long)(GetTickCount() - tLock);
 		}
 		t.captureMs = (long)(GetTickCount() - t0);
 	}                                 // file closed, lists restored, print lock left
@@ -315,6 +318,7 @@ bool vTulosPdf(const VDocParams &p, const wchar_t *printer, const wchar_t *tempF
 {
 	pdf.clear();
 	t.captureMs = 0;
+	t.lockMs = 0;
 	t.replayMs = 0;
 	unavailable = false;
 	tp::GdiCapture cap;
@@ -359,6 +363,7 @@ bool vTulosPdf(const VDocParams &p, const wchar_t *printer, const wchar_t *tempF
 		DWORD t0 = GetTickCount();
 		{
 			rest::CsGuard tallLock(&tall_CriticalSection);
+			DWORD tLock = GetTickCount();     // lockMs: held, the wait not included
 			if (onLock)
 				onLock(ctx, false);
 			INT l = 0, sv = 0;
@@ -407,6 +412,7 @@ bool vTulosPdf(const VDocParams &p, const wchar_t *printer, const wchar_t *tempF
 			enddocGDI(pf);
 			if (onLock)
 				onLock(ctx, true);
+			t.lockMs = (long)(GetTickCount() - tLock);
 		}
 		t.captureMs = (long)(GetTickCount() - t0);
 	}                                 // printer closed, state restored, print lock left
@@ -460,6 +466,7 @@ bool vTulosIof(const VIofParams &p, const wchar_t *tempFile, std::string &xml, V
 {
 	xml.clear();
 	t.captureMs = 0;
+	t.lockMs = 0;
 	// Guards and the end of the scope as in vTulosHtml (review of PR #118,
 	// finding 1).
 	rest::CsOwnedRestore tallRestore(&tall_CriticalSection);
@@ -488,6 +495,7 @@ bool vTulosIof(const VIofParams &p, const wchar_t *tempFile, std::string &xml, V
 		DWORD t0 = GetTickCount();
 		{
 			rest::CsGuard tallLock(&tall_CriticalSection);
+			DWORD tLock = GetTickCount();     // lockMs: held, the wait not included
 			if (onLock)
 				onLock(ctx, false);
 			xmlots(&prm);
@@ -510,6 +518,7 @@ bool vTulosIof(const VIofParams &p, const wchar_t *tempFile, std::string &xml, V
 			xmlloppu(&prm);
 			if (onLock)
 				onLock(ctx, true);
+			t.lockMs = (long)(GetTickCount() - tLock);
 		}
 		t.captureMs = (long)(GetTickCount() - t0);
 	}                                 // file closed, print lock left

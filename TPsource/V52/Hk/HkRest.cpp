@@ -1123,7 +1123,7 @@ public:
 		r.version = ctx.before;
 		r.changedDuringCapture = ctx.before != ctx.after;
 		r.captureMs = t.captureMs;
-		r.lockMs = t.captureMs;
+		r.lockMs = t.lockMs;
 		return r;
 	}
 
@@ -1183,7 +1183,7 @@ private:
 		r.changedDuringCapture = ctx.before != ctx.after;
 		r.captureMs = t.captureMs;
 		r.replayMs = t.replayMs;
-		r.lockMs = t.captureMs;
+		r.lockMs = t.lockMs;
 		return r;
 	}
 
@@ -1212,7 +1212,7 @@ private:
 		r.version = ctx.before;
 		r.changedDuringCapture = ctx.before != ctx.after;
 		r.captureMs = t.captureMs;
-		r.lockMs = t.captureMs;
+		r.lockMs = t.lockMs;
 		return r;
 	}
 };

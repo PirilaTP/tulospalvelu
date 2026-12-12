@@ -45,9 +45,10 @@ struct HkDocParams {
 };
 
 struct HkDocTimes {
-	long captureMs;             // locks held
+	long captureMs;             // the capture, the wait for tall_CriticalSection included
+	long lockMs;                // tall_CriticalSection held (from getting it to leaving it)
 	long replayMs;              // PDF: the replay on the printer, no locks
-	HkDocTimes() : captureMs(0), replayMs(0) {}
+	HkDocTimes() : captureMs(0), lockMs(0), replayMs(0) {}
 };
 
 // Called with both locks held, before (after = false) and after the

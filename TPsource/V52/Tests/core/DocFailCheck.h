@@ -11,6 +11,8 @@
 //   both locks are taken (the reviewer's probe).
 // - FailingSink: the structured list fails in the middle of the print
 //   pipeline, while the pipeline itself holds tall_CriticalSection.
+// - LockHolder: another thread holds a lock for a while (a timing save),
+//   so that a build has to wait for it (lock time of the load test).
 // Include after doctest.h, DocSinkCheck.h and windows.h.
 
 #ifndef DOCFAILCHECK_H
@@ -62,6 +64,46 @@ struct FailingSink : docsinkcheck::Recorder {
 		if (++cells > 2)
 			throw std::bad_alloc();
 		docsinkcheck::Recorder::cell(col, value);
+	}
+};
+
+struct HoldArg {
+	CRITICAL_SECTION *cs;
+	DWORD ms;
+	HANDLE taken;
+};
+
+inline DWORD WINAPI holdLockThread(LPVOID p)
+{
+	HoldArg *a = (HoldArg *)p;
+	EnterCriticalSection(a->cs);
+	SetEvent(a->taken);
+	Sleep(a->ms);
+	LeaveCriticalSection(a->cs);
+	return 0;
+}
+
+// Holds cs in another thread for ms from the constructor; the destructor
+// waits for the thread.
+struct LockHolder {
+	HoldArg a;
+	HANDLE h;
+	LockHolder(CRITICAL_SECTION *cs, DWORD ms) : h(0)
+	{
+		a.cs = cs;
+		a.ms = ms;
+		a.taken = CreateEvent(0, TRUE, FALSE, 0);
+		h = CreateThread(0, 0, holdLockThread, &a, 0, 0);
+		if (h)
+			WaitForSingleObject(a.taken, 5000);
+	}
+	~LockHolder()
+	{
+		if (h) {
+			WaitForSingleObject(h, 10000);
+			CloseHandle(h);
+		}
+		CloseHandle(a.taken);
 	}
 };
 
