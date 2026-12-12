@@ -2827,7 +2827,7 @@ H-178,laitteet,ei_sovellu,"Vika ei koske lukijoita, kelloja, näyttötauluja tai
 H-178,julkaisu,ei_perusteltu,Henkilötietokanta ei ole tulosten julkaisun lähde.,H-178
 H-178,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,riskiarvio.csv H-178
 H-178,normaalikaytto,mahdollinen,"Toiminto ""Lisää kilpailijat tietokantaan"" on tavallinen valmistelutoimi; vakantit tulivat mukaan ennen #92-korjausta sisältäneellä exellä.",H-178; issue #121
-H-178,poikkeustilanne,ei_tiedossa,"Aineisto ei kerro, ilmeneekö vika jossain poikkeustilanteessa. Sarja, joka ei ole mukana valittuna päivänä (luonne < 0), on päätelty, ei ajettu.",H-178
+H-178,poikkeustilanne,vahvistettu,"Sarja, joka ei ole mukana valittuna päivänä (luonne < 0): sen vakantit pääsivät tietokantaan myös #92-korjauksen jälkeen (GUI-ajo, 3 vakanttia).",H-178; PR #122: GUI-PR122-001
 H-178,havaittavuus,mahdollinen,"Näkyy Henkilötietokanta-ikkunassa riveinä, joiden sukunimi on vac.",H-178
 H-178,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus: poista vac-rivit Henkilot.csv:stä käsin ennen käyttöä. Ei kokeiltu.",H-178
 H-178,palautuminen,mahdollinen,Korjattu f049ff9:ssä; jo tietokantaan päässeet rivit on poistettava käsin. Etukäteen otettu varmuuskopio on palautuskeino.,H-178; issue #121

@@ -312,8 +312,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `70d8758`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 0ecde68589b3; `riskiarvio.csv` 2d8a7a01552b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 409cdb623fa3; `korjauskokonaisuudet.csv` 57aac11817ea.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `dc7cd0b`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` b34cd9fdc46b; `riskiarvio.csv` bebc99be1fe4; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 041cdac65d69; `korjauskokonaisuudet.csv` 57aac11817ea.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -32589,8 +32589,8 @@ Rekisteririvien tiiviste nyt: `29ed3d1b12b8`.
 Toiminto "Lisää kilpailijat tietokantaan" lisäsi henkilötietokantaan (Henkilot.csv) vakantteja, eli
 tyhjiä paikkoja, joiden sukunimi on `vac` ja etunimenä numero. Vahvistettu: näin kävi 95 rivillä, kun tietokanta
 tehtiin ohjelmaversiolla, jossa #92:n korjaus ei ollut vielä mukana, ja korjattu ohjelma ei lisää niitä
-(ajettu alkuperäisellä kilpailudatalla). Mahdollinen, ei ajettu: #92:n korjauksen oma ehto olisi jättänyt
-aukon sarjalle, joka ei ole mukana valittuna päivänä; se on nyt suljettu. Tuloksiin tai ajanottoon vika ei vaikuta.
+(ajettu alkuperäisellä kilpailudatalla). Vahvistettu myös: #92:n korjauksen oma ehto jätti aukon sarjalle,
+joka ei ole mukana valittuna päivänä; se on nyt suljettu. Tuloksiin tai ajanottoon vika ei vaikuta.
 
 ### 2. Mitä ohjelma yrittää tehdä
 
@@ -32609,8 +32609,9 @@ tarkistusta ei ollut lainkaan.
 ### 4. Missä tilanteessa vika voi ilmetä
 
 HkKisaWin, normaali valmistelutoimi: tietokantaan lisätään kilpailijat. Vahvistettu: vakantit tulivat mukaan
-versiolla ilman #92-korjausta (VAC10-sarja, päivä 1). Päätelty, ei ajettu: vakantti sarjassa, joka ei ole mukana
-valittuna päivänä (`luonne < 0`), olisi päässyt läpi myös #92-korjauksen jälkeen.
+versiolla ilman #92-korjausta (VAC10-sarja, päivä 1). Vahvistettu: vakantti sarjassa, joka ei ole mukana
+valittuna päivänä (`luonne < 0`), pääsi läpi myös #92-korjauksen jälkeen (GUI-ajo, kaksipäiväinen kilpailu,
+3 vakanttia).
 
 ### 5. Mitä käyttäjä voi huomata
 
@@ -32633,7 +32634,7 @@ Vika voi jäädä huomaamatta, jos tietokantaa ei selata.
 | Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei vaikutusta (perusteltu) | Henkilötietokanta ei ole tulosten julkaisun lähde. |
 | Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tietoturvavaikutusta ei ole. |
 | Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | Mahdollinen | Toiminto "Lisää kilpailijat tietokantaan" on tavallinen valmistelutoimi; vakantit tulivat mukaan ennen #92-korjausta sisältäneellä exellä. |
-| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei tiedossa | Aineisto ei kerro, ilmeneekö vika jossain poikkeustilanteessa. Sarja, joka ei ole mukana valittuna päivänä (luonne < 0), on päätelty, ei ajettu. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | **Vahvistettu** | Sarja, joka ei ole mukana valittuna päivänä (luonne < 0): sen vakantit pääsivät tietokantaan myös #92-korjauksen jälkeen (GUI-ajo, 3 vakanttia). |
 | Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Näkyy Henkilötietokanta-ikkunassa riveinä, joiden sukunimi on vac. |
 | Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: poista vac-rivit Henkilot.csv:stä käsin ennen käyttöä. Ei kokeiltu. |
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Korjattu f049ff9:ssä; jo tietokantaan päässeet rivit on poistettava käsin. Etukäteen otettu varmuuskopio on palautuskeino. |
@@ -32673,12 +32674,14 @@ Vakantit luo `lisaavakantit` (`Hk/HkDat.cpp`) koodilla `V` kaikille päiville. J
 (a) Ohjelmointivirhe: ehdon ja `tark()`:n toiminta on luettu koodista. Korjaus on todennettu yksikkötesteillä
 (`onVakantti`, TpTest 62/62) ja GUI-ajolla korjatulla HkKisaWinillä alkuperäisellä kilpailudatalla
 (94 vakanttia, päivä 1): 372 henkilöä lisättiin, 0 vakanttia; syötteessä jo ollut `vac`-rivi pysyi ennallaan.
-(b) Käytännön seuraus: turhat rivit on nähty (CSV, 95 riviä vanhalla versiolla). `luonne < 0` -haaraa ei ole ajettu.
+(b) Käytännön seuraus: turhat rivit on nähty (CSV, 95 riviä vanhalla versiolla).
+(c) `luonne < 0` -haara: PR #122:n katselmoinnin GUI-testi GUI-PR122-001 lisäsi revisiolla 0e8ad15 tietokantaan
+3 vakanttia sarjasta, joka on mukana vain päivänä 2, ja revisiolla dc7cd0b ei yhtään. Testin ajoi katselmoija;
+testiä ei ole tässä repositoriossa.
 
 ### 12. Mitä ei vielä tiedetä
 
-Ilmeneekö vika sarjassa, joka ei ole mukana valittuna päivänä, ei ole ajettu. Se, onko nimihaku ehdottanut
-vakanttia käytännössä, ei ole tiedossa.
+Se, onko nimihaku ehdottanut vakanttia käytännössä, ei ole tiedossa.
 
 ### 13. Miten vika korjattiin
 
@@ -32694,11 +32697,11 @@ Commit `f049ff9` (issue #121). Jo tietokantaan päässeet rivit poistetaan käsi
 | Erä | ? |
 | Tila | korjattu (korjaus: f049ff9 (issue #121): onVakantti() reads pv[k_pv].keskhyl instead of tark(). Test: unit tests onVakantti (TpTest 62/62) and a GUI run of the fixed HkKisaWin on the original event data (94 vacants, stage 1): 372 persons added, 0 vacants.) |
 | Vakavuus (rekisteri) | matala / low |
-| Varmuus (rekisteri) | [todennettu] koodi ja ajo (GUI, 94 vakanttia, päivä 1, 0 lisättiin); `luonne < 0` -haara [päätelty], ei ajettu / code and run verified, `luonne < 0` branch inferred |
+| Varmuus (rekisteri) | [todennettu] koodi ja ajo (GUI, 94 vakanttia, päivä 1, 0 lisättiin); `luonne < 0` -haara [todennettu] GUI-ajolla (PR #122 katselmointi, GUI-PR122-001: 0e8ad15 lisäsi 3 vakanttia, dc7cd0b ei yhtään) / code and runs verified, including the `luonne < 0` branch |
 | Todennus (rekisteri) | ei tarkastettu / not reviewed |
 | Prioriteetti | P5 |
 | Riskiarvio | vakavuus matala; saavutettavuus normaalikaytto; todennus koe_tai_testikehys; tulokset ei; ajanotto ei; palautettavuus kasin; tietoturva ei |
-| Riskiarvion peruste | Found after the audit (issue #121) while checking a Henkilot.csv that contained vacants. Junk rows in the person database only; no effect on results or timing. The class-not-running branch (luonne < 0) is read from code, not run. Priority P5: low-impact data hygiene defect; the first manifestation (95 vacants) came from an exe built before the #92 fix. |
+| Riskiarvion peruste | Found after the audit (issue #121) while checking a Henkilot.csv that contained vacants. Junk rows in the person database only; no effect on results or timing. The class-not-running branch (luonne < 0) was first read from code; a GUI test in the PR #122 review (GUI-PR122-001) later reproduced it on 0e8ad15 (3 vacants added) and verified the fix on dc7cd0b (none added). Priority P5: low-impact data hygiene defect; the first manifestation (95 vacants) came from an exe built before the #92 fix. |
 | Lähde (raportti) | issue #121 |
 | Näytön laji | ajo ja staattinen, lähdekoodi / run and static, source |
 | Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
@@ -32710,7 +32713,7 @@ Commit `f049ff9` (issue #121). Jo tietokantaan päässeet rivit poistetaan käsi
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:1590`; `Hk/HkTls.cpp:1194-1201`; `Hk/HkSrj.cpp:50-51`; `Hk/HkDat.cpp:1396-1403` |
 
-Rekisteririvien tiiviste nyt: `19d4670df8fd`.
+Rekisteririvien tiiviste nyt: `97c746b5ad18`.
 
 
 ---

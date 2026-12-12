@@ -389,8 +389,8 @@ public:
 	int readParams(xml_node *node, int *inode, int nnode);
 };
 
-// Person database (Henkilotietokanta) window: which columns are shown.
-// Index order is the order of the "Nayttettavat sarakkeet" menu items.
+// Person database (Henkilotietokanta) window: which columns are shown. Index order is menu order,
+// except 9-12, which are Kv. id, Joukkue, Rankipisteet, Maksumerkinta (see haeParams).
 #define NTKSARAKE 16
 
 class tkantaIkkParamClass {
