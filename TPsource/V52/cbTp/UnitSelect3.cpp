@@ -127,3 +127,13 @@ void __fastcall TFormSelect3::FormShow(TObject *Sender)
 
 //---------------------------------------------------------------------------
 
+// Issue #109: closing without a button (X, Alt+F4) would end ShowModal with
+// mrCancel, which equals the second button (2, "Poistu ohjelmasta" in error
+// boxes), and would leave SelTimerThread running against a deleted form.
+// Allow closing only after a button (or the timeout) has set selResult.
+void __fastcall TFormSelect3::FormCloseQuery(TObject *Sender, bool &CanClose)
+{
+	CanClose = (selResult != 0);
+}
+//---------------------------------------------------------------------------
+

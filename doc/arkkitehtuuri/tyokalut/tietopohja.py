@@ -54,6 +54,8 @@ H_HEADINGS = [
     "Miten vika on tarkoitus korjata",
     "Tekniset tiedot ja lähteet",
 ]
+PLANNED_FIX_HEADING = "Miten vika on tarkoitus korjata"
+FIXED_HEADING = "Miten vika korjattiin"
 REFUTED_HEADINGS = [
     "Lyhyesti",
     "Mitä alun perin väitettiin",
@@ -375,6 +377,9 @@ def cmd_tarkista(data):
             continue
         text = read_text(data.path(i))
         heads = {"H": H_HEADINGS, "K": REFUTED_HEADINGS, "T": T_HEADINGS}[data.kind(i)]
+        if data.kind(i) == "H" and data.state_row(i).get("tila") == "korjattu":
+            # A fixed finding describes the fix in chapter 13 (docs-site kehittajat/auditointi.md).
+            heads = [FIXED_HEADING if h == PLANNED_FIX_HEADING else h for h in heads]
         if not text.startswith("# %s " % i):
             errors.append("%s: first line must be '# %s - <title>'" % (i, i))
         if fill(text, data.blocks(i)) != text:
