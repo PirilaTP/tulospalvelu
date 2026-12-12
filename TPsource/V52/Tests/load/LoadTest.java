@@ -9,8 +9,8 @@
  * REST API load test: simulates the traffic of end users (commentators and
  * spectators using CIS-like clients) against HkKisaWin or ViestiWin, directly
  * or through the Caddy proxy (requirements V-KUO-3..6, V-PRX-9, V-SUO-2;
- * doc/rest-api-toteutus.md 9.10, 10.10). The operations of phases 2 and 3;
- * documents come with phase 4.
+ * doc/rest-api-toteutus.md 9.10, 10.10). The operations of phases 2 and 3,
+ * and the result documents of phase 4 (V-KUO-3a, V-KUO-5a).
  *
  * Clients (each a virtual thread on a fixed schedule):
  *   --standings 50     class standings once a second, each its own class (and
@@ -25,6 +25,14 @@
  *   --websocket 10     WebSocket clients, each subscribed to one control
  *                      (the finish and the controls in turn); counts the
  *                      events, gaps and closes (V-WS-1..7)
+ *   --documents 5      a result list every 10 s: a random class (relay: class
+ *                      and leg; --same-class: the largest class) as HTML,
+ *                      JSON or PDF (V-KUO-3a)
+ *   --iof 1            the IOF XML of the whole competition every 60 s
+ *                      A document answer is "cached" when its X-Result-Version
+ *                      was already returned for the same path, "new" otherwise
+ *                      (built for this request or after a change). Build and
+ *                      lock times come from /api/v1/status/api (documents).
  * Run:
  *   --base http://127.0.0.1:8080   API (or the proxy, e.g. http://127.0.0.1:8090)
  *   --duration 120 --warmup 10     seconds; the warm-up is not measured
@@ -60,7 +68,7 @@ public class LoadTest {
     // ---------------------------------------------------------- options
     String base = "http://127.0.0.1:8080", opsKey = "", safetyKey = "", label = "", report = "", profile = "direct";
     int duration = 120, warmup = 10, standings = 50, passings = 5, competitors = 5, search = 1, safety = 5,
-            websocket = 10;
+            websocket = 10, documents = 5, iof = 1;
     boolean sameClass = false;
     String stream = "";   // report of ResultStream.java running at the same time
     long pid = 0;
@@ -107,6 +115,8 @@ public class LoadTest {
                 case "--search" -> { search = Integer.parseInt(v); i++; }
                 case "--safety" -> { safety = Integer.parseInt(v); i++; }
                 case "--websocket" -> { websocket = Integer.parseInt(v); i++; }
+                case "--documents" -> { documents = Integer.parseInt(v); i++; }
+                case "--iof" -> { iof = Integer.parseInt(v); i++; }
                 case "--safety-key" -> { safetyKey = v; i++; }
                 case "--same-class" -> sameClass = true;
                 case "--stream" -> { stream = v; i++; }
@@ -122,15 +132,20 @@ public class LoadTest {
 
     // ------------------------------------------------------------ HTTP
 
-    record Answer(int status, String body, String etag) {}
+    record Answer(int status, String body, String etag, String version) {}
 
     Answer get(String path, String key, String etag) throws IOException, InterruptedException {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(30))
-                .header("Accept", "application/json");
+                .header("Accept", path.startsWith("/api/v1/results") ? "*/*" : "application/json");
         if (key != null && !key.isEmpty()) b.header("Authorization", "Bearer " + key);
         if (etag != null) b.header("If-None-Match", etag);
-        HttpResponse<String> r = http.send(b.GET().build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        return new Answer(r.statusCode(), r.body(), r.headers().firstValue("ETag").orElse(null));
+        HttpResponse<String> r = http.send(b.GET().build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.ISO_8859_1));
+        // ISO-8859-1 keeps every byte (PDF); JSON answers are re-decoded as UTF-8.
+        String body = r.body();
+        if (!path.startsWith("/api/v1/results"))
+            body = new String(body.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
+        return new Answer(r.statusCode(), body, r.headers().firstValue("ETag").orElse(null),
+                r.headers().firstValue("X-Result-Version").orElse(null));
     }
 
     /** One measured request; returns the answer or null on failure. */
@@ -157,6 +172,38 @@ public class LoadTest {
             else s.ok.incrementAndGet();
         }
         return error == null ? a : null;
+    }
+
+    /** Versions already returned per document path: an answer with one of them was cached. */
+    final ConcurrentHashMap<String, Set<String>> docVersions = new ConcurrentHashMap<>();
+    final List<Long> cachedDocMicros = Collections.synchronizedList(new ArrayList<>());
+
+    /** One measured document request; the group is "doc <format> cached|new". */
+    void timedDoc(String format, String path) {
+        long t0 = System.nanoTime();
+        Answer a = null;
+        String error = null;
+        try {
+            a = get(path, null, null);
+            if (a.status != 200) error = "HTTP " + a.status;
+        } catch (Exception e) {
+            error = e.getClass().getSimpleName();
+        }
+        long us = (System.nanoTime() - t0) / 1000;
+        boolean cached = false;
+        if (error == null && a.version != null)
+            cached = !docVersions.computeIfAbsent(path, k -> ConcurrentHashMap.newKeySet()).add(a.version);
+        if (System.currentTimeMillis() < measureFrom) return;
+        String group = "doc " + format + (error != null ? "" : cached ? " cached" : " new");
+        Stats s = stats.computeIfAbsent(group, k -> new Stats());
+        s.micros.add(us);
+        if (error != null) {
+            s.errors.incrementAndGet();
+            s.errorKinds.computeIfAbsent(error, k -> new AtomicLong()).incrementAndGet();
+        } else {
+            s.ok.incrementAndGet();
+            if (cached) cachedDocMicros.add(us);
+        }
     }
 
     static String enc(String s) { return URLEncoder.encode(s, StandardCharsets.UTF_8).replace("+", "%20"); }
@@ -359,6 +406,19 @@ public class LoadTest {
                         changeover ? "/api/v1/safety/changeover" : "/api/v1/safety/summary", null, safetyKey);
             }));
         }
+        String[] formats = {"html", "json", "pdf"};
+        for (int i = 0; i < documents; i++) {
+            Random r = new Random(300 + i);
+            threads.add(loop("documents-" + i, 10000, rnd.nextInt(10000), () -> {
+                int c = sameClass ? largestClass() : r.nextInt(classes.size());
+                String f = formats[r.nextInt(formats.length)];
+                String p = "/api/v1/results/classes/" + enc(classes.get(c));
+                if (relay) p += "/legs/" + (1 + r.nextInt(Math.max(1, legs.get(c))));
+                timedDoc(f, p + "." + f);
+            }));
+        }
+        for (int i = 0; i < iof; i++)
+            threads.add(loop("iof-" + i, 60000, rnd.nextInt(5000), () -> timedDoc("iof", "/api/v1/results/iof.xml")));
         for (int i = 0; i < websocket; i++) {
             String code = controls.isEmpty() || i % (controls.size() + 1) == 0 ? "finish"
                     : controls.get((i - 1) % controls.size());
@@ -415,7 +475,7 @@ public class LoadTest {
         r.append("| Clients | ").append(standings).append(" standings").append(sameClass ? " (all on the largest class)" : "")
                 .append(", ").append(passings).append(" passings, ").append(competitors).append(" competitor, ")
                 .append(search).append(" search, ").append(safety).append(" safety, ").append(websocket)
-                .append(" WebSocket |\n");
+                .append(" WebSocket, ").append(documents).append(" documents, ").append(iof).append(" IOF XML |\n");
         r.append("| Measured | ").append(duration).append(" s after ").append(warmup).append(" s warm-up |\n\n");
 
         r.append("## Response times (ms)\n\n");
@@ -458,10 +518,16 @@ public class LoadTest {
         if (!after.isEmpty()) {
             r.append("\n## Read models and cache (/api/v1/status/api, change during the run)\n\n");
             r.append("| Value | Before | After |\n|---|--:|--:|\n");
+            // Field names repeat in other sections (documents, response_cache):
+            // read every value from its own section.
+            String brm = section(before, "read_models"), arm = section(after, "read_models");
+            String brc = section(before, "response_cache"), arc = section(after, "response_cache");
             for (String f : new String[]{"builds", "failures", "stale_answers", "waits", "build_ms_avg", "build_ms_max",
-                    "lock_ms_avg", "lock_ms_max", "data_version", "hits", "misses", "stores", "evictions", "entries", "bytes"})
-                r.append("| ").append(f).append(" | ").append(num(before, f)).append(" | ").append(num(after, f)).append(" |\n");
-            lockMax = num(after, "lock_ms_max");
+                    "lock_ms_avg", "lock_ms_max", "data_version"})
+                r.append("| ").append(f).append(" | ").append(num(brm, f)).append(" | ").append(num(arm, f)).append(" |\n");
+            for (String f : new String[]{"hits", "misses", "stores", "evictions", "entries", "bytes"})
+                r.append("| cache ").append(f).append(" | ").append(num(brc, f)).append(" | ").append(num(arc, f)).append(" |\n");
+            lockMax = num(arm, "lock_ms_max");
             String bm = section(before, "competition_model"), am = section(after, "competition_model");
             if (!am.isEmpty()) {
                 r.append("\nCompetition model (V-VM-5): | Value | Before | After |\n|---|--:|--:|\n");
@@ -475,6 +541,29 @@ public class LoadTest {
                 for (String f : new String[]{"clients", "opened", "dropped_slow", "messages"})
                     r.append("| ").append(f).append(" | ").append(num(bw, f)).append(" | ").append(num(aw, f)).append(" |\n");
             }
+        }
+        // Documents (V-KUO-3a, V-KUO-5a): server statistics per format.
+        Map<String, long[]> docMax = new TreeMap<>();   // format -> {build_ms_max, lock_ms_max, builds}
+        if (!after.isEmpty() && (documents > 0 || iof > 0)) {
+            r.append("\n## Documents (/api/v1/status/api documents, after the run)\n\n");
+            String[] fields = {"requests", "hits", "stale_answers", "waits", "busy", "timeouts", "builds", "failures",
+                    "build_ms_avg", "build_ms_max", "capture_ms_max", "replay_ms_max", "lock_ms_max"};
+            r.append("| Format | ").append(String.join(" | ", fields)).append(" |\n|---|");
+            for (String f : fields) r.append("--:|");
+            r.append("\n");
+            for (String fmt : new String[]{"html", "json", "pdf", "iof"}) {
+                String s = section(after, fmt);
+                if (s.isEmpty()) continue;
+                r.append("| ").append(fmt);
+                for (String f : fields) r.append(" | ").append(num(s, f));
+                r.append(" |\n");
+                docMax.put(fmt, new long[]{num(s, "build_ms_max"), num(s, "lock_ms_max"), num(s, "builds")});
+            }
+            String dc = section(after, "cache");
+            r.append("\nDocument cache: ").append(num(dc, "entries")).append(" entries, ").append(num(dc, "bytes"))
+                    .append(" / ").append(num(dc, "max_bytes")).append(" bytes, ").append(num(dc, "evictions"))
+                    .append(" evictions, ").append(num(dc, "rejected")).append(" rejected. The values count from the")
+                    .append(" program start, the warm-up included.\n");
         }
         if (p0 != null && p1 != null) {
             r.append("\n## Program process\n\n");
@@ -508,12 +597,55 @@ public class LoadTest {
             r.append("| WebSocket clients subscribed, none closed or failed | ").append(wsClients.size() - wsBad).append(" / ")
                     .append(wsClients.size()).append(" | ").append(a5 ? "ok" : "FAIL").append(" |\n");
         }
+        if (documents > 0 || iof > 0) {
+            r.append("\n## Acceptance (V-KUO-5a, documents)\n\n| Limit | Result | |\n|---|---|---|\n");
+            List<Long> cached;
+            synchronized (cachedDocMicros) { cached = new ArrayList<>(cachedDocMicros); }
+            Collections.sort(cached);
+            if (!cached.isEmpty()) {
+                boolean d1 = pct(cached, 95) < 100_000;
+                ok &= d1;
+                r.append("| cached document 95 % < 100 ms | ").append(ms(pct(cached, 95))).append(" ms (")
+                        .append(cached.size()).append(" answers) | ").append(d1 ? "ok" : "FAIL").append(" |\n");
+            } else {
+                r.append("| cached document 95 % < 100 ms | no cached answers | not measured |\n");
+            }
+            Object[][] limits = {{"html", 1000L, "new HTML (build) < 1 s"}, {"pdf", 5000L, "new PDF (capture and replay) < 5 s"},
+                    {"iof", 10000L, "IOF XML of the whole competition < 10 s"}};
+            for (Object[] l : limits) {
+                long[] v = docMax.get((String) l[0]);
+                if (v == null || v[2] <= 0) {
+                    r.append("| ").append(l[2]).append(" | no builds | not measured |\n");
+                    continue;
+                }
+                boolean d = v[0] < (Long) l[1];
+                ok &= d;
+                r.append("| ").append(l[2]).append(" | max ").append(v[0]).append(" ms (").append(v[2]).append(" builds) | ")
+                        .append(d ? "ok" : "FAIL").append(" |\n");
+            }
+            long docLock = -1;
+            for (String f : new String[]{"html", "json", "pdf"}) {
+                long[] v = docMax.get(f);
+                if (v != null && v[2] > 0) docLock = Math.max(docLock, v[1]);
+            }
+            if (docLock >= 0) {
+                boolean d = docLock <= 50;
+                ok &= d;
+                r.append("| lock held in one class capture <= 50 ms (HTML, JSON, PDF) | ").append(docLock)
+                        .append(" ms | ").append(d ? "ok" : "FAIL").append(" |\n");
+            }
+            long[] io = docMax.get("iof");
+            if (io != null && io[2] > 0)
+                r.append("| lock held in the IOF XML of the whole competition (no limit) | ").append(io[1]).append(" ms | |\n");
+            r.append("\nThe standings and save delay limits of V-KUO-5 are above; in this run they were measured with the")
+                    .append(" document clients running. Build and lock times are the program's maxima since its start.\n");
+        }
+        String docNote = documents > 0 || iof > 0 ? "" : " Not measured: documents (--documents 0 --iof 0).";
         if (stream.isEmpty())
-            r.append("\nNo result stream (V-KUO-2): the data do not change during the run. Not measured: documents (phase 4).\n");
+            r.append("\nNo result stream (V-KUO-2): the data do not change during the run.").append(docNote).append("\n");
         else
             r.append("\nResults were sent through the timing connection during the run (V-KUO-2): `")
-                    .append(stream).append("`; the WebSocket delay (V-WS-5) is in that report.\n")
-                    .append("Not measured: documents (phase 4).\n");
+                    .append(stream).append("`; the WebSocket delay (V-WS-5) is in that report.").append(docNote).append("\n");
 
         System.out.print(r);
         if (!report.isEmpty()) {

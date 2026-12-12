@@ -15,6 +15,8 @@
 #    -Stream: ResultStream.java sends results to the program over its UDP
 #    workstation connection at the same time (V-KUO-2: steady -StreamRate,
 #    a -BurstRate burst for -BurstLength s) and writes <name>-results.md.
+#    -NoDocuments: without the document clients of phase 4 (V-KUO-3a), to
+#    compare (report name ...-nodocs).
 #    -NoApi: baseline for the stream, without RESTAPI and without clients
 #    (report <label>-<domain>-<variant>-noapi-results.md).
 # 5. The program is closed through its own exit dialog.
@@ -30,6 +32,7 @@ param(
 	[int]$Duration = 120,
 	[int]$Warmup = 10,
 	[switch]$SameClass,
+	[switch]$NoDocuments,
 	[switch]$Stream,
 	[switch]$NoApi,
 	[double]$StreamRate = 20,
@@ -169,7 +172,8 @@ try {
 
 	# 4. Load
 	$name = if ($NoApi) { "$Label-$Domain-$Variant-noapi" } else {
-		"$Label-$Domain-$Variant-$Profile" + $(if ($SameClass) { '-same' } else { '' }) + $(if ($Stream) { '-stream' } else { '' }) }
+		"$Label-$Domain-$Variant-$Profile" + $(if ($SameClass) { '-same' } else { '' }) + $(if ($Stream) { '-stream' } else { '' }) +
+		$(if ($NoDocuments) { '-nodocs' } else { '' }) }
 	$report = Join-Path $here "results\$name.md"
 	if ($Stream) {
 		# The stream reads the state from KILP.DAT and measures visibility on
@@ -192,6 +196,7 @@ try {
 		$jargs = @((Join-Path $here 'LoadTest.java'), '--base', $base, '--duration', $Duration, '--warmup', $Warmup,
 			'--ops-key', $opsKey, '--safety-key', $safetyKey, '--pid', $program.Id, '--label', $name, '--profile', $Profile, '--report', $report)
 		if ($SameClass) { $jargs += '--same-class' }
+		if ($NoDocuments) { $jargs += @('--documents', '0', '--iof', '0') }
 		if ($Stream) { $jargs += @('--stream', "results/$name-results.md") }
 		$rc = Invoke-Native $JBang $jargs
 	}

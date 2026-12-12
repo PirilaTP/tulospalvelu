@@ -44,10 +44,17 @@ cd TPsource\V52\Tests\load
 | 1 | `competitors?name=` | every 5 s |
 | 5 | `safety/summary`; in a relay every other request `safety/changeover` (role safety, key written by the generator) | 1/s each |
 | 10 | WebSocket `/api/v1/ws`, each subscribed to one control (the finish and the controls in turn, type `passing`); counts events, gaps and closes | as events come |
+| 5 | result list of a random class (relay: class and leg; `-SameClass`: the largest class) as HTML, JSON or PDF (V-KUO-3a) | every 10 s each |
+| 1 | `results/iof.xml` of the whole competition | every 60 s |
 
-Not yet: documents come with phase 4. Without `-Stream` the data do not change during a run:
-the read models are built once, and the run measures answering, JSON and the response cache
-only.
+A document answer counts as cached when its `X-Result-Version` was already returned for the same
+path. The report checks the limits of V-KUO-5a with the build and lock times of `status/api`
+(`documents`). `-NoDocuments` leaves the document clients out (report `...-nodocs`) for a
+comparison. The PDF lists need the printer "Microsoft Print to PDF". Run on mains power: on
+battery the times of one run can be several times longer.
+
+Without `-Stream` the data do not change during a run: the read models are built once, and the
+run measures answering, JSON and the caches only.
 
 ## Result stream (`-Stream`, V-KUO-2)
 

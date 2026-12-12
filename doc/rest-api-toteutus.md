@@ -32,7 +32,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 1. Perusta, erä 2: Windows-kytkentä | **Pääosin valmis.** Winsock-palvelin (luku 2.6), käynnistys `RESTAPI`-parametrilla, HK- ja viestisovitin (luku 2.7), MSVC-testiprojekti, Caddy-ajo. Rajapinta toimii HkKisaWinissä ja ViestiWinissä: `competition`, `classes`, `splits`, `controls`. Kuvaukset sulautettu ohjelmaan ja validoidaan jokaisessa käännöksessä (6.3), REST-testit CI:ssä (6.4). Tekemättä: `status` ja `status/connections` (503 `not_available`). |
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
-| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14). |
+| 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
 | 5 | Aloittamatta. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
@@ -3029,3 +3029,90 @@ Rajaukset:
 
 **Ei todennettu:** viestikilpailua ei ole ajettu oikealla datalla (vain sääntö "kaikki maalissa");
 sovellusta ei ole kokeiltu puhelimella (vain headless-selain).
+
+### 12.16 Kuormitustesti dokumenttien kanssa (V-KUO-3a, V-KUO-5a; ajettu 2026-12-12)
+
+Luku kuvaa tehtyä koodia ja ajettuja mittauksia (laji A).
+
+**Työkalu.** Kuormitustyökaluun lisättiin dokumenttiasiakkaat (V-KUO-3a):
+- `LoadTest.java`: `--documents 5` hakee 10 sekunnin välein satunnaisen sarjan (viestissä sarjan
+  ja osuuden; `--same-class`illa suurimman sarjan) HTML-, JSON- tai PDF-luettelon. `--iof 1` hakee
+  koko kilpailun IOF XML:n minuutin välein.
+- Vastaus luetaan välimuistista tulleeksi, kun sen `X-Result-Version` on jo palautettu samalle
+  polulle; muuten se on uusi. Muodostus- ja lukkoajat luetaan `status/api`-vastauksen osiosta
+  `documents`.
+- Raportissa on dokumenttiosio ja V-KUO-5a:n rajat.
+- `run-load.ps1 -NoDocuments` ajaa vertailun ilman dokumenttiasiakkaita (raportin nimi `…-nodocs`).
+- Korjattu samalla: kun dokumentit ovat käytössä, `status/api` kirjoittaa niiden tilastot ennen
+  lukumallien tilastoja. Raportti poimi kenttien `builds` ja `lock_ms_max` ensimmäisen osuman,
+  joten lukumallien arvojen tilalle olisi tullut dokumenttien arvoja. Arvot luetaan nyt osioista
+  `read_models` ja `response_cache`.
+
+**Lukkoajan mittaus korjattu** (`Hk/HkRestDoc.cpp`, `Juk/VRestDoc.cpp`, `Hk/HkRest.cpp`,
+`Juk/VRest.cpp`). Dokumentin lukkoaika (`lock_ms_max`) oli sama kuin kaappausaika, jonka mittaus
+alkoi ennen kuin `tall_CriticalSection` oli saatu. Tulosvirran aikana vastaanottosäie pitää samaa
+lukkoa, joten mittaukseen tuli myös lukon odotus: ensimmäisissä ajoissa 63–78 ms, kun pitoaika
+ilman tulosvirtaa oli 16 ms.
+- Uusi kenttä `HkDocTimes::lockMs` ja `VDocTimes::lockMs`: lukon pitoaika siitä, kun lukko on
+  saatu, siihen, kun se vapautetaan. `captureMs` (`capture_ms_max`) sisältää edelleen odotuksen.
+- Ydintestit `hk-doc-lock-time` ja `juk-doc-lock-time`: toinen säie pitää lukkoa 400 ms; HTML:n
+  `captureMs` oli 391–406 ms ja `lockMs` 0 ms.
+- Ohjelman muu toiminta ei muutu.
+
+**Ajot.** Kone: kannettava, Intel Core i5-1335U, Windows 11, verkkovirta (ajon alussa tarkistettu).
+Ajon tunnus `lockfix` (työpuu `a4c297f` + lukkoajan korjaus), suoraan ohjelmaan (profiili direct),
+120 s mittaus 10 s lämmittelyn jälkeen. Kaikissa ajoissa virheitä 0, katkenneita yhteyksiä 0, ja
+kaikki WebSocket-asiakkaat pysyivät tilattuina.
+
+| Ajo | `standings` 95 % | `safety/summary` 95 % | Välimuistista 95 % | Uusi HTML enint. | Uusi PDF enint. | IOF XML enint. | Lukko enint. (HTML/JSON/PDF) | IOF XML:n lukko |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| HK, 100 sarjaa | 6 ms | 5 ms | 11 ms | 46 ms | 1,5 s | 102 ms | 16 ms | 62 ms |
+| HK, 3000 kilpailijan sarja, kaikki samaan | 86 ms | 25 ms | 26 ms | 19 ms | **5,2 s** | 58 ms | 31 ms | 47 ms |
+| sama + tulosvirta | 176 ms | 143 ms | **128 ms** | 69 ms | **5,5 s** | 155 ms | 47 ms | 78 ms |
+| sama + tulosvirta, ilman dokumentteja | 103 ms | 83 ms | – | – | – | – | – | – |
+| Viesti, 100 sarjaa | 7 ms | 8 ms | 16 ms | 25 ms | 1,3 s | 156 ms | 16 ms | 140 ms |
+| Viesti, 3000 joukkueen sarja, kaikki samaan + tulosvirta | 135 ms | 119 ms | 42 ms | 50 ms | **5,2 s** | 124 ms | **63 ms** | 94 ms |
+| sama ilman dokumentteja | 138 ms | 129 ms | – | – | – | – | – | – |
+
+Tulosvirta (V-KUO-2) dokumenttien kanssa ja ilman: kuittausviiveen 95. persentiili HK 66–67 ms /
+66 ms, viesti 37–38 ms / 37 ms; WebSocket-viiveen 95. persentiili HK 297 / 262 ms, viesti 218 /
+218 ms (raja 500 ms). Näkymättömiä tallennuksia 0.
+
+**V-KUO-5a:n rajat:**
+- Uusi HTML alle 1 s: täyttyy (enintään 69 ms).
+- IOF XML alle 10 s: täyttyy (enintään 156 ms).
+- Välimuistista palautettu alle 100 ms (95 %): täyttyy muissa ajoissa, mutta ei HK:n pahimmassa
+  tapauksessa tulosvirran kanssa (128 ms; 36 vastausta, joista yksi HTML 1,2 s). Tulosvirran aikana
+  välimuistin vastaukset ovat vanhentuneita versioita (`stale_answers`), ja 3000 kilpailijan
+  luettelo on 1–2 Mt. Vastausaika kasvaa samassa kuormassa kuin `standings`.
+- Uusi PDF alle 5 s: **ei täyty 3000 kilpailijan tai joukkueen sarjalla** (5,2–5,5 s). Aika kuluu
+  toistossa PDF-tulostimelle (Microsoft Print to PDF, 5,1–5,5 s) lukkojen ulkopuolella;
+  kaappaus pitää lukkoa 31–63 ms. 100 sarjan muunnelmassa PDF valmistuu enintään 1,5 s:ssa.
+- Lukon pitoaika yhden sarjan kaappauksessa enintään 50 ms: HK täyttyy (enintään 47 ms), **viesti
+  ei**: 3000 joukkueen PDF-kaappaus tulosvirran aikana 63 ms. Mittaus perustuu `GetTickCount`iin
+  (tarkkuus noin 16 ms), joten arvo on 48–63 ms.
+- Dokumentit eivät saa heikentää `standings`-aikoja tai tallennusviivettä yli rajojen: täyttyy.
+  Tallennusviive ei muuttunut. **Havainto (V-KUO-9, yli 20 %):** HK:n pahimmassa tapauksessa
+  `standings`-vastausten 95. persentiili kasvoi 103 ms:stä 176 ms:iin ja suurin 196 ms:stä
+  1,1 s:iin, kun dokumenttiasiakkaat olivat mukana. Viestissä eroa ei ollut. Todennäköinen syy on
+  suorittimen ja muistikaistan kilpailu: 3000 kilpailijan PDF:n toisto (5 s laskentaa) ja 1–2 Mt:n
+  dokumenttien lähetys samaan aikaan kuin vastaukset; ohjelman suoritinaika nousi 56 %:sta 66 %:iin
+  yhdestä ytimestä. Syytä ei ole todennettu profiloimalla.
+
+**Akkuvirralla ajetut ajot hylättiin.** Ensimmäiset ajot (tunnukset `a4c297f`, `a4c297f-b`) tehtiin
+akkuvirralla. Niissä viestin `standings` oli 305–332 ms myös ilman dokumentteja ja HK:n tulos
+vaihteli 119 ms:n ja 467 ms:n välillä. Verkkovirralla samat ajot antoivat 135–138 ms ja 103–176 ms.
+Kuormitusajot tehdään verkkovirralla; ajon alussa tarkistetaan virtatila.
+
+**Ei ajettu:** profiili proxy (Caddyn kautta) dokumenttien kanssa; HK:n ja viestin vertailuajo
+ilman rajapintaa (`-NoApi`) tällä kertaa.
+
+Omistajan päätettäväksi:
+
+140. **PDF-raja 3000 kilpailijan sarjalle.** Raja 5 s ylittyy 0,2–0,5 s. Aika kuluu Windowsin
+     PDF-tulostimessa lukkojen ulkopuolella, eikä se vaikuta ajanottoon. Ehdotus: raja 5 s koskee
+     enintään 1000 kilpailijan sarjaa, ja 3000 kilpailijan sarjalle raja on 10 s.
+141. **Viestin PDF-kaappauksen lukkoaika.** 63 ms (raja 50 ms) 3000 joukkueen sarjalla
+     tulosvirran aikana; ilman tulosvirtaa ja HK:ssa alle rajan. Ehdotus: hyväksytään, koska
+     kuittausviive ei muuttunut. Vaihtoehto on kaapata suuri sarja osissa, mikä muuttaisi
+     tulostusputken käyttöä.
