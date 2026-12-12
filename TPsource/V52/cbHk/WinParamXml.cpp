@@ -41,14 +41,17 @@
 #include "UnitASakot.h"
 #include "UnitSakkoKierr.h"
 #include "UnitAmpPaikat.h"
+#include "UnitTarkMerk.h"
+#include "UnitKilpailijatiedot.h"
 
 extern TTilanneForm *TilFrm[NTILANNEFORM];
 extern TTapForm *FrmTap[NTAPFORM];
 extern TFormEmit *FormEmit;
 
-static wchar_t IkkLaji[14] = L"PTVENISARBCDH", *IkkLajiSt[13] = {L"Pääkaavake", L"Tilanne", L"Tapahtumat",
+static wchar_t IkkLaji[16] = L"PTVENISARBCDHMK", *IkkLajiSt[15] = {L"Pääkaavake", L"Tilanne", L"Tapahtumat",
 	L"Emitluenta", L"Näytäluentatulos", L"Ilmoittautumiset", L"Status", L"Ajanotto", L"Aikavertailu",
-	L"AHSakot", L"AmpPaikat", L"SakkoKierr", L"Henkilotietokanta"};
+	L"AHSakot", L"AmpPaikat", L"SakkoKierr", L"Henkilotietokanta", L"Tarkastusmerkinnat",
+	L"Kilpailijatiedot"};
 static wchar_t *Pr[4] = {L"1", L"0,1", L"0,01", L"0,001"};
 wchar_t *XMLTabs[8] = {L"", L"\t", L"\t\t", L"\t\t\t", L"\t\t\t\t", L"\t\t\t\t\t", L"\t\t\t\t\t\t", L"\t\t\t\t\t\t\t"};
 
@@ -395,6 +398,7 @@ void __fastcall TFormMain::TallennaikkunatClick(TObject *Sender)
 static int loadIkkuna(xml_node *node, int *inode, int nnode, wchar_t lj, int no)
 {
 	int er = 0, DepthIn, haara = 0, iassign = -1, val;
+	int savedHeight = 0;
 	TForm *Frm;
 
 	switch (lj) {
@@ -466,6 +470,17 @@ static int loadIkkuna(xml_node *node, int *inode, int nnode, wchar_t lj, int no)
 		case L'H':
 			Frm = FormTKanta;
 			break;
+		case L'M':
+			if (FormTarkMerk == NULL)
+				FormTarkMerk = new TFormTarkMerk(FormMain);
+			Frm = FormTarkMerk;
+			break;
+		case L'K':
+			if (FormKilpailijatiedot == NULL)
+				FormKilpailijatiedot = new TFormKilpailijatiedot(FormMain);
+			FormKilpailijatiedot->sallimuokkausvalinta = true;	// as when opened from the menu
+			Frm = FormKilpailijatiedot;
+			break;
 		default:
 			return(1);
 		}
@@ -493,6 +508,7 @@ static int loadIkkuna(xml_node *node, int *inode, int nnode, wchar_t lj, int no)
 				case TAGKorkeus :
 					node[*inode].gettext_int(&val);
 					Frm->Height = val;
+					savedHeight = val;
 					break;
 				case TAGIkkParam :
 					switch (lj) {
@@ -544,6 +560,10 @@ static int loadIkkuna(xml_node *node, int *inode, int nnode, wchar_t lj, int no)
 		}
 	if (!er) {
 		Frm->Show();
+		// The entry form (Ilmoittautumiset) recomputes its height while its parameters are applied
+		// and before the grid has a size, which left the competitor list out: restore the saved height
+		if (lj == L'I' && savedHeight > 0)
+			Frm->Height = savedHeight;
 		}
 	return(er);
 }
@@ -1665,9 +1685,9 @@ void __fastcall TFormMain::TallennaIkkunat(UnicodeString FlNm)
 			TallennaIkkunaYht(tallfl, FormSakkoKierr, level);
 			tallfl->put_wantitag(L"Ikkuna", --level);
 			}
-		// Keep this section last: builds that do not know it stop loading the
-		// window file at the first unknown section (loadIkkunat), so anything
-		// written after it would be lost there.
+		// Add new window types after the existing ones: builds that do not know a
+		// section stop loading the window file at the first unknown section
+		// (loadIkkunat), so anything written after it would be lost there.
 		if (FormTKanta && FormTKanta->Visible) {
 			tallfl->put_wtag(L"Ikkuna Laji=\"Henkilotietokanta\"", level++);
 			TallennaIkkunaYht(tallfl, FormTKanta, level);
@@ -1675,6 +1695,16 @@ void __fastcall TFormMain::TallennaIkkunat(UnicodeString FlNm)
 			FormTKanta->haeParams();
 			FormTKanta->IkkParam.writeParams(tallfl, level);
 			tallfl->put_wantitag(L"IkkunaParametrit", --level);
+			tallfl->put_wantitag(L"Ikkuna", --level);
+			}
+		if (FormTarkMerk && FormTarkMerk->Visible) {
+			tallfl->put_wtag(L"Ikkuna Laji=\"Tarkastusmerkinnat\"", level++);
+			TallennaIkkunaYht(tallfl, FormTarkMerk, level);
+			tallfl->put_wantitag(L"Ikkuna", --level);
+			}
+		if (FormKilpailijatiedot && FormKilpailijatiedot->Visible) {
+			tallfl->put_wtag(L"Ikkuna Laji=\"Kilpailijatiedot\"", level++);
+			TallennaIkkunaYht(tallfl, FormKilpailijatiedot, level);
 			tallfl->put_wantitag(L"Ikkuna", --level);
 			}
 		tallfl->put_wantitag(L"Ikkunat", --level);
