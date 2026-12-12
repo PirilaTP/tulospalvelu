@@ -2862,11 +2862,13 @@ pidetyksi, vaikka muodostajan vartija vapautti oman tasonsa. Korjaus on kolmessa
 - Ydintestit (`run_core_tests.py --allow-missing`): 53 PASS, 19 XFAIL (tunnetut viat, ennallaan),
   16 SKIP (ASan-ohjelmat).
 - `build-gui.ps1` kääntää kaikki neljä GUI-projektia (297 s).
-- Konsoliohjelmia ei saatu käännettyä. Kesken työn kehityskoneella alkoi Visual Studio Build
-  Toolsin päivitys, joka jätti `mspdbcore.dll`:n vanhaan versioon (37029, muut 37032). Siksi
-  linkkeri antaa virheen LNK1101. Muutetut tiedostot eivät kuulu konsoliohjelmiin (V-ARK-7), mutta
-  käännös tehdään, kun työkalut on korjattu. REST- ja ydintestien ohjelmat käännettiin ennen
-  päivitystä.
+- Konsoliohjelmat: commitin `63c58eb` aikaan niitä ei saatu käännettyä, koska kesken työn alkanut
+  Visual Studio Build Toolsin päivitys jätti `mspdbcore.dll`:n vanhaan versioon ja linkkeri antoi
+  virheen LNK1101. Koneen uudelleenkäynnistyksen jälkeen (työkalut 14.52.37032) tputilv2, dbboxm,
+  HkMaali, ViestiMaali ja ViestiLuenta kääntyvät MSVC:llä.
+- Uudelleenajo päivitetyillä työkaluilla, kaikki uudelleen käännettyinä: REST-testit MSVC 283/283,
+  ydintestit 53 PASS, 19 XFAIL, 16 SKIP. `build-gui.ps1` kääntää kaikki neljä GUI-projektia (196 s),
+  eli päivitys ei tuonut C++Builderin hylkäämää Windows SDK:ta.
 
 **Huomiot 2–5:**
 - 2. Katselmoija mittasi lukkoajat (katselmoijan mittaus, ei toistettu): HK, 3000 kilpailijaa,
