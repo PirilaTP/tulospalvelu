@@ -232,7 +232,7 @@ void ajanotto(void);
    int  kynnys = 10;
    int  pfl = FALSE;
    int stopprt = FALSE;
-   wchar_t listfname[81] = L"NUL";
+   wchar_t listfname[201] = L"NUL";	// as in HK; was 81 and a long output path overwrote t0
    int  t0=12;
    long t0tics = (12L * DAYTICKS) / 24L;
    TMAALI  enslahto = TMAALI0;

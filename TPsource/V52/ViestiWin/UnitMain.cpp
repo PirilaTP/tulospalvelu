@@ -80,7 +80,7 @@ TSeurantaForm *SeurFrmGr[NSEURANTAFORM];
 TTilanneForm *TilFrm[NTILANNEFORM];
 TFormJoukkuetiedot *JoukkFrm[NJOUKKFORM];
 TFormGAZ *FrmGAZ[2];
-UCHAR selected;
+wchar_t selected;
 int SeurLstPaivita = 0;
 int SeurGrPaivita = 1;
 int TlsLstPaivita = 1;

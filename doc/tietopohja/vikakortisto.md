@@ -130,7 +130,7 @@
 | [H-113](#h-113) | Muokattavien valikoiden "Ei valittu" ja kirjoitettu teksti sekä siirtyneet osuusnimiöt kohdistavat toiminnon väärään osuuteen tai väärään paikkaan muistissa | avoin | P3 | keskitaso | luettu koodista; riippumaton tarkastus vahvisti osittain |
 | [H-114](#h-114) | Sarjavalikkoon kirjoitettu teksti siirtää joukkueen hiljaa sarjaan 0 (ViestiWin) tai sotkee muistia (HkKisaWin) | avoin | P3 | keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-115](#h-115) | HkKisaWin: kilpailijalomakkeen selaus voi jättää kilpailijatietojen lukon päälle monipäiväisessä kilpailussa | avoin | P3 | keskitaso | luettu koodista ja riippumattomasti tarkastettu |
-| [H-116](#h-116) | Valinta- tai virheikkunan sulkeminen X-painikkeella tulkitaan painikkeeksi 2: emit-lomakkeissa tuhoava valinta, virheikkunassa ohjelman lopetus | avoin | P2 | keskitaso | luettu koodista ja riippumattomasti tarkastettu |
+| [H-116](#h-116) | Valinta- tai virheikkunan sulkeminen X-painikkeella tulkitaan painikkeeksi 2: emit-lomakkeissa tuhoava valinta, virheikkunassa ohjelman lopetus | korjattu | P2 | keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-117](#h-117) | HkKisaWinin ajanotossa sarjan rajan ylittävä piste tyhjentää kilpailijan vanhan tuloksen eikä tallenna uutta | avoin | P3 | keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-118](#h-118) | ViestiWinin "Numeroiden muuttaminen" valmisteluvaiheessa etsii seuraavaa joukkuetta joukkueen numerosta, joten osa joukkueista ohitetaan tai siirretään kahdesti | avoin | P4 | matala-keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-119](#h-119) | HkKisaWinin emit-lomakkeessa väärin kirjoitettu numero kopioi paikanpitäjän tiedot olemassa olevalle kilpailijalle ilman kysymystä | avoin | P4 | matala-keskitaso | luettu koodista; riippumaton tarkastus vahvisti osittain |
@@ -310,8 +310,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `e62f2e7`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` cb94426a9dd9; `riskiarvio.csv` ce2bb33511ab; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 474b97661aec; `korjauskokonaisuudet.csv` 5c19cce94bf2.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `9658460`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` cb94426a9dd9; `riskiarvio.csv` 43d8f5bd0a1b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 474b97661aec; `korjauskokonaisuudet.csv` 5c19cce94bf2.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -21276,7 +21276,7 @@ Rekisteririvien tiiviste nyt: `81dda43b125b`.
 
 ## H-116 – Valinta- tai virheikkunan sulkeminen X-painikkeella tulkitaan painikkeeksi 2: emit-lomakkeissa tuhoava valinta, virheikkunassa ohjelman lopetus
 
-> **H-116** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: keskitaso
+> **H-116** · tila: **korjattu** · prioriteetti: **P2** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-14 GUI: dataa korruptoivat toiminnot (aalto 2).
@@ -21459,27 +21459,33 @@ riippumattomasti (erä C-7; tarkastaja löysi lisäkutsun HK:n kuntosuunnistusky
 (J7-4, vaatii erillisen luvan). Testikehystä ei ole.
 (b) Käytännön seuraus: mitään ei ole osoitettu ajamalla. Riskiarvion mukaan prioriteetti palaa
 alemmaksi, jos GUI-ajo osoittaa, ettei X palauta 2:ta.
+(c) Korjauksen yhteydessä (issue #109) virheikkunan ilmentymä ajettiin: korjaamaton HkKisaWin
+sulkeutui, kun virheikkuna suljettiin X:llä (rekisterin sarake `korjaus`). Emit-lomakkeiden
+`select3()`-kysymyksiä ei ajettu.
 
 ### 12. Mitä ei vielä tiedetä
 
-- Palauttaako X 2:n tässä C++Builder-versiossa: vaatii GUI-ajon (J7-4); ratkaisee, onko vika
-  yhtä vakava.
 - Mitä lomake näyttää X:llä tehdyn tuhoavan valinnan jälkeen, ja huomaako käyttäjä sen.
 - Tallentuvatko tiedot normaalisti, kun ohjelma sulkeutuu virheikkunan X:n seurauksena.
 - Välittyvätkö tuhoavien valintojen seuraukset muille työasemille.
 - Kuntosuunnistustilojen merkitys (Q75).
 - ViestiMaali, ViestiLuenta ja HkMaali: valintaikkunat kuuluvat GUI:hin; konsoliprojektien (`VS/`-hakemiston `.vcxproj`-tiedostot) lähdeluettelot eivät sisällä `cbHk`- tai `ViestiWin`-lomaketiedostoja [luettu koodista K-vaiheessa, ei tarkastettu].
 
-### 13. Miten vika on tarkoitus korjata
+### 13. Miten vika korjattiin
 
-`korjaussuunnitelma.md`, kokonaisuus KK-C13-14 (aalto 2), PR 2: valintaikkunan sulkeminen X:llä ei
-saa tarkoittaa painiketta 2 (emit-lomakkeiden tuhoava valinta ja virheikkunan "Poistu
-ohjelmasta"). H-116:n PR tehdään ennen kokonaisuuden KK-C13-5 PR 3:a, koska ne koskevat samaa
-virheikkunan käsittelijää. H-116:n toisto GUI:ssa tehdään jo ensimmäisen erän valmisteluissa.
-Hyväksymiskriteeri: virheikkunan sulkeminen X:llä ei sulje ohjelmaa. Päätöstä odottaa OP-9 kohta
-6: mitä X:n ja Alt+F4:n kuuluu tarkoittaa. OP-9:n ehdotuksen mukaan vaarattomin vaihtoehto on
-oletuskorjaus, jossa X ei tee toimintoa tai vastaa OK:ta eikä lopeta ohjelmaa; se ei odota
-päätöstä.
+Korjattu commitissa 9658460 (issue #109), joka tulee seuraavaan julkaisuun. Korjaus koskee vain
+valintaikkunaa `TFormSelect3` (`cbTp/UnitSelect3.*`), jota kaikki `select3()`-kysymykset ja
+virheikkunat käyttävät, joten se kattaa sekä emit-lomakkeiden kysymykset että virheikkunan
+"Poistu ohjelmasta" -valinnan molemmissa GUI-ohjelmissa. Ikkunan otsikkorivillä ei ole enää
+sulkemispainiketta (`BorderIcons = []`), ja `OnCloseQuery` sallii sulkemisen vain, kun jotain
+painiketta on painettu tai aikakatkaisu on valinnut ensimmäisen painikkeen. X ja Alt+F4 eivät siis
+enää palauta arvoa 2. Samalla aikakatkaisusäie ei voi enää jäädä käyntiin poistetun ikkunan
+jälkeen. Ratkaisu on OP-9:n ehdotuksen mukainen oletuskorjaus: X ei tee mitään toimintoa.
+
+Testi: paikallinen HkKisaWin-käännös, virheikkuna "Tiedoston RADAT.LST avaaminen ei onnistu".
+SC_CLOSE (X-painikkeen viesti), WM_CLOSE ja Alt+F4 jättävät ikkunan auki ja ohjelman käyntiin, ja
+OK jatkaa käynnistystä. Vanha käännös sulkeutui SC_CLOSEsta. ViestiWiniä ja `select3()`-kysymyksiä
+ei ajettu; ne käyttävät samaa ikkunaa.
 
 ### 14. Tekniset tiedot ja lähteet
 
@@ -21488,7 +21494,7 @@ päätöstä.
 | Tunnus | H-116 |
 | Rekisterin kuvaus | `select3`-dialogin sulkeminen X:llä (tai Alt+F4) palauttaa `mrCancel` = 2 = painike 2; emit-lomakkeissa 2 on tuhoava valinta: siirto menettäen leimaustiedot, muutosten hylkäys, kortin uudelleenkäyttö (tila 99), "Maaliin tulija", viestin ajanotossa numero ilman tulosta / closing select3 with X equals button 2 **C-13 laajennus / extension (2026-11-26):** sama mekanismi virheikkunoissa: `errorMsgHandler` tulkitsee `ShowModal`in tuloksen 2 valinnaksi "Poistu ohjelmasta" (`suljesuoraan = 1`, `Close()`), eikä `TFormSelect3`:lla ole sulkemiskäsittelijää, joten minkä tahansa GUI-virheikkunan (myös pelkän OK-ikkunan) sulkeminen X:llä lopettaisi ohjelman, mahdollisesti työsäikeen pitäessä lukkoa (H-153). Koodi [todennettu, pääistunto]; `mrCancel` = 2 ja kokonaisvaikutus [päätelty], ei ajettu (J7-4). Prioriteetti P3 → P2, korjauskokonaisuus KK-C13-14 (`riskiarvio.csv`) / closing any GUI error dialog with X would end the program; code read, VCL result value inferred, not run; raised to P2 |
 | Erä | C-7 |
-| Tila | avoin |
+| Tila | korjattu (korjaus: 9658460 (issue #109, next release): TFormSelect3 has no close button and closes only after a button or the timeout (OnCloseQuery), so X and Alt+F4 no longer return 2. Test: local HkKisaWin build, RADAT.LST error box: SC_CLOSE, WM_CLOSE and Alt+F4 keep the box open and the program running, OK continues; old build exits on SC_CLOSE. ViestiWin and select3() call sites not run (same form).) |
 | Vakavuus (rekisteri) | keskitaso / medium |
 | Varmuus (rekisteri) | [todennettu] kutsujat / callers; [päätelty] VCL `mrCancel` |
 | Todennus (rekisteri) | riippumaton lähdetarkastus / independent source review (C-7) |
@@ -21507,7 +21513,7 @@ päätöstä.
 | Liittyvät havainnot | H-153 |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbTp/cbTpApu.cpp:263-276`; `cbTp/UnitSelect3.cpp:39-59`; `cbHk/UnitEmit.cpp:1511-1514`, `:2586-2593`, `:607-627`, `:3664-3677`; `ViestiWin/UnitEmit.cpp:2164-2170`, `:1978-1990`; `ViestiWin/UnitAjanotto.cpp:646-651`; C-13: `cbTp/cbTpApu.cpp:445-463`, `cbTp/UnitSelect3.cpp:38-60` |
 
-Rekisteririvien tiiviste nyt: `cd34e6792fd5`.
+Rekisteririvien tiiviste nyt: `871238aec830`.
 
 
 ---
