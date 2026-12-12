@@ -2970,7 +2970,11 @@ ohjelman oma vienti.
 - Tietopohjan tarkistukset (`tarkista_auditointi.py`, `synteesi.py --tarkista`, `viitteet.py`,
   `tietopohja.py tarkista`, `sivusto.py --tarkista`) LF-työpuussa: ei virheitä.
 
-**Ei todennettu:** sopimustestiä ja GUI-ohjelmien IOF-päätepistettä ei ajettu yhdistämisen jälkeen.
+**Sopimustesti yhdistämisen jälkeen** (`run-contract.ps1`, commit `61d1517`, 2026-12-12): HkKisaWin 57
+pyyntöä ja 32 operaatiota, ViestiWin 63 pyyntöä ja 39 operaatiota, sekä suoraan että Caddyn kautta.
+Virheitä 0. Ainoa varoitus on tunnettu puute `status/connections` (503 `not_available`), eikä
+vastauksissa ole kuvaamattomia kenttiä. Myös `results/iof.xml` ja WebSocket vastasivat kuvauksen
+mukaisesti GUI-ohjelmissa.
 
 Oma ratkaisu, vahvistettu 2026-12-12:
 
