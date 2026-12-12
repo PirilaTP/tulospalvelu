@@ -1,0 +1,151 @@
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Copyright (C) 2015 Pekka Pirila
+
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#include "RestRouter.h"
+
+namespace rest {
+
+static const RoleSet READ = ROLE_PUBLIC;
+static const RoleSet STATUS_ROLES = ROLE_COMMENTATOR | ROLE_OPERATIONS;  // V-STA-1
+
+// Operations of phases 1 and 2 (requirements chapter 11). Keep in step with
+// doc/api/openapi.yaml; Tests/rest/RestSpecTest.cpp checks it.
+static const RouteDef ROUTES[] = {
+	{ R_API_ROOT,            "GET", "/api",                           "getApiRoot",          ACCESS_OPEN,  0, DOMAIN_ANY },
+	{ R_API_VERSION,         "GET", "/api/version",                   "getVersion",          ACCESS_OPEN,  0, DOMAIN_ANY },
+	{ R_API_HEALTH,          "GET", "/api/health",                    "getHealth",           ACCESS_OPEN,  0, DOMAIN_ANY },
+	{ R_API_DOCS,            "GET", "/api/docs",                      "getDocsPage",         ACCESS_OPEN,  0, DOMAIN_ANY },
+	{ R_V1_ROOT,             "GET", "/api/v1",                        "getV1Root",           ACCESS_OPEN,  0, DOMAIN_ANY },
+	{ R_V1_VERSION,          "GET", "/api/v1/version",                "getV1Version",        ACCESS_OPEN,  0, DOMAIN_ANY },
+	{ R_V1_OPENAPI_JSON,     "GET", "/api/v1/openapi.json",           "getOpenApiJson",      ACCESS_OPEN,  0, DOMAIN_ANY },
+	{ R_V1_OPENAPI_YAML,     "GET", "/api/v1/openapi.yaml",           "getOpenApiYaml",      ACCESS_OPEN,  0, DOMAIN_ANY },
+	{ R_V1_ASYNCAPI_JSON,    "GET", "/api/v1/asyncapi.json",          "getAsyncApiJson",     ACCESS_OPEN,  0, DOMAIN_ANY },
+	{ R_V1_ASYNCAPI_YAML,    "GET", "/api/v1/asyncapi.yaml",          "getAsyncApiYaml",     ACCESS_OPEN,  0, DOMAIN_ANY },
+	{ R_V1_COMPETITION,      "GET", "/api/v1/competition",            "getCompetition",      ACCESS_ROLES, READ, DOMAIN_ANY },
+	{ R_V1_CLASSES,          "GET", "/api/v1/classes",                "getClasses",          ACCESS_ROLES, READ, DOMAIN_ANY },
+	{ R_V1_CLASS_SPLITS,     "GET", "/api/v1/classes/{class}/splits", "getClassSplits",      ACCESS_ROLES, READ, DOMAIN_ANY },
+	{ R_V1_CLASS_LEG_SPLITS, "GET", "/api/v1/classes/{class}/legs/{leg}/splits", "getClassLegSplits", ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
+	{ R_V1_CONTROLS,         "GET", "/api/v1/controls",               "getControls",         ACCESS_ROLES, READ, DOMAIN_ANY },
+	{ R_V1_STATUS,           "GET", "/api/v1/status",                 "getStatus",           ACCESS_ROLES, STATUS_ROLES, DOMAIN_ANY },
+	{ R_V1_STATUS_CONNECTIONS, "GET", "/api/v1/status/connections",   "getStatusConnections", ACCESS_ROLES, ROLE_OPERATIONS, DOMAIN_ANY },
+	// Phase 2 (requirements chapter 11, CIS).
+	{ R_V1_CLASS_STANDINGS,  "GET", "/api/v1/classes/{class}/standings", "getClassStandings", ACCESS_ROLES, READ, DOMAIN_ANY },
+	{ R_V1_CLASS_LEG_STANDINGS, "GET", "/api/v1/classes/{class}/legs/{leg}/standings", "getClassLegStandings", ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
+	{ R_V1_CONTROL_PASSINGS, "GET", "/api/v1/controls/{code}/passings", "getControlPassings", ACCESS_ROLES, ROLE_COMMENTATOR, DOMAIN_ANY },
+	{ R_V1_COMPETITORS,      "GET", "/api/v1/competitors",            "searchCompetitors",   ACCESS_ROLES, ROLE_COMMENTATOR, DOMAIN_ANY },
+	{ R_V1_COMPETITOR,       "GET", "/api/v1/competitors/{bib}",      "getCompetitor",       ACCESS_ROLES, READ, DOMAIN_INDIVIDUAL_ONLY },
+	{ R_V1_TEAM,             "GET", "/api/v1/teams/{bib}",            "getTeam",             ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
+	{ R_V1_TEAM_LEG,         "GET", "/api/v1/teams/{bib}/legs/{leg}", "getTeamLeg",          ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
+	{ R_V1_STATUS_API,       "GET", "/api/v1/status/api",             "getStatusApi",        ACCESS_ROLES, ROLE_OPERATIONS, DOMAIN_ANY }
+};
+
+typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];
+
+const RouteDef *routeTable(size_t &count)
+{
+	count = sizeof(ROUTES) / sizeof(ROUTES[0]);
+	return ROUTES;
+}
+
+const std::string *RouteMatch::param(const char *name) const
+{
+	for (size_t i = 0; i < params.size(); i++)
+		if (params[i].name == name)
+			return &params[i].value;
+	return 0;
+}
+
+static void splitPath(const std::string &p, std::vector<std::string> &out)
+{
+	out.clear();
+	size_t pos = 1;  // skip the leading '/'
+	while (pos <= p.size()) {
+		size_t slash = p.find('/', pos);
+		if (slash == std::string::npos)
+			slash = p.size();
+		out.push_back(p.substr(pos, slash - pos));
+		pos = slash + 1;
+	}
+}
+
+static bool matchPattern(const char *pattern, const std::vector<std::string> &segs,
+	std::vector<PathParam> &params)
+{
+	std::vector<std::string> pat;
+	splitPath(pattern, pat);
+	if (pat.size() != segs.size())
+		return false;
+	params.clear();
+	for (size_t i = 0; i < pat.size(); i++) {
+		const std::string &ps = pat[i];
+		if (ps.size() > 2 && ps[0] == '{' && ps[ps.size() - 1] == '}') {
+			if (segs[i].empty())
+				return false;
+			PathParam pp;
+			pp.name = ps.substr(1, ps.size() - 2);
+			pp.value = segs[i];
+			params.push_back(pp);
+		}
+		else if (ps != segs[i])
+			return false;
+	}
+	return true;
+}
+
+RouteMatch matchRoute(const std::string &method, const std::string &path)
+{
+	RouteMatch m;
+	if (path.empty() || path[0] != '/')
+		return m;
+	std::vector<std::string> segs;
+	splitPath(path, segs);
+	std::string effective = method == "HEAD" ? std::string("GET") : method;
+	bool pathKnown = false;
+	std::vector<std::string> allowed;
+	for (size_t i = 0; i < sizeof(ROUTES) / sizeof(ROUTES[0]); i++) {
+		std::vector<PathParam> params;
+		if (!matchPattern(ROUTES[i].pattern, segs, params))
+			continue;
+		pathKnown = true;
+		if (effective == ROUTES[i].method) {
+			m.status = MATCH_OK;
+			m.route = &ROUTES[i];
+			m.params = params;
+			return m;
+		}
+		allowed.push_back(ROUTES[i].method);
+	}
+	if (pathKnown) {
+		m.status = MATCH_METHOD_NOT_ALLOWED;
+		for (size_t i = 0; i < allowed.size(); i++) {
+			if (i)
+				m.allow += ", ";
+			m.allow += allowed[i];
+			if (allowed[i] == "GET")
+				m.allow += ", HEAD";
+		}
+	}
+	return m;
+}
+
+bool routeAllows(const RouteDef &r, RoleSet roles)
+{
+	if (r.access == ACCESS_OPEN)
+		return true;
+	return (expandRoles(roles) & r.roles) != 0;
+}
+
+} // namespace rest

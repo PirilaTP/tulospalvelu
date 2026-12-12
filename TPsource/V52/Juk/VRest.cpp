@@ -1,0 +1,1016 @@
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Copyright (C) 2015 Pekka Pirila
+// Licensed under the GNU General Public License v3 or later; see Tp/RestApp.h.
+
+// REST API adapter of the relay (ViestiWin, phase 1). Same pattern as
+// Hk/HkRest.cpp: copy under tall_CriticalSection, JSON outside the lock
+// (V-SUO-1). Legs are numbered 1..ntosuus (V-API-11). Course distances
+// are not used: relay courses depend on the team (haerata(kilp, osuus),
+// forking), so the split distances come from the va_matka texts.
+// GUI only (V-ARK-7).
+//
+// Phase 2, batch 2: the change hooks restTallennus, restMuutos and
+// restSarjaMuutos (VDeclare.h, #ifndef _CONSOLE at the call sites) feed
+// the change counters per class and leg and the event log
+// (Tp/RestChanges.h).
+
+#ifdef _BORLAND_
+#include <vcl.h>
+#endif
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <string>
+#include <vector>
+#include "VDeclare.h"
+#include "BuildNo.h"
+#include "RestApp.h"
+#include "RestLock.h"
+#include <process.h>
+#include "RestChanges.h"
+#include "RestModel.h"
+#include "RestReadModel.h"
+#include "RestStandings.h"
+#include "RestCompetitors.h"
+#include "RestPassings.h"
+#include "VSeuranta.h"
+
+using namespace rest;
+
+namespace {
+
+// Never deleted; see Hk/HkRest.cpp.
+ChangeTracker *volatile vChanges = 0;
+EventLog *volatile vEventLog = 0;
+
+long long clockOfDay(long t)
+{
+	if (t == TMAALI0)
+		return -1;
+	return msOfDay((long long)t + (long long)t0 * TUNTI);
+}
+
+// Common fields of an event about team record d; os = runner index
+// (ostiet) or -1 for the team.
+void fillTeam(Event &e, kilptietue &k, int d, int os, long long now)
+{
+	clearEvent(e);
+	e.recordedAtMs = now;
+	e.classId = k.sarja + 1;
+	e.bib = k.kilpno;
+	e.record = d;
+	wchar_t b[LSEURA + OSNIMIL + 8];
+	if (os >= 0) {
+		e.leg = Sarjat[k.sarja].yosuus[os] + 1;
+		e.status = k.Tark(os, 0);
+		k.Nimi(b, OSNIMIL + 1, os);
+		setEventTextW(e.name, sizeof(e.name), b);
+	}
+	// Team events (os < 0) have no status: Tark(-1) would read
+	// ostiet[-1] before it handles the team case.
+	k.Joukkue(b, LSEURA + 5);
+	setEventTextW(e.club, sizeof(e.club), b);
+	wchar_t m[8];
+	m[0] = 0;
+	k.Maa(m);
+	m[3] = 0;
+	setEventTextW(e.country, sizeof(e.country), m);
+}
+
+// Events of one save (V-VM-17, V-PST-5), stored team o against new team
+// n. Runs in tallenna under tall_CriticalSection; compares the two
+// records only. Ranks are not known at this point in the relay (tallenna
+// does not call haesija), so rank stays 0 (null).
+void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long now)
+{
+	Event e;
+	int srj = n.sarja;
+	bool sameClass = o.sarja == srj;
+
+	if (!sameClass || o.kilpno != n.kilpno || o.joukkue != n.joukkue || strcmp(o.seura, n.seura) ||
+		strcmp(o.maa, n.maa) || strcmp(o.joukknimi, n.joukknimi)) {
+		fillTeam(e, n, d, -1, now);
+		e.type = EVENT_COMPETITOR_UPDATE;
+		log.publish(e);
+	}
+	if (!sameClass || srj < 0 || srj >= sarjaluku)
+		return;
+
+	int nos = Sarjat[srj].osuusluku;
+	if (nos > MAXOSUUSLUKU)
+		nos = MAXOSUUSLUKU;
+	for (int os = 0; os < nos; os++) {
+		osrec &ro = o.ostiet[os], &rn = n.ostiet[os];
+		if (ro == rn)
+			continue;
+		int yos = Sarjat[srj].yosuus[os];
+		if (strcmp(ro.nimi, rn.nimi) || strcmp(ro.osseura, rn.osseura) ||
+			ro.badge[0] != rn.badge[0] || ro.badge[1] != rn.badge[1]) {
+			fillTeam(e, n, d, os, now);
+			e.type = EVENT_COMPETITOR_UPDATE;
+			log.publish(e);
+		}
+
+		long os0 = ro.Maali(-1), ns0 = rn.Maali(-1);
+		TimeChange c = classifyTime(os0 == TMAALI0 ? NO_TIME : os0, ns0 == TMAALI0 ? NO_TIME : ns0);
+		if (c != TIME_SAME) {
+			fillTeam(e, n, d, os, now);
+			e.type = EVENT_START_CHANGE;
+			e.point = EVENT_POINT_START;
+			e.clockMs = clockOfDay(ns0);
+			e.cleared = c == TIME_CLEARED;
+			log.publish(e);
+		}
+
+		// Splits in order, then the finish of the leg.
+		int nva = Sarjat[srj].valuku[yos];
+		if (nva < 0)
+			nva = 0;
+		if (nva > VAIKALUKU)
+			nva = VAIKALUKU;
+		for (int i = 1; i <= nva + 1; i++) {
+			int va = i <= nva ? i : 0;
+			long ot = ro.Maali(va), nt = rn.Maali(va);
+			c = classifyTime(ot == TMAALI0 ? NO_TIME : ot, nt == TMAALI0 ? NO_TIME : nt);
+			int type = timeEventType(c);
+			if (type < 0)
+				continue;
+			fillTeam(e, n, d, os, now);
+			e.type = type;
+			e.point = va;
+			e.controlCode = va ? Sarjat[srj].va_koodi[yos][va - 1] : 0;
+			if (nt != TMAALI0) {
+				long tls = n.Tulos(os, va);
+				e.timeMs = tls ? tls : -1;
+				e.clockMs = clockOfDay(nt);
+			}
+			e.cleared = c == TIME_CLEARED;
+			log.publish(e);
+		}
+
+		if (statusEventNeeded(ro.keskhyl, rn.keskhyl)) {
+			fillTeam(e, n, d, os, now);
+			e.type = EVENT_STATUS;
+			e.point = EVENT_POINT_FINISH;
+			log.publish(e);
+		}
+		if (strcmp(ro.ampsakot, rn.ampsakot) || ro.sakko != rn.sakko) {
+			fillTeam(e, n, d, os, now);
+			e.type = EVENT_PENALTY;
+			e.point = EVENT_POINT_FINISH;
+			log.publish(e);
+		}
+	}
+}
+
+// ---------------------------------------------------------------------
+// Read models (phase 2, batch 3; V-VM-2, V-VM-4, V-VM-15, V-SUO-1).
+
+// Reads the team records for the store and the loader under
+// tall_CriticalSection and kilpdat_CriticalSection (the program's lock
+// order). A model slot is a class and a leg (yosuus, 0-based).
+//
+// copyClass holds the locks only while it copies the packed records of the
+// class (kilparr, one memcpy each, V-SUO-1) into a buffer allocated before
+// the locks are taken (kilprecsize is fixed after start-up; an allocation
+// of megabytes under the lock took up to 44 ms with the result stream,
+// 9.12); unpacking and the fields and
+// ranking keys of VSeuranta are computed on the copy after the locks are
+// released. Those read the record, Sarjat and kilpparam only. The load test
+// measured 10-20 ms of lock time for 3000 teams when everything was done
+// under the lock (doc/rest-api-toteutus.md 9.10, 9.11).
+bool competitionDate(int &y, int &m, int &d);
+
+class VSource : public ClassSource, public RecordProbe {
+public:
+	bool copyClass(int classIdx, int leg, const std::vector<int> &records, ClassModel &m,
+		long long &lockMs)
+	{
+		std::vector<ModelRow> &rows = m.rows;
+		int &pointCount = m.pointCount;
+		rows.reserve(records.size());
+		wchar_t b[LPSARJA + 41];
+		int size = kilpparam.kilprecsize;
+		std::vector<char> raw(size > 0 ? records.size() * (size_t)size : 0);
+		std::vector<int> recs;
+		recs.reserve(records.size());
+		rest::CsGuard lk1(&tall_CriticalSection);
+		long long t = restNowMs();
+		if (classIdx >= sarjaluku) {
+			lk1.release();
+			return false;
+		}
+		pointCount = vSeurantaPisteet(classIdx, leg);
+		sarjatietue &s = Sarjat[classIdx];
+		m.className = utf8FromWide(s.Sarjanimi(b, false));
+		competitionDate(m.year, m.month, m.day);
+		int laika = (int)kilpparam.laika;
+		m.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
+		if (pointCount > 0) {
+			m.distance = utf8FromWide(s.Matka(leg, b));
+			for (int i = 0; i < pointCount - 1; i++) {
+				SplitDef d;
+				d.code = s.va_koodi[leg][i];
+				d.name = utf8FromWide(s.vaMatka(leg, i, b));
+				d.visibility = s.va_piilota[leg][i];
+				m.splitDefs.push_back(d);
+			}
+		}
+		if (pointCount > 0 && size > 0) {
+			rest::CsGuard lk2(&kilpdat_CriticalSection);
+			int n = (int)datf2.numrec;
+			for (size_t i = 0; i < records.size(); i++) {
+				int d = records[i];
+				if (d < 1 || d >= n)
+					continue;
+				memcpy(&raw[recs.size() * (size_t)size], kilparr + (size_t)d * size, size);
+				recs.push_back(d);
+			}
+			lk2.release();
+		}
+		lockMs = restNowMs() - t;
+		lk1.release();
+
+		// Outside the locks: unpack the copies and build the rows.
+		kilptietue k;
+		for (size_t i = 0; i < recs.size(); i++) {
+			k.unpack(&raw[i * (size_t)size]);
+			if (vSeurantaSarja(k) != classIdx)
+				continue;
+			rows.push_back(ModelRow());
+			if (!vSeurantaRivi(k, recs[i], leg, rows.back()))
+				rows.pop_back();
+		}
+		if (pointCount <= 0)
+			pointCount = 1;   // no such leg: an empty model
+		return true;
+	}
+	int recordCount()
+	{
+		rest::CsGuard lk3(&tall_CriticalSection);
+		int n = (int)datf2.numrec;
+		lk3.release();
+		return n;
+	}
+	// Loader thread only: probe_ is not shared.
+	int classOf(int d)
+	{
+		int srj = -1;
+		rest::CsGuard lk4(&tall_CriticalSection);
+		rest::CsGuard lk5(&kilpdat_CriticalSection);
+		if (d >= 1 && d < (int)datf2.numrec) {
+			GETREC(&probe_, d);
+			srj = vSeurantaSarja(probe_);
+		}
+		lk5.release();
+		lk4.release();
+		return srj;
+	}
+	bool busy() { return false; }   // the relay has no stages
+private:
+	kilptietue probe_;
+};
+
+long long storeClock() { return restNowMs(); }
+
+// Never deleted (see vChanges).
+VSource *vSource = 0;
+ModelStore *vStore = 0;
+ModelLoader *vLoader = 0;
+HANDLE vLoaderThread = 0;
+volatile long vLoaderStop = 0;
+
+// A failed round of the loader (out of memory or similar) is logged, the
+// first time and then every 200th (about every 10 s), so that a repeating
+// failure does not fill the log (review of #113, finding 1).
+void loaderFailed(const char *what)
+{
+	static long failures = 0;
+	failures++;
+	if (failures == 1 || failures % 200 == 0) {
+		char n[32];
+		sprintf(n, "%ld", failures);
+		restApiLog(std::string("error loader exception ") + what + " failures=" + n);
+	}
+}
+
+// Background thread of the loader (V-VM-15).
+unsigned __stdcall loaderThread(void *)
+{
+	while (!atomicLoad(&vLoaderStop)) {
+		try {
+			vLoader->runOnce(*vSource);
+		} catch (std::exception &e) {
+			loaderFailed(e.what());   // try again on the next round
+		} catch (...) {
+			loaderFailed("unknown exception");
+		}
+		sleepMs(50);
+	}
+	return 0;
+}
+
+// Marks the changed legs of team d (all legs when the team data or the
+// class changed).
+void trackTeam(ChangeTracker &ch, int d, kilptietue &o, kilptietue &n, long long now)
+{
+	int srj = n.sarja;
+	if (o.sarja != srj) {
+		ch.recordChanged(d, o.sarja, -1, now);
+		ch.recordChanged(d, srj, -1, now);
+		return;
+	}
+	if (o.vert0(n) != 0 || srj < 0 || srj >= sarjaluku) {
+		ch.recordChanged(d, srj, -1, now);
+		return;
+	}
+	bool any = false;
+	int nos = Sarjat[srj].osuusluku;
+	if (nos > MAXOSUUSLUKU)
+		nos = MAXOSUUSLUKU;
+	for (int os = 0; os < nos; os++) {
+		if (!(o.ostiet[os] == n.ostiet[os])) {
+			ch.recordChanged(d, srj, Sarjat[srj].yosuus[os], now);
+			any = true;
+		}
+	}
+	if (!any)
+		ch.recordChanged(d, srj, -1, now);
+}
+
+const wchar_t SPORT_LETTERS[] = L"SHJUAMNPB";
+const char *const SPORT_NAMES[] = { "orienteering", "skiing", "running", "swimming", "biathlon",
+	"ski_jumping", "naval_pentathlon", "pentathlon", "biathlon_orienteering" };
+
+const char *sportName(wchar_t c)
+{
+	if (!c)
+		return "";
+	const wchar_t *p = wcschr(SPORT_LETTERS, c);
+	return p ? SPORT_NAMES[p - SPORT_LETTERS] : "";
+}
+
+// Competition date from kilpparam.Date (text as entered), or today.
+bool competitionDate(int &y, int &m, int &d)
+{
+	wchar_t b[16];
+	wcsncpy(b, kilpparam.Date, 15);
+	b[15] = 0;
+	int dn = b[0] ? DateNoFromSt(b) : 0;
+	if (dn > 1 && dn < 73110) {
+		y = yDateNo(dn);
+		m = mDateNo(dn);
+		d = dDateNo(dn);
+		return true;
+	}
+	SYSTEMTIME st;
+	GetLocalTime(&st);
+	y = st.wYear;
+	m = st.wMonth;
+	d = st.wDay;
+	return false;
+}
+
+LocalTime clockTime(long t)
+{
+	if (t == TMAALI0)
+		return LocalTime();
+	long long ms = ((long long)t + (long long)t0 * TUNTI) % VRK;
+	if (ms < 0)
+		ms += VRK;
+	int y, m, d;
+	competitionDate(y, m, d);
+	return LocalTime::at(y, m, d, ms);
+}
+
+struct ClassSnap {
+	ClassInfo info;
+	std::vector<std::vector<SplitDef> > legs;   // index = leg - 1
+	std::vector<std::string> legDistance;
+};
+
+// Caller holds tall_CriticalSection.
+void copyClasses(std::vector<ClassSnap> &out, std::vector<ClassCombination> &combos)
+{
+	wchar_t b[LPSARJA + 41];
+	out.resize(sarjaluku);
+	for (int srj = 0; srj < sarjaluku; srj++) {
+		sarjatietue &s = Sarjat[srj];
+		ClassSnap &c = out[srj];
+		c.info.id = srj + 1;
+		c.info.name = utf8FromWide(s.Sarjanimi(b, false));
+		c.info.longName = s.psarjanimi[0] ? utf8FromWide(s.Sarjanimi(b, true)) : std::string();
+		c.info.distance = utf8FromWide(s.Matka(0, b));
+		c.info.firstStart = clockTime(s.lahto);
+		c.info.startType = "mass";
+		c.info.hiddenResults = s.piilotatulos;
+		c.info.entries = nilm[srj];
+		int nos = s.ntosuus;
+		if (nos < 0)
+			nos = 0;
+		if (nos > MAXOSUUSLUKU)
+			nos = MAXOSUUSLUKU;
+		c.info.legs = nos;
+		c.legs.resize(nos);
+		c.legDistance.resize(nos);
+		for (int os = 0; os < nos; os++) {
+			c.info.massStarts.push_back(clockTime(s.ylahto[os]));
+			c.legDistance[os] = utf8FromWide(s.Matka(os, b));
+			int nva = s.valuku[os];
+			if (nva < 0)
+				nva = 0;
+			if (nva > VAIKALUKU)
+				nva = VAIKALUKU;
+			for (int i = 0; i < nva; i++) {
+				SplitDef d;
+				d.code = s.va_koodi[os][i];
+				d.name = utf8FromWide(s.vaMatka(os, i, b));
+				d.visibility = s.va_piilota[os][i];
+				c.legs[os].push_back(d);
+			}
+		}
+	}
+	combos.clear();
+	for (int i = 0; i < nsarjayhd; i++) {
+		ClassCombination k;
+		k.name = utf8FromWide(Sarjat[sarjaluku + i].Sarjanimi(b, false));
+		for (int srj = 0; srj < sarjaluku; srj++)
+			if (yhdsarjat[i][srj])
+				k.classes.push_back(utf8FromWide(Sarjat[srj].Sarjanimi(b, false)));
+		combos.push_back(k);
+	}
+}
+
+class VData : public DataProvider {
+public:
+	VData() : commentatorMinLevel(1), started(false), modelRow(-1) {}
+	// After the initial load of the read models (V-VM-15, V-VKA-2).
+	bool ready() { return started && vLoader && vLoader->ready(); }
+	int stage() { return 1; }
+	long long dataVersion()   // V-VM-1, V-API-10
+	{
+		ChangeTracker *ch = vChanges;
+		return ch ? ch->version() : 0;
+	}
+	SourceInfo source()
+	{
+		SourceInfo s;
+		s.mode = "local";   // see Hk/HkRest.cpp
+		s.lastUpdateMs = restNowMs();
+		return s;
+	}
+	HandlerResult handle(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles,
+		JsonWriter &out);
+	PrepareResult prepare(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles);
+	void done() { model = SnapshotRef(); }
+	void writeApiStats(JsonWriter &out);
+
+	int commentatorMinLevel;
+	volatile bool started;
+	SnapshotRef model;   // between prepare() and done(); requests are serialised
+	int modelRow;
+};
+
+// Leg number from the path: digits only, at most three ("1abc", "+1" or ""
+// is not a leg). 0 if invalid.
+int parseLeg(const std::string *l)
+{
+	int leg = 0;
+	if (!l || l->empty() || l->size() > 3)
+		return 0;
+	for (size_t k = 0; k < l->size(); k++) {
+		char ch = (*l)[k];
+		if (ch < '0' || ch > '9')
+			return 0;
+		leg = leg * 10 + (ch - '0');
+	}
+	return leg;
+}
+
+// Team record and class of a bib from the path; d = 0 if unknown.
+void findTeam(const std::string *b, int &d, int &srj, int &legs)
+{
+	d = 0;
+	srj = -1;
+	legs = 0;
+	if (!b || b->empty() || b->size() > 5)
+		return;
+	int bib = 0;
+	for (size_t k = 0; k < b->size(); k++) {
+		if ((*b)[k] < '0' || (*b)[k] > '9')
+			return;
+		bib = bib * 10 + ((*b)[k] - '0');
+	}
+	kilptietue k;
+	rest::CsGuard lk6(&tall_CriticalSection);
+	if (bib >= minkilpno && bib <= maxkilpno)
+		d = getpos(bib);
+	if (d > 0 && d < (int)datf2.numrec) {
+		rest::CsGuard lk7(&kilpdat_CriticalSection);
+		GETREC(&k, d);
+		lk7.release();
+		srj = vSeurantaSarja(k);
+		if (srj >= 0)
+			legs = Sarjat[srj].ntosuus;
+	}
+	lk6.release();
+	if (srj < 0)
+		d = 0;
+	if (legs > MAXOSUUSLUKU)
+		legs = MAXOSUUSLUKU;
+}
+
+// Read model and event statistics for GET /api/v1/status/api (V-VM-10).
+void VData::writeApiStats(JsonWriter &out)
+{
+	ChangeTracker *ch = vChanges;
+	if (vStore) {
+		StoreStats st = vStore->stats();
+		out.key("read_models").beginObject()
+			.field("builds", st.builds)
+			.field("failures", st.failures)
+			.field("stale_answers", st.staleAnswers)
+			.field("waits", st.waits)
+			.field("build_ms_avg", st.builds ? st.totalBuildMs / st.builds : 0LL)
+			.field("build_ms_max", st.maxBuildMs)
+			.field("lock_ms_avg", st.builds ? st.totalLockMs / st.builds : 0LL)
+			.field("lock_ms_max", st.maxLockMs)
+			.field("data_version", ch ? (long long)ch->version() : 0LL)
+			.field("full_loads", vLoader ? vLoader->fullScans() : 0LL)
+			.endObject();
+	}
+	EventLog *log = vEventLog;
+	if (log)
+		out.key("events").beginObject()
+			.field("last_seq", log->lastSeq())
+			.field("capacity", (long long)log->capacity())
+			.endObject();
+}
+
+// Takes the read model of the class and leg for the standings (V-VM-4).
+// The class path without a leg is the last leg (the team result).
+PrepareResult VData::prepare(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles)
+{
+	(void)req;
+	(void)roles;
+	PrepareResult p;
+	model = SnapshotRef();
+	modelRow = -1;
+	if (id == R_V1_TEAM_LEG) {
+		int d, srj, legs;
+		findTeam(m.param("bib"), d, srj, legs);
+		if (d == 0) {
+			p.result = HandlerResult::fail(404, "team_not_found", "Unknown team.");
+			return p;
+		}
+		int leg = parseLeg(m.param("leg"));
+		if (leg < 1 || leg > legs) {
+			p.result = HandlerResult::fail(404, "leg_not_found", "Unknown leg.");
+			return p;
+		}
+		if (vStore && vSource)
+			model = vStore->get(srj, leg - 1, *vSource);
+		if (!model.empty())
+			modelRow = findRow(*model.as<ClassModel>(), d);
+		if (modelRow < 0) {
+			model = SnapshotRef();
+			p.result = HandlerResult::fail(503, "not_ready", "The team is not in the read model yet.");
+			return p;
+		}
+		p.dataVersion = model.get()->version();
+		p.cacheable = true;
+		p.clockDependent = true;   // running time (V-VM-8)
+		return p;
+	}
+	if (id != R_V1_CLASS_STANDINGS && id != R_V1_CLASS_LEG_STANDINGS)
+		return p;
+	wchar_t b[LPSARJA + 41];
+	std::vector<std::string> names;
+	std::vector<int> legs;
+	rest::CsGuard lk8(&tall_CriticalSection);
+	for (int srj = 0; srj < sarjaluku; srj++) {
+		names.push_back(utf8FromWide(Sarjat[srj].Sarjanimi(b, false)));
+		legs.push_back(Sarjat[srj].ntosuus);
+	}
+	lk8.release();
+	const std::string *key = m.param("class");
+	int i = key ? findClass(names, *key) : -1;
+	if (i < 0) {
+		p.result = HandlerResult::fail(404, "class_not_found", "Unknown class.");
+		return p;
+	}
+	int leg = legs[i];
+	if (id == R_V1_CLASS_LEG_STANDINGS)
+		leg = parseLeg(m.param("leg"));
+	if (leg < 1 || leg > legs[i] || leg > MAXOSUUSLUKU) {
+		p.result = HandlerResult::fail(404, "leg_not_found", "Unknown leg.");
+		return p;
+	}
+	if (vStore && vSource)
+		model = vStore->get(i, leg - 1, *vSource);
+	if (model.empty()) {
+		p.result = HandlerResult::fail(503, "not_ready", "The class could not be read now.");
+		return p;
+	}
+	p.dataVersion = model.get()->version();
+	p.cacheable = true;
+	p.clockDependent = true;   // result_age_s (V-VM-8)
+	return p;
+}
+
+HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles,
+	JsonWriter &out)
+{
+	int limit = 9;
+	if (id == R_V1_CLASS_SPLITS || id == R_V1_CLASS_LEG_SPLITS || id == R_V1_CONTROLS) {
+		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+	}
+	int utcOff = restUtcOffsetMinutes();
+
+	if (id == R_V1_CLASS_STANDINGS || id == R_V1_CLASS_LEG_STANDINGS) {
+		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+		StandingsQuery q;
+		std::string msg;
+		if (!parseStandingsQuery(req, q, msg))
+			return HandlerResult::fail(400, "invalid_parameter", msg);
+		if (model.empty())
+			return HandlerResult::fail(503, "not_ready", "The class could not be read now.");
+		StandingsContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.visibilityLimit = limit;
+		c.relay = true;
+		std::string code;
+		int st = writeStandings(out, *model.as<ClassModel>(), q, c, code, msg);
+		if (st != 200)
+			return HandlerResult::fail(st, code.c_str(), msg);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_TEAM_LEG) {
+		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+		if (model.empty() || modelRow < 0)
+			return HandlerResult::fail(503, "not_ready", "The team could not be read now.");
+		CompetitorContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.visibilityLimit = limit;
+		c.relay = true;
+		c.showIds = (roles & ROLE_COMMENTATOR) != 0;
+		writeCompetitorDetail(out, *model.as<ClassModel>(), modelRow, c);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_TEAM) {
+		int d, srj, legs;
+		findTeam(m.param("bib"), d, srj, legs);
+		if (d == 0)
+			return HandlerResult::fail(404, "team_not_found", "Unknown team.");
+		CompetitorContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.relay = true;
+		c.showIds = (roles & ROLE_COMMENTATOR) != 0;
+		bool head = false;
+		for (int leg = 0; leg < legs && vStore && vSource; leg++) {
+			SnapshotRef r = vStore->get(srj, leg, *vSource);
+			if (r.empty())
+				return HandlerResult::fail(503, "not_ready", "The team could not be read now.");
+			const ClassModel &cm = *r.as<ClassModel>();
+			int row = findRow(cm, d);
+			if (row < 0)
+				return HandlerResult::fail(503, "not_ready", "The team is not in the read model yet.");
+			const ModelRow &mr = cm.rows[row];
+			if (!head) {
+				out.key("class").beginObject().field("id", srj + 1).field("name", cm.className)
+					.endObject();
+				out.field("bib", mr.bib);
+				out.key("team").beginObject();
+				if (mr.teamName.empty())
+					out.fieldNull("name");
+				else
+					out.field("name", mr.teamName);
+				out.field("number", mr.teamNo).endObject();
+				if (mr.club.empty())
+					out.fieldNull("club");
+				else
+					out.field("club", mr.club);
+				if (mr.country.empty())
+					out.fieldNull("country");
+				else
+					out.field("country", mr.country);
+				out.key("legs").beginArray();
+				head = true;
+			}
+			out.beginObject();
+			writeTeamLeg(out, cm, row, c);
+			out.endObject();
+		}
+		if (!head)
+			return HandlerResult::fail(503, "not_ready", "The team could not be read now.");
+		out.endArray();
+		return HandlerResult();
+	}
+
+	if (id == R_V1_COMPETITORS) {
+		CompetitorSearch q;
+		std::string msg;
+		if (!parseCompetitorSearch(req, q, msg))
+			return HandlerResult::fail(400, "invalid_parameter", msg);
+		std::vector<int> legCount;
+		rest::CsGuard lk9(&tall_CriticalSection);
+		for (int srj = 0; srj < sarjaluku; srj++)
+			legCount.push_back(Sarjat[srj].ntosuus > MAXOSUUSLUKU ? MAXOSUUSLUKU : Sarjat[srj].ntosuus);
+		lk9.release();
+		CompetitorContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.relay = true;
+		c.showIds = true;   // commentator route
+		const int MAX_HITS = 100;
+		int count = 0;
+		bool more = false;
+		out.key("competitors").beginArray();
+		for (int srj = 0; srj < (int)legCount.size() && !more && vStore && vSource; srj++) {
+			for (int leg = 0; leg < legCount[srj] && !more; leg++) {
+				SnapshotRef r = vStore->get(srj, leg, *vSource);
+				if (r.empty())
+					continue;
+				const ClassModel &cm = *r.as<ClassModel>();
+				for (size_t i = 0; i < cm.rows.size(); i++) {
+					if (!searchMatches(cm.rows[i], q))
+						continue;
+					if (count == MAX_HITS) {
+						more = true;
+						break;
+					}
+					out.beginObject();
+					writeSearchHit(out, cm, (int)i, c);
+					out.endObject();
+					count++;
+				}
+			}
+		}
+		out.endArray();
+		out.field("count", count);
+		out.field("more", more);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_CONTROL_PASSINGS) {
+		PassingsContext c;
+		wchar_t b[LPSARJA + 41];
+		rest::CsGuard lk10(&tall_CriticalSection);
+		for (int srj = 0; srj < sarjaluku; srj++)
+			c.classNames.push_back(utf8FromWide(Sarjat[srj].Sarjanimi(b, false)));
+		competitionDate(c.year, c.month, c.day);
+		int laika = (int)kilpparam.laika;
+		c.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
+		lk10.release();
+		c.utcOffsetMin = utcOff;
+		c.relay = true;
+		const std::string *code = m.param("code");
+		EventQuery q;
+		int st;
+		std::string ecode, msg;
+		if (!parsePassingsQuery(code ? *code : std::string(), req, c.classNames, q, st, ecode, msg))
+			return HandlerResult::fail(st, ecode.c_str(), msg);
+		EventLog *log = vEventLog;
+		if (!log)
+			return HandlerResult::fail(503, "not_ready", "The event log is not running.");
+		writePassings(out, *code, log->query(q), c);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_COMPETITION) {
+		CompetitionInfo c;
+		c.relay = true;
+		rest::CsGuard lk11(&tall_CriticalSection);
+		c.name = utf8FromWide(kilpailu);
+		int y, mo, d;
+		if (competitionDate(y, mo, d)) {
+			char b[16];
+			sprintf(b, "%04d-%02d-%02d", y, mo, d);
+			c.date = b;
+		}
+		c.sport = sportName(kilpparam.kilplaji);
+		lk11.release();
+		writeCompetition(out, c, RestService::isoTime(restNowMs(), utcOff));
+		return HandlerResult();
+	}
+
+	if (id == R_V1_CLASSES || id == R_V1_CLASS_SPLITS || id == R_V1_CLASS_LEG_SPLITS
+		|| id == R_V1_CONTROLS) {
+		std::vector<ClassSnap> cls;
+		std::vector<ClassCombination> combos;
+		rest::CsGuard lk12(&tall_CriticalSection);
+		copyClasses(cls, combos);
+		lk12.release();
+		std::vector<CourseDef> noCourses;
+
+		if (id == R_V1_CLASSES) {
+			std::vector<ClassInfo> info;
+			for (size_t i = 0; i < cls.size(); i++)
+				info.push_back(cls[i].info);
+			writeClasses(out, info, combos, utcOff);
+			return HandlerResult();
+		}
+		if (id == R_V1_CONTROLS) {
+			std::vector<std::pair<int, ControlUse> > uses;
+			for (size_t i = 0; i < cls.size(); i++)
+				for (size_t os = 0; os < cls[i].legs.size(); os++)
+					addControlUses(cls[i].info.name, (int)os + 1, buildSplits(cls[i].legs[os],
+						noCourses, cls[i].legDistance[os], limit), uses);
+			writeControls(out, uses);
+			return HandlerResult();
+		}
+		std::vector<std::string> names;
+		for (size_t i = 0; i < cls.size(); i++)
+			names.push_back(cls[i].info.name);
+		const std::string *key = m.param("class");
+		int i = key ? findClass(names, *key) : -1;
+		if (i < 0)
+			return HandlerResult::fail(404, "class_not_found", "Unknown class.");
+		int leg = 1;
+		if (id == R_V1_CLASS_LEG_SPLITS) {
+			leg = parseLeg(m.param("leg"));
+			if (leg < 1 || leg > (int)cls[i].legs.size())
+				return HandlerResult::fail(404, "leg_not_found", "Unknown leg.");
+		}
+		if (cls[i].legs.empty())
+			return HandlerResult::fail(404, "leg_not_found", "The class has no legs.");
+		writeSplits(out, cls[i].info.name, leg, buildSplits(cls[i].legs[leg - 1], noCourses,
+			cls[i].legDistance[leg - 1], limit));
+		return HandlerResult();
+	}
+
+	if (id == R_V1_STATUS) {
+		// Relay counters are kept per leg by the program (ViestiWin
+		// Seuranta form); H-139 concerns only the individual competition.
+		// Teams: the row without a leg is the last leg of the class.
+		std::vector<ClassStatusInfo> rows;
+		StatusCounts totals;
+		std::string cards;
+		wchar_t b[LPSARJA + 1];
+		rest::CsGuard lk13(&tall_CriticalSection);
+		if (kilpparam.badgelaji == L'E')
+			cards = "emit";
+		else if (kilpparam.badgelaji == L'I')
+			cards = "sportident";
+		for (int srj = 0; srj < sarjaluku; srj++) {
+			std::string name = utf8FromWide(Sarjat[srj].Sarjanimi(b, false));
+			int nos = Sarjat[srj].ntosuus;
+			if (nos > MAXOSUUSLUKU)
+				nos = MAXOSUUSLUKU;
+			std::vector<ClassStatusInfo> legs;
+			for (int os = 0; os < nos; os++) {
+				ClassStatusInfo r;
+				r.className = name;
+				r.leg = os + 1;
+				r.counts.registered = nilm[srj];
+				r.counts.results = ntulos[srj][os][0];
+				r.counts.dnf = nkesk[srj][os];
+				r.counts.dsq = nhyl[srj][os];
+				r.counts.dns = neil[srj][os];
+				int rest = r.counts.registered - r.counts.results - r.counts.dnf - r.counts.dsq
+					- r.counts.dns;
+				r.counts.open = rest > 0 ? rest : 0;
+				legs.push_back(r);
+			}
+			ClassStatusInfo team;
+			team.className = name;
+			if (!legs.empty())
+				team.counts = legs.back().counts;
+			else
+				team.counts.registered = team.counts.open = nilm[srj];
+			totals.add(team.counts);
+			rows.push_back(team);
+			rows.insert(rows.end(), legs.begin(), legs.end());
+		}
+		lk13.release();
+		writeStatus(out, cards, totals, rows);
+		return HandlerResult();
+	}
+
+	// R_V1_STATUS_CONNECTIONS: next batch (V-STA-4).
+	return HandlerResult::fail(503, "not_available", "Not implemented in this version.");
+}
+
+VData *vData = 0;
+
+} // namespace
+
+// Called from TFormMain (ViestiWin/UnitMain.cpp) after the data are loaded.
+void vRestStart(void)
+{
+	if (!restApiRequested() || vData)
+		return;
+	vData = new VData;
+	AppInfo app;
+	app.application = "ViestiWin";
+	app.relay = true;
+	app.appVersion = utf8FromWide(VERSIOKDI);
+	app.appBuild = utf8FromWide(BUILD);
+#ifdef SPORTIDENT
+	app.sportident = true;
+#endif
+	app.startedAtMs = restNowMs();
+	std::wstring err;
+	if (!restApiStart(vData, app, err)) {
+		restApiStop();
+		delete vData;
+		vData = 0;
+		writeerror_w(const_cast<wchar_t *>(err.c_str()), 0, true);
+		return;
+	}
+	vData->commentatorMinLevel = restApiCommentatorMinLevel();
+	if (!vChanges) {
+		ChangeTracker *ch = new ChangeTracker(MAXSARJALUKU, MAXOSUUSLUKU, maxrec + 1);
+		ch->markAllDirty();   // initial load (V-VM-15, batch 3)
+		vEventLog = new EventLog((size_t)restApiEventsBufferSize());
+		CacheConfig cc = restApiCacheConfig();
+		StoreConfig sc;
+		sc.minIntervalMs = cc.rebuildMinIntervalMs;
+		sc.staleMaxMs = cc.staleMaxMs;
+		vSource = new VSource;
+		vStore = new ModelStore(*ch, MAXSARJALUKU, MAXOSUUSLUKU, maxrec + 1, sc, storeClock);
+		vLoader = new ModelLoader(*vStore, *ch);
+		vChanges = ch;
+	}
+	if (!vLoaderThread) {
+		vLoaderStop = 0;
+		vLoaderThread = (HANDLE)_beginthreadex(0, 64 * 1024, loaderThread, 0, 0, 0);
+	}
+	vData->started = true;
+}
+
+// Called from TFormMain::FormCloseQuery before lopetus1().
+void vRestStop(void)
+{
+	vChanges = 0;   // the hooks stop; memory stays (see vChanges)
+	vEventLog = 0;
+	// If the loader or the server threads do not end in time (they may wait
+	// for a lock of the program), the data provider stays in memory for them
+	// (review of #113, finding 3).
+	bool safe = true;
+	if (vLoaderThread) {
+		atomicExchange(&vLoaderStop, 1);
+		if (WaitForSingleObject(vLoaderThread, 5000) != WAIT_OBJECT_0) {
+			restApiLog("error loader did not stop");
+			safe = false;
+		}
+		CloseHandle(vLoaderThread);
+		vLoaderThread = 0;
+	}
+	if (!restApiStop())
+		safe = false;
+	if (safe)
+		delete vData;
+	vData = 0;
+}
+
+// Change hooks of the save path (VDeclare.h, V-VM-13). A failure never
+// stops the save.
+
+// From tallenna (Juk/vdat.cpp) under tall_CriticalSection, before the new
+// record is stored.
+void restTallennus(int d, kilptietue *vanha, kilptietue *uusi)
+{
+	ChangeTracker *ch = vChanges;
+	if (!ch || !uusi)
+		return;
+	try {
+		long long now = restNowMs();
+		if (vanha)
+			trackTeam(*ch, d, *vanha, *uusi, now);
+		else
+			ch->recordChanged(d, uusi->sarja, -1, now);
+		EventLog *log = vEventLog;
+		if (log && vanha && !vanha->kilpstatus && !uusi->kilpstatus)
+			publishEvents(*log, d, *vanha, *uusi, now);
+	} catch (...) {
+	}
+}
+
+// Team added or deleted, or stored with kilptietue::putrec(d, true).
+void restMuutos(int d, int srj)
+{
+	ChangeTracker *ch = vChanges;
+	if (!ch)
+		return;
+	try {
+		ch->recordChanged(d, srj, -1, restNowMs());
+	} catch (...) {
+	}
+}
+
+// Class data or split points written (kirjsarjat, kirjEventXml).
+void restSarjaMuutos(void)
+{
+	ChangeTracker *ch = vChanges;
+	if (ch)
+		ch->classChanged(-1, restNowMs());
+}

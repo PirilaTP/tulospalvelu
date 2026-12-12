@@ -1,0 +1,890 @@
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Copyright (C) 2015 Pekka Pirila
+// Licensed under the GNU General Public License v3 or later; see Tp/RestApp.h.
+
+// REST API adapter of the individual competition (HkKisaWin, phase 1).
+// Copies the needed fields of the globals under tall_CriticalSection and
+// builds the JSON outside the lock (V-SUO-1); the rules are in
+// Tp/RestModel.cpp. Phase 1 copies on every request; the read models
+// come in phase 2. GUI only (V-ARK-7).
+//
+// Phase 2, batch 2: the change hooks restTallennus, restMuutos and
+// restSarjaMuutos (declared in HkDeclare.h, empty in HkConsole/HkCons0.cpp)
+// feed the change counters and the event log (Tp/RestChanges.h).
+
+#ifdef _BORLAND_
+#include <vcl.h>
+#endif
+#include <stdio.h>
+#include <string>
+#include <vector>
+#include "HkDeclare.h"
+#include "BuildNo.h"
+#include "RestApp.h"
+#include "RestLock.h"
+#include <process.h>
+#include "HkSeuranta.h"
+#include "RestChanges.h"
+#include "RestModel.h"
+#include "RestReadModel.h"
+#include "RestStandings.h"
+#include "RestCompetitors.h"
+#include "RestPassings.h"
+
+using namespace rest;
+
+namespace {
+
+// Created by hkRestStart before the API answers and never deleted: the
+// save path may call the hooks from any thread until the program ends, so
+// hkRestStop only detaches them (the memory goes with the process).
+ChangeTracker *volatile hkChanges = 0;
+EventLog *volatile hkEventLog = 0;
+
+// Stored clock time (TMAALI0 = none) as ms of the day, -1 = none.
+long long clockOfDay(long t)
+{
+	if (t == TMAALI0)
+		return -1;
+	return msOfDay((long long)t + (long long)t0 * TUNTI);
+}
+
+// Common fields of an event about competitor d (new record values).
+void fillCompetitor(Event &e, kilptietue &k, int d, long long now)
+{
+	clearEvent(e);
+	e.recordedAtMs = now;
+	e.classId = k.Sarja() + 1;
+	e.leg = 0;
+	e.bib = k.id();
+	e.record = d;
+	e.status = (char)k.tark();
+	wchar_t nb[LSNIMI + LENIMI + 4];
+	k.nimi(nb, LSNIMI + LENIMI + 2, false);
+	setEventTextW(e.name, sizeof(e.name), nb);
+	setEventTextW(e.club, sizeof(e.club), k.seura);
+	setEventTextW(e.country, sizeof(e.country), k.maa);
+}
+
+// Events of one save, from the stored record o and the new record n
+// (V-VM-17, V-PST-5). Runs under kilpdat_CriticalSection: only compares
+// fields of the two records, no look-ups.
+void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long now)
+{
+	Event e;
+	int srj = n.Sarja();
+	bool sameClass = o.Sarja() == srj;
+
+	if (!sameClass || o.id() != n.id() || wcscmp(o.sukunimi, n.sukunimi) ||
+		wcscmp(o.etunimi, n.etunimi) || wcscmp(o.seura, n.seura) || wcscmp(o.maa, n.maa) ||
+		o.Badge(k_pv, 0) != n.Badge(k_pv, 0) || o.Badge(k_pv, 1) != n.Badge(k_pv, 1)) {
+		fillCompetitor(e, n, d, now);
+		e.type = EVENT_COMPETITOR_UPDATE;
+		log.publish(e);
+	}
+	// After a class change the points of the two classes do not match;
+	// the competitor_update event and the read model tell the rest.
+	if (!sameClass || srj < 0 || srj >= sarjaluku)
+		return;
+
+	long os = o.p_aika(-1), ns = n.p_aika(-1);
+	TimeChange c = classifyTime(os == TMAALI0 ? NO_TIME : os, ns == TMAALI0 ? NO_TIME : ns);
+	if (c != TIME_SAME) {
+		fillCompetitor(e, n, d, now);
+		e.type = EVENT_START_CHANGE;
+		e.point = EVENT_POINT_START;
+		e.clockMs = clockOfDay(ns);
+		e.cleared = c == TIME_CLEARED;
+		log.publish(e);
+	}
+
+	// Splits in order, then the finish. Time 0 means "no time" here.
+	int nva = Sarjat[srj].valuku[k_pv];
+	if (nva < 0)
+		nva = 0;
+	if (nva > VALUKU)
+		nva = VALUKU;
+	for (int i = 1; i <= nva + 1; i++) {
+		int piste = i <= nva ? i : 0;
+		long ot = o.p_aika(piste), nt = n.p_aika(piste);
+		c = classifyTime(ot ? ot : NO_TIME, nt ? nt : NO_TIME);
+		int type = timeEventType(c);
+		if (type < 0)
+			continue;
+		fillCompetitor(e, n, d, now);
+		e.type = type;
+		e.point = piste;
+		e.controlCode = piste ? Sarjat[srj].va_koodi[k_pv][piste - 1] : 0;
+		if (nt) {
+			e.timeMs = nt;
+			e.clockMs = clockOfDay(n.maali(piste));
+			e.rank = n.p_sija(piste);
+		}
+		e.cleared = c == TIME_CLEARED;
+		log.publish(e);
+	}
+
+	if (statusEventNeeded((char)o.tark(), (char)n.tark())) {
+		fillCompetitor(e, n, d, now);
+		e.type = EVENT_STATUS;
+		e.point = EVENT_POINT_FINISH;
+		log.publish(e);
+	}
+	if (wcscmp(o.pv[k_pv].asakot, n.pv[k_pv].asakot) || o.pv[k_pv].sakko != n.pv[k_pv].sakko) {
+		fillCompetitor(e, n, d, now);
+		e.type = EVENT_PENALTY;
+		e.point = EVENT_POINT_FINISH;
+		log.publish(e);
+	}
+}
+
+// ---------------------------------------------------------------------
+// Read models (phase 2, batch 3; V-VM-2, V-VM-4, V-VM-15, V-SUO-1).
+
+// Reads the records for the store and the loader. Lock order as in the
+// program: tall_CriticalSection, then kilpdat_CriticalSection.
+//
+// copyClass holds the locks only while it copies the records of the class
+// with kilptietue::operator= (field copies into arrays that already exist,
+// no allocation; V-SUO-1). The copies are constructed before the locks are
+// taken (the constructors allocate the stage and split arrays), and the
+// rows of HkSeuranta are computed on them after the locks are released.
+// Those read the record, Sarjat, pvparam, kilpparam and k_pv only; a stage
+// change during the computation discards the build. The load test measured
+// 9-14 ms of lock time for 3000 competitors with the result stream when the
+// rows were computed under the lock (doc/rest-api-toteutus.md 9.12).
+void classDefs(int srj, int pv, std::vector<SplitDef> &defs, std::vector<CourseDef> &courses);
+void stageDate(int pv, int &y, int &m, int &d);
+
+// Record copies for one build; several builds can run at the same time.
+class RecordCopies {
+public:
+	explicit RecordCopies(size_t n) : k(n ? new kilptietue[n] : 0) {}
+	~RecordCopies() { delete[] k; }
+	kilptietue *k;
+private:
+	RecordCopies(const RecordCopies &);
+	RecordCopies &operator=(const RecordCopies &);
+};
+
+class HkSource : public ClassSource, public RecordProbe {
+public:
+	bool copyClass(int classIdx, int leg, const std::vector<int> &records, ClassModel &m,
+		long long &lockMs)
+	{
+		(void)leg;
+		std::vector<ModelRow> &rows = m.rows;
+		rows.reserve(records.size());
+		RecordCopies copies(records.size());
+		std::vector<int> recs;
+		recs.reserve(records.size());
+		rest::CsGuard lk1(&tall_CriticalSection);
+		if (vaiheenvaihto) {
+			lk1.release();
+			return false;
+		}
+		long long t = restNowMs();
+		if (classIdx >= sarjaluku) {
+			lk1.release();
+			return false;
+		}
+		m.pointCount = hkSeurantaPisteet(classIdx);
+		m.className = utf8FromWide(Sarjat[classIdx].sarjanimi);
+		m.distance = utf8FromWide(Sarjat[classIdx].matka[k_pv]);
+		classDefs(classIdx, k_pv, m.splitDefs, m.courses);
+		m.splitDefs.resize(m.pointCount - 1);
+		stageDate(k_pv, m.year, m.month, m.day);
+		int laika = (int)pvparam[k_pv].laika;
+		m.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
+		int stage = k_pv;
+		rest::CsGuard lk2(&kilpdat_CriticalSection);
+		for (size_t i = 0; i < records.size(); i++) {
+			int d = records[i];
+			if (d < 1 || d >= nrec)
+				continue;
+			if (hkSeurantaSarja(kilparr[d]) != classIdx)
+				continue;
+			copies.k[recs.size()] = kilparr[d];
+			recs.push_back(d);
+		}
+		lk2.release();
+		lockMs = restNowMs() - t;
+		lk1.release();
+
+		// Outside the locks: the rows from the copies.
+		for (size_t i = 0; i < recs.size(); i++) {
+			rows.push_back(ModelRow());
+			hkSeurantaRivi(copies.k[i], recs[i], rows.back());
+		}
+		if (vaiheenvaihto || k_pv != stage)
+			return false;   // the rows may mix two stages
+		return true;
+	}
+	int recordCount()
+	{
+		rest::CsGuard lk3(&tall_CriticalSection);
+		int n = nrec;
+		lk3.release();
+		return n;
+	}
+	int classOf(int d)
+	{
+		int srj = -1;
+		rest::CsGuard lk4(&tall_CriticalSection);
+		rest::CsGuard lk5(&kilpdat_CriticalSection);
+		if (d >= 1 && d < nrec && !vaiheenvaihto)
+			srj = hkSeurantaSarja(kilparr[d]);
+		lk5.release();
+		lk4.release();
+		return srj;
+	}
+	bool busy() { return vaiheenvaihto; }
+};
+
+long long storeClock() { return restNowMs(); }
+
+// Created with the tracker, never deleted (see hkChanges).
+HkSource *hkSource = 0;
+ModelStore *hkStore = 0;
+ModelLoader *hkLoader = 0;
+HANDLE hkLoaderThread = 0;
+volatile long hkLoaderStop = 0;
+
+// A failed round of the loader (out of memory or similar) is logged, the
+// first time and then every 200th (about every 10 s), so that a repeating
+// failure does not fill the log (review of #113, finding 1).
+void loaderFailed(const char *what)
+{
+	static long failures = 0;
+	failures++;
+	if (failures == 1 || failures % 200 == 0) {
+		char n[32];
+		sprintf(n, "%ld", failures);
+		restApiLog(std::string("error loader exception ") + what + " failures=" + n);
+	}
+}
+
+// Background thread of the loader (V-VM-15): initial load, the changed
+// records every 50 ms, and a full scan after a stage change.
+unsigned __stdcall loaderThread(void *)
+{
+	while (!atomicLoad(&hkLoaderStop)) {
+		try {
+			hkLoader->runOnce(*hkSource);
+		} catch (std::exception &e) {
+			loaderFailed(e.what());   // try again on the next round
+		} catch (...) {
+			loaderFailed("unknown exception");
+		}
+		sleepMs(50);
+	}
+	return 0;
+}
+
+// kilpparam.kilplaji / alalaji letters as in Hk/HkXml.cpp (Dis, Sub).
+const wchar_t SPORT_LETTERS[] = L"SHJUAMNPB";
+const char *const SPORT_NAMES[] = { "orienteering", "skiing", "running", "swimming", "biathlon",
+	"ski_jumping", "naval_pentathlon", "pentathlon", "biathlon_orienteering" };
+const wchar_t SUB_LETTERS[] = L"RSPMAEDNIOLUFCHWT";
+const char *const SUB_NAMES[] = { "regular", "sprint", "pursuit", "mass_start", "pair", "event",
+	"rounds", "naval", "military", "obstacle", "life_saving", "utility_swim", "seamanship",
+	"cross_country", "shooting", "swimming", "throwing" };
+
+const char *letterName(wchar_t c, const wchar_t *letters, const char *const *names)
+{
+	if (!c)
+		return "";
+	const wchar_t *p = wcschr(letters, c);
+	return p ? names[p - letters] : "";
+}
+
+// Date of the stage: pvparam.Date, or today when not set.
+void stageDate(int pv, int &y, int &m, int &d)
+{
+	int dn = pvparam[pv].Date;
+	if (dn > 1 && dn < 73110) {
+		y = yDateNo(dn);
+		m = mDateNo(dn);
+		d = dDateNo(dn);
+		return;
+	}
+	SYSTEMTIME st;
+	GetLocalTime(&st);
+	y = st.wYear;
+	m = st.wMonth;
+	d = st.wDay;
+}
+
+// Clock time of a stored time (ms from hour t0, TMAALI0 = not set). Taken
+// modulo 24 h on the stage date, as the program shows it (aikatowstr_s).
+LocalTime clockTime(int pv, long t)
+{
+	if (t == TMAALI0)
+		return LocalTime();
+	long long ms = ((long long)t + (long long)t0 * TUNTI) % VRK;
+	if (ms < 0)
+		ms += VRK;
+	int y, m, d;
+	stageDate(pv, y, m, d);
+	return LocalTime::at(y, m, d, ms);
+}
+
+// Split points (va_koodi, va_matka, va_piilota) and courses of class srj
+// in stage pv. Caller holds tall_CriticalSection.
+void classDefs(int srj, int pv, std::vector<SplitDef> &defs, std::vector<CourseDef> &courses)
+{
+	sarjatietue &s = Sarjat[srj];
+	int nva = s.valuku[pv];
+	if (nva < 0)
+		nva = 0;
+	if (nva > VALUKU)
+		nva = VALUKU;
+	for (int i = 0; i < nva; i++) {
+		SplitDef d;
+		d.code = s.va_koodi[pv][i];
+		d.name = utf8FromWide(s.va_matka[pv][i]);
+		d.visibility = s.va_piilota[pv][i];
+		defs.push_back(d);
+	}
+	if (rata && nrata > 0 && srj < sarjaluku) {
+		ratatp *rt = haerata_sarja(srj, pv);
+		if (rt) {
+			CourseDef cd;
+			for (int k = 0; k < rt->rastiluku && k < MAXNRASTI; k++) {
+				cd.codes.push_back(rt->rastikoodi[k]);
+				cd.distancesM.push_back(rt->matka[k]);
+			}
+			// Course length (ratapit). viitmatka is only the last leg
+			// to the finish; use it to complete the length when the
+			// course has no ratapit (as UnitRadat.cpp does).
+			if (rt->ratapit > 0)
+				cd.finishM = rt->ratapit;
+			else if (rt->rastiluku <= 0)
+				cd.finishM = rt->viitmatka;
+			else if (rt->rastiluku <= MAXNRASTI && rt->matka[rt->rastiluku - 1] > 0)
+				cd.finishM = rt->matka[rt->rastiluku - 1] + rt->viitmatka;
+			courses.push_back(cd);
+		}
+	}
+}
+
+struct ClassSnap {
+	ClassInfo info;
+	std::vector<SplitDef> defs;
+	std::vector<CourseDef> courses;
+};
+
+// Copies the classes (and combinations) of the active stage. Caller holds
+// tall_CriticalSection.
+void copyClasses(std::vector<ClassSnap> &out, std::vector<ClassCombination> &combos)
+{
+	int pv = k_pv;
+	int n = sarjaluku + nsarjayhd;
+	out.resize(n);
+	for (int srj = 0; srj < n; srj++) {
+		sarjatietue &s = Sarjat[srj];
+		ClassSnap &c = out[srj];
+		c.info.id = srj + 1;
+		c.info.name = utf8FromWide(s.sarjanimi);
+		c.info.longName = utf8FromWide(s.psarjanimi);
+		c.info.distance = utf8FromWide(s.matka[pv]);
+		c.info.firstStart = clockTime(pv, s.enslahto[pv]);
+		if (s.luonne[pv] == 2)
+			c.info.startType = "pursuit";
+		else if (s.lahtovali[pv] == 0)
+			c.info.startType = "mass";
+		else
+			c.info.startType = "interval";
+		c.info.hiddenResults = s.piilotatulos;
+		c.info.entries = nilm[srj];
+		classDefs(srj, pv, c.defs, c.courses);
+	}
+	combos.clear();
+	for (int i = 0; i < nsarjayhd; i++) {
+		ClassCombination k;
+		k.name = utf8FromWide(Sarjat[sarjaluku + i].sarjanimi);
+		for (int srj = 0; srj < sarjaluku; srj++)
+			if (yhdsarjat[i][srj])
+				k.classes.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
+		combos.push_back(k);
+	}
+	out.resize(sarjaluku);   // combinations are listed separately
+}
+
+class HkData : public DataProvider {
+public:
+	HkData() : commentatorMinLevel(1), started(false), modelRow(-1) {}
+	// After the initial load of the read models (V-VM-15, V-VKA-2).
+	bool ready() { return started && hkLoader && hkLoader->ready() && !vaiheenvaihto; }
+	int stage() { return k_pv + 1; }
+	// Change counter of the whole competition (V-VM-1, V-API-10).
+	long long dataVersion()
+	{
+		ChangeTracker *ch = hkChanges;
+		return ch ? ch->version() : 0;
+	}
+	SourceInfo source()
+	{
+		// Phase 1: the data are the program's own; network freshness
+		// (V-VKA-3) needs the connection hooks of a later batch.
+		SourceInfo s;
+		s.mode = "local";
+		s.lastUpdateMs = restNowMs();
+		return s;
+	}
+	HandlerResult handle(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles,
+		JsonWriter &out);
+	PrepareResult prepare(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles);
+	void done() { model = SnapshotRef(); }
+	void writeApiStats(JsonWriter &out);
+
+	int commentatorMinLevel;
+	volatile bool started;
+	SnapshotRef model;   // between prepare() and done(); requests are serialised
+	int modelRow;
+};
+
+// Read model and event statistics for GET /api/v1/status/api (V-VM-10).
+void HkData::writeApiStats(JsonWriter &out)
+{
+	ChangeTracker *ch = hkChanges;
+	if (hkStore) {
+		StoreStats st = hkStore->stats();
+		out.key("read_models").beginObject()
+			.field("builds", st.builds)
+			.field("failures", st.failures)
+			.field("stale_answers", st.staleAnswers)
+			.field("waits", st.waits)
+			.field("build_ms_avg", st.builds ? st.totalBuildMs / st.builds : 0LL)
+			.field("build_ms_max", st.maxBuildMs)
+			.field("lock_ms_avg", st.builds ? st.totalLockMs / st.builds : 0LL)
+			.field("lock_ms_max", st.maxLockMs)
+			.field("data_version", ch ? (long long)ch->version() : 0LL)
+			.field("full_loads", hkLoader ? hkLoader->fullScans() : 0LL)
+			.endObject();
+	}
+	EventLog *log = hkEventLog;
+	if (log)
+		out.key("events").beginObject()
+			.field("last_seq", log->lastSeq())
+			.field("capacity", (long long)log->capacity())
+			.endObject();
+}
+
+// Takes the read model of the class for the standings (V-VM-4).
+PrepareResult HkData::prepare(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles)
+{
+	(void)req;
+	(void)roles;
+	PrepareResult p;
+	model = SnapshotRef();
+	modelRow = -1;
+	if (id == R_V1_COMPETITOR) {
+		// bib -> record -> class, under the lock (V-KLP-1).
+		long long bib = 0;
+		const std::string *b = m.param("bib");
+		if (!b || b->empty() || b->size() > 6)
+			bib = -1;
+		for (size_t k = 0; bib >= 0 && k < b->size(); k++)
+			bib = ((*b)[k] >= '0' && (*b)[k] <= '9') ? bib * 10 + ((*b)[k] - '0') : -1000000;
+		int d = 0, srj = -1;
+		rest::CsGuard lk6(&tall_CriticalSection);
+		if (bib >= minkilpno && bib <= maxkilpno && !vaiheenvaihto)
+			d = getpos((int)bib);
+		if (d > 0 && d < nrec) {
+			rest::CsGuard lk7(&kilpdat_CriticalSection);
+			srj = hkSeurantaSarja(kilparr[d]);
+			lk7.release();
+		}
+		lk6.release();
+		if (srj < 0) {
+			p.result = HandlerResult::fail(404, "competitor_not_found", "Unknown competitor.");
+			return p;
+		}
+		if (hkStore && hkSource)
+			model = hkStore->get(srj, 0, *hkSource);
+		if (!model.empty())
+			modelRow = findRow(*model.as<ClassModel>(), d);
+		if (modelRow < 0) {
+			model = SnapshotRef();
+			p.result = HandlerResult::fail(503, "not_ready", "The competitor is not in the read model yet.");
+			return p;
+		}
+		p.dataVersion = model.get()->version();
+		p.cacheable = true;
+		p.clockDependent = true;   // running time (V-VM-8)
+		return p;
+	}
+	if (id != R_V1_CLASS_STANDINGS)
+		return p;
+	std::vector<std::string> names;
+	rest::CsGuard lk8(&tall_CriticalSection);
+	for (int srj = 0; srj < sarjaluku; srj++)
+		names.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
+	lk8.release();
+	const std::string *key = m.param("class");
+	int i = key ? findClass(names, *key) : -1;
+	if (i < 0) {
+		p.result = HandlerResult::fail(404, "class_not_found", "Unknown class.");
+		return p;
+	}
+	if (hkStore && hkSource)
+		model = hkStore->get(i, 0, *hkSource);
+	if (model.empty()) {
+		p.result = HandlerResult::fail(503, "not_ready", "The class could not be read now.");
+		return p;
+	}
+	p.dataVersion = model.get()->version();
+	p.cacheable = true;
+	p.clockDependent = true;   // result_age_s (V-VM-8)
+	return p;
+}
+
+HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles,
+	JsonWriter &out)
+{
+	int limit = 9;
+	if (id == R_V1_CLASS_SPLITS || id == R_V1_CONTROLS) {
+		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+	}
+	int utcOff = restUtcOffsetMinutes();
+
+	if (id == R_V1_CLASS_STANDINGS) {
+		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+		StandingsQuery q;
+		std::string msg;
+		if (!parseStandingsQuery(req, q, msg))
+			return HandlerResult::fail(400, "invalid_parameter", msg);
+		if (model.empty())
+			return HandlerResult::fail(503, "not_ready", "The class could not be read now.");
+		StandingsContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.visibilityLimit = limit;
+		std::string code;
+		int st = writeStandings(out, *model.as<ClassModel>(), q, c, code, msg);
+		if (st != 200)
+			return HandlerResult::fail(st, code.c_str(), msg);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_COMPETITOR) {
+		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+		if (model.empty() || modelRow < 0)
+			return HandlerResult::fail(503, "not_ready", "The competitor could not be read now.");
+		CompetitorContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.visibilityLimit = limit;
+		c.showIds = (roles & ROLE_COMMENTATOR) != 0;
+		writeCompetitorDetail(out, *model.as<ClassModel>(), modelRow, c);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_COMPETITORS) {
+		CompetitorSearch q;
+		std::string msg;
+		if (!parseCompetitorSearch(req, q, msg))
+			return HandlerResult::fail(400, "invalid_parameter", msg);
+		int n;
+		rest::CsGuard lk9(&tall_CriticalSection);
+		n = sarjaluku;
+		lk9.release();
+		CompetitorContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.showIds = true;   // commentator route
+		const int MAX_HITS = 100;
+		int count = 0;
+		bool more = false;
+		out.key("competitors").beginArray();
+		for (int srj = 0; srj < n && !more && hkStore && hkSource; srj++) {
+			SnapshotRef r = hkStore->get(srj, 0, *hkSource);
+			if (r.empty())
+				continue;
+			const ClassModel &cm = *r.as<ClassModel>();
+			for (size_t i = 0; i < cm.rows.size(); i++) {
+				if (!searchMatches(cm.rows[i], q))
+					continue;
+				if (count == MAX_HITS) {
+					more = true;
+					break;
+				}
+				out.beginObject();
+				writeSearchHit(out, cm, (int)i, c);
+				out.endObject();
+				count++;
+			}
+		}
+		out.endArray();
+		out.field("count", count);
+		out.field("more", more);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_CONTROL_PASSINGS) {
+		PassingsContext c;
+		rest::CsGuard lk10(&tall_CriticalSection);
+		for (int srj = 0; srj < sarjaluku; srj++)
+			c.classNames.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
+		stageDate(k_pv, c.year, c.month, c.day);
+		int laika = (int)pvparam[k_pv].laika;
+		c.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
+		lk10.release();
+		c.utcOffsetMin = utcOff;
+		const std::string *code = m.param("code");
+		EventQuery q;
+		int st;
+		std::string ecode, msg;
+		if (!parsePassingsQuery(code ? *code : std::string(), req, c.classNames, q, st, ecode, msg))
+			return HandlerResult::fail(st, ecode.c_str(), msg);
+		EventLog *log = hkEventLog;
+		if (!log)
+			return HandlerResult::fail(503, "not_ready", "The event log is not running.");
+		writePassings(out, *code, log->query(q), c);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_COMPETITION) {
+		CompetitionInfo c;
+		rest::CsGuard lk11(&tall_CriticalSection);
+		c.name = utf8FromWide(kilpailu);
+		int y, mo, d;
+		if (pvparam[k_pv].Date > 1 && pvparam[k_pv].Date < 73110) {
+			stageDate(k_pv, y, mo, d);
+			char b[16];
+			sprintf(b, "%04d-%02d-%02d", y, mo, d);
+			c.date = b;
+		}
+		c.sport = letterName(kilpparam.kilplaji, SPORT_LETTERS, SPORT_NAMES);
+		c.subSport = letterName(kilpparam.alalaji, SUB_LETTERS, SUB_NAMES);
+		c.stages = kilpparam.n_pv_akt > 0 ? kilpparam.n_pv_akt : 1;
+		c.activeStage = k_pv + 1;
+		lk11.release();
+		writeCompetition(out, c, RestService::isoTime(restNowMs(), utcOff));
+		return HandlerResult();
+	}
+
+	if (id == R_V1_CLASSES || id == R_V1_CLASS_SPLITS || id == R_V1_CONTROLS) {
+		std::vector<ClassSnap> cls;
+		std::vector<ClassCombination> combos;
+		rest::CsGuard lk12(&tall_CriticalSection);
+		copyClasses(cls, combos);
+		lk12.release();
+
+		if (id == R_V1_CLASSES) {
+			std::vector<ClassInfo> info;
+			for (size_t i = 0; i < cls.size(); i++)
+				info.push_back(cls[i].info);
+			writeClasses(out, info, combos, utcOff);
+			return HandlerResult();
+		}
+		if (id == R_V1_CLASS_SPLITS) {
+			std::vector<std::string> names;
+			for (size_t i = 0; i < cls.size(); i++)
+				names.push_back(cls[i].info.name);
+			const std::string *key = m.param("class");
+			int i = key ? findClass(names, *key) : -1;
+			if (i < 0)
+				return HandlerResult::fail(404, "class_not_found", "Unknown class.");
+			writeSplits(out, cls[i].info.name, 0,
+				buildSplits(cls[i].defs, cls[i].courses, cls[i].info.distance, limit));
+			return HandlerResult();
+		}
+		std::vector<std::pair<int, ControlUse> > uses;
+		for (size_t i = 0; i < cls.size(); i++)
+			addControlUses(cls[i].info.name, 0,
+				buildSplits(cls[i].defs, cls[i].courses, cls[i].info.distance, limit), uses);
+		writeControls(out, uses);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_STATUS) {
+		// Counted from the records, not copied from nilm/ntulos: the global
+		// counters have an open defect (H-139, V-STA-1). The lock is held
+		// for one record at a time (V-SUO-1, as V-VM-15).
+		std::vector<std::string> names;
+		std::string cards;
+		int n, pv;
+		rest::CsGuard lk13(&tall_CriticalSection);
+		n = nrec;
+		pv = k_pv;
+		for (int srj = 0; srj < sarjaluku; srj++)
+			names.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
+		if (kilpparam.badgelaji == L'E')
+			cards = "emit";
+		else if (kilpparam.badgelaji == L'I')
+			cards = "sportident";
+		lk13.release();
+
+		std::vector<ClassStatusInfo> byClass(names.size());
+		for (size_t i = 0; i < names.size(); i++)
+			byClass[i].className = names[i];
+		kilptietue kilp;
+		for (int d = 1; d < n; d++) {
+			rest::CsGuard lk14(&tall_CriticalSection);
+			bool stageChanged = vaiheenvaihto || k_pv != pv;
+			int srj = -1;
+			wchar_t st = 0;
+			bool finish = false;
+			if (!stageChanged && d < nrec) {
+				kilp.GETREC(d);
+				if (!kilp.kilpstatus && hkSeurantaMukana(kilp, pv)) {
+					srj = kilp.Sarja();
+					st = kilp.tark();
+					finish = kilp.p_aika(0, 1) != 0;
+				}
+			}
+			lk14.release();
+			if (stageChanged)
+				return HandlerResult::fail(503, "not_ready", "Stage change in progress.");
+			if (srj >= 0 && srj < (int)byClass.size())
+				countCompetitor(byClass[srj].counts, st, finish);
+		}
+		StatusCounts totals;
+		for (size_t i = 0; i < byClass.size(); i++)
+			totals.add(byClass[i].counts);
+		writeStatus(out, cards, totals, byClass);
+		return HandlerResult();
+	}
+
+	// R_V1_STATUS_CONNECTIONS: next batch (V-STA-4).
+	return HandlerResult::fail(503, "not_available", "Not implemented in this version.");
+}
+
+HkData *hkData = 0;
+
+} // namespace
+
+// Called from TFormMain::Initialisoi after the data are loaded.
+void hkRestStart(void)
+{
+	if (!restApiRequested() || hkData)
+		return;
+	hkData = new HkData;
+	AppInfo app;
+	app.application = "HkKisaWin";
+	app.relay = false;
+	app.appVersion = utf8FromWide(VERSIOKDI);
+	app.appBuild = utf8FromWide(BUILD);
+#ifdef SPORTIDENT
+	app.sportident = true;
+#endif
+	app.startedAtMs = restNowMs();
+	std::wstring err;
+	if (!restApiStart(hkData, app, err)) {
+		restApiStop();
+		delete hkData;
+		hkData = 0;
+		writeerror_w(const_cast<wchar_t *>(err.c_str()), 0, true);
+		return;
+	}
+	hkData->commentatorMinLevel = restApiCommentatorMinLevel();
+	if (!hkChanges) {
+		// Record numbers 0..maxrec (PUTREC accepts d <= maxrec).
+		ChangeTracker *ch = new ChangeTracker(MAXSARJALUKU, 1, maxrec + 1);
+		ch->markAllDirty();   // initial load (V-VM-15, batch 3)
+		hkEventLog = new EventLog((size_t)restApiEventsBufferSize());
+		CacheConfig cc = restApiCacheConfig();
+		StoreConfig sc;
+		sc.minIntervalMs = cc.rebuildMinIntervalMs;
+		sc.staleMaxMs = cc.staleMaxMs;
+		hkSource = new HkSource;
+		hkStore = new ModelStore(*ch, MAXSARJALUKU, 1, maxrec + 1, sc, storeClock);
+		hkLoader = new ModelLoader(*hkStore, *ch);
+		hkChanges = ch;
+	}
+	if (!hkLoaderThread) {
+		hkLoaderStop = 0;
+		hkLoaderThread = (HANDLE)_beginthreadex(0, 64 * 1024, loaderThread, 0, 0, 0);
+	}
+	hkData->started = true;
+}
+
+// Called from TFormMain::FormCloseQuery before lopetus1().
+void hkRestStop(void)
+{
+	// The hooks stop here; the tracker and the log stay allocated (see
+	// hkChanges).
+	hkChanges = 0;
+	hkEventLog = 0;
+	// If the loader or the server threads do not end in time (they may wait
+	// for a lock of the program), the data provider stays in memory for them
+	// (review of #113, finding 3).
+	bool safe = true;
+	if (hkLoaderThread) {
+		atomicExchange(&hkLoaderStop, 1);
+		if (WaitForSingleObject(hkLoaderThread, 5000) != WAIT_OBJECT_0) {
+			restApiLog("error loader did not stop");
+			safe = false;
+		}
+		CloseHandle(hkLoaderThread);
+		hkLoaderThread = 0;
+	}
+	if (!restApiStop())
+		safe = false;
+	if (safe)
+		delete hkData;
+	hkData = 0;
+}
+
+// Called from TFormMain after a stage change, when vaiheenvaihto is
+// cleared (V-VM-16, decision 29): every version changes, every record is
+// read again and the event buffer starts empty with seq continuing.
+void hkRestStageChanged(void)
+{
+	ChangeTracker *ch = hkChanges;
+	EventLog *log = hkEventLog;
+	if (!ch)
+		return;
+	ch->classChanged(-1, restNowMs());
+	ch->markAllDirty();
+	if (log)
+		log->reset();
+}
+
+// Change hooks of the save path (HkDeclare.h, V-VM-13). They must never
+// stop a save, so every failure (e.g. out of memory) is swallowed; at
+// worst the read model misses a change until the next one.
+
+// From kilptietue::PUTREC(d, 1) under kilpdat_CriticalSection, before the
+// new record replaces the old one in kilparr.
+void restTallennus(int d, kilptietue *vanha, kilptietue *uusi)
+{
+	ChangeTracker *ch = hkChanges;
+	if (!ch || !uusi)
+		return;
+	try {
+		long long now = restNowMs();
+		ch->recordChanged(d, uusi->Sarja(), 0, now);
+		if (vanha && vanha->Sarja() != uusi->Sarja())
+			ch->recordChanged(d, vanha->Sarja(), 0, now);
+		EventLog *log = hkEventLog;
+		if (log && vanha && !vanha->kilpstatus && !uusi->kilpstatus)
+			publishEvents(*log, d, *vanha, *uusi, now);
+	} catch (...) {
+	}
+}
+
+// Competitor added (addtall) or deleted (deltall).
+void restMuutos(int d, int srj)
+{
+	ChangeTracker *ch = hkChanges;
+	if (!ch)
+		return;
+	try {
+		ch->recordChanged(d, srj, 0, restNowMs());
+	} catch (...) {
+	}
+}
+
+// Class data, split points or courses written (kirjsarjat, kirjEventXml).
+void restSarjaMuutos(void)
+{
+	ChangeTracker *ch = hkChanges;
+	if (ch)
+		ch->classChanged(-1, restNowMs());
+}

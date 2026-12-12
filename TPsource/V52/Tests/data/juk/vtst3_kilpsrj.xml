@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Event>
+<Software>
+<VersionId>tp-test</VersionId>
+<FileFormat>
+<Legs>3</Legs>
+<Intermediaries>2</Intermediaries>
+</FileFormat>
+</Software>
+<EventData>
+<Title>V-TST-3</Title>
+<LegCount>3</LegCount>
+<ClassCount>1</ClassCount>
+</EventData>
+<Classes>
+<Class ClassNo="1">
+<ClassId>H21</ClassId>
+<StartTime>10:00:00</StartTime>
+<LegCount>3</LegCount>
+<Legs>
+<Leg LegNo="1">
+<Intermediaries>
+<Intermediary Order="1">
+<Distance>1</Distance>
+<Id>41</Id>
+<Public>Yes</Public>
+</Intermediary>
+<Intermediary Order="2">
+<Distance>2</Distance>
+<Id>42</Id>
+<Public>Yes</Public>
+</Intermediary>
+</Intermediaries>
+</Leg>
+<Leg LegNo="2">
+<Intermediaries>
+<Intermediary Order="1">
+<Distance>1</Distance>
+<Id>51</Id>
+<Public>Yes</Public>
+</Intermediary>
+<Intermediary Order="2">
+<Distance>2</Distance>
+<Id>52</Id>
+<Public>Yes</Public>
+</Intermediary>
+</Intermediaries>
+</Leg>
+<Leg LegNo="3">
+<Intermediaries>
+<Intermediary Order="1">
+<Distance>1</Distance>
+<Id>61</Id>
+<Public>Yes</Public>
+</Intermediary>
+<Intermediary Order="2">
+<Distance>2</Distance>
+<Id>62</Id>
+<Public>Yes</Public>
+</Intermediary>
+</Intermediaries>
+</Leg>
+</Legs>
+</Class>
+</Classes>
+</Event>

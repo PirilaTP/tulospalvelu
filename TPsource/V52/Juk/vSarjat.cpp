@@ -480,6 +480,9 @@ void kirjsarjat(void)
 	int   i, er, os, va, ok;
 	char pstr[MAXOSUUSLUKU+1], st[200];
 
+#ifndef _CONSOLE
+	restSarjaMuutos();
+#endif
 	enslahto = TMAALI0;
 	for (i = 0; i < sarjaluku; i++) {
 		if (nilm[i] && (enslahto == TMAALI0 || NORMT(Sarjat[i].lahto - enslahto) > 12L * TUNTI))

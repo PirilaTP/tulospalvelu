@@ -2152,6 +2152,10 @@ void kirjVainRadatXml(wchar_t *outfname, IOFCourseData *CseData)
 #endif // !defined(LUENTA)
 void kirjEventXml(wchar_t *outfname, bool kirjSarjat, bool kirjRadat, bool kirjOsanottajat)
 {
+#ifndef _CONSOLE
+	if (kirjSarjat || kirjRadat)
+		restSarjaMuutos();
+#endif
 #ifdef XMLSARJAT
 	TextFl *outfl;
 	INT   level = 0;
