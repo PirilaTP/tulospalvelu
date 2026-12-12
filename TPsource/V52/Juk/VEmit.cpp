@@ -3022,6 +3022,26 @@ void emit_rap_suljettaessa(void)
 // paikassa *uusipos ja taydennetty tietue kirjoitetaan sen per\u00e4\u00e4n; *uusipos
 // osoittaa lopuksi taydennettyyn tietueeseen. Jos kaikki rastit ovat nyt
 // paikallaan, tulos merkitaan OK.
+// A card registered as another leg's own card (badge[0]) of the waiting team is that leg's runner, not the
+// second card of the waiting leg. A card that is Badge2 on another leg stays usable (the same card 2 on two legs).
+bool emit_toisen_osuuden_kortti(INT kno, INT os, INT32 badge)
+   {
+   INT d, i;
+   kilptietue kilp;
+
+   if (!badge || (d = getpos(kno)) < 1)
+	  return(false);
+   GETREC(&kilp, d);
+   if (os < 0 || os >= Sarjat[kilp.sarja].osuusluku ||
+	  kilp.ostiet[os].badge[0] == badge || kilp.ostiet[os].badge[1] == badge)
+	  return(false);
+   for (i = 0; i < Sarjat[kilp.sarja].osuusluku; i++) {
+	  if (i != os && kilp.ostiet[i].badge[0] == badge)
+		 return(true);
+	  }
+   return(false);
+   }
+
 // Palauttaa 1 = kaikki rastit kunnossa, 0 = viela puutteita, -1 = kortti hylatty
 // (mikaan ei muutu). msg-tekstiin lisataan selitys.
 // -2 = other records are queued behind the card: it was not used and nothing changed;
@@ -4054,29 +4074,80 @@ INT lue_radat(INT r)
    return(1);
    }
 
-// HK-042: while waiting for the second card, an unregistered card that is not the last queued record cannot be
-// used (a merged record is appended to the end). When the first and the last queued records are both unregistered
-// cards, they swap places once per queue length, so the card read first is the one that can be merged and the
-// later unknown card is the one that is not used. Unprocessed unregistered records have no index entries.
-static INT emitJonoVaihto;
+// HK-042, HK-059: while waiting for the second card, an unregistered card that is not the last queued record
+// cannot be used (a merged record is appended to the end). The program cannot know which unknown card is the
+// competitor's second card, so when several are queued the operator is asked, and the chosen card swaps places
+// with the last one. The choice is kept for the wait, so a card queued later does not push it back.
+// Unprocessed unregistered records have no index entries.
+static INT emitJonoKilpno;		// the wait that the two values below belong to
+static INT emitJonoKysytty;		// queue end at the last question
+static INT32 emitJonoKortti;		// the card chosen by the operator, 0 = none
 
-void emit_jono_jarjesta(void)
+static bool emit_jono_vapaa(emittp *em)
+   {
+   return(em->badge && !em->kilpno && bdg2kno(em->badge, 0) <= 0 && em->kirjaus == TMAALI0/KSEK);
+   }
+
+// Moves the queued card to the end of the queue. Returns false if the card is not queued any more.
+static bool emit_jono_siirra(INT32 badge)
    {
    emittp a, b;
-   INT p1 = emithead2, p2 = emithead - 1;
+   INT p, p2;
+   bool jonossa = false;
 
-   if (emitLisaKilpno <= 0 || !kilpparam.kaksibadge || p1 >= p2 || emitJonoVaihto == emithead)
-	  return;
    EnterCriticalSection(&emit_CriticalSection);
-   lueem(&a, p1);
-   lueem(&b, p2);
-   if (a.badge && b.badge && !a.kilpno && !b.kilpno && bdg2kno(a.badge, 0) <= 0 && bdg2kno(b.badge, 0) <= 0 &&
-	  a.kirjaus == TMAALI0/KSEK && b.kirjaus == TMAALI0/KSEK) {
-	  emitJonoVaihto = emithead;
-	  putem(&b, p1, 1);
-	  putem(&a, p2, 1);
+   p2 = emithead - 1;
+   if (emithead2 <= p2) {
+	  lueem(&b, p2);
+	  if (b.badge == badge)
+		 jonossa = true;
+	  for (p = emithead2; p < p2 && !jonossa; p++) {
+		 lueem(&a, p);
+		 if (!emit_jono_vapaa(&a) || a.badge != badge)
+			continue;
+		 jonossa = true;
+		 if (emit_jono_vapaa(&b)) {	// another competitor's card at the end stays there
+			putem(&b, p, 1);
+			putem(&a, p2, 1);
+			}
+		 }
 	  }
    LeaveCriticalSection(&emit_CriticalSection);
+   return(jonossa);
+   }
+
+void emit_jono_jarjesta(bool (*onko)(INT kno, INT32 kortti, INT32 viimeinen))
+   {
+   emittp a, b;
+   INT p, p2;
+
+   if (emitLisaKilpno <= 0 || !kilpparam.kaksibadge)
+	  return;
+   if (emitJonoKilpno != emitLisaKilpno) {
+	  emitJonoKilpno = emitLisaKilpno;
+	  emitJonoKysytty = 0;
+	  emitJonoKortti = 0;
+	  }
+   if (emitJonoKortti) {
+	  if (emit_jono_siirra(emitJonoKortti))
+		 return;
+	  emitJonoKortti = 0;
+	  }
+   p2 = emithead - 1;
+   if (!onko || emithead2 >= p2 || emitJonoKysytty == emithead)
+	  return;
+   lueem(&b, p2);
+   if (!emit_jono_vapaa(&b))
+	  return;
+   emitJonoKysytty = emithead;
+   for (p = emithead2; p < p2; p++) {	// in read order, until the operator says yes
+	  lueem(&a, p);
+	  if (emit_jono_vapaa(&a) && a.badge != b.badge && onko(emitLisaKilpno, a.badge, b.badge)) {
+		 emitJonoKortti = a.badge;
+		 emit_jono_siirra(a.badge);
+		 return;
+		 }
+	  }
    }
 
 INT lueemitfile(void)

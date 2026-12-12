@@ -1193,6 +1193,18 @@ void emit_rap_suljettaessa(void)
    emitlisa_tallenna();
    }
 
+#ifdef _CONSOLE
+static bool kysy_jonokortti(INT kno, INT32 kortti, INT32 viimeinen)
+   {
+   wchar_t msg[160], wch = L' ';
+
+   swprintf(msg, L"Jonossa useita tuntemattomia. Onko %ld numeron %d toinen kortti (viimeisin %ld)? K/E",
+	  (long) kortti, (int) kno, (long) viimeinen);
+   wselectopt(msg, L"KE", &wch);
+   return(wch == L'K');
+   }
+#endif
+
 INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
    {
    static INT uusin = 1, edkno = -1;
@@ -1219,7 +1231,11 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
    if (in_pros_emit || emithead2 >= emithead || !ProsEmitOn)
 	  return(0);
    in_pros_emit = 1;
+#ifdef _CONSOLE
+   emit_jono_jarjesta(kysy_jonokortti);
+#else
    emit_jono_jarjesta();
+#endif
    lueem(&em, emithead2);
    if (em.kirjaus != TMAALI0/KSEK) {
 	  emithead2++;

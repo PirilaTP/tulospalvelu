@@ -901,12 +901,31 @@ struct NewCardBusyGuard {
 	~NewCardBusyGuard(void) { NewCardBusy = false; emitlisa_tallenna(); }
 	};
 
+static bool jonoKysyttiin;	// a question was shown: new-card messages may have been ignored meanwhile
+
+static bool kysy_jonokortti(INT kno, INT32 kortti, INT32 viimeinen)
+{
+	wchar_t msg[260];
+
+	jonoKysyttiin = true;
+
+	swprintf(msg, L"Jonossa on useita rekister\u00f6im\u00e4tt\u00f6mi\u00e4 kortteja.\n\n"
+		L"Onko kortti %ld joukkueen %d toinen kortti?\n(Viimeksi luettu kortti on %ld.)", (long) kortti, (int) kno, (long) viimeinen);
+	return Application->MessageBoxW(msg, L"Toinen kortti", MB_YESNO | MB_ICONQUESTION) == IDYES;
+}
+//---------------------------------------------------------------------------
+
 void __fastcall TFormEmit::ProsEmit(void)
 {
 	int kh, tallkilp;
 	kilptietue kilp1;
 
-	emit_jono_jarjesta();
+	EmitDialogOn = true;
+	jonoKysyttiin = false;
+	emit_jono_jarjesta(kysy_jonokortti);
+	EmitDialogOn = false;
+	if (jonoKysyttiin)
+		PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
 	lueem(&Em, emithead2);
 	Em.kirjaus = T_TIME(biostime(0,0));
 	attnbeep();
@@ -938,7 +957,7 @@ void __fastcall TFormEmit::ProsEmit(void)
 				(e1.badge0 ? e1.badge0 : e1.badge) == (Em.badge0 ? Em.badge0 : Em.badge))
 				bk = kno;
 			}
-		if (bk <= 0 || bk == kno) {
+		if (bk <= 0 || (bk == kno && !emit_toisen_osuuden_kortti(kno, os, Em.badge))) {
 			int rek = 0, upos = emithead2-1;
 			if (bk <= 0 && Em.badge && upos == emithead-1) {	// not asked when other cards are queued: the card is not used then (-2)
 				if (!FormEmitMuutokset)
@@ -989,7 +1008,7 @@ void __fastcall TFormEmit::ProsEmit(void)
 			BtnPeruToinen->Visible = emitLisaKilpno > 0;
 			return;
 			}
-		// Another team's card: it is processed normally and the wait for the second card continues
+		// Another team's or another leg's card: it is processed normally and the wait for the second card continues
 		emitLisaKilpno = kno;
 		emitLisaOsuus = os;
 		BtnPeruToinen->Visible = true;

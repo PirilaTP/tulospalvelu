@@ -883,6 +883,20 @@ struct EmitLisaSaver {
 	~EmitLisaSaver(void) { emitlisa_tallenna(); }
 	};
 
+static bool jonoKysyttiin;	// a question was shown: new-card messages may have been ignored meanwhile
+
+static bool kysy_jonokortti(INT kno, INT32 kortti, INT32 viimeinen)
+{
+	wchar_t msg[260];
+
+	jonoKysyttiin = true;
+
+	swprintf(msg, L"Jonossa on useita rekister\u00f6im\u00e4tt\u00f6mi\u00e4 kortteja.\n\n"
+		L"Onko kortti %ld kilpailijan %d toinen kortti?\n(Viimeksi luettu kortti on %ld.)", (long) kortti, (int) kno, (long) viimeinen);
+	return Application->MessageBoxW(msg, L"Toinen kortti", MB_YESNO | MB_ICONQUESTION) == IDYES;
+}
+//---------------------------------------------------------------------------
+
 MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 {
 	int Vast, bdg;
@@ -949,7 +963,12 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 		emitLisaRekisteroi = 0;
 		if (emitLisaKilpno > 0) {
 			emittp ek;
-			emit_jono_jarjesta();
+			KasittelyKesken = true;
+			jonoKysyttiin = false;
+			emit_jono_jarjesta(kysy_jonokortti);
+			KasittelyKesken = false;
+			if (jonoKysyttiin)
+				PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
 			lueem(&ek, emithead2);
 			if (ek.badge && bdg2kno(ek.badge) <= 0 && kilpparam.kaksibadge && emithead2 == emithead-1) {	// not asked when other cards are queued: the card is not used then (-2)
 				if (!FormEmitMuutokset)

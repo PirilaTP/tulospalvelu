@@ -1115,6 +1115,18 @@ static emittp *ed_em[NREGNLY];
 
 #ifndef LUENTA
 #ifdef _CONSOLE
+#ifdef _CONSOLE
+static bool kysy_jonokortti(INT kno, INT32 kortti, INT32 viimeinen)
+   {
+   wchar_t msg[160], wch = L' ';
+
+   swprintf(msg, L"Jonossa useita tuntemattomia. Onko %ld numeron %d toinen kortti (viimeisin %ld)? K/E",
+	  (long) kortti, (int) kno, (long) viimeinen);
+   wselectopt(msg, L"KE", &wch);
+   return(wch == L'K');
+   }
+#endif
+
 INT pros_emit(wchar_t *msg1)
    {
    static INT in_pros_emit;
@@ -1137,7 +1149,11 @@ INT pros_emit(wchar_t *msg1)
    if (!ProsEmitOn || in_pros_emit || emithead2 >= emithead || (testi == 1 && !emitfiletest))
 	  return(1);
    in_pros_emit = 1;
+#ifdef _CONSOLE
+   emit_jono_jarjesta(kysy_jonokortti);
+#else
    emit_jono_jarjesta();
+#endif
    lueem(&em, emithead2);
    if (em.kirjaus != TMAALI0/KSEK) {
 	  emithead2++;
@@ -1167,11 +1183,11 @@ INT pros_emit(wchar_t *msg1)
 		 wselectopt(wmsg, L"12E", &wch);
 		 rek = (wch == L'1') ? 1 : ((wch == L'2') ? 2 : 0);
 		 }
-	  if (bk > 0 && bk != kno) {
-		 // Toisen joukkueen kortti: kasitellaan normaalisti
+	  if (bk > 0 && (bk != kno || emit_toisen_osuuden_kortti(kno, os, em.badge))) {
+		 // Toisen joukkueen tai toisen osuuden kortti: kasitellaan normaalisti
 		 emitLisaKilpno = kno;	// keep waiting for the second card
 		 emitLisaOsuus = os;
-		 writeerror_w(L"Kortti kuuluu toiselle joukkueelle - toista korttia ei k\u00e4ytetty, odotus jatkuu.", 0);
+		 writeerror_w(L"Kortti kuuluu toiselle joukkueelle tai osuudelle - toista korttia ei k\u00e4ytetty, odotus jatkuu.", 0);
 		 }
 	  else {
 		 tulos = lue_toinen_badge(&em, kno, os, &upos, rek, cmsg);

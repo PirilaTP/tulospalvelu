@@ -69,3 +69,30 @@ operator sees the attach form and can decline it with "Sulje kaavake"; the wait 
 Both are in the table above. The relay GUI does set and release a held-back report (tested, see the ViestiWin row); my earlier note that it never does was wrong. The console programs HkMaali and ViestiMaali could not be run end to end: the file reader (`EMITFILE`) is switched off in `HkIV.cpp` / `VIv.cpp` and the card reader needs hardware. The held-back code (`pros_emit` in `HkIV.cpp` / `VIv.cpp`, `emitlisa_*`) is shared with the GUI programs and was exercised there; only the console K/E prompt after it is not run. Both console programs were rebuilt with the changes and compile cleanly.
 
 Finding 6c, index of `emit_taydennys` after a restart (HkKisaWin, D03 data): card 1 (n1) answered No, card 2 read as a separate record, program restarted, then card 1 read again with control 75 added (same badge and read time): accepted as an extension, a new record 2 in EMIT1.DAT with 11 controls. The identical card 1 read again afterwards was rejected as a duplicate (EMIT1.DAT stays at 3 records). This shows that duplicate detection and extension work after a restart; it does not isolate the `emitkorttipos` index from the direct lookup by competitor.
+
+## Fifth round: round 4 retest findings (HK-059, VS-009, VS-019)
+
+Runs on the GUI programs through the emit file import. All three findings were first reproduced with a build
+of 3c81f81 and then rerun with the fixed build.
+
+Changes:
+
+- HK-059: the blind swap of the first and last queued unknown card is gone. When several unregistered cards
+  are queued during a wait, the program asks for each earlier one "is this card the competitor's second card?"
+  (Yes / No) and moves the chosen card to the end of the queue. After No to all, the last card is offered in
+  the attach form as before. The first-card-own case (HK-042) now needs one Yes.
+- VS-019, VS-009: a card registered as another leg's own card (badge[0]) of the waiting team is processed
+  for its own leg and the wait goes on.
+
+| Case | Program | Result |
+|---|---|---|
+| Foreign card, then own card 2 (HK-059) | HkKisaWin (D04), ViestiWin (R07) | PASS: asked about the foreign card, No, own card offered and merged |
+| Own card 2, then foreign card (HK-042) | HkKisaWin, ViestiWin | PASS: asked about the own card, Yes, merged |
+| Own card between two foreign cards (HK-060) | HkKisaWin | PASS: No, Yes, merged |
+| Only own card queued | HkKisaWin | PASS: no question |
+| Leg 2 card during a leg 1 wait (VS-019) | ViestiWin, team 103 | PASS: leg 2 gets its result, leg 1 keeps waiting |
+| Same with Badge2 registered on leg 1, then card 2 (VS-009) | ViestiWin, team 106 | PASS: both legs get a result |
+| Same card 2 on legs 1 and 3 (VS-013) | ViestiWin, team 107 | PASS: card 2 attached to leg 3 and merged |
+
+Not tested: the console programs HkMaali and ViestiMaali (they build), a card that arrives after the
+operator has chosen (HK-061), real reader devices. Unit tests: 51 cases pass; they do not cover these paths.
