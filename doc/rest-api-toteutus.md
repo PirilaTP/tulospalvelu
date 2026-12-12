@@ -2978,3 +2978,50 @@ Oma ratkaisu, vahvistettu 2026-12-12:
      jossakin `DateNoTarkka`n hyväksymässä muodossa. Muunnos koskee myös ohjelman omaa vientiä.
      Upstreamin rivi sellaisenaan kirjoittaisi vanhan kilpailun päivämäärän pp.kk.vvvv-muodossa,
      ja tiedosto ei olisi skeeman mukainen.
+
+### 12.15 Palkintojenjaon sovellus (tehty 2026-12-12)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A).
+
+Uusi proxy-paketin sovellus `proxy/app/awards/` (portaalissa "Palkintojenjako", rooli `public`,
+suomenkielinen käyttöliittymä). Sovellus listaa kilpailun sarjat. Jokaisen sarjan nimi on linkki
+sen HTML-tulosluetteloon (`/api/v1/results/classes/{class}.html`), ja sivun alussa on linkki
+kaikkien sarjojen luetteloon. Sarjan kohdalla näkyy, ovatko kolme ja kymmenen parasta selvillä,
+ja perustelu. Lisäksi palkintojenjakaja voi merkitä sarjan jaetuksi; merkintä tallentuu vain
+selaimeen (`localStorage`).
+
+**Päättely** (`judge` tiedostossa `app.js`) käyttää operaatioita `GET /api/v1/classes` ja
+`GET /api/v1/classes/{class}/standings` (`point=finish&include=dnf,dsq,dns` sekä `point=start`).
+Sarjan n parasta on selvillä, kun
+- kukaan ei ole enää kilpailussa (myös, jos tuloksia on alle n), tai
+- maalissa on vähintään n tulosta, eikä kukaan radalla oleva tai vielä lähtemätön voi enää
+  yltää niihin: radalla olevan juoksuaika palvelimen kellolla on jo pidempi kuin n:nnen aika.
+
+Rajaukset:
+- Juoksuaikasääntöä ei käytetä viestissä (joukkueen aika osuuksien yli) eikä takaa-ajossa.
+  Siellä sijat ovat selvillä vasta, kun kaikki ovat maalissa tai keskeyttäneet.
+- Jos jonkun juoksuaika on yli 24 tuntia, lähtöajat eivät ole tältä päivältä (väärä kilpailun
+  päivämäärä ohjelmassa tai toisto). Silloin sääntöä ei käytetä, ja sovellus kertoo syyn.
+- Jos ilmoittautuneita on enemmän kuin maalissa tai lopettaneina ja lähtölistalla yhteensä,
+  sijat jäävät auki. Lähtölistalta puuttuu kilpailija, jolla ei ole lähtöaikaa, ja seurannasta
+  pois jätetty poissaolija (`hkSeurantaMukana`).
+- Tulokset ovat alustavia: myöhempi hylkäys tai korjaus voi muuttaa sijoja.
+- Kyselyt: kaksi sarjaa kohden 30 sekunnin välein neljä rinnakkain. Sarjoja, joissa kaikki ovat
+  maalissa, luetaan viiden minuutin välein.
+
+**Testit:**
+- `proxy/tools/e2e.py`: portaali listaa sovelluksen ilman avainta, tulosluettelolinkit, juoksuaikasääntö
+  molempiin suuntiin, kaikki maalissa (alle kolme tulosta), lähtemätön, lähtölistalta puuttuva,
+  edellisen päivän lähtöajat ja piilotetut tulokset; sovelluksen pyynnöt ovat `openapi.json`:n
+  mukaisia. Kaikki tarkistukset menevät läpi. `paketoi.py tarkista` OK.
+- Ajo oikealla datalla: kilpailun GPF3E5PJ1-S1 toisto (`run-replay.ps1`, 159 kilpailijaa) HkKisaWiniin
+  ja Caddyn kautta selaimeen. Sovellus näytti kaikki sarjat ja tilanteet.
+  - Toisto käyttää tämän päivän kelloa, mutta lähtöajat ovat kilpailupäivältä, joten
+    juoksuaikasääntö teki virheellisiä päätelmiä (H21 ja H65). Tästä tuli 24 tunnin suoja.
+- Säännön simulointi kilpailun kellolla lopullisesta datasta (30 s välein, keskeyttäneet ja hylätyt
+  radalla loppuun asti): sääntö totesi kärjen selväksi 525 sarja-hetkessä, eikä kärki muuttunut
+  kertaakaan myöhemmin. 14 kärkeä 56:sta tuli selväksi ennen sarjan viimeistä maaliintuloa, enimmillään
+  29 minuuttia ennen (H21 kolme parasta).
+
+**Ei todennettu:** viestikilpailua ei ole ajettu oikealla datalla (vain sääntö "kaikki maalissa");
+sovellusta ei ole kokeiltu puhelimella (vain headless-selain).

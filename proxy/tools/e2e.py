@@ -32,7 +32,10 @@ package's Caddyfile, and checks:
   - application files are revalidated (no-cache) and hashed names are
     cached for a year (V-PRX-15);
   - the result pages of the automatic output file under /results/ (V-PRX-6 b):
-    HTML and XML only, no-cache, no directory listing.
+    HTML and XML only, no-cache, no directory listing;
+  - awards (prize ceremony): a result link per class and whether the top 3 /
+    top 10 are known (all finished, running times past the n-th result,
+    not started, missing from the start list, hidden results).
 
 Usage: python -I proxy/tools/e2e.py [--caddy <caddy.exe>] [--browser <exe>]
                                     [--screenshots <dir>]   (phone-sized PNGs)
@@ -112,6 +115,46 @@ STANDINGS = {
 }
 
 
+# Awards test data (served when FakeApi.awards is set): the server time is
+# 12:00, so a runner who started at 11:00 has run 60 min.
+def awards_row(bib, rank, t_min, start, code='-'):
+    t = t_min * 60000 if t_min is not None else None
+    return {"rank": rank, "bib": bib, "first_name": None, "last_name": None, "name": "Kilpailija %d" % bib,
+            "club": None, "club_short": None, "country": None,
+            "start_time": "2026-11-29T%s:00+02:00" % start if start else None,
+            "time_ms": t, "time": None, "behind_ms": None, "behind": None,
+            "status": "Finished" if t is not None else "Active", "status_code": code,
+            "result_age_s": None, "last_passed": None}
+
+
+AWARDS_CLASSES = {"classes": [
+    {"id": 1, "name": "H21", "entries": 4, "hidden_results": False, "start_type": "interval"},
+    {"id": 2, "name": "D21", "entries": 4, "hidden_results": False, "start_type": "interval"},
+    {"id": 3, "name": "H35", "entries": 2, "hidden_results": False, "start_type": "interval"},
+    {"id": 4, "name": "D35", "entries": 1, "hidden_results": False, "start_type": "interval"},
+    {"id": 5, "name": "H40", "entries": 3, "hidden_results": False, "start_type": "interval"},
+    {"id": 6, "name": "Piilo", "entries": 2, "hidden_results": True, "start_type": "interval"},
+    {"id": 7, "name": "H45", "entries": 4, "hidden_results": False, "start_type": "interval"}],
+    "combinations": []}
+_TOP3 = [awards_row(1, 1, 30, "10:01"), awards_row(2, 2, 32, "10:02"), awards_row(3, 3, 34, "10:03")]
+AWARDS_STANDINGS = {
+    # Three results; the fourth has run 60 min > 34 min: top 3 known, top 10 not.
+    "H21": {"finish": _TOP3, "start": _TOP3 + [awards_row(4, None, None, "11:00")]},
+    # The fourth has run 10 min < 34 min: top 3 not known yet.
+    "D21": {"finish": _TOP3, "start": _TOP3 + [awards_row(4, None, None, "11:50")]},
+    # One result and one dnf: everybody has finished, with fewer than three results.
+    "H35": {"finish": [awards_row(1, 1, 40, "10:01"), awards_row(2, None, None, "10:02", "K")],
+            "start": [awards_row(1, 1, 40, "10:01"), awards_row(2, None, None, "10:02", "K")]},
+    # Starts at 12:30: not started yet.
+    "D35": {"finish": [], "start": [awards_row(1, None, None, "12:30")]},
+    # Three registered, two on the start list.
+    "H40": {"finish": [], "start": [awards_row(1, None, None, "11:00"), awards_row(2, None, None, "11:10")]},
+    # Start times of the day before (wrong competition date): no running time rule.
+    "H45": {"finish": _TOP3, "start": _TOP3 + [dict(awards_row(4, None, None, "11:00"),
+                                                    start_time="2026-11-28T11:00:00+02:00")]},
+}
+
+
 def passing(seq, bib, last, t, rank):
     return {"seq": seq, "type": "passing", "recorded_at": "2026-11-29T10:1%d:00+02:00" % seq, "class": "H21",
             "bib": bib, "name": last + " Anna", "club": "OK Testi", "country": None, "point": "split",
@@ -182,6 +225,7 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
     anonymous_commentator = True   # a setup with auth.anonymous_roles=public,commentator (not the default since K33)
     anonymous_safety = False       # the test lets anonymous users read the safety picture
     relay = False                  # domain relay (changeover)
+    awards = False                 # serve the awards test classes and standings
     requests = []                  # every /api request target, for V-PRX-18
     ws_messages = []               # every WebSocket text message from a client
     ws_upgrades = 0
@@ -332,6 +376,20 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
                 return self.send_json(401, {"error": "key_required", "message": "An API key is required."},
                                       {'WWW-Authenticate': 'Bearer'})
             return self.send_json(200, self.envelope(STATUS))
+        if FakeApi.awards and path == '/api/v1/classes':
+            return self.send_json(200, self.envelope(AWARDS_CLASSES))
+        m = re.fullmatch(r'/api/v1/classes/([^/]+)/standings', path)
+        if FakeApi.awards and m:
+            name = urllib.parse.unquote(m.group(1))
+            point = query.get('point', ['finish'])[0]
+            if name not in AWARDS_STANDINGS:
+                return self.send_json(404, {"error": "not_found", "message": "Unknown class."})
+            rows = AWARDS_STANDINGS[name].get(point, [])
+            if point == 'finish' and 'dnf' not in query.get('include', [''])[0]:
+                rows = [r for r in rows if r["rank"] is not None]
+            return self.send_json(200, self.envelope({"class": {"id": 1, "name": name},
+                                                      "point": {"point": point, "index": None, "name": None},
+                                                      "count": len(rows), "rows": rows}))
         if path == '/api/v1/classes':
             return self.send_json(200, self.envelope(CLASSES))
         if path == '/api/v1/controls':
@@ -649,6 +707,41 @@ def main():
                   form is not None and 'hidden' not in form.group(0) and 'Enter an API key' in dom)
             FakeApi.version_requires_key = False
 
+            # Awards (prize ceremony): no key needed (role public).
+            FakeApi.awards = True
+            FakeApi.requests = []
+            check('portal lists awards without a key', 'Palkintojenjako' in portal and '/app/awards/' in portal)
+            dom = dump_dom(browser, base + '/app/awards/', prof)
+            arows = {}
+            for tr in re.findall(r'<tr data-class="[^"]*".*?</tr>', dom, re.S):
+                name = re.search(r'data-class="([^"]*)"', tr).group(1)
+                arows[name] = (re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', tr)).strip(), tr)
+            check('browser: awards lists every class',
+                  list(arows) == ['H21', 'D21', 'H35', 'D35', 'H40', 'Piilo', 'H45'], str(list(arows)))
+            check('browser: awards links the class result list',
+                  'href="/api/v1/results/classes/H21.html"' in dom and 'href="/api/v1/results.html"' in dom)
+
+            def has(name, *texts):
+                return name in arows and all(t in arows[name][0] for t in texts)
+            check('browser: awards top 3 known when the runners on the course are past the 3rd time',
+                  has('H21', 'Selvillä 1 radalla, ei voi enää yltää', 'Ei vielä tuloksia 3 / 10')
+                  and 'class="top3"' in arows['H21'][1], arows.get('H21', ('',))[0])
+            check('browser: awards top 3 open while a runner can still reach it',
+                  has('D21', 'Ei vielä 1 radalla voi vielä yltää'), arows.get('D21', ('',))[0])
+            check('browser: awards known when everybody finished (fewer results than places)',
+                  has('H35', 'Selvillä kaikki maalissa, tuloksia 1'), arows.get('H35', ('',))[0])
+            check('browser: awards open while somebody has not started',
+                  has('D35', 'Ei vielä tuloksia 0 / 3'), arows.get('D35', ('',))[0])
+            check('browser: awards open while a registered competitor is not on the start list',
+                  has('H40', '1 ilmoittautunutta ei ole lähtölistalla'), arows.get('H40', ('',))[0])
+            check('browser: awards uses no running time when the start times are not from today',
+                  has('H45', 'Ei vielä 1 vielä radalla (lähtöajat eivät ole tältä päivältä)'), arows.get('H45', ('',))[0])
+            check('browser: awards hidden results: no link, no standings',
+                  has('Piilo', 'Tulokset piilotettu') and 'results/classes/Piilo' not in dom
+                  and not any('/Piilo/' in r for r in FakeApi.requests))
+            awards_requests = list(FakeApi.requests)
+            FakeApi.awards = False
+
             # CIS (V-PRX-18). Anonymous users have the commentator role by
             # default, so the views work without a key.
             FakeApi.requests = []
@@ -751,8 +844,8 @@ def main():
             probe = spec_violations(['/api/v1/nothing', '/api/v1/classes/H21/standings?colour=red',
                                      '/api/v1/classes/H21/standings?point=31'])
             check('spec check rejects an unknown path and an undocumented parameter', len(probe) == 2, str(probe))
-            bad = spec_violations(FakeApi.requests)
-            check('cis and dashboard use only paths and parameters of openapi.json (V-PRX-18)',
+            bad = spec_violations(FakeApi.requests + awards_requests)
+            check('cis, dashboard and awards use only paths and parameters of openapi.json (V-PRX-18)',
                   FakeApi.requests and not bad, '; '.join(bad) or 'no requests')
             if a.screenshots:
                 os.makedirs(a.screenshots, exist_ok=True)

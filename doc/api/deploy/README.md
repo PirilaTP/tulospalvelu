@@ -136,6 +136,11 @@ ja portaali näyttää sen heti (`/developer/#apps`). Turvallisuusroolin tilanne
 (`app/dashboard/`) voi lisäksi rajata kilpailukeskuksen verkkoon `Caddyfile`:n kommentoidulla
 rajauksella. Varsinainen suoja on rajapinnan `safety`-rooli.
 
+Palkintojenjaon sovellus (`app/awards/`) ei tarvitse avainta. Se näyttää sarjoittain linkin
+tulosluetteloon ja sen, ovatko kolme ja kymmenen parasta selvillä. Päättely käyttää radalla
+olevien juoksuaikaa, joten kilpailun päivämäärän pitää olla ohjelmassa oikein. Jos lähtöajat
+eivät ole tältä päivältä, sovellus toteaa sijat vasta, kun kaikki ovat maalissa.
+
 ## 5. Verkot ja palomuuri (V-SEC-6)
 
 Ohjelman oma tiedonsiirto (asetukset `YHTEYSn` `laskenta.cfg`:ssä, UDP ja TCP) ei kestä
