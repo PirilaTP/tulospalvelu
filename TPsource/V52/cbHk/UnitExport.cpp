@@ -372,7 +372,10 @@ static int Seuraava(int jarj, int ed)
 	 return(d);
 }
 //---------------------------------------------------------------------------
-// Vacant in every exported stage ('P' = class does not compete in that stage)
+// Vacant in every exported stage ('P' = class does not compete in that stage).
+// If no exported stage says vacant, e.g. the class skips the only exported stage, tark() hides the
+// stored code. Then the stages the class does run decide. The stored code of a skipped stage is not
+// used: it stays 'V' after somebody has been entered into the vacant place.
 static bool isVacant(kilptietue &kilp, int pvMin, int pvMax)
 {
 	bool vacant = false;
@@ -382,6 +385,15 @@ static bool isVacant(kilptietue &kilp, int pvMin, int pvMax)
 			vacant = true;
 		else if (t != L'P')
 			return false;
+		}
+	if (vacant)
+		return true;
+	for (int ipv = 0; ipv < kilpparam.n_pv_akt; ipv++) {
+		if (Sarjat[kilp.Sarja(ipv)].luonne[ipv] < 0)
+			continue;
+		if (kilp.tark(ipv) != L'V')
+			return false;
+		vacant = true;
 		}
 	return vacant;
 }
