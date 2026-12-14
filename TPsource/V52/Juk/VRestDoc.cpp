@@ -57,6 +57,19 @@ unsigned long fnv(unsigned long h, const void *p, size_t n)
 // The relay HTML functions read the global field lists. The restricted
 // columns are switched off there for the build and restored afterwards,
 // under print_CriticalSection (V-TLS-6).
+// openprfile shows an error dialog when the file cannot be opened. On the
+// worker thread the dialog would wait for the operator while the print lock
+// is held, so the file is checked first without one (review of PR #118,
+// finding 3).
+bool tempWritable(const wchar_t *path)
+{
+	FILE *f = _wfopen(path, L"wb");
+	if (!f)
+		return false;
+	fclose(f);
+	return true;
+}
+
 struct FieldMask {
 	std::vector<std::pair<FldFrmtTp *, int> > saved;
 	void hide(FldFrmtTp *flds, int n)
@@ -262,11 +275,6 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 	tp::SafeDocSink sink(p.sink);
 	{
 		rest::CsGuard printLock(&print_CriticalSection);
-		FieldMask mask;               // restored at the end of the scope
-		if (p.restricted) {
-			mask.hide(fileflds, n_fileflds);
-			mask.hide(filefldsk, n_filefldsk);
-		}
 		tulostusparamtp &prm = docPrm;
 		prm.nollaa();
 		DocPrmReset reset(prm);
@@ -278,7 +286,8 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 		prm.docsink = p.sink ? &sink : 0;
 		FilterBuffers buf;
 		setFilters(prm, p, buf);
-		prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
+		prm.lstf = tempWritable(tempFile) ?
+			openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0) : 0;
 		if (!prm.lstf) {
 			error = "temporary file could not be written";
 			return false;
@@ -287,6 +296,15 @@ bool vTulosHtml(const VDocParams &p, const wchar_t *tempFile, std::string &html,
 		{
 			rest::CsGuard tallLock(&tall_CriticalSection);
 			DWORD tLock = GetTickCount();     // lockMs: held, the wait not included
+			// The restricted columns are switched off in the program's global field
+			// lists only under tall_CriticalSection, which the automatic file output
+			// holds while it reads them (review of PR #118, finding 1). Restored
+			// before the lock is left.
+			FieldMask mask;
+			if (p.restricted) {
+				mask.hide(fileflds, n_fileflds);
+				mask.hide(filefldsk, n_filefldsk);
+			}
 			if (onLock)
 				onLock(ctx, false);
 			if (!p.fragment)
@@ -343,13 +361,8 @@ bool vTulosPdf(const VDocParams &p, const wchar_t *printer, const wchar_t *tempF
 			return false;
 		}
 		PRFILE *pf = prm.lstf;
-		// The printer rows read the global field lists: restricted columns
-		// off there and restored at the end of the scope (V-TLS-6).
-		FieldMask mask;
-		if (p.restricted) {
-			mask.hide(prtflds, n_prtflds);
-			mask.hide(prtfldsk, n_prtfldsk);
-		}
+		// The printer rows read the global field lists: the restricted
+		// columns are switched off there under tall below (V-TLS-6).
 		PrintStateKeep keep;
 		prm.printer = GDIPRINTER;
 		prm.tulmuot = tulosmuot;
@@ -364,6 +377,15 @@ bool vTulosPdf(const VDocParams &p, const wchar_t *printer, const wchar_t *tempF
 		{
 			rest::CsGuard tallLock(&tall_CriticalSection);
 			DWORD tLock = GetTickCount();     // lockMs: held, the wait not included
+			// The restricted columns are switched off in the program's global field
+			// lists only under tall_CriticalSection, which the automatic file output
+			// holds while it reads them (review of PR #118, finding 1). Restored
+			// before the lock is left.
+			FieldMask mask;
+			if (p.restricted) {
+				mask.hide(prtflds, n_prtflds);
+				mask.hide(prtfldsk, n_prtfldsk);
+			}
 			if (onLock)
 				onLock(ctx, false);
 			INT l = 0, sv = 0;
@@ -487,7 +509,8 @@ bool vTulosIof(const VIofParams &p, const wchar_t *tempFile, std::string &xml, V
 		prm.vainluku = true;          // nothing is changed or sent (V-TLS-2)
 		prm.dociofstatus = p.status;
 		prm.docnoids = p.restricted;
-		prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
+		prm.lstf = tempWritable(tempFile) ?
+			openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0) : 0;
 		if (!prm.lstf) {
 			error = "temporary file could not be written";
 			return false;

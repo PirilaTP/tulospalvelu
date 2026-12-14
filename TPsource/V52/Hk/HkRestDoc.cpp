@@ -62,6 +62,19 @@ tulostusparamtp docPrm;
 
 // The restricted columns switched off in a global field list and restored
 // (as in Juk/VRestDoc.cpp); used under print_CriticalSection.
+// openprfile shows an error dialog when the file cannot be opened. On the
+// worker thread the dialog would wait for the operator while the print lock
+// is held, so the file is checked first without one (review of PR #118,
+// finding 3).
+bool tempWritable(const wchar_t *path)
+{
+	FILE *f = _wfopen(path, L"wb");
+	if (!f)
+		return false;
+	fclose(f);
+	return true;
+}
+
 struct FieldMask {
 	std::vector<std::pair<FldFrmtTp *, int> > saved;
 	void hide(FldFrmtTp *flds, int n)
@@ -327,7 +340,8 @@ bool hkTulosHtml(const HkDocParams &p, const wchar_t *tempFile, std::string &htm
 		prm.docsink = p.sink ? &sink : 0;
 		FilterBuffers buf;
 		setFilters(prm, p, buf);
-		prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
+		prm.lstf = tempWritable(tempFile) ?
+			openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0) : 0;
 		if (!prm.lstf) {
 			error = "temporary file could not be written";
 			return false;
@@ -393,14 +407,7 @@ bool hkTulosPdf(const HkDocParams &p, const wchar_t *printer, const wchar_t *tem
 		PRFILE *pf = prm.lstf;
 		// The printer rows (prttulos) read the global field lists by field
 		// id, not tulprm->p_fld: the restricted columns are switched off
-		// there for the build and restored at the end of the scope, under
-		// print_CriticalSection (V-TLS-6).
-		FieldMask mask;
-		if (p.restricted) {
-			mask.hide(prtflds, n_prtflds);
-			mask.hide(prtfldsm, n_prtfldsm);
-			mask.hide(prtflds1, n_prtflds1);
-		}
+		// there for the build under tall_CriticalSection below (V-TLS-6).
 		// Print state shared with the program's own prints (globals of
 		// HkTulostus.cpp): kept as they were.
 		PrintStateKeep keep;
@@ -424,6 +431,16 @@ bool hkTulosPdf(const HkDocParams &p, const wchar_t *printer, const wchar_t *tem
 		{
 			rest::CsGuard tallLock(&tall_CriticalSection);
 			DWORD tLock = GetTickCount();     // lockMs: held, the wait not included
+			// The restricted columns are switched off in the program's global field
+			// lists only under tall_CriticalSection, which the automatic file output
+			// holds while it reads them (review of PR #118, finding 1). Restored
+			// before the lock is left.
+			FieldMask mask;
+			if (p.restricted) {
+				mask.hide(prtflds, n_prtflds);
+				mask.hide(prtfldsm, n_prtfldsm);
+				mask.hide(prtflds1, n_prtflds1);
+			}
 			if (onLock)
 				onLock(ctx, false);
 			INT l = 0, sv = 0;
@@ -546,7 +563,8 @@ bool hkTulosIof(const HkIofParams &p, const wchar_t *tempFile, std::string &xml,
 		prm.vainluku = true;          // nothing is saved or sent (V-TLS-2)
 		prm.dociofstatus = p.status;
 		prm.docnoids = p.restricted;
-		prm.lstf = openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0);
+		prm.lstf = tempWritable(tempFile) ?
+			openprfile((wchar_t *)tempFile, -1, 1, 0, (char *)&prm.merkit, 0) : 0;
 		if (!prm.lstf) {
 			error = "temporary file could not be written";
 			return false;
