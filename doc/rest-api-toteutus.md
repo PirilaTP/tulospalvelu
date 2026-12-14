@@ -3149,5 +3149,8 @@ Omistajan päätökset, vahvistettu 2026-12-14 ehdotusten mukaisina (V-KUO-5a p�
      kuittausviive ei muuttunut. Suurta sarjaa ei kaapata osissa, joten tulostusputken käyttö ei
      muutu.
 
-Kuormitustyökalun raportti (`Tests/load/LoadTest.java`) tarkistaa yhä vanhat rajat (PDF 5 s,
-lukko 50 ms) eikä tunne sarjan kokoa, joten se merkitsee nämä ajot edelleen FAIL-tilaan.
+Kuormitustyökalun raportti (`Tests/load/LoadTest.java`) tarkistaa päätösten mukaiset rajat.
+Ohjelma ilmoittaa muodostus- ja lukkoajat suurimpina arvoina kaikista sarjoista, joten raja
+valitaan kilpailun suurimman sarjan mukaan: PDF alle 10 s, jos sarjassa on yli 1000 kilpailijaa
+tai joukkuetta, ja viestissä PDF-kaappauksen lukko enintään 63 ms, jos lisäksi tulosvirta on
+käynnissä (`-Stream`). Muuten rajat ovat 5 s ja 50 ms. Aiempia raportteja ei ole tehty uudelleen.

@@ -610,7 +610,14 @@ public class LoadTest {
             } else {
                 r.append("| cached document 95 % < 100 ms | no cached answers | not measured |\n");
             }
-            Object[][] limits = {{"html", 1000L, "new HTML (build) < 1 s"}, {"pdf", 5000L, "new PDF (capture and replay) < 5 s"},
+            // Build and lock times are maxima over all classes, so the limits follow the largest
+            // class of the competition. Decision 140: PDF < 5 s up to 1000 entries, < 10 s above.
+            int largest = classSize.isEmpty() ? 0 : classSize.get(largestClass());
+            boolean bigClass = largest > 1000;
+            Object[][] limits = {{"html", 1000L, "new HTML (build) < 1 s"},
+                    {"pdf", bigClass ? 10000L : 5000L, bigClass
+                            ? "new PDF (capture and replay) < 10 s (largest class " + largest + " > 1000, decision 140)"
+                            : "new PDF (capture and replay) < 5 s"},
                     {"iof", 10000L, "IOF XML of the whole competition < 10 s"}};
             for (Object[] l : limits) {
                 long[] v = docMax.get((String) l[0]);
@@ -624,14 +631,30 @@ public class LoadTest {
                         .append(d ? "ok" : "FAIL").append(" |\n");
             }
             long docLock = -1;
-            for (String f : new String[]{"html", "json", "pdf"}) {
+            for (String f : new String[]{"html", "json"}) {
                 long[] v = docMax.get(f);
                 if (v != null && v[2] > 0) docLock = Math.max(docLock, v[1]);
+            }
+            // Decision 141: the relay PDF capture of a class over 1000 teams during the result
+            // stream may hold the lock up to 63 ms (measured); otherwise the limit is 50 ms.
+            long[] pv = docMax.get("pdf");
+            long pdfLock = pv != null && pv[2] > 0 ? pv[1] : -1;
+            long pdfLockLimit = relay && bigClass && !stream.isEmpty() ? 63 : 50;
+            if (pdfLockLimit == 50) {
+                docLock = Math.max(docLock, pdfLock);
+                pdfLock = -1;
             }
             if (docLock >= 0) {
                 boolean d = docLock <= 50;
                 ok &= d;
-                r.append("| lock held in one class capture <= 50 ms (HTML, JSON, PDF) | ").append(docLock)
+                r.append("| lock held in one class capture <= 50 ms (HTML, JSON").append(pdfLock >= 0 ? "" : ", PDF")
+                        .append(") | ").append(docLock).append(" ms | ").append(d ? "ok" : "FAIL").append(" |\n");
+            }
+            if (pdfLock >= 0) {
+                boolean d = pdfLock <= pdfLockLimit;
+                ok &= d;
+                r.append("| lock held in one PDF capture <= ").append(pdfLockLimit)
+                        .append(" ms (relay, class over 1000 teams, result stream; decision 141) | ").append(pdfLock)
                         .append(" ms | ").append(d ? "ok" : "FAIL").append(" |\n");
             }
             long[] io = docMax.get("iof");

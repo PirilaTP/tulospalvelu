@@ -49,7 +49,10 @@ cd TPsource\V52\Tests\load
 
 A document answer counts as cached when its `X-Result-Version` was already returned for the same
 path. The report checks the limits of V-KUO-5a with the build and lock times of `status/api`
-(`documents`). `-NoDocuments` leaves the document clients out (report `...-nodocs`) for a
+(`documents`). These are maxima over all classes, so the limits follow the largest class: the PDF
+limit is 10 s instead of 5 s when it has over 1000 entries (decision 140), and in a relay with
+such a class and `-Stream` the PDF capture may hold the lock 63 ms instead of 50 ms (decision 141).
+`-NoDocuments` leaves the document clients out (report `...-nodocs`) for a
 comparison. The PDF lists need the printer "Microsoft Print to PDF". Run on mains power: on
 battery the times of one run can be several times longer.
 
