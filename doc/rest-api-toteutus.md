@@ -43,10 +43,12 @@ ViestiMaali, ViestiLuenta) kääntyvät MSVC:llä muutosten jälkeen (V-ARK-7).
 
 Päätökset, jotka ohjaavat toteutusta: K25 (C++ sovelluksen sisällä), K30 (käyttäjät vain
 edustapalvelimen kautta, erillään tulospalveluverkosta), K21 (vain HkKisaWin ja ViestiWin).
-Avoimet: K26, K28, K29 (vaatimukset luku 13). K31 päätettiin 2026-12-14: syötön vastaus
-lähtee heti, kun muutos on tallennettu rajapintakoneelle ja lähtevään jonoon. K27 päätettiin 2026-12-14: `E`-tilan saa
-purkaa aina. K23 päätettiin 2026-12-14: viimeisin lähtöaika
-voittaa, eli syötetty aika korvaa leiman ajan ja myöhempi lähtöleima syötetyn ajan.
+Avoimet: K26 ja K28 (vaatimukset luku 13). Päätetty 2026-12-14:
+- K23: viimeisin lähtöaika voittaa, eli syötetty aika korvaa leiman ajan ja myöhempi lähtöleima
+  syötetyn ajan.
+- K27: `E`-tilan saa purkaa aina.
+- K29: DNS-rajapinnan sopimus (`…/dns`, `…/open`, `/ping`) otetaan osaksi `v1`:tä.
+- K31: syötön vastaus lähtee heti, kun muutos on tallennettu rajapintakoneelle ja lähtevään jonoon.
 
 ## 2. Tehdyt tiedostot
 

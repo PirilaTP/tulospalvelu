@@ -15,7 +15,7 @@
 > Perustuu koodin nykytilaan haarassa `main` (f7fe553), haaraan
 > `feature/sportident-reader` (51a17a3, luku 2.4; havainnot `doc/sportident-review-items.md`) ja haaraan
 > `origin/poc-on-crossplatform-compilation-and-network-level-java-support` (5027805, luku 2.5, luku 3.1).
-> Päätökset K1–K25, K27, K30–K33 on päivitetty (luku 10), avoimet kysymykset K26, K28 ja K29 (luku 13). Palvelun versio ja rajapintakuvaukset: luku 5.12. Käyttöönottomalli, edustapalvelin (Caddy) ja CIS- ja Tilannekuva-selainsovellusten jakelu: luku 9.6 (K24). Sanomien kartoitus: `doc/sanomat-ja-tiedonsiirto.md`. Välimuisti ja kuormitustesti: luvut 9.3–9.4. Tulosluettelot (HTML, JSON, PDF, IOF XML): luku 5.11, niiden välimuisti luku 9.5. Polut ja kenttänimet ovat ehdotuksia.
+> Päätökset K1–K25, K27 ja K29–K33 on päivitetty (luku 10), avoimet kysymykset K26 ja K28 (luku 13). Palvelun versio ja rajapintakuvaukset: luku 5.12. Käyttöönottomalli, edustapalvelin (Caddy) ja CIS- ja Tilannekuva-selainsovellusten jakelu: luku 9.6 (K24). Sanomien kartoitus: `doc/sanomat-ja-tiedonsiirto.md`. Välimuisti ja kuormitustesti: luvut 9.3–9.4. Tulosluettelot (HTML, JSON, PDF, IOF XML): luku 5.11, niiden välimuisti luku 9.5. Polut ja kenttänimet ovat ehdotuksia.
 > Työn seuranta: GitHub-issue [#97](https://github.com/PirilaTP/tulospalvelu/issues/97) (kattoissue, vaiheet 0–5 ali-issueina).
 > Kenttänimet, polut ja OpenAPI-/AsyncAPI-dokumentaatio ovat englanniksi. Tämä vaatimusdokumentti on suomeksi.
 >
@@ -160,7 +160,7 @@ VAIN_TULOST ja KILPT on toteutettu.
 **K25:n jälkeen:** rajapinta toteutetaan sovelluksen sisällä C++:lla (luku 10), joten haaran
 Java-toteutusta ei käytetä rajapinnan pohjana. Haaran havainnot sovelluksen protokollasta ovat
 silti voimassa (luku 3.1), ja sen testityökaluja ja aineistoa voi käyttää testeissä (V-KUO-1,
-V-KUO-6). DNS-rajapinnan sopimuksen yhteensopivuus on edelleen avoin (K29).
+V-KUO-6). DNS-rajapinnan sopimus otetaan osaksi `v1`:tä (K29, luku 7.4).
 
 ### 2.6 Auditoinnin havainnot, jotka koskevat rajapintaa
 
@@ -584,7 +584,7 @@ oikein. Ennen toteutusta päätepisteet palauttavat 501.
 
 Haaran `webadmin` tarjoaa jo polkua `/api/v1` käyttävän rajapinnan (`webadmin/API.md`), jota
 DNS-lähtöpaikkasovellus käyttää. Jotta sama `v1` ei sisällä kahta eri sopimusta, seuraavat
-vaatimukset ottavat sen osaksi tätä määritystä. Vahvistus on avoin (K29).
+vaatimukset ottavat sen osaksi tätä määritystä (K29, päätetty 2026-12-14).
 
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
@@ -947,8 +947,9 @@ jaetaan omana pakettinaan.
 | — | Luonnos 14: auditointirekisterin avoimet havainnot viety vaatimuksiin viittauksina (luku 2.6; V-VKA-1/4, V-STA-1, V-TLS-4, V-JUL-4, V-ARK-6, V-VM-14/16/20). |
 | K25 | Rajapinta toteutetaan sovelluksen sisällä C++:lla (HkKisaWin ja ViestiWin, luku 9.2). Erillistä Java-sovellusta (`pirila-comm`, haara `poc-…`) ei käytetä. Perusteet: sijalaskentaa ja tilastoja ei toteuteta kahteen paikkaan (arvio 2–3 kuukautta lisätyötä), ja laskentasääntöjen muutokset (esim. rinnakkaisosuudet, #56) näkyvät rajapinnassa ilman erillistä päivitystä. Seuraus: lukitusriski hallitaan vaatimuksilla V-SUO-1, V-VM-* ja V-ARK-6, ja luvun 3.1 vaatimukset koskevat sovelluksen omaa tiedonsiirtoa. |
 | K27 | `E`-tilan (ei lähtenyt) saa purkaa aina (päätetty 2026-12-14): `DELETE …/dns` ja `POST …/open` palauttavat kilpailijan avoimeksi, kun tila on `E`, riippumatta siitä, onko merkintä tehty rajapinnan kautta, käsin tai muulla tavalla, eikä `force`a tarvita. Tämä vastaa haaran toteutusta (myöhästynyt lähtijä tulee lähtöön). Aiempi luonnoksen sääntö (vain rajapinnan merkintä tai `force=true`) poistuu. |
+| K29 | Haaran `webadmin` DNS-rajapinnan sopimus otetaan osaksi `v1`:tä (päätetty 2026-12-14): `POST /api/v1/competitors/{bib}/dns`, `POST /api/v1/competitors/{bib}/open`, `GET /api/v1/ping` ja niiden vastausmuoto (luku 7.4, V-SYO-22–25). Näin `v1`:ssä on yksi sopimus, ja DNS-lähtöpaikkasovellus toimii rajapinnan kanssa muuttamatta. Syötön vastaus on V-SYO-22:n mukainen ja lähtee K31:n mukaisesti heti, kun muutos on tallennettu ja jonossa. |
 | K30 | Rajapinta julkaistaan käyttäjille edustapalvelimen avulla, ja käyttäjät rajataan pois varsinaisesta tulospalveluverkosta (V-SEC-6, V-PRX-1/2, luku 3). |
-| K31 | Syötön vastaus ei odota pääkoneen kuittausta (päätetty 2026-12-14). Vastaus lähtee heti, kun muutos on tallennettu rajapintakoneelle (`tallenna`) ja lähtevään jonoon (`laheta`), kuten sovelluksen nykyisessä polussa. Virheet 502 (`peer_rejected`) ja 504 (`ack_timeout`) poistuvat vaatimuksista. Asetukset `entry.retries` ja `entry.ack_timeout_s` jäävät tarpeettomiksi: nykyinen koodi (`Tp/RestConfig.cpp`) ja esimerkki `doc/api/deploy/restapi.xml` sisältävät ne vielä, ja ne poistetaan syötön toteutuksen yhteydessä vaiheessa 5. Vastaus kertoo siis, että muutos on tallennettu ja jonossa, ei sitä, että pääkone on hyväksynyt sen. Jos pääkone myöhemmin korvaa muutoksen, se näkyy replikoinnin kautta tietueessa ja tapahtumissa. Vastauksen tilakoodi ja kentät määritellään vaiheessa 5 V-SYO-22:n sopimuksen mukaisesti (K29). Hylkäykset ennen tallennusta (503 `stale_replica`, V-SYO-7, 409) säilyvät. |
+| K31 | Syötön vastaus ei odota pääkoneen kuittausta (päätetty 2026-12-14). Vastaus lähtee heti, kun muutos on tallennettu rajapintakoneelle (`tallenna`) ja lähtevään jonoon (`laheta`), kuten sovelluksen nykyisessä polussa. Virheet 502 (`peer_rejected`) ja 504 (`ack_timeout`) poistuvat vaatimuksista. Asetukset `entry.retries` ja `entry.ack_timeout_s` jäävät tarpeettomiksi: nykyinen koodi (`Tp/RestConfig.cpp`) ja esimerkki `doc/api/deploy/restapi.xml` sisältävät ne vielä, ja ne poistetaan syötön toteutuksen yhteydessä vaiheessa 5. Vastaus kertoo siis, että muutos on tallennettu ja jonossa, ei sitä, että pääkone on hyväksynyt sen. Jos pääkone myöhemmin korvaa muutoksen, se näkyy replikoinnin kautta tietueessa ja tapahtumissa. Vastauksen tilakoodi ja kentät ovat V-SYO-22:n mukaiset (K29). Hylkäykset ennen tallennusta (503 `stale_replica`, V-SYO-7, 409) säilyvät. |
 | K32 | Edustapalvelin tarjoaa kehittäjäsivun `/developer` (englanniksi, rajapinnat ja käyttöoikeudet sekä ohje sovelluksen lisäämiseen), sovellusportaalin `/portal` (kaikki asennetut sovellukset automaattisesti) ja asennushakemiston `/app/<nimi>/`, johon kaikki selainsovellukset asennetaan. Esimerkiksi tehdään sovellus `mobile-status`. Edustapalvelimen tiedostot ja asetukset jaetaan omana pakettinaan ohjelmien rinnalla (luku 9.6.6, V-PRX-19–26). |
 | K33 | Konfiguraation oletukset ovat turvalliset: `server.bind_address=127.0.0.1` ja `auth.anonymous_roles=public`. Käynnistyksessä varoitetaan, jos rajapinta kuuntelee muuta kuin loopback-osoitetta ja ilman avainta saa muunkin roolin kuin `public`. Peruste: pull requestin #113 katselmointi (2026-12-02); ilman `<server>`-osaa kirjoitettu `restapi.xml` kuunteli kaikissa liittymissä, myös ajanottoverkossa (V-SEC-6, H-033, H-061, H-071, H-072). Korvaa V-KONF-2:n aiemmat oletukset `0.0.0.0` ja `public, commentator` (V-KONF-2, V-AUT-3). |
 | — | Välimuistin täyttö ja muutosten ilmoitus perustuvat SQL-viennin kuvioon (kytkentä `write(d, 1)`-polkuun, taustasäie, alkulataus läpikäynnillä), mutta kiertopuskurin tilalla on likaisten joukko, ja tapahtumat kirjataan synkronisesti omaan puskuriinsa (9.3.1, V-VM-13…20). MySQL-peiliä ei käytetä lähteenä. |
@@ -1037,4 +1038,3 @@ GET /api/v1/safety/changeover?class=H21          (rooli: safety, viesti)
 |---|---|---|
 | K26 | Mikä on instanssin alkutilan lähde: kopio `KILP.DAT`-tiedostosta vai täyssynkronointi pääkoneelta KILPT-sanomilla (V-VKA-2)? | V-VKA-2, V-API-10 |
 | K28 | Käytetäänkö EXTRA-sanoman checkpointia `punch`-tapahtuman lähteenä (V-WS-6d)? | V-WS-6, K16, K22 |
-| K29 | Otetaanko haaran DNS-rajapinnan sopimus (`POST …/dns`, `POST …/open`, `GET /ping`, vastausmuoto) osaksi `v1`:tä sellaisenaan (luku 7.4)? DNS-sovellus käyttää sitä jo. | V-SYO-22–25 |
