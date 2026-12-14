@@ -1801,3 +1801,28 @@ Järjestys:
 Katselmoija ei tarkistanut JSON-lukijan sisustaa, ratatietojen lukemista ilman lukkoa ratojen
 uudelleentuonnin aikana, käynnistääkö kortin luku aina mallin uudelleenrakennuksen eikä
 havainnon R4 viestin puolta (tarkistettu yllä). Ne jäävät avoimiksi kysymyksiksi.
+
+### 11.7 Tehdyt korjaukset (#116, 2026-12-14)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A). Tehtävät ovat luvun 11.6 mukaiset.
+
+| Tunnus | Havainto | Commit | Mitä muuttui | Testi |
+|---|---|---|---|---|
+| KH-13 | R6 | `6a31fb5` (`feature/rest-api`), yhdistetty `40c2073` | `connThread` jaettiin: `connServe` palvelee yhteyttä, ja `connThread` sieppaa sen läpi tulevat poikkeukset ja sulkee vain kyseisen yhteyden. `acceptThread` antaa kunkin soketin `acceptOne`lle, joka vapauttaa soketin ja yhteysolion poikkeuksessa; kuuntelu jatkuu. Lokiin `error thread <kohta> <osoite> <syy> (n in total)`, ensimmäinen ja joka sadas. Vaiheen 3 haarassa sama muutos tehtiin `CsGuard`-versioon, ja WebSocket-silmukka on `connServe`n sisällä. Kattaa yhdistettynä myös #118:n katselmoinnin kohdan 2. | `RestServerTest`: lokikutsu heittää kerran yhteyssäikeessä ja hyväksymissäikeessä. Ilman korjausta testiprosessi kaatui (`Unhandled SEH exception`). |
+| KH-14 | R3 | `53a8db3` | `EventBuffer::query` asettaa `gap`-tiedon, kun `since` on puskurin viimeistä suurempi; WebSocket-tilaus jatkaa aina, kun `since` poikkeaa istunnon kursorista, joten aukkoviesti lähtee. CIS ja kojelauta lataavat jo aukkoviestistä tilan uudelleen, joten niitä ei muutettu. Muuttaa ratkaisua 28. | `RestEventsTest`, `RestWsServiceTest` (edellä oleva `since`, sen jälkeen uudet tapahtumat; `since` = kursori). |
+| KH-15 | R5 | `4d53d53` | Päätös 144: tilaus, jossa olisi yli 200 rastia ja sarjaa yhteensä, saa virheen `invalid_parameter`, ja tilaus jää ennalleen. Yli 20 asiakkaan viestiä sekunnissa sulkee yhteyden koodilla 1008 (`too many messages`); tahti tarkistetaan ennen kuin mikään ottaa lukkoa. V-WS-7 ja `asyncapi.yaml` päivitetty. | `RestWsServiceTest`: tasan 200 sallitaan, 201 hylätään, poiston jälkeen tilaa on taas; 21 viestiä sekunnissa sulkee, 20 sekunnissa ei. |
+| KH-16 | R1 | `ec95cf1` | Päätös 142: henkilökilpailun juoksija ilman omaa ja sarjan lähtöaikaa, joka ei ole maalissa eikä tilassa E, K, H, P tai V, on maastossa epäselvänä (`start_unknown`), `running_ms` ja `running_time` ovat `null`. Ei ennen kilpailun nollahetkeä (kun malli tietää päivän ja nollahetken). Viestin juoksija ilman lähtöä odottaa edelleen vaihtoa. Kojelauta näyttää syyn ("lähtöaika puuttuu"). V-TUR-4 (c) ja `openapi.yaml` päivitetty. | `RestSafetyTest`: tila, yhteenveto ja maastossa-lista; maalissa ja E ennallaan; ennen nollahetkeä ei maastossa. |
+| KH-17 | R2 | `ec95cf1` | Lukumalliin tallennetaan ohjelman nollahetki (`t0`, `zeroClockMs`). `SafetyClock` laskee nykyhetken nollahetkestä kilpailupäivänä, ja kellonaika tulkitaan 24 tunnin sisälle nollahetken jälkeen kuten ohjelman omat tulokset (`NORMTULOS`). Ilman päivää tai nollahetkeä käytetään vanhaa 12 tunnin sääntöä. Selvitys: ohjelman sisäiset ajat ovat kellonaikoja suhteessa `t0`:aan ilman päivämäärää (`NORMKELLO` ±12 h, `NORMTULOS` 0–24 h). | `RestSafetyTest`: 13 h maastossa (vanha sääntö antoi "ei lähtenyt"), keskiyön ylitys, ennen nollahetkeä, viesti alkaa 23.00 ja tarkastellaan 11.30 seuraavana päivänä. |
+| KH-18 | R4 | `60bc525` | Päätös 143: `stale` on `true`, kun mallin viimeisin rakennus epäonnistui tai kilpailu on muuttunut mallin rakentamisen jälkeen ja malli on vanhempi kuin `safety.stale_s`. Muuttumattoman datan malli pysyy tuoreena, joten hiljainen jakso ei merkitse tilannekuvaa vanhentuneeksi. Sama HK:ssa ja viestissä. V-TUR-9 ja `openapi.yaml` päivitetty; yhteys pääkoneeseen (V-VKA-3) puuttuu yhä. | `RestSafetyTest`: `safetyStale`-tapaukset ja `stale` vastauksessa. |
+
+**Ajetut testit** (`feature/rest-api-phase3`, `60bc525`): REST-testit MSVC:llä 237/237 ja g++:lla
+kolmella tavalla (tavallinen, ASan+UBSan, `-funsigned-char -fshort-wchar`) 220/220; vaiheen 1
+haarassa MSVC 114/114. `kuvaukset.py tarkista` ja `paketoi.py tarkista` ok, `proxy/tools/e2e.py`
+58/58. GUI-ohjelmat (DBboxm, Tputil, HkKisaWin, ViestiWin) kääntyvät bcc32:lla (`build-gui.ps1`).
+
+**Ei ajettu:** kuormitustesti (KH-15:n tahtiraja ei koske kuormitustyökalun asiakkaita, jotka
+tilaavat kerran), GUI-ohjelmien ajotesti oikealla kilpailulla, vapaan lähdön ja leimauslähdön
+kilpailu (KH-16:n tilanne on testattu vain mallin tasolla) sekä vaiheiden 2 ja 4 haarojen testit
+yhdistämisen jälkeen erikseen (vaihe 4: luku 12).
+
+Ratkaisu 28 muuttuu: puskuria edellä oleva asiakas saa nyt `gap`-merkinnän (KH-14).
