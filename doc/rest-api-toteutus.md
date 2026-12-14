@@ -33,7 +33,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
-| 5 | Aloittamatta. |
+| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja päätettävät asiat (13.1–13.4). Koodia ei vielä ole. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -3404,3 +3404,138 @@ Ajetut testit:
 | GitHub CI, `b66a19f` | konsoli, g++, proxy ja build läpi; GUI ja deploy ohitettu |
 
 Ainoa sopimustestin varoitus on tunnettu puute: `status/connections` vastaa 503 `not_available`.
+
+## 13. Vaihe 5 (tietojen syöttö): aloitus
+
+Kirjattu 2026-12-15. Luvut 13.1 ja 13.2 kuvaavat nykyistä koodia (laji A, luettu revisiosta
+`961b16c`). Luvut 13.3 ja 13.4 kuvaavat suunniteltua työtä (laji E). Vaiheen 5 koodia ei ole
+vielä tehty.
+
+### 13.1 Lähtötilanne
+
+- Haara `feature/rest-api-phase5` tehtiin commitista `961b16c`, joka on vaiheen 4 haaran kärki
+  (pull request #118). Vaihe 4 on tarkistettu issueta #117 vasten (luku 12.18).
+- Vaiheen ali-issue on #125 (epicin #97 alla, tehty 2026-12-15).
+- Vaiheen 5 sisältö epicissä #97 ja vaatimusten luvussa 7:
+  - *ei lähtenyt* ja avoimeksi palautus (V-SYO-1, -2, -11, -22, -25)
+  - uusi lähtöaika (V-SYO-3, -3a, -3b, -4)
+  - kortin vaihto (V-SYO-13–15)
+  - ammunnan sakot (V-SYO-16–18)
+  - viestin osuuden juoksijan tiedot (V-SYO-19–21)
+  - yhteiset vaatimukset: optimistinen lukitus (V-SYO-5), tallennus ohjelman omalla polulla
+    (V-SYO-6), yhteysvaatimus (V-SYO-7), audit-loki (V-SYO-8), tapahtumat (V-SYO-9),
+    käyttöönotto asetuksella (V-SYO-10) ja toimintokohtaiset oikeudet (V-SYO-12)
+  - rajapintakoneen kirjoituspolku (V-VKA-1–5) ja `GET /api/v1/ping` (V-SYO-23)
+- Päätökset, jotka ohjaavat vaihetta (vaatimukset luku 10):
+  - K23: viimeisin lähtöaika voittaa.
+  - K27: `E`-tilan saa purkaa aina.
+  - K29: DNS-rajapinnan sopimus on osa `v1`:tä.
+  - K31: vastaus lähtee, kun muutos on tallennettu ja jonossa.
+  - K14: uusi lähtöaika vain väliaikalähdössä.
+- Avoimet kysymykset: K26 (instanssin alkutilan lähde, V-VKA-2) koskee vaihetta. K28 ei koske.
+- Valmiina aiemmista vaiheista:
+  - Rooli `entry` (`ROLE_ENTRY`, `Tp/RestAuth.h`).
+  - Asetukset `entry.enabled`, `allow_force`, `operations` ja `max_stale_s` jäsennetään jo
+    (`EntryConfig`, `Tp/RestConfig.h`).
+  - Avain luetaan sekä `Authorization: Bearer`- että `X-Api-Key`-otsakkeesta
+    (`extractKey`, `Tp/RestAuth.cpp`), joten DNS-sovelluksen avaintapa toimii.
+  - Tapahtumapuskuri ja WebSocket-tapahtumat (`status`, `correction`), lukumallit ja ETag
+    vastauksille.
+- Puuttuu:
+  - Syöttöreittejä ei ole reittitaulukossa (`Tp/RestRouter.cpp`), eikä niitä ole kuvattu
+    OpenAPI-kuvauksessa.
+  - Avainkohtaista rajausta `entry_ops` ei jäsennetä, eikä oikeutta `entry:force` ole.
+  - Yhteystilaa ei seurata: `status/connections` vastaa 503 `not_available`, eikä vertaisen
+    vaihetta, tietuemäärää tai viimeisen sanoman aikaa ole saatavilla (V-VKA-1–3).
+  - Audit-lokia ei ole.
+  - Kilpailijakohtaista, tietueen sisällöstä johdettua ETagia ei ole (V-SYO-5, V-VKA-4 c).
+  - Asetukset `entry.retries` ja `entry.ack_timeout_s` ovat yhä mukana, vaikka K31 poisti niiden
+    tarpeen.
+- Avoimet auditointihavainnot (laji C), jotka koskevat syöttöpolkua:
+  - H-007: `tark_kilp` lukee tietueen ennen lukkoa, joten paikallinen muutos voi kumoutua.
+  - H-016: replikoinnissa viimeksi saapunut voittaa.
+  - H-022 ja H-023: tietuenumeron ja vaiheen tarkistukset vastaanotossa puuttuvat.
+  - H-009: `add_sakko` pitää lukkoa `SendMessage`-kutsun ajan.
+  - H-010: lukitsemattomia `tallenna`-kutsuja.
+  - H-011: emit-tiedosto kirjoitetaan ilman lukkoa.
+  - H-027 ja H-028: TCP-yhteyksien viat.
+
+  Vaihe ei korjaa näitä. Se dokumentoi niistä seuraavat jäännösriskit (V-VKA-4) ja välttää
+  pahentamasta niitä.
+
+### 13.2 Kytkentäkohdat revisiossa `961b16c`
+
+- **Tallennus (HK):** `kilptietue::tallenna(d, comtarfl, kielto, pakota_lah, entkilp)`
+  (`Hk/HkDat.cpp`).
+  - Arvolla `kielto = -1` kyselyt ja virheikkunat ovat pois päältä (`kysyfl = 0`), ja muutos
+    lähetetään silti normaalisti (`laheta(..., kielto = 0, ...)`). Samaa tilaa käyttävät emit-
+    käsittely (`Hk/HkEmit.cpp`) ja automaattiset toiminnot. Syötöt käyttävät sitä.
+  - Samassa tilassa `tallenna` siirtää kortin toiselta kilpailijalta kysymättä. Siksi rajapinnan
+    on tarkistettava kortin haltija itse ennen tallennusta (`bdg2kno`, V-SYO-14).
+- **Tilan ja ajan asetus (HK):**
+  - *ei lähtenyt*: `set_tark(L'E', pv)`, kuten käyttöliittymässä (`cbHk/UnitEmit.cpp`,
+    `UnitKilpailijatiedot.cpp`).
+  - lähtöaika: `tall_laika`
+  - sakot: `tall_asakot` (`Hk/HkSak.cpp`). Polku `add_sakko` liittyy H-009:ään, eikä rajapinta
+    käytä sitä.
+- **Viesti:** vastaavat funktiot ovat tiedostoissa `Juk/VDef.h`, `Juk/vdat.cpp` ja
+  `Juk/vkilp.cpp`: osuuden tila, kortit (`ostiet[os].badge`), sakot (`ampsakot`) ja nimi
+  (`osrec::setNimi`). Ne selvitetään erän 2 alussa.
+- **Korttihakemisto:** `bdg2kno`, `addbadge` ja `rembadge` (`Hk/HkDat.cpp`, `Juk/vdat.cpp`).
+- **Yhteystila:** tiedonsiirron tila on `Tp/TpComY.cpp`:ssä (`comopen`, yhteyskohtaiset liput
+  ja vastaanottosäikeet). Vertaisen vaihe tulee ALKUT-kättelyssä. Mistä viimeisen sanoman aika
+  ja vertaisen `nrec` saadaan luotettavasti, selvitetään erässä 1.
+- **DNS-sopimus:** `webadmin/API.md` ja `DnsApiController.java` haarassa
+  `upstream/poc-on-crossplatform-compilation-and-network-level-java-support`.
+  - `409`-vastauksen runko on sama kuin onnistuneen: `kilpno`, `name`, `status`, `changed`
+    ja `message`. Se poikkeaa V-SYO-24:n virherungosta `{"error", "message"}` (päätös 149).
+  - Sopimuksen `502` (pääkone hylkäsi) poistui K31:n myötä.
+
+### 13.3 Ehdotettu eräjako
+
+| Erä | Sisältö | Vaatimukset |
+|---|---|---|
+| 1. Kirjoituspolun perusta | asetukset ja oikeudet (`entry_ops`, `entry:force`, `entry.enabled`); yhteystila ja `status/connections`; `ping`; rajapintakoneen tarkistukset (`not_ready`, `stale_replica`, `stage_mismatch`); yhteinen kirjoitusapu (lukko → `GETREC` → muutos → `tallenna(…, kielto = -1)`); tietueen ETag ja `If-Match`; audit-loki ja `GET /api/v1/audit`; `entry.retries`- ja `entry.ack_timeout_s`-asetusten poisto | V-SYO-5–8, -10, -12, -23, -24; V-VKA-1–5 |
+| 2. Ei lähtenyt ja avoin | `POST …/dns`, `DELETE …/dns`, `POST …/open`; viestin osuus; erätoiminto `POST /api/v1/dns`; `status`-tapahtuma; DNS-sovelluksen sopimus | V-SYO-1, -2, -9, -11, -22, -25 |
+| 3. Uusi lähtöaika | `PUT …/start-time`; väliaikalähdön ja ristiriitojen tarkistukset; `start_change`-tapahtuma ja `previous_source` | V-SYO-3, -3a, -3b, -4 |
+| 4. Kortin vaihto | `PUT …/badge` (HK ja viestin osuus); haltijan ja luetun kortin tarkistus; vaiheet; `competitor_update` | V-SYO-13–15 |
+| 5. Ammunnan sakot | `PUT …/penalties` ja `…/penalties/{n}` (HK ja viesti); tarkistukset; `penalty`-tapahtuma | V-SYO-16–18 |
+| 6. Viestin juoksijatiedot | `PUT /api/v1/teams/{bib}/legs/{leg}/runner`; merkistö ja pituus | V-SYO-19–21 |
+| 7. Viimeistely | OpenAPI ja AsyncAPI; sopimustestit syötöille; ohjesivu; käyttöönotto-ohje (`entry`-asetukset ja avaimet); CHANGELOG; GUI-ajo kahdella koneella | V-SPEC, V-TST-2, V-DOK-2 |
+
+Jokaisessa erässä on yksikkötestit (MSVC ja g++), ydintestit tuotannon funktioille, jos niitä
+kutsutaan, ja GUI-käännös. Syöttöreitit ovat pois päältä, kunnes `entry.enabled` on asetettu
+(V-SYO-10). Rajapinta on siis edelleen oletuksena lukeva.
+
+### 13.4 Päätettävää ennen erää 1
+
+146. **Missä säikeessä syöttö tehdään.**
+     - Ehdotus: HTTP-yhteyden säikeessä `tall_CriticalSection`in alla, kuten tiedonsiirron
+       vastaanottosäie tekee jo. `tall`-lukko sarjallistaa syötöt.
+     - Vaihtoehto on oma kirjoitusjono ja säie, kuten dokumenteilla. Se lisäisi viivettä ja
+       monimutkaisuutta, eikä sitä tarvita, koska kirjoitus on lyhyt.
+147. **Pääkone vai rajapintakone.**
+     - V-VKA-4 (a) hylkää syötön, jos pääkoneelta ei ole tullut sanomaa `entry.max_stale_s`
+       sekunnin aikana. Pienessä kilpailussa rajapinta voi kuitenkin olla itse pääkoneella, jolloin
+       ylävirtaa ei ole.
+     - Ehdotus: uusi asetus `entry.source = replica | primary` (oletus `replica`).
+       - `replica`: V-VKA-1–4:n tarkistukset ovat voimassa.
+       - `primary`: tarkistukset ohitetaan, ja `ping` palauttaa `connected: true`.
+148. **K26, instanssin alkutila.**
+     - Ehdotus: kopio `KILP.DAT`-tiedostosta ja kilpailun asetuksista, kuten nyt.
+     - Täyssynkronointi KILPT-sanomilla jää pois tästä vaiheesta.
+     - Latauksen jälkeen tietuemäärää (`nrec`) verrataan vertaisen ALKUT-tietoon.
+149. **DNS-reittien virherunko.**
+     - Ehdotus: DNS-reittien 409-vastauksessa ovat sekä V-SYO-24:n kentät `error` (esim.
+       `state_conflict`) ja `message` että sopimuksen kentät `kilpno`, `name`, `status` ja
+       `changed: false`.
+     - Näin sekä DNS-sovellus että yleinen asiakas ymmärtävät vastauksen. Muut virheet noudattavat
+       V-SYO-24:ää.
+150. **Audit-loki.**
+     - Ehdotus: JSON-rivit tiedostoon `restapi-audit.log` kilpailuhakemistoon, kokoraja ja yksi
+       varatiedosto kuten pyyntölokissa.
+     - `GET /api/v1/audit` lukee muistissa pidettävät viimeiset 1000 riviä (`limit`, `since`).
+     - Loki ei sisällä avainta, vaan vain `client_id`:n.
+
+Sivuhuomio: epicin #97 vaiheen 4 tehtävälistassa Tilanne-ikkunan siirto lukumalliin (V-VM-11) on
+merkitty tehdyksi. Issuen #117 mukaan se kuitenkin jätettiin pois vaiheesta 4 (päätös 12.4/6).
