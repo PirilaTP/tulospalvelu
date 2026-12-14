@@ -3104,15 +3104,50 @@ akkuvirralla. Niissä viestin `standings` oli 305–332 ms myös ilman dokumentt
 vaihteli 119 ms:n ja 467 ms:n välillä. Verkkovirralla samat ajot antoivat 135–138 ms ja 103–176 ms.
 Kuormitusajot tehdään verkkovirralla; ajon alussa tarkistetaan virtatila.
 
-**Ei ajettu:** profiili proxy (Caddyn kautta) dokumenttien kanssa; HK:n ja viestin vertailuajo
-ilman rajapintaa (`-NoApi`) tällä kertaa.
+**Proxy-profiili (Caddyn kautta), ajettu 2026-12-12 klo 23.28–23.59.** Ajon tunnus `ea552ae`
+(sama ohjelma kuin `lockfix`). Ensimmäisessä sarjassa raskaat ajot (klo 23.33–23.45) olivat
+moninkertaisesti hitaampia myös ilman dokumentteja (HK `standings` 95 % 2,4 s, ohjelman suoritinaika
+100–126 % yhdestä ytimestä), ja lukumallin rakennus kesti 31 ms tavallisen 17 ms:n sijaan. Kone oli
+verkkovirrassa. Sama ajo heti uudelleen oli normaali (122 ms, suoritin 58 %), joten syy oli koneen
+tilapäinen hidastuminen eikä proxy tai koodi; syytä ei saatu selville jälkikäteen. Hitaat ajot
+hylättiin, ja ne ajettiin uudelleen (tunnus `ea552ae-b`) niin, että suorittimen suorituskykytaso
+(`PercentProcessorPerformance`) luettiin 5 sekunnin välein: 107 näytettä, yksikään alle 100 %:n.
+Kaikissa hyväksytyissä ajoissa virheitä 0 ja katkenneita yhteyksiä 0.
 
-Omistajan päätettäväksi:
+| Ajo (proxy) | `standings` 95 % | `safety/summary` 95 % | Välimuistista 95 % | Uusi HTML enint. | Uusi PDF enint. | IOF XML enint. | Lukko enint. (HTML/JSON/PDF) |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| HK, 100 sarjaa | 10 ms | 10 ms | 27 ms | 77 ms | 1,4 s | 313 ms | 16 ms |
+| HK, 3000 kilpailijan sarja, kaikki samaan | 70 ms | 30 ms | 22 ms | 22 ms | 2,5 s | 77 ms | 31 ms |
+| sama + tulosvirta | 128 ms | 116 ms | 93 ms | 24 ms | **5,6 s** | 105 ms | 47 ms |
+| sama + tulosvirta, ilman dokumentteja | 122 ms | 111 ms | – | – | – | – | – |
+| Viesti, 100 sarjaa | 12 ms | 15 ms | 39 ms | 37 ms | 1,7 s | 482 ms | 16 ms |
+| Viesti, 3000 joukkueen sarja + tulosvirta | 143 ms | 113 ms | **128 ms** | 62 ms | **5,2 s** | 151 ms | **62 ms** |
+| sama ilman dokumentteja | 130 ms | 101 ms | – | – | – | – | – |
+
+- Tulokset ovat samaa tasoa kuin suoraan ohjelmaan. Kuittausviive ei muuttunut dokumenttien kanssa
+  (HK 66 ms, viesti 37–38 ms), ja WebSocket-viiveen 95. persentiili oli 212–277 ms.
+- Samat rajat ylittyvät kuin suoraan ajettaessa: 3000 kilpailijan tai joukkueen PDF (5,2–5,6 s;
+  ilman tulosvirtaa 2,5 s), viestin PDF-kaappauksen lukko (62 ms) ja tällä kertaa viestin
+  välimuistivastaukset (128 ms; HK 93 ms). PDF:n toistoaika vaihtelee ajosta toiseen (2,4–5,5 s).
+- HK:n pahimmassa tapauksessa `standings` oli dokumenttien kanssa 128 ms ja ilman 122 ms; suoraan
+  ajettaessa ero oli 103 / 176 ms. Ero vaihtelee siis ajosta toiseen, ja suoran ajon havainto voi
+  osin johtua vaihtelusta.
+- Kevyet ajot (100 sarjaa) ovat ensimmäisestä sarjasta ilman suorittimen seurantaa. Niiden koko
+  kilpailun IOF XML:n lukkoaika (HK 235 ms, viesti 406 ms; suoraan 62 ja 140 ms) voi olla
+  hidastumisen vaikutusta, eikä sitä ole toistettu.
+
+**Ei ajettu:** HK:n ja viestin vertailuajo ilman rajapintaa (`-NoApi`) tällä kertaa.
+
+Omistajan päätökset, vahvistettu 2026-12-14 ehdotusten mukaisina (V-KUO-5a päivitetty):
 
 140. **PDF-raja 3000 kilpailijan sarjalle.** Raja 5 s ylittyy 0,2–0,5 s. Aika kuluu Windowsin
-     PDF-tulostimessa lukkojen ulkopuolella, eikä se vaikuta ajanottoon. Ehdotus: raja 5 s koskee
-     enintään 1000 kilpailijan sarjaa, ja 3000 kilpailijan sarjalle raja on 10 s.
+     PDF-tulostimessa lukkojen ulkopuolella, eikä se vaikuta ajanottoon. Päätös: raja 5 s koskee
+     enintään 1000 kilpailijan tai joukkueen sarjaa, ja sitä suuremmalle (enintään 3000) sarjalle
+     raja on 10 s. Mitatut 5,2–5,6 s täyttävät rajan.
 141. **Viestin PDF-kaappauksen lukkoaika.** 63 ms (raja 50 ms) 3000 joukkueen sarjalla
-     tulosvirran aikana; ilman tulosvirtaa ja HK:ssa alle rajan. Ehdotus: hyväksytään, koska
-     kuittausviive ei muuttunut. Vaihtoehto on kaapata suuri sarja osissa, mikä muuttaisi
-     tulostusputken käyttöä.
+     tulosvirran aikana; ilman tulosvirtaa ja HK:ssa alle rajan. Päätös: hyväksytään, koska
+     kuittausviive ei muuttunut. Suurta sarjaa ei kaapata osissa, joten tulostusputken käyttö ei
+     muutu.
+
+Kuormitustyökalun raportti (`Tests/load/LoadTest.java`) tarkistaa yhä vanhat rajat (PDF 5 s,
+lukko 50 ms) eikä tunne sarjan kokoa, joten se merkitsee nämä ajot edelleen FAIL-tilaan.
