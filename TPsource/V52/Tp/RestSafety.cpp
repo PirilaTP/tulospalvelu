@@ -32,6 +32,17 @@ namespace {
 const long long DAY_MS = 24LL * 3600 * 1000;
 const long long HALF_DAY_MS = 12LL * 3600 * 1000;
 
+// Days since 1970-01-01 for a civil date (as in RestModel.cpp).
+long daysFromCivil(long y, long m, long d)
+{
+	y -= m <= 2;
+	long era = (y >= 0 ? y : y - 399) / 400;
+	long yoe = y - era * 400;
+	long doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+	long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+	return era * 146097 + doe - 719468;
+}
+
 struct Counts {
 	long long registered, startPassed, dns, inForest, finished, dnf, dsq, uncertain, overdue;
 	Counts() : registered(0), startPassed(0), dns(0), inForest(0), finished(0), dnf(0), dsq(0),
@@ -209,7 +220,32 @@ long long SafetyContext::nowClockMs() const
 	return t < 0 ? t + DAY_MS : t;
 }
 
-RowSafety assessRow(const RosterRow &r, const RosterClass *c, long long now, const SafetyParams &p)
+long long SafetyClock::since(long long clockMs) const
+{
+	if (!anchored)
+		return clockDiff(nowClockMs, clockMs);
+	long long rel = (clockMs - zeroClockMs) % DAY_MS;
+	if (rel < 0)
+		rel += DAY_MS;
+	return nowSinceZeroMs - rel;
+}
+
+SafetyClock safetyClock(const RosterModel &m, const SafetyContext &c)
+{
+	SafetyClock k(c.nowClockMs());
+	if (m.year > 0 && m.month >= 1 && m.month <= 12 && m.day >= 1 && m.day <= 31 &&
+		m.zeroClockMs >= 0 && m.zeroClockMs < DAY_MS) {
+		long long localNow = c.nowMs + (long long)c.utcOffsetMin * 60000;
+		long long zero = (long long)daysFromCivil(m.year, m.month, m.day) * DAY_MS + m.zeroClockMs;
+		k.anchored = true;
+		k.zeroClockMs = m.zeroClockMs;
+		k.nowSinceZeroMs = localNow - zero;
+	}
+	return k;
+}
+
+RowSafety assessRow(const RosterRow &r, const RosterClass *c, const SafetyClock &now,
+	const SafetyParams &p)
 {
 	RowSafety s;
 	char st = r.status;
@@ -223,7 +259,7 @@ RowSafety assessRow(const RosterRow &r, const RosterClass *c, long long now, con
 	if (start < 0 && r.legStartClockMs >= 0)
 		start = r.legStartClockMs;
 	s.startClockMs = start;
-	s.startPassed = start >= 0 && clockDiff(now, start) >= 0;
+	s.startPassed = start >= 0 && now.since(start) >= 0;
 
 	if (st == 'E') {
 		s.state = SAFETY_DNS;
@@ -237,9 +273,15 @@ RowSafety assessRow(const RosterRow &r, const RosterClass *c, long long now, con
 			s.uncertain = true;
 			s.uncertainReason = "card_not_read";
 		}
+	} else if (start < 0 && r.leg < 1 && !now.beforeZero()) {
+		// No start time at all, e.g. a punch start not read yet: counted in
+		// the forest like the program's Maastossa window (decision 142).
+		s.state = SAFETY_IN_FOREST;
+		s.uncertain = true;
+		s.uncertainReason = "start_unknown";
 	} else if (s.startPassed) {
 		s.state = SAFETY_IN_FOREST;
-		s.runningMs = clockDiff(now, start);
+		s.runningMs = now.since(start);
 		if (r.splitsDone == 0 && s.runningMs > p.startGraceMs) {   // V-TUR-4 a
 			s.uncertain = true;
 			s.uncertainReason = "no_observation";
@@ -267,7 +309,7 @@ RowSafety assessRow(const RosterRow &r, const RosterClass *c, long long now, con
 	return s;
 }
 
-int changeoverRule(const RosterRow &r, const RosterClass *c, long long now)
+int changeoverRule(const RosterRow &r, const RosterClass *c, const SafetyClock &now)
 {
 	if (r.leg < 1)
 		return CHANGEOVER_NONE;
@@ -275,10 +317,10 @@ int changeoverRule(const RosterRow &r, const RosterClass *c, long long now)
 		return CHANGEOVER_FINISHED_UNCHECKED;          // V-TUR-13
 	if (r.status != '-' || !c)
 		return CHANGEOVER_NONE;
-	if (c->classStartClockMs >= 0 && clockDiff(now, c->classStartClockMs) < 0)
+	if (c->classStartClockMs >= 0 && now.since(c->classStartClockMs) < 0)
 		return CHANGEOVER_BEFORE_START;                // V-TUR-11
 	if (r.leg >= 2 && r.prevLegStatus == '-' &&
-		!(r.legStartClockMs >= 0 && clockDiff(now, r.legStartClockMs) >= 0))
+		!(r.legStartClockMs >= 0 && now.since(r.legStartClockMs) >= 0))
 		return CHANGEOVER_WAITING;                     // V-TUR-12, V-TUR-14
 	return CHANGEOVER_NONE;
 }
@@ -287,7 +329,7 @@ int changeoverRule(const RosterRow &r, const RosterClass *c, long long now)
 
 void writeSafetySummary(JsonWriter &w, const RosterModel &m, const SafetyContext &c)
 {
-	long long now = c.nowClockMs();
+	SafetyClock now = safetyClock(m, c);
 	Counts total;
 	std::vector<Counts> bySlot(m.classes.size());
 	std::map<std::string, Counts> byCourse, byStart;
@@ -354,7 +396,7 @@ void writeSafetySummary(JsonWriter &w, const RosterModel &m, const SafetyContext
 
 void writeLastSeen(JsonWriter &w, const RosterModel &m, const SafetyContext &c)
 {
-	long long now = c.nowClockMs();
+	SafetyClock now = safetyClock(m, c);
 	std::map<std::string, long long> lastSeen;
 	long long total = 0;
 	for (size_t i = 0; i < m.rows.size(); i++) {
@@ -381,7 +423,7 @@ bool writeInForest(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
 	const std::string *course = req.param("course");
 	const std::string *start = req.param("start");
 	const std::string *last = req.param("last_code");
-	long long now = c.nowClockMs();
+	SafetyClock now = safetyClock(m, c);
 
 	// Per slot, on first use: split points with distances and the median
 	// finish result (expected finish).
@@ -431,8 +473,13 @@ bool writeInForest(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
 		else
 			w.field("start_place", r.startPlace);
 		writeClock(w, "start_time", m, s.startClockMs, c.utcOffsetMin);
-		w.field("running_ms", s.runningMs);
-		w.field("running_time", formatDuration(s.runningMs, 0, false));
+		if (s.runningMs >= 0) {
+			w.field("running_ms", s.runningMs);
+			w.field("running_time", formatDuration(s.runningMs, 0, false));
+		} else {
+			w.fieldNull("running_ms");   // start unknown (decision 142)
+			w.fieldNull("running_time");
+		}
 		if (r.lastSplit > 0) {
 			w.key("last_seen").beginObject();
 			if (r.lastCode > 0)
@@ -460,7 +507,8 @@ bool writeInForest(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
 			w.fieldNull("last_seen");
 		}
 		long long med = r.slot >= 0 ? medians[r.slot] : -1;
-		writeClock(w, "expected_finish", m, med > 0 ? (s.startClockMs + med) % (24LL * 3600 * 1000) : -1,
+		writeClock(w, "expected_finish", m,
+			med > 0 && s.startClockMs >= 0 ? (s.startClockMs + med) % (24LL * 3600 * 1000) : -1,
 			c.utcOffsetMin);
 		if (r.card > 0)
 			w.field("card", r.card);
@@ -511,7 +559,7 @@ bool writeChangeover(JsonWriter &w, const RosterModel &m, const SafetyContext &c
 		else if (*p != "false")
 			return fail(400, "invalid_parameter", "list must be true or false.", status, errCode, message);
 	}
-	long long now = c.nowClockMs();
+	SafetyClock now = safetyClock(m, c);
 
 	ChangeoverSum total;
 	std::vector<ChangeoverSum> bySlot(m.classes.size());
@@ -562,7 +610,7 @@ bool writeChangeover(JsonWriter &w, const RosterModel &m, const SafetyContext &c
 		for (size_t i = 0; i < m.classes.size() && !rc; i++)
 			if (m.classes[i].classIdx == it->first)
 				rc = &m.classes[i];
-		bool before = rc && rc->classStartClockMs >= 0 && clockDiff(now, rc->classStartClockMs) < 0;
+		bool before = rc && rc->classStartClockMs >= 0 && now.since(rc->classStartClockMs) < 0;
 		w.beginObject()
 			.field("class", rc ? rc->name : std::string())
 			.field("phase", before ? "before_start" : "after_start")

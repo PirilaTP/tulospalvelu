@@ -1392,8 +1392,8 @@ components:
         course: { type: [string, 'null'] }
         start_place: { type: [string, 'null'] }
         start_time: { type: [string, 'null'], format: date-time }
-        running_ms: { type: integer }
-        running_time: { type: string }
+        running_ms: { type: [integer, 'null'], description: Null when the start time is unknown (uncertain_reason start_unknown). }
+        running_time: { type: [string, 'null'] }
         last_seen:
           type: [object, 'null']
           properties:
@@ -1407,7 +1407,7 @@ components:
         limit_ms: { type: [integer, 'null'] }
         limit_source: { type: [string, 'null'], enum: [class_limit, max_time, leader, null] }
         uncertain: { type: boolean }
-        uncertain_reason: { type: [string, 'null'], enum: [no_observation, card_not_read, null] }
+        uncertain_reason: { type: [string, 'null'], enum: [no_observation, card_not_read, start_unknown, null] }
         status_code: { type: string }
     SafetyInForest:
       allOf:

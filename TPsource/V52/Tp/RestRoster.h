@@ -99,11 +99,12 @@ struct RosterClass {
 
 class RosterModel : public Snapshot {
 public:
-	RosterModel() : relay(false), stage(1), year(0), month(0), day(0), timeDecimals(0),
-		version(0), builtAtMs(0), buildMs(0), lockMs(0) {}
+	RosterModel() : relay(false), stage(1), year(0), month(0), day(0), zeroClockMs(-1),
+		timeDecimals(0), version(0), builtAtMs(0), buildMs(0), lockMs(0) {}
 	bool relay;
 	int stage;                // 1-based
 	int year, month, day;     // date of the stage, for clock times
+	long long zeroClockMs;    // the program's zero time (t0), ms of day; -1 = unknown
 	int timeDecimals;
 	long long version;        // competition change counter at the copy
 	long long builtAtMs;      // wall clock, ms since 1970 UTC

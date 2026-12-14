@@ -3677,10 +3677,17 @@
             "format": "date-time"
           },
           "running_ms": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Null when the start time is unknown (uncertain_reason start_unknown)."
           },
           "running_time": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "last_seen": {
             "type": [
@@ -3759,6 +3766,7 @@
             "enum": [
               "no_observation",
               "card_not_read",
+              "start_unknown",
               null
             ]
           },

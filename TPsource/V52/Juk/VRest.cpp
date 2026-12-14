@@ -371,6 +371,7 @@ bool buildRoster(long long version)
 	m->relay = true;
 	m->stage = 1;
 	competitionDate(m->year, m->month, m->day);
+	m->zeroClockMs = clockOfDay(0);   // the safety clock's anchor (review of #116, R2)
 	int laika = (int)kilpparam.laika;
 	m->timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
 	for (int srj = 0; srj < sarjaluku; srj++) {

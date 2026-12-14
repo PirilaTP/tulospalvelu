@@ -385,6 +385,155 @@ TEST_CASE("Safety: relay changeover area (V-TUR-10..15)")
 	CHECK(num(d.root().member("totals").member("teams_in_forest")) == 2);
 }
 
+// Local midnight of 2026-06-14 and 2026-06-15 in ms since 1970 (utcOffsetMin 0).
+const long long JUNE14 = 1781395200000LL, JUNE15 = 1781481600000LL;
+
+SafetyContext contextAt(long long nowMs)
+{
+	SafetyContext c;
+	c.nowMs = nowMs;
+	c.params = params();
+	return c;
+}
+
+TEST_CASE("Safety: the clock is anchored at the zero time and the date (review of #116, R2)")
+{
+	RosterModel m;
+	m.year = 2026;
+	m.month = 6;
+	m.day = 14;
+	m.zeroClockMs = 22 * H;
+	RosterClass d;
+	d.classIdx = 0;
+	d.name = "D21";
+	m.classes.push_back(d);
+	m.rows.push_back(row(1, 0, 23 * H));   // started 23:00 on the 14th
+	finishRoster(m);
+	const RosterRow &r = m.rows[0];
+	const RosterClass *c = &m.classes[0];
+
+	// 13 h later, at 12:00 on the 15th: still in the forest and overdue.
+	SafetyClock k = safetyClock(m, contextAt(JUNE15 + 12 * H));
+	CHECK(k.anchored);
+	CHECK(k.nowSinceZeroMs == 14 * H);
+	RowSafety s = assessRow(r, c, k, params());
+	CHECK(s.state == SAFETY_IN_FOREST);
+	CHECK(s.runningMs == 13 * H);
+	CHECK(s.overdue);
+	// The old rule took 13 h as 11 h before the start.
+	CHECK(assessRow(r, c, SafetyClock(12 * H), params()).state == SAFETY_NOT_STARTED);
+
+	// Over midnight as before: 00:30 is 90 min after the start.
+	s = assessRow(r, c, safetyClock(m, contextAt(JUNE15 + 30 * MIN)), params());
+	CHECK(s.state == SAFETY_IN_FOREST);
+	CHECK(s.runningMs == 90 * MIN);
+	// Before the start, and before the zero time.
+	CHECK(assessRow(r, c, safetyClock(m, contextAt(JUNE14 + 22 * H + 30 * MIN)), params()).state ==
+		SAFETY_NOT_STARTED);
+	SafetyClock early = safetyClock(m, contextAt(JUNE14 + 20 * H));
+	CHECK(early.beforeZero());
+	CHECK(assessRow(r, c, early, params()).state == SAFETY_NOT_STARTED);
+
+	// No zero time or no date: the old rule.
+	m.zeroClockMs = -1;
+	CHECK_FALSE(safetyClock(m, contextAt(JUNE15 + 12 * H)).anchored);
+	m.zeroClockMs = 22 * H;
+	m.year = 0;
+	CHECK_FALSE(safetyClock(m, contextAt(JUNE15 + 12 * H)).anchored);
+}
+
+TEST_CASE("Safety: a relay that starts at 23:00 is still started the next noon (review of #116, R2)")
+{
+	RosterModel m;
+	m.relay = true;
+	m.year = 2026;
+	m.month = 6;
+	m.day = 14;
+	m.zeroClockMs = 22 * H;
+	RosterClass c;
+	c.classIdx = 0;
+	c.leg = 5;
+	c.name = "Ve";
+	c.classStartClockMs = 23 * H;
+	m.classes.push_back(c);
+	RosterRow r = row(1, 0, -1);
+	r.leg = 5;
+	r.runner = 4;
+	r.prevLegStatus = '-';
+	m.rows.push_back(r);
+	finishRoster(m);
+	SafetyClock noon = safetyClock(m, contextAt(JUNE15 + 11 * H + 30 * MIN));
+	CHECK(changeoverRule(m.rows[0], &m.classes[0], noon) == CHANGEOVER_WAITING);
+	CHECK(changeoverRule(m.rows[0], &m.classes[0], SafetyClock(11 * H + 30 * MIN)) ==
+		CHANGEOVER_BEFORE_START);   // the old rule
+	// A relay runner without a start waits; it is not "start unknown".
+	CHECK(assessRow(m.rows[0], &m.classes[0], noon, params()).state == SAFETY_NOT_STARTED);
+
+	SafetyContext ctx = contextAt(JUNE15 + 11 * H + 30 * MIN);
+	JsonWriter w;
+	int status;
+	std::string code, msg;
+	w.beginObject();
+	REQUIRE(writeChangeover(w, m, ctx, get("/x"), status, code, msg));
+	w.endObject();
+	JsonDocument doc;
+	REQUIRE(doc.parse(w.str()));
+	CHECK(doc.root().member("by_class").at(0).member("phase").asString() == "after_start");
+	CHECK(num(doc.root().member("total").member("waiting_for_handover")) == 1);
+}
+
+TEST_CASE("Safety: an individual runner without a start time is in the forest, uncertain (review of #116, R1)")
+{
+	RosterModel m;
+	model(m);
+	RosterRow r = row(9, 1, -1);   // D21 has no class start either
+	m.rows.push_back(r);
+	RosterRow f = row(10, 1, -1);  // no start time but finished: finished
+	f.finishClockMs = 11 * H;
+	m.rows.push_back(f);
+	m.rows.push_back(row(11, 1, -1, 'E'));   // no start time, dns: dns
+	finishRoster(m);
+	const RosterClass *d21 = &m.classes[1];
+
+	RowSafety s = assessRow(m.rows[8], d21, 11 * H, params());
+	CHECK(s.state == SAFETY_IN_FOREST);
+	CHECK(s.uncertain);
+	CHECK(std::string(s.uncertainReason) == "start_unknown");
+	CHECK(s.runningMs == -1);
+	CHECK_FALSE(s.overdue);
+	CHECK_FALSE(s.startPassed);
+	CHECK(assessRow(m.rows[9], d21, 11 * H, params()).state == SAFETY_FINISHED);
+	CHECK(assessRow(m.rows[10], d21, 11 * H, params()).state == SAFETY_DNS);
+
+	// Before the zero time nobody is in the forest.
+	m.zeroClockMs = 9 * H;
+	SafetyClock early = safetyClock(m, contextAt(JUNE14 + 8 * H));
+	CHECK(assessRow(m.rows[8], d21, early, params()).state == SAFETY_NOT_STARTED);
+	m.zeroClockMs = -1;
+
+	SafetyContext c = context(11 * H);
+	JsonDocument d;
+	REQUIRE(d.parse(json(writeSafetySummary, m, c)));
+	CHECK(num(d.root().member("totals").member("in_forest")) == 3);   // 1, 6 and 9
+
+	JsonWriter w;
+	int status;
+	std::string code, msg;
+	w.beginObject();
+	REQUIRE(writeInForest(w, m, c, get("/x?class=D21"), status, code, msg));
+	w.endObject();
+	REQUIRE(d.parse(w.str()));
+	JsonRef list = d.root().member("competitors");
+	REQUIRE(list.size() == 2);
+	JsonRef u = list.at(1);
+	CHECK(num(u.member("bib")) == 9);
+	CHECK(u.member("running_ms").isNull());
+	CHECK(u.member("running_time").isNull());
+	CHECK(u.member("start_time").isNull());
+	CHECK(u.member("expected_finish").isNull());
+	CHECK(u.member("uncertain_reason").asString() == "start_unknown");
+}
+
 TEST_CASE("Safety: route handler")
 {
 	RosterModel m;

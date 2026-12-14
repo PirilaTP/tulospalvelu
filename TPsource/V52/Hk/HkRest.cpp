@@ -333,6 +333,7 @@ bool buildRoster(long long version)
 	m->relay = false;
 	m->stage = stage + 1;
 	stageDate(stage, m->year, m->month, m->day);
+	m->zeroClockMs = clockOfDay(0);   // the safety clock's anchor (review of #116, R2)
 	int laika = (int)pvparam[stage].laika;
 	m->timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
 	for (int srj = 0; srj < sarjaluku; srj++) {
