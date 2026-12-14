@@ -15,7 +15,7 @@
 > Perustuu koodin nykytilaan haarassa `main` (f7fe553), haaraan
 > `feature/sportident-reader` (51a17a3, luku 2.4; havainnot `doc/sportident-review-items.md`) ja haaraan
 > `origin/poc-on-crossplatform-compilation-and-network-level-java-support` (5027805, luku 2.5, luku 3.1).
-> Päätökset K1–K22, K24, K25, K30, K32 ja K33 on päivitetty (luku 10), avoimet kysymykset K23, K26–K29 ja K31 (luku 13). Palvelun versio ja rajapintakuvaukset: luku 5.12. Käyttöönottomalli, edustapalvelin (Caddy) ja CIS- ja Tilannekuva-selainsovellusten jakelu: luku 9.6 (K24). Sanomien kartoitus: `doc/sanomat-ja-tiedonsiirto.md`. Välimuisti ja kuormitustesti: luvut 9.3–9.4. Tulosluettelot (HTML, JSON, PDF, IOF XML): luku 5.11, niiden välimuisti luku 9.5. Polut ja kenttänimet ovat ehdotuksia.
+> Päätökset K1–K25, K30, K32 ja K33 on päivitetty (luku 10), avoimet kysymykset K26–K29 ja K31 (luku 13). Palvelun versio ja rajapintakuvaukset: luku 5.12. Käyttöönottomalli, edustapalvelin (Caddy) ja CIS- ja Tilannekuva-selainsovellusten jakelu: luku 9.6 (K24). Sanomien kartoitus: `doc/sanomat-ja-tiedonsiirto.md`. Välimuisti ja kuormitustesti: luvut 9.3–9.4. Tulosluettelot (HTML, JSON, PDF, IOF XML): luku 5.11, niiden välimuisti luku 9.5. Polut ja kenttänimet ovat ehdotuksia.
 > Työn seuranta: GitHub-issue [#97](https://github.com/PirilaTP/tulospalvelu/issues/97) (kattoissue, vaiheet 0–5 ali-issueina).
 > Kenttänimet, polut ja OpenAPI-/AsyncAPI-dokumentaatio ovat englanniksi. Tämä vaatimusdokumentti on suomeksi.
 >
@@ -121,7 +121,7 @@ sekä g++- ja MSVC-yksikkötestit CI:hin. Rajapinnan kannalta olennaiset havainn
 | Havainto | Vaikutus vaatimuksiin |
 |---|---|
 | Ajan lähde ei välity verkossa, eikä kohdistamaton leima näy muille koneille (SI-4) | V-WS-6, K16, K22 (päätetty) |
-| Lähtöleima korvaa lähtöajan aina (SI-2) | V-SYO-3b, V-SYO-4, V-PST-5, V-TUR-4, K23 |
+| Lähtöleima korvaa lähtöajan aina (SI-2); K23: muutetaan niin, että käsin tai rajapinnan kautta syötetty aika voittaa | V-SYO-3b, V-SYO-4, V-PST-5, V-TUR-4, K23 |
 | SI Centerin haku usealta instanssilta tuplaa tallennukset (SI-3) | V-WS-6c |
 | Tietue luetaan lukon ulkopuolella (SI-1, myös mainin `tall_etulos`) | V-ARK-6 |
 | Rakenteiden pakkaus `tputil.h`/`HkDef.h` ja `char`-etumerkki (SI-9) | V-ARK-9, V-TST-5 |
@@ -546,7 +546,7 @@ oikein. Ennen toteutusta päätepisteet palauttavat 501.
 | V-SYO-3 | M | `PUT /api/v1/competitors/{bib}/start-time` rungolla `{"start": "13:42:30", "reason": "late"}` asettaa uuden lähtöajan (`tall_laika` / vaihekohtainen `tlahto`). |
 | V-SYO-3a | M | **Uusi lähtöaika sallitaan vain väliaikalähtökilpailuissa (K14):** kilpailijan sarjalla on aktiivisessa vaiheessa lähtöväli (`Sarjat[srj].lahtovali[k_pv] != 0`), eikä sarja ole takaa-ajo (`luonne[k_pv] != 2`). Lähtöporttilähtö (`hiihtolahto`) on väliaikalähtö. Yhteislähtö, takaa-ajo ja viesti hylätään vastauksella 422 (`error: "not_interval_start"`). Viestissä päätepistettä ei ole. `force` ei ohita tätä tarkistusta. |
 | V-SYO-4 | M | Syöttö hylätään (409), jos kilpailijalla on jo maalitulos (DNS), tai jos hänellä on väliaika tai maaliaika, joka on ristiriidassa uuden lähtöajan kanssa (lähtöaika). Uusi lähtöaika hylätään myös, jos kilpailijalla on toteutunut lähtöaika (lähtöleima tai lähtöportin aika), joka poikkeaa arvotusta lähtöajasta (`error: "actual_start_exists"`). `force=true` ohittaa tarkistuksen vain, jos avaimella on oikeus `entry:force`. |
-| V-SYO-3b | M | **Lähtöleiman ja syötön järjestys (SI-2).** SportIdent-haaran nykyinen sääntö on, että myöhemmin tuleva lähtöleima korvaa lähtöajan aina, myös rajapinnan kautta asetetun. Rajapinta ei estä tätä, mutta tunnistaa tilanteen: jos rajapinnan kautta asetettu lähtöaika muuttuu myöhemmin muuta kautta, siitä syntyy `start_change`-tapahtuma, jossa on `previous_source: "api"`, ja merkintä audit-lokiin. Lopullinen sääntö päätetään (K23). |
+| V-SYO-3b | M | **Lähtöleiman ja syötön järjestys (SI-2, K23).** Käsin tai rajapinnan kautta syötetty lähtöaika korvaa lähtöajan aina, myös lähtöleimasta tulleen, eikä myöhemmin tuleva lähtöleima korvaa sitä (K23). SportIdent-haaran nykyinen koodi toimii toisin: myöhemmin tuleva lähtöleima korvaa lähtöajan aina, myös rajapinnan kautta asetetun. Haara muutetaan päätöksen mukaiseksi. Siihen asti rajapinta tunnistaa tilanteen: jos rajapinnan kautta asetettu lähtöaika muuttuu myöhemmin muuta kautta, siitä syntyy `start_change`-tapahtuma, jossa on `previous_source: "api"`, ja merkintä audit-lokiin. |
 | V-SYO-5 | M | Optimistinen lukitus: pyyntö sisältää kilpailijan `ETag`-arvon (`If-Match`). Jos tietue on muuttunut välissä, vastaus on 412. |
 | V-SYO-6 | M | Muutos tallennetaan samalla tavalla kuin käyttöliittymän muutos (`kilptietue::tallenna` → `laheta`), jolloin se välittyy pääkoneelle ja muille koneille nykyisellä tiedonsiirrolla. Rajapinta ei kirjoita tiedostoon ohi tämän polun. |
 | V-SYO-7 | M | Jos koneelta ei ole lähtevää yhteyttä pääkoneelle (tai lähetys on kielletty), syöttö hylätään (503). Paikallinen muutos, joka ei leviä, ei ole sallittu. |
@@ -941,6 +941,7 @@ jaetaan omana pakettinaan.
 | — | Suorituskyky varmistetaan lukumallilla ja vastausvälimuistilla (9.3), ja se todennetaan kuormitustestillä, jossa on 50 asiakasta ja 3000 kilpailijaa tai joukkuetta (9.4). |
 | — | Palvelun versio (`/api/version`, semanttinen versiointi, `X-Api-Version`, WebSocketin `hello` ja aliprotokolla) ja palvelusta haettavat OpenAPI- ja AsyncAPI-kuvaukset, jotka sulautetaan käännökseen (5.12). Vastausten muutoslaskurin nimi on `data_version`. |
 | K22 | Kortinluenta (Emit tai SportIdent) ei tallenna väliaikoja väliaikapisteiden aikoihin (`va[]`). Väliaikapisteen ajan muutos tulee siis radio- tai online-rastilta tai käsisyötöstä, ja `punch`-tapahtuman määritelmä (V-WS-6) riittää ilman ajan lähdetietoa sanomassa (SI-4). |
+| K23 | Käsin tai rajapinnan kautta syötetty lähtöaika korvaa lähtöajan aina (vaihtoehto c, päätetty 2026-12-14). Se korvaa myös lähtöleimasta tulleen ajan, eikä myöhemmin tuleva lähtöleima korvaa sitä. Lähtöleima asettaa lähtöajan vain kilpailijalle, jonka lähtöaikaa ei ole syötetty käsin tai rajapinnan kautta. Päätös koskee SportIdent-haaraa (SI-2), jonka nykyinen koodi toimii vielä vaihtoehdon (a) mukaan, ja V-SYO-3b:tä. Toteutus vaatii, että tietue kertoo, onko lähtöaika syötetty: lähtöaikakentässä on myös arvottu aika, eikä ajan lähde kulje sanomissa (SI-4). Toteutustapa päätetään haaran korjauksen yhteydessä. |
 | K24 | Edustapalvelin otetaan käyttöönottomalliin (vaihtoehto C), ja edustapalvelimeksi suositellaan Caddya. Sen avulla loppukäyttäjille tarjotaan REST-rajapintaan perustuvat selainsovellukset CIS ja Tilannekuva samasta osoitteesta kuin rajapinta. Rajapinta toimii edelleen myös ilman edustapalvelinta (9.6, V-PRX-1–18), mutta K30 rajaa sen käytön tulospalveluverkon järjestelmiin. |
 | — | Haaran `poc-…` havainnot viety vaatimuksiin: luku 2.5, verkkoasiakas luku 3.1 (V-VKA-1–5), V-PST-9, V-WS-6d, V-SYO-13/2, luku 7.4 (V-SYO-22–25), V-AUT-3, V-API-5/6, V-KUO-1/6. Arkkitehtuurikysymys on ratkaistu (K25). |
 | — | Luonnos 14: auditointirekisterin avoimet havainnot viety vaatimuksiin viittauksina (luku 2.6; V-VKA-1/4, V-STA-1, V-TLS-4, V-JUL-4, V-ARK-6, V-VM-14/16/20). |
@@ -1032,7 +1033,6 @@ GET /api/v1/safety/changeover?class=H21          (rooli: safety, viesti)
 
 | # | Kysymys | Vaikutus |
 |---|---|---|
-| K23 | Mikä on lähtöleiman ja käsin tai rajapinnan kautta asetetun lähtöajan sääntö (SI-2)? Vaihtoehdot: (a) nykyinen, eli leima korvaa aina; (b) leima korvaa vain, jos toteutunutta lähtöaikaa ei ole tai se on `uusinaika`-rajan sisällä; (c) käsin tai rajapinnan kautta asetettu aika on suojattu. Päätös koskee SportIdent-haaraa ja V-SYO-3b:tä. | V-SYO-3b, SI-2 |
 | K26 | Mikä on instanssin alkutilan lähde: kopio `KILP.DAT`-tiedostosta vai täyssynkronointi pääkoneelta KILPT-sanomilla (V-VKA-2)? | V-VKA-2, V-API-10 |
 | K27 | Saako `E`-tilan purkaa aina (haaran toteutus, myöhästynyt lähtijä) vai vain rajapinnan kautta tehdyn merkinnän tai `force`:lla (V-SYO-2)? | V-SYO-2 |
 | K28 | Käytetäänkö EXTRA-sanoman checkpointia `punch`-tapahtuman lähteenä (V-WS-6d)? | V-WS-6, K16, K22 |

@@ -357,7 +357,7 @@ kytkeytyvät olemassa oleviin tallennusreitteihin, ja tieto leviää verkkoon ny
 | Uudet tallennusreitit | Kaikki kulkevat `tallenna`n, `tall_emit`in tai `tall_rivi`n kautta, joten tiedot replikoituvat ja tapahtumat syntyvät normaalisti |
 | Ajan lähde | Ei kulje sanomassa. Vastaanottaja ei erota SI Center- ja SRR-leimoja muista ajoista (SI-4, SAN-9) |
 | Useampi hakija | Jos usea kone hakee SI Centeristä, jokainen tallentaa ja lähettää samat leimat. Sanomia syntyy moninkertaisesti (SI-3, V-WS-6c) |
-| Lähtöleima | Korvaa lähtöajan aina, ja muutos leviää `KILPPVT`/`VAIN_TULOST`-sanomana (SI-2, K23) |
+| Lähtöleima | Korvaa nykyisessä koodissa lähtöajan aina, ja muutos leviää `KILPPVT`/`VAIN_TULOST`-sanomana (SI-2). K23 (päätetty): käsin tai rajapinnan kautta syötetty lähtöaika voittaa, eikä lähtöleima korvaa sitä |
 
 ## 13. Havainnot
 
