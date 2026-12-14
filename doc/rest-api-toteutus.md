@@ -1984,7 +1984,7 @@ GDI- eli PDF-putki ja IOF XML -vienti testataan lukutilassa erissä 4 ja 5. Test
 HTML-luettelotyyppiä: muut kohteet (`P`, `R`, `X`) kulkevat samojen `sijat`/`sijat2`/`ossijat`-kohtien
 kautta, mutta niitä ei ole ajettu lukutilassa.
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 98. **Lukutila on säiekohtainen ja yhdellä säikeellä kerrallaan.** Jos toinen säie on jo
     lukutilassa, `tulostasarja` palauttaa 0 tulostamatta. Päätöksen 12.4/3 mukaan dokumentit
@@ -2055,7 +2055,7 @@ käytä niitä (V-ARK-7). Uudet rakenteet on lisätty asettelutarkistukseen (`Te
 **Vaatimusmuutos:** `documents.cache_max_bytes` oletus on nyt 32 MB (oli 128 MB). Muutos on tehty
 vaatimuksiin (luonnos 17: V-TVM-11 ja V-KONF-2:n taulukko) ja koodiin.
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 101. **Dokumenttivälimuistin oletuskoko on 32 MB.** Ohjelma on 32-bittinen, ja JSON-välimuisti
      pienennettiin samasta syystä (#113, havainto 6).
@@ -2175,7 +2175,7 @@ Vastauksen otsakkeet:
   "alustava".
 - Kuormitustesti (V-KUO-5a).
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 107. **Kaappaus väliaikaistiedostoon.** Sovelluksen tulostus kirjoittaa `PRFILE`/`TextFl`-tiedostoon,
      joten muistiin kaappaamisen sijaan käytetään väliaikaistiedostoa. Lukon pitoaikaan sisältyy
@@ -2269,7 +2269,7 @@ Esimerkkejä: `result@101`, `stage_result@stage1`.
 - Viestin otsikossa on vain HTML-otsikkorivin teksti (`title`) ja lukumäärät; matka ei ole
   erillisenä kenttänä.
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 112. **JSON-vastaanottaja eikä uusi kohde `J`.** V-TLS-51 ehdottaa kohdetta `J`. Viestissä kirjain
      `J` on jo käytössä toisessa tulosteessa, ja uusi kohde olisi vaatinut kaikkien `kohde == 'H'`
@@ -2359,7 +2359,7 @@ tulostusikkunan valintoja (`list()` tiedostoissa `HkTulostus.cpp` ja `VTulostus.
   - Ydintestit: 37 läpi, 19 tunnettua auditointivirhettä, 8 ohitettua (ASan-/Debug-ohjelmat).
   - Koko GUI-käännös (`build-gui.ps1`) onnistui, ja HkKisaWin ja ViestiWin linkittyvät.
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 116. **`include` hyväksyy vain ohjelman valintoja vastaavat yhdistelmät.** Muut hylätään koodilla
      400 `not_supported`, eikä niitä yhdistetä useasta ajosta.
@@ -2477,7 +2477,7 @@ kohta 4 ovat koodissa ennallaan. Alla oleva teksti kuvaa erän 4 tilannetta.
 - Keskiyön ylitystä (korjaus 2) ei ole testattu.
 - Päätepistettä ei ole ajettu GUI-ohjelmassa.
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 121. **`status` on aina `Snapshot`.** Vahvistettua tulosta ei ohjelmassa ole (ratkaisu 109),
      joten `Complete` jää ohjelman omalle viennille.
@@ -2488,7 +2488,8 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
      viennin, mikä on vastoin V-TLS-1:tä. Rekisteriin (`havainnot.md`) niitä ei ole kirjattu:
      kirjataanko ne auditointihavainnoiksi korjauksineen? Päivitys 2026-12-12: viestin korjaukset
      2 ja 3 korvautuivat upstreamin muutoksella (#94, luku 12.14), joten ratkaisu koskee enää
-     korjausta 1 (`Climb`).
+     korjausta 1 (`Climb`). Päivitys 2026-12-15: korjaus 1 on kirjattu auditointirekisteriin
+     havainnoksi H-178 (tila korjattu, commit `33838a0`).
 124. **Piilotettu väliaikapiste poistaa sarjan kaikki `SplitTime`-elementit.** Kortin
      väliaikojen rasteja ei voi luotettavasti yhdistää väliaikapisteisiin, joten osittainen
      poisto voisi jättää piilotetun ajan näkyviin.
@@ -2572,14 +2573,20 @@ kirjoitintuloste.
   nykyinen.
 - PDF:ää ei ole haettu GUI-ohjelmasta.
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 126. **Kaappaus tehdään `Wrttext.cpp`:n GDI-funktioissa** (`GdiRecorder` `PRFILE`-rakenteessa), ei
      uutena kirjoitintyyppinä. Putken koodi pysyy samana, ja muutos on yhdessä tiedostossa.
      `tputil.h`:n muutos vaatii kaikkien ohjelmien uudelleenkäännöksen (tehty).
-127. **Rajoitetut sarakkeet piilotetaan globaaleista kirjoitinkentistä ajon ajaksi**
-     `print_CriticalSection`in alla, koska kirjoitinputki ei käytä `p_fld`:tä. Ohjelman oma
-     tulostus odottaa samaa lukkoa, joten se ei näe muutettuja kenttiä.
+127. **Rajoitetut sarakkeet piilotetaan globaaleista kirjoitinkentistä ajon ajaksi**, koska
+     kirjoitinputki ei käytä `p_fld`:tä. Piilotus asetetaan ja palautetaan
+     `tall_CriticalSection`in alla (`FieldMask` `tall`-vartijan sisällä), ja muodostaja pitää
+     samalla myös `print_CriticalSection`ia. Ohjelman oma tulostus odottaa `print`-lukkoa ja
+     automaattinen tiedostotulostus `tall`-lukkoa, joten kumpikaan ei näe muutettuja kenttiä.
+     Päivitys 2026-12-14: alun perin piilotus tehtiin pelkän `print_CriticalSection`in alla,
+     jolloin automaattinen tiedostotulostus saattoi menettää sarakkeet; korjattu #118:n toisen
+     katselmoinnin kohtana 1a (`11aa8cf`, luku 12.17). Yllä oleva taulukon rivi kuvaa erän 5
+     tilannetta.
 128. **PDF:n saatavuus tarkistetaan käynnistyksessä.** Jos kirjoitinta ei löytynyt, PDF-pyyntöön
      vastataan heti 503 `pdf_unavailable`. Kirjoittimen asennus vaatii rajapinnan uudelleen
      käynnistyksen.
@@ -2673,7 +2680,7 @@ oletus 5, enintään 1000 pistettä, uusimmat säilytetään).
   kilpailijan tiedot muuttuvat.
 - Uusia reittejä ei ole ajettu GUI-ohjelmassa.
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 130. **CSV:n erotin on oletuksena puolipiste ja merkistö UTF-8 BOM:lla.** Etsintäorganisaatio
      avaa tiedoston todennäköisesti suomenkielisessä taulukkolaskennassa. Pilkku on valittavissa.
@@ -2764,7 +2771,7 @@ Kuvaamattomia kenttiä ei löytynyt.
 - Kuvauksessa ei ole tilakoodia 500, jonka mikä tahansa operaatio voi palauttaa
   käsittelijän poikkeuksessa (V-LUO-1).
 
-Oma ratkaisu, joka omistajan pitää vahvistaa:
+Oma ratkaisu, vahvistettu 2026-12-15:
 
 134. **Sopimustesti ajetaan käynnissä olevaa ohjelmaa vasten eikä CI:ssä.** Vain oikea ohjelma
      antaa oikeat vastaukset (lukumallit, tulostusputki, PDF-kirjoitin), ja V-PRX-9 vaatii ajon
@@ -2846,7 +2853,7 @@ kanssa (a978cfd, f21085c).
 **Käännökset:** `build-gui.ps1` kääntää kaikki neljä GUI-projektia. HkMaali, ViestiMaali ja
 ViestiLuenta kääntyvät MSVC:llä.
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 135. **Tulossivuilla ei ole hakemistolistausta, ja vain sivutiedostot jaetaan.** Jos hakemistoksi
      annetaan vahingossa kilpailuhakemisto, listaus näyttäisi sen tiedostojen nimet ja jakaisi
@@ -2982,7 +2989,7 @@ pidetyksi, vaikka muodostajan vartija vapautti oman tasonsa. Korjaus on kolmessa
 - Sopimustestiä ei ajettu uudelleen. Ainoa kuvauksen muutos on kenttä `documents.disabled`, joka on
   mukana `status/api`-vastauksessa.
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 137. **Tuntematon poikkeus dokumentin muodostuksessa kytkee tulosluettelot pois
      uudelleenkäynnistykseen asti.** Tuntematon poikkeus tarkoittaa bcc32:lla yleensä
@@ -3381,7 +3388,8 @@ Issuen avoimet kohdat:
 - **Automaattitulostus GUI-ohjelmissa ja oikealla TCP-yhteydellä: ei ajettu.** Sama koskee #118:n
   katselmoinnin regressioaukkoa (luku 12.17). Nämä ajetaan oikealla kilpailulla ennen yhdistämistä
   `main`iin.
-- **Omat ratkaisut 98–138 odottavat yhä omistajan vahvistusta.** Ratkaisut 139–145 on vahvistettu.
+- **Omat ratkaisut 98–138 on vahvistettu 2026-12-15** (ratkaisu 127 päivitettynä ja ratkaisun 123
+  virhe kirjattu havainnoksi H-178). Myös ratkaisut 139–145 on vahvistettu.
 
 Ajetut testit:
 
