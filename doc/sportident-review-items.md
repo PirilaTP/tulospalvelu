@@ -17,7 +17,7 @@ Vakavuus: **K** = korkea (virheellinen data tai rikkoutuva käännös/testi), **
 | # | Vak. | Aihe | Toimenpide | REST |
 |---|---|---|---|---|
 | SI-1 | K | Tietue luetaan lukon ulkopuolella `siParsePunch`-funktioissa (HK ja viesti) | Korjaa haarassa ennen mergeä | V-ARK-6 |
-| SI-2 | M | Lähtöleima korvaa lähtöajan aina | Päätetty (K23): käsin tai rajapinnan kautta syötetty aika voittaa; korjaa haarassa | V-SYO-3b, K23 |
+| SI-2 | M | Lähtöleima korvaa lähtöajan aina | Päätetty (K23): sääntö pidetään; kirjaa ohjeisiin | V-SYO-3b, K23 |
 | SI-3 | M | SI Centerin haku useammalta instanssilta tallentaa samat leimat moneen kertaan | Ohje ja varoitus | V-WS-6c |
 | SI-4 | M | Ajan lähde ei välity verkossa | Tieto suunnittelulle. K22: kortinluenta ei tallenna `va[]`-aikoihin, joten lähdetietoa ei tarvita rajapinnalle | V-WS-6, K22 |
 | SI-5 | K | `Tests/run.sh`: mainin versio on rikki, haaran versio pudottaa mainin testit | Yhdistä listat mergessä | V-TST-5 |
@@ -65,11 +65,11 @@ väliaikalähdössä. Seuraukset:
 lähtöaikaa ei vielä ole tai jos uusi leima on `uusinaika`-rajan sisällä. Kirjaa valittu sääntö
 ohjeisiin (liite 12) ja lokiin.
 
-**Päätös (K23, 2026-12-14):** Käsin tai rajapinnan kautta syötetty lähtöaika korvaa lähtöajan aina,
-myös lähtöleimasta tulleen, eikä myöhemmin tuleva lähtöleima korvaa sitä. Lähtöleima asettaa
-lähtöajan vain kilpailijalle, jonka lähtöaikaa ei ole syötetty. Haaran koodi toimii vielä toisin.
-Korjaus tarvitsee tiedon siitä, onko lähtöaika syötetty, koska kentässä on myös arvottu aika eikä
-ajan lähde kulje sanomissa (SI-4). Toteutustapa päätetään korjauksen yhteydessä.
+**Päätös (K23, 2026-12-14):** Sääntö pidetään: viimeisin lähtöaika voittaa. Käsin tai rajapinnan
+kautta syötetty lähtöaika korvaa lähtöajan aina, myös lähtöleimasta tulleen, ja myöhemmin tuleva
+lähtöleima korvaa syötetyn ajan. Koodia ei muuteta. Myöhässä tuleva leima voi siis korvata käsin
+korjatun ajan; tämä kirjataan ohjeisiin (liite 12), ja rajapinta merkitsee sen tapahtumaan ja
+audit-lokiin (V-SYO-3b).
 
 ## SI-3 (M): SI Centerin haku usealta instanssilta
 
