@@ -24,7 +24,11 @@ info:
     Limits (V-WS-7): the server pings every websocket.ping_interval_s seconds and
     closes a connection that does not answer the next one; a client more than
     websocket.max_queue events behind is closed with code 1008; at most
-    websocket.max_clients connections (503 too_many_clients). A message from the
+    websocket.max_clients connections (503 too_many_clients). One connection's
+    subscription holds at most 200 controls and classes together: a subscribe
+    over that gets the error invalid_parameter and the subscription stays as it
+    was. More than 20 client messages in one second close the connection with
+    code 1008. A message from the
     client that is not valid gets an error message and the connection stays
     open; a protocol error (unmasked frame, binary data, invalid UTF-8) closes
     it with the RFC 6455 close code.

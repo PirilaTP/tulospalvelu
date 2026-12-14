@@ -10,6 +10,7 @@
 #include "RestHash.h"
 #include "RestJsonReader.h"
 #include "RestService.h"
+#include <stdio.h>
 #include <string>
 
 using namespace rest;
@@ -363,6 +364,76 @@ TEST_CASE("ws service: unsubscribe and resubscribe") {
 	s.wsText(w, "{\"op\":\"unsubscribe\"}", NOW, 120);
 	d.add(EVENT_PASSING, 1, 2, 150);
 	CHECK(s.wsPoll(w, NOW, 120).empty());
+}
+
+namespace {
+
+// {"op":"subscribe","controls":["first",...,"first+n-1"]}
+std::string subscribeControls(int first, int n)
+{
+	std::string m = "{\"op\":\"subscribe\",\"controls\":[";
+	for (int i = 0; i < n; i++) {
+		char b[16];
+		sprintf(b, "%s\"%d\"", i ? "," : "", first + i);
+		m += b;
+	}
+	return m + "]}";
+}
+
+} // namespace
+
+TEST_CASE("ws service: a subscription holds at most 200 controls and classes (review of #116, R5)") {
+	EventData d;
+	RestService s(config(), app(), ApiDescriptions(), &d);
+	WsSession w;
+	w.roles = ROLE_COMMENTATOR;
+	s.wsOpen(w, NOW, 120);
+	std::vector<std::string> out = s.wsText(w, subscribeControls(1, 150), NOW, 120);
+	CHECK(field(out[0], "type") == "subscribed");
+	out = s.wsText(w, subscribeControls(151, 48), NOW + 2000, 120);
+	CHECK(field(out[0], "type") == "subscribed");
+	out = s.wsText(w, "{\"op\":\"subscribe\",\"classes\":[\"H21\",\"D21\"]}", NOW + 4000, 120);
+	CHECK(field(out[0], "type") == "subscribed");   // 198 + 2 = 200: allowed
+	CHECK(w.sub.points.size() + w.sub.classIds.size() == 200);
+	// The same control again does not grow it; a new one is refused.
+	out = s.wsText(w, subscribeControls(1, 1), NOW + 6000, 120);
+	CHECK(field(out[0], "type") == "subscribed");
+	out = s.wsText(w, "{\"op\":\"subscribe\",\"controls\":[\"500\"],\"id\":\"x\"}", NOW + 8000, 120);
+	REQUIRE(out.size() == 1);
+	CHECK(field(out[0], "type") == "error");
+	CHECK(field(out[0], "error") == "invalid_parameter");
+	CHECK(field(out[0], "id") == "x");
+	CHECK(w.sub.points.size() == 198);
+	CHECK(w.closeCode == 0);   // the connection stays open
+	// After an unsubscribe there is room again.
+	s.wsText(w, "{\"op\":\"unsubscribe\",\"controls\":[\"1\"]}", NOW + 10000, 120);
+	out = s.wsText(w, "{\"op\":\"subscribe\",\"controls\":[\"500\"]}", NOW + 12000, 120);
+	CHECK(field(out[0], "type") == "subscribed");
+}
+
+TEST_CASE("ws service: more than 20 client messages a second close the connection (review of #116, R5)") {
+	EventData d;
+	RestService s(config(), app(), ApiDescriptions(), &d);
+	WsSession w;
+	w.roles = ROLE_COMMENTATOR;
+	s.wsOpen(w, NOW, 120);
+	for (int i = 0; i < 20; i++) {
+		std::vector<std::string> out = s.wsText(w, "{\"op\":\"ping\"}", NOW + i * 10, 120);
+		REQUIRE(out.size() == 1);
+		CHECK(field(out[0], "type") == "pong");
+	}
+	CHECK(w.closeCode == 0);
+	CHECK(s.wsText(w, "{\"op\":\"ping\"}", NOW + 500, 120).empty());   // the 21st within a second
+	CHECK(w.closeCode == 1008);
+	CHECK(w.closeReason == "too many messages");
+
+	// 20 a second for longer is allowed.
+	WsSession v;
+	v.roles = ROLE_COMMENTATOR;
+	s.wsOpen(v, NOW, 120);
+	for (int i = 0; i < 100; i++)
+		s.wsText(v, "{\"op\":\"ping\"}", NOW + i * 50, 120);
+	CHECK(v.closeCode == 0);
 }
 
 TEST_CASE("upgrade attempts are rate limited and their request lines budgeted (review of #113, finding 5)") {

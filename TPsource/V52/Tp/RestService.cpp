@@ -607,6 +607,10 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 
 static const size_t WS_POLL_LIMIT = 200;        // event messages per poll
 static const long long WS_CONTEXT_MS = 10000;   // class names etc. refreshed
+// Decision 144 (review of #116, R5): controls and classes in one
+// connection's subscription, and client messages per second.
+static const size_t WS_MAX_SUBSCRIPTION_ITEMS = 200;
+static const int WS_MAX_MESSAGES_PER_S = 20;
 
 void RestService::wsRefreshContext(WsSession &s, long long nowMs, int utcOffsetMin)
 {
@@ -666,6 +670,16 @@ std::vector<std::string> RestService::wsText(WsSession &s, const std::string &te
 	int utcOffsetMin)
 {
 	std::vector<std::string> out;
+	// Checked first: a subscribe takes the program's lock.
+	if (nowMs - s.rateWindowMs >= 1000 || nowMs < s.rateWindowMs) {
+		s.rateWindowMs = nowMs;
+		s.rateCount = 0;
+	}
+	if (++s.rateCount > WS_MAX_MESSAGES_PER_S) {
+		s.closeCode = WS_CLOSE_POLICY;
+		s.closeReason = "too many messages";
+		return out;
+	}
 	if (nowMs - s.ctxAtMs > WS_CONTEXT_MS)
 		wsRefreshContext(s, nowMs, utcOffsetMin);
 	WsClientMessage m;
@@ -679,8 +693,17 @@ std::vector<std::string> RestService::wsText(WsSession &s, const std::string &te
 		out.push_back(wsPongMessage(m.id, nowMs, utcOffsetMin));
 		return out;
 	}
-	if (m.op == WS_CLIENT_SUBSCRIBE)
+	if (m.op == WS_CLIENT_SUBSCRIBE) {
+		WsSubscription next = s.sub;
+		applyWsMessage(next, m);
+		if (next.points.size() + next.classIds.size() > WS_MAX_SUBSCRIPTION_ITEMS) {
+			// The subscription stays as it was (decision 144).
+			out.push_back(wsErrorMessage("invalid_parameter",
+				"A subscription holds at most 200 controls and classes.", m.id));
+			return out;
+		}
 		wsRefreshContext(s, nowMs, utcOffsetMin);
+	}
 	applyWsMessage(s.sub, m);
 	EventQuery q;
 	q.limit = 1;
