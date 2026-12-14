@@ -319,6 +319,7 @@ HttpParseStatus HttpRequestParser::parse()
 	r.rawQuery = q == std::string::npos ? std::string() : r.target.substr(q + 1);
 	if (!percentDecode(rawPath, false, r.path))
 		return fail(400, "bad_request_target");
+	r.rawPath = rawPath;
 	if (!parseQuery(r.rawQuery, r.query))
 		return fail(400, "bad_query");
 

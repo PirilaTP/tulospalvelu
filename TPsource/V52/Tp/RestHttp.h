@@ -53,6 +53,8 @@ struct HttpRequest {
 	std::string method;        // e.g. "GET"
 	std::string target;        // raw request target, e.g. "/api/v1/classes?x=1"
 	std::string path;          // percent-decoded path without query
+	std::string rawPath;       // the path as sent, not decoded: routes are matched on
+	                           // it segment by segment, so %2F stays in a value
 	std::string rawQuery;      // after '?', not decoded
 	std::vector<QueryParam> query;
 	int versionMinor;          // 0 = HTTP/1.0, 1 = HTTP/1.1

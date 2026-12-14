@@ -315,7 +315,9 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 		lastPruneMs_ = nowMs;
 	}
 
-	RouteMatch m = matchRoute(req.method, req.path);
+	// rawPath when the request came through the parser; a request built
+	// in code may have only the decoded path.
+	RouteMatch m = matchRoute(req.method, req.rawPath.empty() ? req.path : req.rawPath);
 
 	// CORS preflight for an allowed origin (V-SEC-3).
 	if (req.method == "OPTIONS" && m.status == MATCH_METHOD_NOT_ALLOWED && req.header("Origin")) {

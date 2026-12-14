@@ -25,6 +25,21 @@ TEST_CASE("static and parameterised routes") {
 	CHECK(*m.param("leg") == "2");
 }
 
+TEST_CASE("segments are decoded after the split: %2F stays in a value (review of PR #118, finding 5)") {
+	RouteMatch m = matchRoute("GET", "/api/v1/classes/H21%2FB/splits");
+	REQUIRE(m.status == MATCH_OK);
+	CHECK(m.route->id == R_V1_CLASS_SPLITS);
+	CHECK(*m.param("class") == "H21/B");
+	m = matchRoute("GET", "/api/v1/classes/H%2021/splits");
+	REQUIRE(m.status == MATCH_OK);
+	CHECK(*m.param("class") == "H 21");
+	// An escaped literal segment matches too; a bad escape does not.
+	CHECK(matchRoute("GET", "/api/v1/%63lasses").status == MATCH_OK);
+	CHECK(matchRoute("GET", "/api/v1/classes/H%2/splits").status == MATCH_NOT_FOUND);
+	// A decoded "/" in the class name was a new segment before: 404.
+	CHECK(matchRoute("GET", "/api/v1/classes/H21/B/splits").status == MATCH_NOT_FOUND);
+}
+
 TEST_CASE("HEAD matches GET, other methods give 405 with Allow") {
 	CHECK(matchRoute("HEAD", "/api/v1/classes").status == MATCH_OK);
 	RouteMatch m = matchRoute("POST", "/api/v1/classes");

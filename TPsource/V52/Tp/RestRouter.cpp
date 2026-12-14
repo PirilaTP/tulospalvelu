@@ -15,6 +15,7 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "RestRouter.h"
+#include "RestHttp.h"   // percentDecode
 
 namespace rest {
 
@@ -133,8 +134,16 @@ RouteMatch matchRoute(const std::string &method, const std::string &path)
 	RouteMatch m;
 	if (path.empty() || path[0] != '/')
 		return m;
+	// Split before decoding, then decode each segment: a class name with
+	// "/" (sent as %2F) stays one segment (review of PR #118, finding 5).
 	std::vector<std::string> segs;
 	splitPath(path, segs);
+	for (size_t i = 0; i < segs.size(); i++) {
+		std::string d;
+		if (!percentDecode(segs[i], false, d))
+			return m;
+		segs[i] = d;
+	}
 	std::string effective = method == "HEAD" ? std::string("GET") : method;
 	bool pathKnown = false;
 	std::vector<std::string> allowed;

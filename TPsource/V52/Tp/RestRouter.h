@@ -124,7 +124,9 @@ struct RouteMatch {
 // The route table of this build. count receives the number of entries.
 const RouteDef *routeTable(size_t &count);
 
-// Matches method and decoded path. HEAD matches GET routes. A trailing
+// Matches method and path. The path is split on "/" first and each segment
+// is then percent-decoded, so %2F stays inside a parameter value; a path
+// without escapes matches as before. HEAD matches GET routes. A trailing
 // slash is not ignored: "/api/v1/classes/" is 404. Path parameters
 // match one non-empty segment.
 RouteMatch matchRoute(const std::string &method, const std::string &path);

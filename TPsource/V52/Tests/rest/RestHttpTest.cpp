@@ -20,6 +20,7 @@ TEST_CASE("simple GET with query") {
 	const HttpRequest &r = p.request();
 	CHECK(r.method == "GET");
 	CHECK(r.path == "/api/v1/classes/H 21/splits");
+	CHECK(r.rawPath == "/api/v1/classes/H%2021/splits");
 	CHECK(r.rawQuery == "min_level=3&x=a+b");
 	REQUIRE(r.param("min_level"));
 	CHECK(*r.param("min_level") == "3");
