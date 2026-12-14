@@ -99,11 +99,12 @@ struct RosterClass {
 
 class RosterModel : public Snapshot {
 public:
-	RosterModel() : relay(false), stage(1), year(0), month(0), day(0), timeDecimals(0),
-		version(0), builtAtMs(0), buildMs(0), lockMs(0) {}
+	RosterModel() : relay(false), stage(1), year(0), month(0), day(0), zeroClockMs(-1),
+		timeDecimals(0), version(0), builtAtMs(0), buildMs(0), lockMs(0) {}
 	bool relay;
 	int stage;                // 1-based
 	int year, month, day;     // date of the stage, for clock times
+	long long zeroClockMs;    // the program's zero time (t0), ms of day; -1 = unknown
 	int timeDecimals;
 	long long version;        // competition change counter at the copy
 	long long builtAtMs;      // wall clock, ms since 1970 UTC
@@ -136,8 +137,9 @@ struct RosterStats {
 	long long maxLockMs;
 	long long rows;
 	long long version;
+	bool lastFailed;          // the latest build failed (V-TUR-9, decision 143)
 	RosterStats() : builds(0), failures(0), lastBuildMs(0), maxBuildMs(0), lastLockMs(0),
-		maxLockMs(0), rows(0), version(-1) {}
+		maxLockMs(0), rows(0), version(-1), lastFailed(false) {}
 };
 
 // "competition_model" object of status/api.

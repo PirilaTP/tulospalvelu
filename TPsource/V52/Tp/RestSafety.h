@@ -77,9 +77,9 @@ struct RowSafety {
 	int state;                // SafetyState
 	bool startPassed;
 	long long startClockMs;   // the start used, ms of day; -1 = none
-	long long runningMs;      // in the forest: now - start; else -1
+	long long runningMs;      // in the forest: now - start; else (or start unknown) -1
 	bool uncertain;           // V-TUR-4
-	const char *uncertainReason;  // "no_observation" or "card_not_read"; 0 = none
+	const char *uncertainReason;  // "no_observation", "card_not_read" or "start_unknown"; 0 = none
 	bool overdue;             // V-TUR-3
 	long long limitMs;        // the limit used; -1 = none
 	const char *limitSource;  // "class_limit", "max_time" or "leader"; 0 = none
@@ -90,8 +90,32 @@ struct RowSafety {
 // later - earlier in ms of the day, with the midnight rule above.
 long long clockDiff(long long laterMs, long long earlierMs);
 
-// The state of one row at nowClockMs (ms of the day). c may be null.
-RowSafety assessRow(const RosterRow &r, const RosterClass *c, long long nowClockMs,
+// The clock of the safety rules (review of #116, R2). Anchored when the
+// model has the stage date and the zero time: a clock time is taken as
+// within 24 h after the zero time, as the program's own results
+// (NORMTULOS), and now as the time since the zero time on the stage date.
+// A runner out for over 12 h then stays in the forest, and a relay that
+// starts at 23:00 is still started the next noon. Otherwise (no date or
+// zero time) clockDiff's rule: within 12 h either side of now.
+struct SafetyClock {
+	long long nowClockMs;       // local ms of the day
+	bool anchored;
+	long long zeroClockMs;      // anchored: the zero time, ms of day
+	long long nowSinceZeroMs;   // anchored: may be negative or over 24 h
+	// Not anchored, at nowClockMs (also the implicit conversion the tests use).
+	SafetyClock(long long nowClock = 0) : nowClockMs(nowClock), anchored(false), zeroClockMs(-1),
+		nowSinceZeroMs(0) {}
+	// now - the clock time, ms.
+	long long since(long long clockMs) const;
+	// Anchored and the zero time is still ahead.
+	bool beforeZero() const { return anchored && nowSinceZeroMs < 0; }
+};
+
+// The state of one row at now. c may be null. An individual runner with no
+// start time (own or the class's) who has not finished is in the forest
+// and uncertain, "start_unknown" (decision 142), unless the zero time is
+// still ahead.
+RowSafety assessRow(const RosterRow &r, const RosterClass *c, const SafetyClock &now,
 	const SafetyParams &p);
 
 // Changeover area estimate of one relay runner (V-TUR-10..15).
@@ -101,7 +125,7 @@ enum ChangeoverRule {
 	CHANGEOVER_WAITING,           // V-TUR-12
 	CHANGEOVER_FINISHED_UNCHECKED // V-TUR-13
 };
-int changeoverRule(const RosterRow &r, const RosterClass *c, long long nowClockMs);
+int changeoverRule(const RosterRow &r, const RosterClass *c, const SafetyClock &now);
 
 // What a writer needs besides the model.
 struct SafetyContext {
@@ -115,6 +139,17 @@ struct SafetyContext {
 	SafetyContext() : nowMs(0), utcOffsetMin(0), stale(false), statusEvents(0) {}
 	long long nowClockMs() const;   // local ms of the day
 };
+
+// The clock for a model: anchored if the model has its date and zero time.
+SafetyClock safetyClock(const RosterModel &m, const SafetyContext &c);
+
+// V-TUR-9 (decision 143): the picture is stale when the latest build of the
+// model failed, or when the competition has changed since the model was
+// built and the model is older than staleS seconds. A model of data that
+// have not changed stays fresh however old it is. The link to the main
+// computer (V-VKA-3) is not part of it yet.
+bool safetyStale(const RosterModel &m, long long currentVersion, bool lastBuildFailed,
+	long long nowMs, int staleS);
 
 // GET /api/v1/safety/summary (V-TUR-1, V-TUR-6 by_last_seen).
 void writeSafetySummary(JsonWriter &w, const RosterModel &m, const SafetyContext &c);

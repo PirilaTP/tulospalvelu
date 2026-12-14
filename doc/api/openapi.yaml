@@ -407,7 +407,9 @@ paths:
         From the event log, which is written when a time is saved (V-VM-17);
         not cached (V-VM-12). Poll with since = last_seq of the previous answer.
         gap is true when events after since were already overwritten (the
-        buffer holds events.buffer_size events). A cleared time is a
+        buffer holds events.buffer_size events), or when since is ahead of
+        last_seq (a number from before a program restart); then reload and go
+        on from last_seq. A cleared time is a
         correction with time_ms null and cleared true (V-PST-9).
       x-roles: [commentator]
       parameters:
@@ -2065,7 +2067,7 @@ components:
         - type: object
           required: [stale, limits, totals, by_class, by_course, by_start, by_last_seen]
           properties:
-            stale: { type: boolean }
+            stale: { type: boolean, description: 'True when the latest build of the model failed, or the competition has changed and the model is older than safety.stale_s (V-TUR-9). The link to the main computer is not part of it yet.' }
             limits: { $ref: '#/components/schemas/SafetyLimits' }
             totals:
               allOf:
@@ -2112,8 +2114,8 @@ components:
         course: { type: [string, 'null'] }
         start_place: { type: [string, 'null'] }
         start_time: { type: [string, 'null'], format: date-time }
-        running_ms: { type: integer }
-        running_time: { type: string }
+        running_ms: { type: [integer, 'null'], description: Null when the start time is unknown (uncertain_reason start_unknown). }
+        running_time: { type: [string, 'null'] }
         last_seen:
           type: [object, 'null']
           properties:
@@ -2127,7 +2129,7 @@ components:
         limit_ms: { type: [integer, 'null'] }
         limit_source: { type: [string, 'null'], enum: [class_limit, max_time, leader, null] }
         uncertain: { type: boolean }
-        uncertain_reason: { type: [string, 'null'], enum: [no_observation, card_not_read, null] }
+        uncertain_reason: { type: [string, 'null'], enum: [no_observation, card_not_read, start_unknown, null] }
         status_code: { type: string }
     SafetyInForest:
       allOf:
@@ -2135,7 +2137,7 @@ components:
         - type: object
           required: [stale, limits, competitors, count]
           properties:
-            stale: { type: boolean }
+            stale: { type: boolean, description: 'True when the latest build of the model failed, or the competition has changed and the model is older than safety.stale_s (V-TUR-9). The link to the main computer is not part of it yet.' }
             limits: { $ref: '#/components/schemas/SafetyLimits' }
             competitors: { type: array, items: { $ref: '#/components/schemas/InForestCompetitor' } }
             count: { type: integer }
@@ -2145,7 +2147,7 @@ components:
         - type: object
           required: [stale, limits, in_forest, by_last_seen]
           properties:
-            stale: { type: boolean }
+            stale: { type: boolean, description: 'True when the latest build of the model failed, or the competition has changed and the model is older than safety.stale_s (V-TUR-9). The link to the main computer is not part of it yet.' }
             limits: { $ref: '#/components/schemas/SafetyLimits' }
             in_forest: { type: integer }
             by_last_seen: { type: array, items: { $ref: '#/components/schemas/LastSeenCount' } }
@@ -2183,7 +2185,7 @@ components:
         - type: object
           required: [stale, limits, total, by_class, by_leg]
           properties:
-            stale: { type: boolean }
+            stale: { type: boolean, description: 'True when the latest build of the model failed, or the competition has changed and the model is older than safety.stale_s (V-TUR-9). The link to the main computer is not part of it yet.' }
             limits: { $ref: '#/components/schemas/SafetyLimits' }
             total: { $ref: '#/components/schemas/ChangeoverCounts' }
             by_class:

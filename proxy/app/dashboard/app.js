@@ -48,6 +48,13 @@ function el(tag, text, cls) {
 
 function td(text, cls) { return el('td', text == null ? '' : String(text), cls); }
 
+// Reasons of uncertain (V-TUR-4); start_unknown: no start time (decision 142).
+const UNCERTAIN = {
+  no_observation: 'ei havaintoa lähdön jälkeen',
+  card_not_read: 'korttia ei luettu',
+  start_unknown: 'lähtöaika puuttuu',
+};
+
 function clockTime(iso) {
   const d = iso ? new Date(iso) : null;
   return d && !isNaN(d) ? d.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -169,7 +176,7 @@ async function loadForest() {
         : 'ei havaintoa';
       const notes = [];
       if (c.overdue) notes.push('MYÖHÄSSÄ');
-      if (c.uncertain) notes.push(c.uncertain_reason === 'no_observation' ? 'ei havaintoa lähdön jälkeen' : 'korttia ei luettu');
+      if (c.uncertain) notes.push(UNCERTAIN[c.uncertain_reason] || 'epäselvä');
       const name = el('td', c.name);
       if (c.leg) name.append(el('span', c.leg + '. osuus', 'sub'));
       const start = td(clockTime(c.start_time), 'num');

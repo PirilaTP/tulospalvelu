@@ -196,7 +196,10 @@ struct WsSession {
 	long long messages;         // event messages sent
 	int closeCode;              // != 0: close the connection with this code
 	std::string closeReason;
-	WsSession() : cursor(0), roles(0), ctxAtMs(0), messages(0), closeCode(0) {}
+	long long rateWindowMs;     // start of the current one-second window
+	int rateCount;              // client messages in that window
+	WsSession() : cursor(0), roles(0), ctxAtMs(0), messages(0), closeCode(0), rateWindowMs(0),
+		rateCount(0) {}
 };
 
 // One handled request.

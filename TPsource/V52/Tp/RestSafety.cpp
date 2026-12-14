@@ -32,6 +32,17 @@ namespace {
 const long long DAY_MS = 24LL * 3600 * 1000;
 const long long HALF_DAY_MS = 12LL * 3600 * 1000;
 
+// Days since 1970-01-01 for a civil date (as in RestModel.cpp).
+long daysFromCivil(long y, long m, long d)
+{
+	y -= m <= 2;
+	long era = (y >= 0 ? y : y - 399) / 400;
+	long yoe = y - era * 400;
+	long doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+	long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+	return era * 146097 + doe - 719468;
+}
+
 struct Counts {
 	long long registered, startPassed, dns, inForest, finished, dnf, dsq, uncertain, overdue;
 	Counts() : registered(0), startPassed(0), dns(0), inForest(0), finished(0), dnf(0), dsq(0),
@@ -218,7 +229,40 @@ long long SafetyContext::nowClockMs() const
 	return t < 0 ? t + DAY_MS : t;
 }
 
-RowSafety assessRow(const RosterRow &r, const RosterClass *c, long long now, const SafetyParams &p)
+long long SafetyClock::since(long long clockMs) const
+{
+	if (!anchored)
+		return clockDiff(nowClockMs, clockMs);
+	long long rel = (clockMs - zeroClockMs) % DAY_MS;
+	if (rel < 0)
+		rel += DAY_MS;
+	return nowSinceZeroMs - rel;
+}
+
+bool safetyStale(const RosterModel &m, long long currentVersion, bool lastBuildFailed,
+	long long nowMs, int staleS)
+{
+	if (lastBuildFailed)
+		return true;
+	return currentVersion != m.version && staleS > 0 && nowMs - m.builtAtMs > (long long)staleS * 1000;
+}
+
+SafetyClock safetyClock(const RosterModel &m, const SafetyContext &c)
+{
+	SafetyClock k(c.nowClockMs());
+	if (m.year > 0 && m.month >= 1 && m.month <= 12 && m.day >= 1 && m.day <= 31 &&
+		m.zeroClockMs >= 0 && m.zeroClockMs < DAY_MS) {
+		long long localNow = c.nowMs + (long long)c.utcOffsetMin * 60000;
+		long long zero = (long long)daysFromCivil(m.year, m.month, m.day) * DAY_MS + m.zeroClockMs;
+		k.anchored = true;
+		k.zeroClockMs = m.zeroClockMs;
+		k.nowSinceZeroMs = localNow - zero;
+	}
+	return k;
+}
+
+RowSafety assessRow(const RosterRow &r, const RosterClass *c, const SafetyClock &now,
+	const SafetyParams &p)
 {
 	RowSafety s;
 	char st = r.status;
@@ -232,7 +276,7 @@ RowSafety assessRow(const RosterRow &r, const RosterClass *c, long long now, con
 	if (start < 0 && r.legStartClockMs >= 0)
 		start = r.legStartClockMs;
 	s.startClockMs = start;
-	s.startPassed = start >= 0 && clockDiff(now, start) >= 0;
+	s.startPassed = start >= 0 && now.since(start) >= 0;
 
 	if (st == 'E') {
 		s.state = SAFETY_DNS;
@@ -246,9 +290,15 @@ RowSafety assessRow(const RosterRow &r, const RosterClass *c, long long now, con
 			s.uncertain = true;
 			s.uncertainReason = "card_not_read";
 		}
+	} else if (start < 0 && r.leg < 1 && !now.beforeZero()) {
+		// No start time at all, e.g. a punch start not read yet: counted in
+		// the forest like the program's Maastossa window (decision 142).
+		s.state = SAFETY_IN_FOREST;
+		s.uncertain = true;
+		s.uncertainReason = "start_unknown";
 	} else if (s.startPassed) {
 		s.state = SAFETY_IN_FOREST;
-		s.runningMs = clockDiff(now, start);
+		s.runningMs = now.since(start);
 		if (r.splitsDone == 0 && s.runningMs > p.startGraceMs) {   // V-TUR-4 a
 			s.uncertain = true;
 			s.uncertainReason = "no_observation";
@@ -276,7 +326,7 @@ RowSafety assessRow(const RosterRow &r, const RosterClass *c, long long now, con
 	return s;
 }
 
-int changeoverRule(const RosterRow &r, const RosterClass *c, long long now)
+int changeoverRule(const RosterRow &r, const RosterClass *c, const SafetyClock &now)
 {
 	if (r.leg < 1)
 		return CHANGEOVER_NONE;
@@ -284,10 +334,10 @@ int changeoverRule(const RosterRow &r, const RosterClass *c, long long now)
 		return CHANGEOVER_FINISHED_UNCHECKED;          // V-TUR-13
 	if (r.status != '-' || !c)
 		return CHANGEOVER_NONE;
-	if (c->classStartClockMs >= 0 && clockDiff(now, c->classStartClockMs) < 0)
+	if (c->classStartClockMs >= 0 && now.since(c->classStartClockMs) < 0)
 		return CHANGEOVER_BEFORE_START;                // V-TUR-11
 	if (r.leg >= 2 && r.prevLegStatus == '-' &&
-		!(r.legStartClockMs >= 0 && clockDiff(now, r.legStartClockMs) >= 0))
+		!(r.legStartClockMs >= 0 && now.since(r.legStartClockMs) >= 0))
 		return CHANGEOVER_WAITING;                     // V-TUR-12, V-TUR-14
 	return CHANGEOVER_NONE;
 }
@@ -307,7 +357,7 @@ struct SummaryData {
 
 void summaryData(const RosterModel &m, const SafetyContext &c, SummaryData &d)
 {
-	long long now = c.nowClockMs();
+	SafetyClock now = safetyClock(m, c);
 	d.bySlot.assign(m.classes.size(), Counts());
 	for (size_t i = 0; i < m.rows.size(); i++) {
 		const RosterRow &r = m.rows[i];
@@ -341,7 +391,7 @@ bool collectInForest(const RosterModel &m, const SafetyContext &c, const HttpReq
 	const std::string *course = req.param("course");
 	const std::string *start = req.param("start");
 	const std::string *last = req.param("last_code");
-	long long now = c.nowClockMs();
+	SafetyClock now = safetyClock(m, c);
 
 	// Per slot, on first use: split points with distances and the median
 	// finish result (expected finish).
@@ -385,7 +435,7 @@ bool collectInForest(const RosterModel &m, const SafetyContext &c, const HttpReq
 				it.distanceM = sp[r.lastSplit - 1].distanceM;
 		}
 		long long med = r.slot >= 0 ? medians[r.slot] : -1;
-		it.expectedMs = med > 0 ? (it.s.startClockMs + med) % DAY_MS : -1;
+		it.expectedMs = med > 0 && it.s.startClockMs >= 0 ? (it.s.startClockMs + med) % DAY_MS : -1;
 		items.push_back(it);
 	}
 	status = 200;
@@ -424,7 +474,7 @@ bool changeoverData(const RosterModel &m, const SafetyContext &c, const HttpRequ
 		else if (*p != "false")
 			return fail(400, "invalid_parameter", "list must be true or false.", status, errCode, message);
 	}
-	long long now = c.nowClockMs();
+	SafetyClock now = safetyClock(m, c);
 	d.bySlot.assign(m.classes.size(), ChangeoverSum());
 	for (size_t i = 0; i < m.rows.size(); i++) {
 		const RosterRow &r = m.rows[i];
@@ -584,7 +634,8 @@ std::string inForestCsv(const RosterModel &m, const std::vector<ForestItem> &ite
 		if (m.relay)
 			csv.cell((long long)r.leg);
 		csv.cell(r.name).cell(r.club).cell(rc ? rc->name : std::string()).cell(r.course).cell(r.startPlace);
-		csv.cell(clockText(it.s.startClockMs)).cell(rest::formatDuration(it.s.runningMs, 0, false));
+		csv.cell(clockText(it.s.startClockMs))
+			.cell(it.s.runningMs >= 0 ? rest::formatDuration(it.s.runningMs, 0, false) : std::string());
 		if (r.lastSplit > 0) {
 			csv.cell(r.lastCode > 0 ? itos(r.lastCode) : std::string()).cell((long long)r.lastSplit)
 				.cell(clockText(r.lastClockMs));
@@ -741,8 +792,13 @@ bool writeInForest(JsonWriter &w, const RosterModel &m, const SafetyContext &c,
 		else
 			w.field("start_place", r.startPlace);
 		writeClock(w, "start_time", m, s.startClockMs, c.utcOffsetMin);
-		w.field("running_ms", s.runningMs);
-		w.field("running_time", formatDuration(s.runningMs, 0, false));
+		if (s.runningMs >= 0) {
+			w.field("running_ms", s.runningMs);
+			w.field("running_time", formatDuration(s.runningMs, 0, false));
+		} else {
+			w.fieldNull("running_ms");   // start unknown (decision 142)
+			w.fieldNull("running_time");
+		}
 		if (r.lastSplit > 0) {
 			w.key("last_seen").beginObject();
 			if (r.lastCode > 0)
@@ -792,7 +848,7 @@ bool writeChangeover(JsonWriter &w, const RosterModel &m, const SafetyContext &c
 	ChangeoverData d;
 	if (!changeoverData(m, c, req, d, status, errCode, message))
 		return false;
-	long long now = c.nowClockMs();
+	SafetyClock now = safetyClock(m, c);
 	writeEnvelope(w, c);
 	w.key("total").beginObject()
 		.field("waiting_before_start", d.total.before)
@@ -806,7 +862,7 @@ bool writeChangeover(JsonWriter &w, const RosterModel &m, const SafetyContext &c
 		for (size_t i = 0; i < m.classes.size() && !rc; i++)
 			if (m.classes[i].classIdx == it->first)
 				rc = &m.classes[i];
-		bool before = rc && rc->classStartClockMs >= 0 && clockDiff(now, rc->classStartClockMs) < 0;
+		bool before = rc && rc->classStartClockMs >= 0 && now.since(rc->classStartClockMs) < 0;
 		w.beginObject()
 			.field("class", rc ? rc->name : std::string())
 			.field("phase", before ? "before_start" : "after_start")
@@ -857,7 +913,8 @@ void safetyHistory(const RosterModel &m, const SafetyContext &c, long long inter
 	unknownExits = 0;
 	if (intervalMs <= 0)
 		intervalMs = 5 * 60000LL;
-	long long now = c.nowClockMs();
+	SafetyClock now = safetyClock(m, c);
+	long long nowClock = now.nowClockMs;
 	// The latest status event of each competitor or runner: when a dnf or
 	// dsq was recorded (the program does not keep the time of a status).
 	std::map<std::pair<int, int>, const Event *> lastStatus;
@@ -876,12 +933,12 @@ void safetyHistory(const RosterModel &m, const SafetyContext &c, long long inter
 		if (s.state == SAFETY_NOT_COUNTED || s.state == SAFETY_DNS || s.state == SAFETY_NOT_STARTED ||
 			s.startClockMs < 0 || !s.startPassed)
 			continue;
-		long long start = clockDiff(s.startClockMs, now);
+		long long start = -now.since(s.startClockMs);
 		long long exit = 1;
 		if (s.state == SAFETY_FINISHED) {
 			long long f = r.finishClockMs >= 0 ? r.finishClockMs :
 				(r.resultMs > 0 ? (s.startClockMs + r.resultMs) % DAY_MS : -1);
-			exit = f >= 0 ? clockDiff(f, now) : start;
+			exit = f >= 0 ? -now.since(f) : start;
 		}
 		else if (s.state == SAFETY_DNF || s.state == SAFETY_DSQ) {
 			std::map<std::pair<int, int>, const Event *>::const_iterator it =
@@ -897,7 +954,7 @@ void safetyHistory(const RosterModel &m, const SafetyContext &c, long long inter
 				unknownExits++;
 				t = r.lastClockMs >= 0 ? r.lastClockMs : s.startClockMs;
 			}
-			exit = clockDiff(t, now);
+			exit = -now.since(t);
 		}
 		if (exit != 1 && exit > 0)
 			exit = 0;
@@ -916,7 +973,7 @@ void safetyHistory(const RosterModel &m, const SafetyContext &c, long long inter
 			if (spans[i].first <= t && (spans[i].second == 1 || spans[i].second > t))
 				n++;
 		HistoryPoint p;
-		p.clockMs = ((now + t) % DAY_MS + DAY_MS) % DAY_MS;
+		p.clockMs = ((nowClock + t) % DAY_MS + DAY_MS) % DAY_MS;
 		p.inForest = n;
 		points.push_back(p);
 	}

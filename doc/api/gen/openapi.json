@@ -826,7 +826,7 @@
         ],
         "operationId": "getControlPassings",
         "summary": "Passings of a control, newest first (V-PST-1..5).",
-        "description": "From the event log, which is written when a time is saved (V-VM-17);\nnot cached (V-VM-12). Poll with since = last_seq of the previous answer.\ngap is true when events after since were already overwritten (the\nbuffer holds events.buffer_size events). A cleared time is a\ncorrection with time_ms null and cleared true (V-PST-9).\n",
+        "description": "From the event log, which is written when a time is saved (V-VM-17);\nnot cached (V-VM-12). Poll with since = last_seq of the previous answer.\ngap is true when events after since were already overwritten (the\nbuffer holds events.buffer_size events), or when since is ahead of\nlast_seq (a number from before a program restart); then reload and go\non from last_seq. A cleared time is a\ncorrection with time_ms null and cleared true (V-PST-9).\n",
         "x-roles": [
           "commentator"
         ],
@@ -5046,7 +5046,8 @@
             ],
             "properties": {
               "stale": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "True when the latest build of the model failed, or the competition has changed and the model is older than safety.stale_s (V-TUR-9). The link to the main computer is not part of it yet."
               },
               "limits": {
                 "$ref": "#/components/schemas/SafetyLimits"
@@ -5203,10 +5204,17 @@
             "format": "date-time"
           },
           "running_ms": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Null when the start time is unknown (uncertain_reason start_unknown)."
           },
           "running_time": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "last_seen": {
             "type": [
@@ -5285,6 +5293,7 @@
             "enum": [
               "no_observation",
               "card_not_read",
+              "start_unknown",
               null
             ]
           },
@@ -5308,7 +5317,8 @@
             ],
             "properties": {
               "stale": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "True when the latest build of the model failed, or the competition has changed and the model is older than safety.stale_s (V-TUR-9). The link to the main computer is not part of it yet."
               },
               "limits": {
                 "$ref": "#/components/schemas/SafetyLimits"
@@ -5341,7 +5351,8 @@
             ],
             "properties": {
               "stale": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "True when the latest build of the model failed, or the competition has changed and the model is older than safety.stale_s (V-TUR-9). The link to the main computer is not part of it yet."
               },
               "limits": {
                 "$ref": "#/components/schemas/SafetyLimits"
@@ -5454,7 +5465,8 @@
             ],
             "properties": {
               "stale": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "True when the latest build of the model failed, or the competition has changed and the model is older than safety.stale_s (V-TUR-9). The link to the main computer is not part of it yet."
               },
               "limits": {
                 "$ref": "#/components/schemas/SafetyLimits"

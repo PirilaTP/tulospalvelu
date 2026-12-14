@@ -119,11 +119,16 @@ EventQueryResult EventBuffer::query(const EventQuery &q) const
 	EventQueryResult r;
 	r.lastSeq = lastSeq_;
 	long long since = q.since < 0 ? 0 : q.since;
-	if (since > lastSeq_)
-		since = lastSeq_;   // a client ahead of us (e.g. after a restart): nothing new
 	long long oldest = oldestSeq();
+	if (since > lastSeq_) {
+		// A client ahead of us has numbers from before a program restart:
+		// report a gap so that it reloads and goes on from lastSeq (review
+		// of #116, R3; V-WS-4).
+		since = lastSeq_;
+		r.gap = true;
+	}
 	// Events since+1 .. oldest-1 existed but are gone (also after reset()).
-	if (since > 0 && since + 1 < (oldest ? oldest : lastSeq_ + 1))
+	else if (since > 0 && since + 1 < (oldest ? oldest : lastSeq_ + 1))
 		r.gap = true;
 	if (!count_)
 		return r;

@@ -325,6 +325,7 @@ void rosterFailed()
 {
 	SpinGuard g(vRosterLock);
 	vRosterStats.failures++;
+	vRosterStats.lastFailed = true;
 }
 
 // Class entry of class srj, leg yos, with its split points (as copyClass).
@@ -380,6 +381,7 @@ bool buildRoster(long long version)
 	m->relay = true;
 	m->stage = 1;
 	competitionDate(m->year, m->month, m->day);
+	m->zeroClockMs = clockOfDay(0);   // the safety clock's anchor (review of #116, R2)
 	int laika = (int)kilpparam.laika;
 	m->timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
 	for (int srj = 0; srj < sarjaluku; srj++) {
@@ -415,6 +417,7 @@ bool buildRoster(long long version)
 	SpinGuard g(vRosterLock);
 	RosterStats &s = vRosterStats;
 	s.builds++;
+	s.lastFailed = false;
 	s.rows = rows;
 	s.version = version;
 	s.lastBuildMs = now - t0;
@@ -831,10 +834,10 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		SafetyContext sc;
 		sc.nowMs = restNowMs();
 		sc.utcOffsetMin = utcOff;
-		sc.stale = false;   // the data are this program's own (source.mode local)
+		SafetyConfig cfg = restApiSafetyConfig();
 		std::string msg;
 		bool cards = kilpparam.badgelaji == L'E' || kilpparam.badgelaji == L'I';
-		if (!safetyParams(restApiSafetyConfig(), cards, req, sc.params, msg))
+		if (!safetyParams(cfg, cards, req, sc.params, msg))
 			return HandlerResult::fail(400, "invalid_parameter", msg);
 		// History (V-TUR-8): when the dnf and dsq were recorded.
 		EventQueryResult statusEvents;
@@ -848,7 +851,20 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 			sc.statusEvents = &statusEvents.events;
 		}
 		SnapshotRef r = vRoster ? vRoster->acquire() : SnapshotRef();
-		return handleSafety(id, req, r.empty() ? 0 : r.as<RosterModel>(), sc, out);
+		const RosterModel *rm = r.empty() ? 0 : r.as<RosterModel>();
+		if (rm) {
+			// V-TUR-9 (decision 143): from the model's own freshness; the
+			// link to the main computer comes later (V-VKA-3).
+			bool failed;
+			{
+				SpinGuard g(vRosterLock);
+				failed = vRosterStats.lastFailed;
+			}
+			ChangeTracker *ch = vChanges;
+			sc.stale = safetyStale(*rm, ch ? (long long)ch->version() : rm->version, failed, sc.nowMs,
+				cfg.staleS);
+		}
+		return handleSafety(id, req, rm, sc, out);
 	}
 
 	if (id == R_V1_CLASS_STANDINGS || id == R_V1_CLASS_LEG_STANDINGS) {
