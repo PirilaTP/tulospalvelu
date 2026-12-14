@@ -2815,3 +2815,19 @@ H-177,poikkeustilanne,ei_perusteltu,Koodi ei ole toimitetussa ohjelmassa eikä k
 H-177,havaittavuus,ei_tiedossa,"Aineisto ei kerro, näkyykö toiminnon puuttuminen käyttäjälle (onko konsolissa valikkokohta).",ominaisuusvalitsimet.md 3.4
 H-177,kiertotapa,ei_tiedossa,Ei tunnettua turvallista toimintaohjetta; aineisto ei kirjaa keinoa saada seuratulokset HkMaalin konsolista.,ominaisuusvalitsimet.md 8
 H-177,palautuminen,ei_sovellu,Riskiarvio: palautettavuus ei sovellu; tietoja ei menetetä.,riskiarvio.csv H-177
+H-178,tulokset,ei_perusteltu,"Riskiarvion mukaan tuloksiin ei ole vaikutusta: vika koski vain radan tietoja vientitiedostossa, ei laskettuja tuloksia.",riskiarvio.csv H-178
+H-178,ajanotto,ei_perusteltu,Vienti kirjoittaa tiedoston; ajanottoon tai tallennukseen vika ei vaikuttanut.,riskiarvio.csv H-178
+H-178,leimaukset,ei_sovellu,"Havainto koskee vientitiedostoa, ei leimausten vastaanottoa.",
+H-178,tietojen_sailyminen,ei_perusteltu,Ohjelman omat tiedot eivät muuttuneet; vain vientitiedoston sisältö oli väärä.,riskiarvio.csv H-178
+H-178,kaatuminen,ei_perusteltu,Elementin nimi oli väärä; muistia tai osoittimia vika ei koskenut.,doc/rest-api-toteutus.md luku 12.10
+H-178,lukkiutuminen,ei_sovellu,Havainto ei koske lukkoja.,
+H-178,hiljainen_hairio,vahvistettu,Ohjelma kirjoitti skeemaan sopimattoman tiedoston ilmoittamatta. IOF XML 3.0 -skeema hylkäsi ydintestien tulosteen.,Tests/iof/ValidateIof.java; doc/rest-api-toteutus.md luku 12.10
+H-178,tiedonsiirto,ei_sovellu,"Havainto koskee vientitiedostoa, ei työasemien välistä tiedonsiirtoa.",
+H-178,laitteet,ei_sovellu,"Havainto koskee vientitiedostoa, ei laitteita.",
+H-178,julkaisu,mahdollinen,"IOF XML 3.0 -tulostiedostossa oli kaksi Length-elementtiä, kun radalla oli nousu. Tiedoston vastaanottava palvelu voi hylätä sen tai lukea nousun radan pituudeksi; yksittäisten palvelujen käytöstä ei ole tietoa.",doc/rest-api-toteutus.md luku 12.10
+H-178,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,riskiarvio.csv H-178
+H-178,normaalikaytto,vahvistettu,"Ilmeni jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle oli annettu nousu; erityisasetusta ei tarvittu.",riskiarvio.csv H-178
+H-178,poikkeustilanne,ei_perusteltu,Vika ei vaatinut virhettä tai katkoa.,riskiarvio.csv H-178
+H-178,havaittavuus,mahdollinen,"Näkyy, jos tiedosto validoidaan skeemaa vasten tai jos vastaanottava palvelu hylkää sen; ohjelma ei ilmoita siitä.",Tests/iof/ValidateIof.java
+H-178,kiertotapa,mahdollinen,"Perusteltu, testaamaton: radan nousun jättäminen pois olisi estänyt toisen Length-elementin. Tehoa ei ole kokeiltu.",kortti H-178 luku 9
+H-178,palautuminen,ei_sovellu,Ohjelman tietoja ei menetetty; korjatulla versiolla tiedoston voi viedä uudelleen.,riskiarvio.csv H-178

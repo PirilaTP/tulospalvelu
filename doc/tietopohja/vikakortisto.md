@@ -192,6 +192,7 @@
 | [H-175](#h-175) | Emit-lomakkeen valikon rastit eivät aina vastaa sitä, mitä ohjelma oikeasti tekee: "Vaadi kaksoisluenta" ja "Vahvista aina" voivat näyttää väärää tilaa | avoin | P4 | matala-keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-176](#h-176) | Kymmenen pientä asetusten ja valitsinten vikaa: osa asetuksista jää huomiotta, tulkitaan väärin tai ei toimi (kokoomarivi) | avoin | P5 | matala | luettu koodista; riippumaton tarkastus vahvisti osittain |
 | [H-177](#h-177) | HkMaalin konsolin seuratulosnäkymä (noin 325 riviä koodia) on käännetty pois eikä edes kääntyisi takaisin päälle kytkettynä | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
+| [H-178](#h-178) | IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia | korjattu | P4 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [T-001](#t-001) | Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot | avoin | - | keskitaso | - |
 | [T-002](#t-002) | Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen | avoin | - | keskitaso | - |
 | [T-003](#t-003) | Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä | avoin | - | keskitaso | - |
@@ -309,9 +310,9 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 
 ### Lähderevisio
 
-- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `8ce9b10`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` cb94426a9dd9; `riskiarvio.csv` eced342e644d; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 474b97661aec; `korjauskokonaisuudet.csv` 5c19cce94bf2.
+- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `4b48749`, `7aaca40`, `9dfc16a`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `b1e0bb5`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` c7ac365d2110; `riskiarvio.csv` bc0650f1dc8b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` cf3fd30b5ba0; `korjauskokonaisuudet.csv` fe89aed32175.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -32625,6 +32626,153 @@ Rekisteririvien tiiviste nyt: `29ed3d1b12b8`.
 
 ---
 
+<a id="h-178"></a>
+
+## H-178 – IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia
+
+> **H-178** · tila: **korjattu** · prioriteetti: **P4** · tekninen vakavuus: matala
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
+> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-178 on korjattu ennen kirjausta (33838a0); H-099 on kumottu eikä ole jäsen (aalto 0).
+
+### 1. Lyhyesti
+
+Kun ohjelma vei tulokset IOF XML 3.0 -muotoon ja radalle oli annettu nousu, nousu kirjoitettiin
+toiseksi pituudeksi eikä omaan nousukenttäänsä. Tiedosto ei siksi vastannut IOF XML 3.0 -skeemaa
+(vahvistettu skeemavalidoinnilla). Tiedoston vastaanottava palvelu voi hylätä tiedoston tai lukea
+nousun radan pituudeksi (mahdollinen, ei kokeiltu). Ohjelman omat tiedot ja tulokset eivät muuttuneet.
+Vika on korjattu.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Ohjelma kirjoittaa tulosluettelon IOF XML 3.0 -tiedostoon, jota tulospalvelut ja muut järjestelmät
+lukevat. Sarjan, kilpailijan tai viestin osuuden kohdalla kerrotaan rata: nimi, pituus ja nousu.
+
+### 3. Mikä menee vikaan
+
+IOF XML 3.0 -standardissa radalla on yksi pituus (`Length`) ja erillinen nousu (`Climb`). Vientikoodi
+kirjoitti nousun samalla nimellä kuin pituuden, joten radalla oli kaksi `Length`-elementtiä ja
+`Climb` puuttui. Standardin mukainen lukija hylkää tällaisen tiedoston; salliva lukija voi ottaa
+radan pituudeksi jälkimmäisen arvon, eli nousun.
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+Normaalikäytössä jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle on annettu nousu. HK:ssa vika
+koski sarjan ja kilpailijan rataa, viestissä osuuden rataa. Erityistä asetusta ei tarvittu.
+
+### 5. Mitä käyttäjä voi huomata
+
+Ohjelma ei ilmoita mitään. Vian huomaa, jos tiedosto tarkistetaan skeemaa vasten, jos vastaanottava
+palvelu hylkää tiedoston, tai jos radan pituus näkyy palvelussa väärin.
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tuloksiin ei ole vaikutusta: vika koski vain radan tietoja vientitiedostossa, ei laskettuja tuloksia. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Vienti kirjoittaa tiedoston; ajanottoon tai tallennukseen vika ei vaikuttanut. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei sovellu | Havainto koskee vientitiedostoa, ei leimausten vastaanottoa. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Ohjelman omat tiedot eivät muuttuneet; vain vientitiedoston sisältö oli väärä. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei vaikutusta (perusteltu) | Elementin nimi oli väärä; muistia tai osoittimia vika ei koskenut. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei sovellu | Havainto ei koske lukkoja. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | **Vahvistettu** | Ohjelma kirjoitti skeemaan sopimattoman tiedoston ilmoittamatta. IOF XML 3.0 -skeema hylkäsi ydintestien tulosteen. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Havainto koskee vientitiedostoa, ei työasemien välistä tiedonsiirtoa. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Havainto koskee vientitiedostoa, ei laitteita. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Mahdollinen | IOF XML 3.0 -tulostiedostossa oli kaksi Length-elementtiä, kun radalla oli nousu. Tiedoston vastaanottava palvelu voi hylätä sen tai lukea nousun radan pituudeksi; yksittäisten palvelujen käytöstä ei ole tietoa. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tietoturvavaikutusta ei ole. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | **Vahvistettu** | Ilmeni jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle oli annettu nousu; erityisasetusta ei tarvittu. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Vika ei vaatinut virhettä tai katkoa. |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Näkyy, jos tiedosto validoidaan skeemaa vasten tai jos vastaanottava palvelu hylkää sen; ohjelma ei ilmoita siitä. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton: radan nousun jättäminen pois olisi estänyt toisen Length-elementin. Tehoa ei ole kokeiltu. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Ohjelman tietoja ei menetetty; korjatulla versiolla tiedoston voi viedä uudelleen. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Tulosten julkaisu IOF XML 3.0 -tiedostona saattoi epäonnistua, tai palvelu saattoi näyttää radan
+pituudeksi nousun (mahdollinen). Ajanotto, tallennus ja ohjelman omat tulosteet toimivat normaalisti
+(vahvistettu: vika koski vain vientitiedoston elementin nimeä).
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** virhetilaa ei synny; vika on vientitiedostossa.
+- **Normaalin toiminnan palauttaminen:** ei tarvita.
+- **Tietojen palauttaminen:** ohjelman tiedot eivät muutu; korjatulla versiolla tiedoston voi viedä
+  uudelleen.
+- **Uusiutuminen:** korjaamattomassa versiossa jokaisessa viennissä, jossa radalla on nousu.
+- **Muut työasemat:** ei koske muita työasemia.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Perusteltu, testaamaton suositus] Korjaamattomassa versiossa radan nousun jättäminen tyhjäksi
+  estää toisen pituuden. Peruste: vientikoodi kirjoittaa nousun vain, kun se on annettu. Tehoa ei
+  ole kokeiltu.
+- [Todennettu toimintaohje] Tarkista vientitiedosto IOF XML 3.0 -skeemaa vasten ennen lähettämistä
+  (`Tests/iof/ValidateIof.java`); tarkistus löysi tämän vian.
+
+### 10. Tekninen juurisyy
+
+Vientifunktiot `xmlIOF30srjots` ja `xmlIOF30tulos` (`Hk/HkXml_IOF30.cpp`) sekä viestin
+`xmlIOF30tulos` (`Juk/VXml_IOF30.cpp`) kirjoittivat radan nousun `rt->nousu` tagilla `TAGLength`
+tagin `TAGClimb` sijaan, vaikka `Climb` oli jo tagitaulukossa. Yksittäinen virhe, ei yhteistä
+juurisyytä.
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: REST-rajapinnan vaiheen 4 ydintestit (`hk-doc-iof`, `juk-doc-iof`) kirjoittivat
+tulosluettelon ohjelman omilla vientifunktioilla, ja IOF XML 3.0 -skeema hylkäsi tulosteen kahden
+`Length`-elementin takia. (b) Käytännön seuraus: yhtään vastaanottavaa palvelua ei ole kokeiltu.
+
+### 12. Mitä ei vielä tiedetä
+
+Miten yksittäiset palvelut (esimerkiksi tulospalvelut, joihin tiedosto lähetetään) käsittelivät
+toisen pituuden; tätä ei ole selvitetty.
+
+### 13. Miten vika korjattiin
+
+Korjattu commitissa `33838a0` REST-rajapinnan vaiheen 4 haarassa (`feature/rest-api-phase4`).
+Korjaus ei ole vielä julkaistussa versiossa. Vika löytyi ennen auditointirekisteriin kirjaamista, joten
+sillä ei ole korjauskokonaisuutta.
+
+Nousu kirjoitetaan nyt `Climb`-elementtiin kaikissa kolmessa kohdassa. Korjaus tehtiin itse
+vientifunktioihin, joten se koskee myös ohjelman omaa tiedostovientiä eikä vain rajapintaa
+(`doc/rest-api-toteutus.md` luku 12.10, ratkaisu 123).
+
+Testit: ydintestit `hk-doc-iof` ja `juk-doc-iof` (TpCoreHk, TpCoreJuk) vertaavat rajapinnan tulostetta
+näytteisiin `Tests/iof/hk_resultlist.xml` ja `juk_resultlist.xml`, ja `Tests/iof/ValidateIof.java`
+validoi näytteet IOF XML 3.0 -skeemaa vasten CI:ssä. Ohjelman omaa tiedostovientiä ei ole ajettu
+GUI-ohjelmassa.
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-178 |
+| Rekisterin kuvaus | IOF XML 3.0 -tulosvienti kirjoitti radan nousun toisena `Length`-elementtinä, koska `Climb`-elementtiä ei käytetty (HK: sarjan ja kilpailijan `Course`; viesti: osuuden `Course`). Skeema sallii yhden `Length`-elementin, joten tiedosto ei validoidu, ja lukija voi tulkita nousun radan pituudeksi. Löytyi REST-rajapinnan vaiheen 4 skeemavalidoinnissa / IOF XML 3.0 result export wrote the course climb as a second `Length` element; found by schema validation in REST API phase 4 |
+| Erä | REST |
+| Tila | korjattu (korjaus: 33838a0; version: not released yet (branch feature/rest-api-phase4); test Tests/iof/ValidateIof.java (CI) and core tests hk-doc-iof, juk-doc-iof (TpCoreHk, TpCoreJuk)) |
+| Vakavuus (rekisteri) | matala / low |
+| Varmuus (rekisteri) | [todennettu] |
+| Todennus (rekisteri) | toistettu testikehyksessä / reproduced in test harness (IOF XML 3.0 -skeema hylkäsi ydintestien `hk-doc-iof` ja `juk-doc-iof` tulosteen, `Tests/iof/ValidateIof.java` / the schema rejected the core test output) |
+| Prioriteetti | P4 |
+| Riskiarvio | vakavuus matala; saavutettavuus normaalikaytto; todennus koe_tai_testikehys; tulokset ei; ajanotto ei; palautettavuus ei_sovellu; tietoturva ei |
+| Riskiarvion peruste | Schema-invalid IOF XML 3.0 result file whenever a course has a climb; an importing service may reject the file or read the climb as the course length; the program's own data is not affected. Found by schema validation in REST API phase 4 (batch 4), after the audit; fixed in the export functions, so the program's own file export is fixed too. |
+| Lähde (raportti) | `../../rest-api-toteutus.md` luku 12.10 |
+| Näytön laji | staattinen + testiajo: skeemavalidointi / static + test run: schema validation |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tiedosto) |
+| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-178 on korjattu ennen kirjausta (33838a0); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio 9dfc16a, polut `TPsource/V52/`-hakemistosta) | `Hk/HkXml_IOF30.cpp:1021`, `:1101`; `Juk/VXml_IOF30.cpp:1084` |
+
+Rekisteririvien tiiviste nyt: `5b335d077314`.
+
+
+---
+
 <a id="t-001"></a>
 
 ## T-001 – Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot
@@ -33339,7 +33487,7 @@ Rekisteririvien tiiviste nyt: `9937df5ad978`.
 
 > **T-010** · tila: **korjattu** · vakavuus: matala
 > Ohjelmat: ei_tiedossa (ei tiedossa).
-> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-099 on kumottu eikä ole jäsen (aalto 0).
+> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-178 on korjattu ennen kirjausta (33838a0); H-099 on kumottu eikä ole jäsen (aalto 0).
 
 ### 1. Mistä on kyse
 
@@ -33402,13 +33550,13 @@ dokumentaatiokorjaus; testiä ei ole. Commitin mukaan päivitettiin seuraavat:
 | Näytön laji | staattinen, lähdekoodi / static, source |
 | Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
 | Ohjelmat | ei_tiedossa (peruste: ei_tiedossa) |
-| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
+| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-178 on korjattu ennen kirjausta (33838a0); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio c273b9f, polut `TPsource/V52/`-hakemistosta) | `c273b9f` |
 
-Rekisteririvien tiiviste nyt: `92bdb34fe332`.
+Rekisteririvien tiiviste nyt: `e6681378d53f`.
 
 
 ---
