@@ -43,7 +43,8 @@ ViestiMaali, ViestiLuenta) kääntyvät MSVC:llä muutosten jälkeen (V-ARK-7).
 
 Päätökset, jotka ohjaavat toteutusta: K25 (C++ sovelluksen sisällä), K30 (käyttäjät vain
 edustapalvelimen kautta, erillään tulospalveluverkosta), K21 (vain HkKisaWin ja ViestiWin).
-Avoimet: K26, K28, K29, K31 (vaatimukset luku 13). K27 päätettiin 2026-12-14: `E`-tilan saa
+Avoimet: K26, K28, K29 (vaatimukset luku 13). K31 päätettiin 2026-12-14: syötön vastaus
+lähtee heti, kun muutos on tallennettu rajapintakoneelle ja lähtevään jonoon. K27 päätettiin 2026-12-14: `E`-tilan saa
 purkaa aina. K23 päätettiin 2026-12-14: viimeisin lähtöaika
 voittaa, eli syötetty aika korvaa leiman ajan ja myöhempi lähtöleima syötetyn ajan.
 
@@ -518,7 +519,7 @@ WebSocket-tapahtumatyyppien vertailu (V-TST-6, vaihe 3). `/api/docs` kuvauksesta
   AsyncAPI valmiiksi. JSON-lukija (V-ARK-4) tarvitaan tilausviesteille.
 - Vaihe 4: tulosluettelot ja niiden välimuisti (5.11, 9.5); H-091 on ratkaistava ennen
   dokumenttityösäiettä (V-TLS-4).
-- Vaihe 5: syötöt; K31 on päätettävä ennen V-VKA-4:n toteutusta.
+- Vaihe 5: syötöt; V-VKA-4:n vastaus ei odota pääkoneen kuittausta (K31, päätetty).
 
 ## 8. Ympäristöt
 
