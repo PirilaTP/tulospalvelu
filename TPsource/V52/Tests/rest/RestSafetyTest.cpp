@@ -534,6 +534,31 @@ TEST_CASE("Safety: an individual runner without a start time is in the forest, u
 	CHECK(u.member("uncertain_reason").asString() == "start_unknown");
 }
 
+TEST_CASE("Safety: stale from the model's freshness (review of #116, R4; decision 143)")
+{
+	RosterModel m;
+	m.version = 40;
+	m.builtAtMs = 1000000;
+	// Unchanged data: fresh however old the model is.
+	CHECK_FALSE(safetyStale(m, 40, false, 1000000 + 3600 * 1000, 60));
+	// Changed, the model younger than stale_s: fresh.
+	CHECK_FALSE(safetyStale(m, 41, false, 1000000 + 60 * 1000, 60));
+	// Changed and older than stale_s: stale (e.g. the builds stopped).
+	CHECK(safetyStale(m, 41, false, 1000000 + 61 * 1000, 60));
+	// The latest build failed: stale at once.
+	CHECK(safetyStale(m, 41, true, 1000000 + 1000, 60));
+	CHECK(safetyStale(m, 40, true, 1000000 + 1000, 60));
+	// stale_s 0 = only failures count.
+	CHECK_FALSE(safetyStale(m, 41, false, 1000000 + 3600 * 1000, 0));
+
+	model(m);
+	SafetyContext c = context(11 * H);
+	c.stale = true;
+	JsonDocument d;
+	REQUIRE(d.parse(json(writeSafetySummary, m, c)));
+	CHECK(d.root().member("stale").asBool());
+}
+
 TEST_CASE("Safety: route handler")
 {
 	RosterModel m;

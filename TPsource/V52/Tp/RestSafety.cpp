@@ -230,6 +230,14 @@ long long SafetyClock::since(long long clockMs) const
 	return nowSinceZeroMs - rel;
 }
 
+bool safetyStale(const RosterModel &m, long long currentVersion, bool lastBuildFailed,
+	long long nowMs, int staleS)
+{
+	if (lastBuildFailed)
+		return true;
+	return currentVersion != m.version && staleS > 0 && nowMs - m.builtAtMs > (long long)staleS * 1000;
+}
+
 SafetyClock safetyClock(const RosterModel &m, const SafetyContext &c)
 {
 	SafetyClock k(c.nowClockMs());

@@ -3520,7 +3520,8 @@
             ],
             "properties": {
               "stale": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "True when the latest build of the model failed, or the competition has changed and the model is older than safety.stale_s (V-TUR-9). The link to the main computer is not part of it yet."
               },
               "limits": {
                 "$ref": "#/components/schemas/SafetyLimits"
@@ -3790,7 +3791,8 @@
             ],
             "properties": {
               "stale": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "True when the latest build of the model failed, or the competition has changed and the model is older than safety.stale_s (V-TUR-9). The link to the main computer is not part of it yet."
               },
               "limits": {
                 "$ref": "#/components/schemas/SafetyLimits"
@@ -3823,7 +3825,8 @@
             ],
             "properties": {
               "stale": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "True when the latest build of the model failed, or the competition has changed and the model is older than safety.stale_s (V-TUR-9). The link to the main computer is not part of it yet."
               },
               "limits": {
                 "$ref": "#/components/schemas/SafetyLimits"
@@ -3882,7 +3885,8 @@
             ],
             "properties": {
               "stale": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "True when the latest build of the model failed, or the competition has changed and the model is older than safety.stale_s (V-TUR-9). The link to the main computer is not part of it yet."
               },
               "limits": {
                 "$ref": "#/components/schemas/SafetyLimits"

@@ -138,6 +138,14 @@ struct SafetyContext {
 // The clock for a model: anchored if the model has its date and zero time.
 SafetyClock safetyClock(const RosterModel &m, const SafetyContext &c);
 
+// V-TUR-9 (decision 143): the picture is stale when the latest build of the
+// model failed, or when the competition has changed since the model was
+// built and the model is older than staleS seconds. A model of data that
+// have not changed stays fresh however old it is. The link to the main
+// computer (V-VKA-3) is not part of it yet.
+bool safetyStale(const RosterModel &m, long long currentVersion, bool lastBuildFailed,
+	long long nowMs, int staleS);
+
 // GET /api/v1/safety/summary (V-TUR-1, V-TUR-6 by_last_seen).
 void writeSafetySummary(JsonWriter &w, const RosterModel &m, const SafetyContext &c);
 

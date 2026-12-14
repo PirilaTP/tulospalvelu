@@ -287,6 +287,7 @@ void rosterFailed()
 {
 	SpinGuard g(hkRosterLock);
 	hkRosterStats.failures++;
+	hkRosterStats.lastFailed = true;
 }
 
 // Copies every record under the program's locks into copies constructed
@@ -364,6 +365,7 @@ bool buildRoster(long long version)
 	SpinGuard g(hkRosterLock);
 	RosterStats &s = hkRosterStats;
 	s.builds++;
+	s.lastFailed = false;
 	s.rows = rows;
 	s.version = version;
 	s.lastBuildMs = now - t0;
@@ -731,13 +733,26 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 		SafetyContext sc;
 		sc.nowMs = restNowMs();
 		sc.utcOffsetMin = utcOff;
-		sc.stale = false;   // the data are this program's own (source.mode local)
+		SafetyConfig cfg = restApiSafetyConfig();
 		std::string msg;
 		bool cards = kilpparam.badgelaji == L'E' || kilpparam.badgelaji == L'I';
-		if (!safetyParams(restApiSafetyConfig(), cards, req, sc.params, msg))
+		if (!safetyParams(cfg, cards, req, sc.params, msg))
 			return HandlerResult::fail(400, "invalid_parameter", msg);
 		SnapshotRef r = hkRoster ? hkRoster->acquire() : SnapshotRef();
-		return handleSafety(id, req, r.empty() ? 0 : r.as<RosterModel>(), sc, out);
+		const RosterModel *rm = r.empty() ? 0 : r.as<RosterModel>();
+		if (rm) {
+			// V-TUR-9 (decision 143): from the model's own freshness; the
+			// link to the main computer comes later (V-VKA-3).
+			bool failed;
+			{
+				SpinGuard g(hkRosterLock);
+				failed = hkRosterStats.lastFailed;
+			}
+			ChangeTracker *ch = hkChanges;
+			sc.stale = safetyStale(*rm, ch ? (long long)ch->version() : rm->version, failed, sc.nowMs,
+				cfg.staleS);
+		}
+		return handleSafety(id, req, rm, sc, out);
 	}
 
 	if (id == R_V1_CLASS_STANDINGS) {

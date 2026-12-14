@@ -137,8 +137,9 @@ struct RosterStats {
 	long long maxLockMs;
 	long long rows;
 	long long version;
+	bool lastFailed;          // the latest build failed (V-TUR-9, decision 143)
 	RosterStats() : builds(0), failures(0), lastBuildMs(0), maxBuildMs(0), lastLockMs(0),
-		maxLockMs(0), rows(0), version(-1) {}
+		maxLockMs(0), rows(0), version(-1), lastFailed(false) {}
 };
 
 // "competition_model" object of status/api.
