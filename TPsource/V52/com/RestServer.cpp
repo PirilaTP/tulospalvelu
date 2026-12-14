@@ -45,6 +45,7 @@ struct RestServer::Impl {
 	bool running;
 	bool wsaStarted;
 	bool abandoned;                 // threads still running after stop()
+	volatile LONG threadErrors;     // exceptions that escaped a server thread
 	int boundPort;
 
 	void log(const std::string &line)
@@ -208,9 +209,27 @@ static bool sendResult(RestServer::Impl *srv, RestConn *c, ServiceResult &res)
 	return !close;
 }
 
-static unsigned __stdcall connThread(void *arg)
+// Logs an exception that escaped a server thread (review of #116, R6): the
+// first one and then every 100th, so that a repeating fault cannot fill the
+// log. Logging must not throw here.
+static void logThreadError(RestServer::Impl *srv, const char *where, const char *peer,
+	const char *what)
 {
-	RestConn *c = (RestConn *)arg;
+	LONG n = InterlockedIncrement(&srv->threadErrors);
+	if (n != 1 && n % 100 != 0)
+		return;
+	try {
+		srv->log(std::string("error thread ") + where + " " + peer + " " + what +
+			" (" + intText((long)n) + " in total)");
+	}
+	catch (...) {
+	}
+}
+
+// Serves one connection until it is to be closed. May throw: connThread
+// catches what escapes and closes the connection.
+static void connServe(RestConn *c)
+{
 	RestServer::Impl *srv = c->srv;
 
 	HttpLimits limits;
@@ -231,17 +250,17 @@ static unsigned __stdcall connThread(void *arg)
 		while (st == HTTP_COMPLETE) {
 			ServiceResult res = callService(srv, &parser.request(), 0, 0, c->peer);
 			if (!sendResult(srv, c, res))
-				goto done;
+				return;
 			started = false;
 			st = parser.parse();
 		}
 		if (st == HTTP_ERROR) {
 			ServiceResult res = callService(srv, 0, parser.errorStatus(), parser.errorCode(), c->peer);
 			sendResult(srv, c, res);
-			goto done;
+			return;
 		}
 		if (srv->isStopping())
-			goto done;
+			return;
 
 		// HTTP_NEED_MORE
 		if (parser.buffered() > 0) {
@@ -261,7 +280,7 @@ static unsigned __stdcall connThread(void *arg)
 		if (timeout <= 0) {
 			ServiceResult res = callService(srv, 0, 408, "request_timeout", c->peer);
 			sendResult(srv, c, res);
-			goto done;
+			return;
 		}
 		int w = waitReadable(srv, c->sock, timeout);
 		if (w == 0 && started) {
@@ -269,22 +288,101 @@ static unsigned __stdcall connThread(void *arg)
 			sendResult(srv, c, res);
 		}
 		if (w <= 0)
-			goto done;   // idle timeout, stopped or socket error
+			return;   // idle timeout, stopped or socket error
 
 		int n = recv(c->sock, buf, sizeof(buf), 0);
 		if (n > 0) {
 			st = parser.feed(buf, (size_t)n);
 			continue;
 		}
-		goto done;   // closed by the peer or error
+		return;   // closed by the peer or error
 	}
+}
 
-done:
+static unsigned __stdcall connThread(void *arg)
+{
+	RestConn *c = (RestConn *)arg;
+	RestServer::Impl *srv = c->srv;
+	try {
+		connServe(c);
+	}
+	catch (std::exception &e) {
+		logThreadError(srv, "connection", c->peer.c_str(), e.what());
+	}
+	catch (...) {
+		logThreadError(srv, "connection", c->peer.c_str(), "unknown exception");
+	}
 	srv->removeConn(c);
 	shutdown(c->sock, SD_SEND);
 	closesocket(c->sock);
 	delete c;
 	return 0;
+}
+
+// Hands an accepted socket to a connection thread, or answers 503 when the
+// server is full. Closes the socket and frees the connection itself if it
+// throws before the thread owns them.
+static void acceptOne(RestServer::Impl *srv, SOCKET s, const sockaddr_in &addr)
+{
+	RestConn *c = 0;
+	bool listed = false;
+	try {
+		c = new RestConn;
+		c->srv = srv;
+		c->sock = s;
+		c->peer = inet_ntoa(addr.sin_addr);
+
+		int maxConn;
+		EnterCriticalSection(&srv->serviceLock);
+		maxConn = srv->service->config().server.maxConnections;
+		LeaveCriticalSection(&srv->serviceLock);
+
+		bool accepted = false;
+		EnterCriticalSection(&srv->connLock);
+		if (maxConn <= 0 || (int)srv->conns.size() < maxConn) {
+			try {
+				srv->conns.push_back(c);
+			}
+			catch (...) {
+				LeaveCriticalSection(&srv->connLock);
+				throw;
+			}
+			ResetEvent(srv->allClosed);
+			accepted = listed = true;
+		}
+		LeaveCriticalSection(&srv->connLock);
+
+		if (accepted) {
+			HANDLE h = (HANDLE)_beginthreadex(0, 256 * 1024, connThread, c,
+				STACK_SIZE_PARAM_IS_A_RESERVATION, 0);
+			if (h) {
+				CloseHandle(h);
+				return;
+			}
+			srv->removeConn(c);
+			listed = false;
+			srv->log("error thread_start " + c->peer);
+		}
+		else {
+			// Over server.max_connections: answer 503 without a thread.
+			ServiceResult res = callService(srv, 0, 503, "too_many_connections", c->peer);
+			res.response.setHeader("Retry-After", "5");
+			res.response.setHeader("Connection", "close");
+			srv->logAll(res.log);
+			setTimeout(s, SO_SNDTIMEO, 1000);
+			sendAll(s, res.response.serialize(false));
+			shutdown(s, SD_SEND);
+		}
+	}
+	catch (...) {
+		if (listed)
+			srv->removeConn(c);
+		closesocket(s);
+		delete c;
+		throw;
+	}
+	closesocket(s);
+	delete c;
 }
 
 static unsigned __stdcall acceptThread(void *arg)
@@ -306,48 +404,16 @@ static unsigned __stdcall acceptThread(void *arg)
 			Sleep(50);   // e.g. WSAECONNRESET or out of buffers; do not spin
 			continue;
 		}
-
-		RestConn *c = new RestConn;
-		c->srv = srv;
-		c->sock = s;
-		c->peer = inet_ntoa(addr.sin_addr);
-
-		int maxConn;
-		EnterCriticalSection(&srv->serviceLock);
-		maxConn = srv->service->config().server.maxConnections;
-		LeaveCriticalSection(&srv->serviceLock);
-
-		bool accepted = false;
-		EnterCriticalSection(&srv->connLock);
-		if (maxConn <= 0 || (int)srv->conns.size() < maxConn) {
-			srv->conns.push_back(c);
-			ResetEvent(srv->allClosed);
-			accepted = true;
+		// The thread keeps listening after a failure with one connection.
+		try {
+			acceptOne(srv, s, addr);
 		}
-		LeaveCriticalSection(&srv->connLock);
-
-		if (accepted) {
-			HANDLE h = (HANDLE)_beginthreadex(0, 256 * 1024, connThread, c,
-				STACK_SIZE_PARAM_IS_A_RESERVATION, 0);
-			if (h) {
-				CloseHandle(h);
-				continue;
-			}
-			srv->removeConn(c);
-			srv->log("error thread_start " + c->peer);
+		catch (std::exception &e) {
+			logThreadError(srv, "accept", inet_ntoa(addr.sin_addr), e.what());
 		}
-		else {
-			// Over server.max_connections: answer 503 without a thread.
-			ServiceResult res = callService(srv, 0, 503, "too_many_connections", c->peer);
-			res.response.setHeader("Retry-After", "5");
-			res.response.setHeader("Connection", "close");
-			srv->logAll(res.log);
-			setTimeout(s, SO_SNDTIMEO, 1000);
-			sendAll(s, res.response.serialize(false));
-			shutdown(s, SD_SEND);
+		catch (...) {
+			logThreadError(srv, "accept", inet_ntoa(addr.sin_addr), "unknown exception");
 		}
-		closesocket(s);
-		delete c;
 	}
 	return 0;
 }
@@ -366,6 +432,7 @@ RestServer::RestServer(RestService *service, RestLogFn log, void *logCtx,
 	impl_->listenSock = INVALID_SOCKET;
 	impl_->acceptThread = 0;
 	impl_->stopping = 0;
+	impl_->threadErrors = 0;
 	impl_->running = false;
 	impl_->wsaStarted = false;
 	impl_->abandoned = false;

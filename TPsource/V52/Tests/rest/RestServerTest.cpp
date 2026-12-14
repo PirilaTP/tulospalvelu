@@ -79,6 +79,24 @@ void logLine(void *ctx, const char *line)
 	LeaveCriticalSection(&s->cs);
 }
 
+// A log that throws once for a line containing a marker: the server logs
+// outside the service lock and its try, so this reaches the server threads
+// themselves (review of #116, R6).
+struct ThrowingLog {
+	LogSink sink;
+	std::string marker;
+	volatile LONG armed;
+	ThrowingLog(const std::string &m) : marker(m), armed(1) {}
+};
+
+void throwingLogLine(void *ctx, const char *line)
+{
+	ThrowingLog *t = (ThrowingLog *)ctx;
+	if (strstr(line, t->marker.c_str()) && InterlockedExchange(&t->armed, 0))
+		throw std::runtime_error("log failure");
+	logLine(&t->sink, line);
+}
+
 struct Winsock {
 	Winsock() { WSADATA w; WSAStartup(MAKEWORD(2, 2), &w); }
 	~Winsock() { WSACleanup(); }
@@ -440,6 +458,61 @@ TEST_CASE("server: stop() is bounded when a connection thread is stuck (review o
 	closesocket(s);
 	CloseHandle(gate);
 	f.data.gate = 0;
+}
+
+TEST_CASE("server: exception in a connection thread closes the connection only (review of #116, R6)") {
+	Winsock ws;
+	Provider data;
+	ThrowingLog log("/api/version");
+	RestService service(testConfig(), testApp(), ApiDescriptions(), &data);
+	RestServer server(&service, throwingLogLine, &log);
+	std::string err;
+	REQUIRE(server.start(err));
+
+	SOCKET s = connectTo(server.port());
+	sendText(s, GET_VERSION);   // the access log line throws before the answer is sent
+	std::string buf;
+	CHECK(readResponse(s, buf).status == 0);
+	closesocket(s);
+	REQUIRE(waitFor(server, 0));
+	CHECK(log.sink.contains("error thread connection 127.0.0.1 log failure (1 in total)"));
+
+	SOCKET t = connectTo(server.port());
+	sendText(t, GET_VERSION);
+	CHECK(readResponse(t, buf).status == 200);
+	closesocket(t);
+	CHECK(server.stop());
+}
+
+TEST_CASE("server: exception in the accept thread keeps the server listening (review of #116, R6)") {
+	Winsock ws;
+	Provider data;
+	ThrowingLog log("too_many_connections");
+	RestConfig cfg = testConfig();
+	cfg.server.maxConnections = 1;
+	RestService service(cfg, testApp(), ApiDescriptions(), &data);
+	RestServer server(&service, throwingLogLine, &log);
+	std::string err;
+	REQUIRE(server.start(err));
+
+	SOCKET a = connectTo(server.port());
+	REQUIRE(waitFor(server, 1));
+	SOCKET b = connectTo(server.port());   // over the limit: the 503 log line throws
+	CHECK(closedByServer(b));
+	closesocket(b);
+	for (int i = 0; i < 200 && !log.sink.contains("error thread accept"); i++)
+		Sleep(10);
+	CHECK(log.sink.contains("error thread accept 127.0.0.1 log failure (1 in total)"));
+	CHECK(server.connections() == 1);
+
+	closesocket(a);
+	REQUIRE(waitFor(server, 0));
+	SOCKET c = connectTo(server.port());
+	sendText(c, GET_VERSION);
+	std::string buf;
+	CHECK(readResponse(c, buf).status == 200);
+	closesocket(c);
+	CHECK(server.stop());
 }
 
 TEST_CASE("server: stop() with a normal connection is clean and returns true") {
