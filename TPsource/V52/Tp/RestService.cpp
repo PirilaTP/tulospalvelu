@@ -688,7 +688,9 @@ std::vector<std::string> RestService::wsText(WsSession &s, const std::string &te
 	if (data_)
 		data_->queryEvents(q, r);
 	out.push_back(wsSubscribedMessage(s.sub, m, s.ctx.classNames, r.lastSeq));
-	if (m.op == WS_CLIENT_SUBSCRIBE && m.hasSince && m.since < s.cursor)
+	// A since ahead of the cursor is resumed too: either events the session
+	// has not polled yet, or numbers from before a restart (a gap, R3).
+	if (m.op == WS_CLIENT_SUBSCRIBE && m.hasSince && m.since != s.cursor)
 		wsResume(s, m.since, out);
 	return out;
 }

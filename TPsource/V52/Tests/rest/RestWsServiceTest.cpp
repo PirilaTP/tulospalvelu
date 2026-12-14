@@ -276,6 +276,38 @@ TEST_CASE("ws service: since resumes from the buffer or gives a gap (V-WS-4)") {
 	CHECK(field(out[1], "type") == "gap");
 }
 
+TEST_CASE("ws service: since ahead of the server gives a gap (review of #116, R3)") {
+	EventData d;
+	RestService s(config(), app(), ApiDescriptions(), &d);
+	for (int i = 0; i < 10; i++)
+		d.add(EVENT_PASSING, 1 + i % 2, 0, 0, 100 + i);
+	// The client kept seq 250 from before a program restart.
+	ServiceResult r = s.handle(upgrade("/api/v1/ws?key=safety-key"), "10.0.0.1", NOW, 120);
+	WsSession &w = r.ws;
+	s.wsOpen(w, NOW, 120);
+	std::vector<std::string> out = s.wsText(w, "{\"op\":\"subscribe\",\"since\":250}", NOW, 120);
+	REQUIRE(out.size() == 2);
+	CHECK(field(out[0], "type") == "subscribed");
+	CHECK(field(out[1], "type") == "gap");
+	CHECK(field(out[1], "since") == "250");
+	CHECK(field(out[1], "last_seq") == "10");
+	CHECK(w.cursor == 10);
+	// New events after the gap are sent.
+	d.add(EVENT_PASSING, 1, 0, 0, 200);
+	out = s.wsPoll(w, NOW, 120);
+	REQUIRE(out.size() == 1);
+	CHECK(field(out[0], "seq") == "11");
+
+	// since equal to the cursor: nothing to resume, no gap
+	ServiceResult r2 = s.handle(upgrade("/api/v1/ws?key=safety-key"), "10.0.0.1", NOW, 120);
+	WsSession &w2 = r2.ws;
+	s.wsOpen(w2, NOW, 120);
+	s.wsPoll(w2, NOW, 120);   // cursor = 11 before the subscribe
+	out = s.wsText(w2, "{\"op\":\"subscribe\",\"since\":11}", NOW, 120);
+	REQUIRE(out.size() == 1);
+	CHECK(field(out[0], "type") == "subscribed");
+}
+
 TEST_CASE("ws service: a wrapped buffer gives a gap, a client too far behind is closed (V-WS-7)") {
 	EventData d;
 	RestService s(config(), app(), ApiDescriptions(), &d);

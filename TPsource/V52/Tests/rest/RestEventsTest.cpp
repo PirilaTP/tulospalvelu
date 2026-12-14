@@ -130,12 +130,15 @@ TEST_CASE("since returns only newer events") {
 	CHECK_FALSE(r.gap);
 
 	// A client ahead of the buffer (e.g. after a program restart) gets
-	// nothing and no gap; lastSeq tells it where the buffer is.
+	// nothing and a gap, so that it reloads; lastSeq tells it where the
+	// buffer is (review of #116, R3).
 	q.since = 99;
 	r = b.query(q);
 	CHECK(r.events.empty());
-	CHECK_FALSE(r.gap);
+	CHECK(r.gap);
 	CHECK(r.lastSeq == 5);
+	q.since = 6;
+	CHECK(b.query(q).gap);
 }
 
 TEST_CASE("ring overwrite gives gap") {

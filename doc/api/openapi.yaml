@@ -405,7 +405,9 @@ paths:
         From the event log, which is written when a time is saved (V-VM-17);
         not cached (V-VM-12). Poll with since = last_seq of the previous answer.
         gap is true when events after since were already overwritten (the
-        buffer holds events.buffer_size events). A cleared time is a
+        buffer holds events.buffer_size events), or when since is ahead of
+        last_seq (a number from before a program restart); then reload and go
+        on from last_seq. A cleared time is a
         correction with time_ms null and cleared true (V-PST-9).
       x-roles: [commentator]
       parameters:

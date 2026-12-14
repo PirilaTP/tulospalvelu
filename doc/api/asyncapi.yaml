@@ -17,7 +17,8 @@ info:
     unsubscribe removes them; an event is sent when it matches every non-empty set
     (an empty set means all), and unsubscribe without lists ends the subscription.
     With since, the buffered events after that seq are sent first, or a gap when
-    they are no longer held; the client then reloads the state over REST and
+    they are no longer held or since is ahead of the server (a number from
+    before a program restart); the client then reloads the state over REST and
     goes on from last_seq (V-WS-4, V-PRX-17).
 
     Limits (V-WS-7): the server pings every websocket.ping_interval_s seconds and

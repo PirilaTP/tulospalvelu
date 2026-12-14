@@ -822,7 +822,7 @@
         ],
         "operationId": "getControlPassings",
         "summary": "Passings of a control, newest first (V-PST-1..5).",
-        "description": "From the event log, which is written when a time is saved (V-VM-17);\nnot cached (V-VM-12). Poll with since = last_seq of the previous answer.\ngap is true when events after since were already overwritten (the\nbuffer holds events.buffer_size events). A cleared time is a\ncorrection with time_ms null and cleared true (V-PST-9).\n",
+        "description": "From the event log, which is written when a time is saved (V-VM-17);\nnot cached (V-VM-12). Poll with since = last_seq of the previous answer.\ngap is true when events after since were already overwritten (the\nbuffer holds events.buffer_size events), or when since is ahead of\nlast_seq (a number from before a program restart); then reload and go\non from last_seq. A cleared time is a\ncorrection with time_ms null and cleared true (V-PST-9).\n",
         "x-roles": [
           "commentator"
         ],
