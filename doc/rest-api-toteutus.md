@@ -43,7 +43,8 @@ ViestiMaali, ViestiLuenta) kääntyvät MSVC:llä muutosten jälkeen (V-ARK-7).
 
 Päätökset, jotka ohjaavat toteutusta: K25 (C++ sovelluksen sisällä), K30 (käyttäjät vain
 edustapalvelimen kautta, erillään tulospalveluverkosta), K21 (vain HkKisaWin ja ViestiWin).
-Avoimet: K26–K29, K31 (vaatimukset luku 13). K23 päätettiin 2026-12-14: viimeisin lähtöaika
+Avoimet: K26, K28, K29, K31 (vaatimukset luku 13). K27 päätettiin 2026-12-14: `E`-tilan saa
+purkaa aina. K23 päätettiin 2026-12-14: viimeisin lähtöaika
 voittaa, eli syötetty aika korvaa leiman ajan ja myöhempi lähtöleima syötetyn ajan.
 
 ## 2. Tehdyt tiedostot
