@@ -3232,7 +3232,7 @@ käynnissä (`-Stream`). Muuten rajat ovat 5 s ja 50 ms. Aiempia raportteja ei o
 
 ### 12.17 Toinen katselmointi (#118, 2026-12-14)
 
-Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A) sekä yhtä avointa päätöstä (laji E).
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A).
 Katselmoija kommentoi pull requestiin #118 2026-12-14. Katselmoitu kärki oli `ea552ae`. Hän esitti
 kuusi havaintoa sekä huomiot lukkojärjestyksestä ja regressiotestauksesta. Havainto 2 (poikkeus
 yhteys- tai kuuntelusäikeessä) korjattiin jo vaiheen 1 haarassa #116:n katselmoinnin kohtana R6
@@ -3248,7 +3248,7 @@ yhteys- tai kuuntelusäikeessä) korjattiin jo vaiheen 1 haarassa #116:n katselm
   listojen kopiota, joten se ei ollut altis.
 - Testiä ei tehty. Kilpailutilanne vaatisi kaksi säiettä ja ohjelman automaattitulostuksen.
 
-**Havainto 1b: HTML-alun ja -lopun yhteinen lippu (avoin, päätös 145).**
+**Havainto 1b: HTML-alun ja -lopun yhteinen lippu (korjattu, päätös 145, `74c9f4b`).**
 - `htmlalku` ja `htmlloppu` (`Hk/HkTulostus.cpp:6997`, `Juk/VTulostus.cpp:7043`) pitävät
   tiedostokohtaista `static int htmlalkufl` -lippua. Lippu kertoo, kirjoitetaanko lopussa
   ohjelman oma alatunniste.
@@ -3256,7 +3256,15 @@ yhteys- tai kuuntelusäikeessä) korjattiin jo vaiheen 1 haarassa #116:n katselm
   `autofile` kutsuu niitä vain `autotul`-lukon alla (HK `:7300`–`:7493`, viesti `:7273`–`:7384`).
 - Jos muodostaja ja automaattitulostus ajavat yhtä aikaa, kumpi tahansa tiedosto voi saada väärän
   lopun, tai alatunniste voi jäädä pois. Tiedot eivät muutu.
-- Korjaus vaatii muutoksen ohjelman omaan tulostuskoodiin, joten se odottaa omistajan päätöstä.
+- Korjaus: lippu on nyt tulostusparametrien jäsen (`tulostusparamtp::htmlalkufl`, `Hk/HkDef.h`,
+  `Juk/VDef.h`), ja tiedostokohtainen muuttuja on poistettu. Kaikki kutsujat antavat alulle ja
+  lopulle saman olion. `nollaa()` nollaa lipun, koska se nollaa koko olion.
+- Muutos on ohjelman omassa tulostuskoodissa ja koskee kaikkia viittä ohjelmaa. Tuloste muuttuu
+  vain, jos kaksi tulostetta on kesken yhtä aikaa.
+- Testit `Tests/core/HkPrintReadOnlyTests.cpp` ja `VPrintReadOnlyTests.cpp` (TpCoreHk, TpCoreJuk,
+  manifestin rivit `hk-html-header-flag` ja `juk-html-header-flag`): kaksi limittäistä
+  tulostetta, joista vain toinen käyttää otsikkotiedostoa. Ilman korjausta molemmat testit
+  epäonnistuvat (tarkistettu): ensimmäinen tuloste saa oletuslopun eikä `HTMLLOPY.TXT`:tä.
 
 **Havainto 3: virheikkuna työsäikeessä (korjattu, `11aa8cf`).**
 - `openprfile` (`tputilv2/Wrttext.cpp`) näyttää virheikkunan, jos tiedosto ei aukea.
@@ -3317,7 +3325,7 @@ Ne ajetaan ennen yhdistämistä `main`iin oikealla kilpailulla.
 | `paketoi.py tarkista` | OK |
 | e2e | 76/76 |
 
-Avoin päätös:
+Omistajan päätös 2026-12-14:
 
 145. **HTML-alun ja -lopun lippu (havainto 1b).** Vaihtoehdot:
      - a) Lippu siirretään tulostusparametreihin (`tulostusparamtp`).
@@ -3331,4 +3339,13 @@ Avoin päätös:
          lukkiutumisen vaara.
      - c) Muodostaja tallentaa ja palauttaa lipun. Tämä vain kaventaa kilpailutilannetta.
 
-     Ehdotus: a.
+     Päätös: a (tehty, `74c9f4b`).
+
+**Päätöksen 145 jälkeen ajetut testit 2026-12-14** (`74c9f4b`):
+
+| Testi | Tulos |
+|---|---|
+| ydintestit `run_core_tests.py` (TpCoreHk, TpCoreJuk) | PASS 68, XFAIL 24 (tunnetut avoimet viat), ei FAIL |
+| RestTest (MSVC) | 293/293 |
+| konsoliohjelmat HkMaali, ViestiMaali ja ViestiLuenta (MSVC) | käännös onnistui |
+| GUI-ohjelmat (bcc32, kaikki objektit käännetty uudelleen) | käännös onnistui |
