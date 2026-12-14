@@ -513,10 +513,28 @@ std::string clockText(long long ms)
 }
 
 // RFC 4180 style CSV with a BOM (spreadsheets read it as UTF-8) and CRLF.
+// A text cell that a spreadsheet would read as a formula (starts with =, +,
+// -, @, tab or CR) gets an apostrophe in front (review of PR #118, finding
+// 4); numbers are written as they are.
 class Csv {
 public:
 	explicit Csv(char sep) : sep_(sep), first_(true), s_("\xEF\xBB\xBF") {}
 	Csv &cell(const std::string &v)
+	{
+		if (!v.empty() && std::string("=+-@\t\r").find(v[0]) != std::string::npos)
+			return put("'" + v);
+		return put(v);
+	}
+	Csv &cell(long long v) { return put(itos(v)); }
+	Csv &cell(bool v) { return put(std::string(v ? "true" : "false")); }
+	void end()
+	{
+		s_ += "\r\n";
+		first_ = true;
+	}
+	const std::string &str() const { return s_; }
+private:
+	Csv &put(const std::string &v)
 	{
 		if (!first_)
 			s_ += sep_;
@@ -535,15 +553,6 @@ public:
 		s_ += '"';
 		return *this;
 	}
-	Csv &cell(long long v) { return cell(itos(v)); }
-	Csv &cell(bool v) { return cell(std::string(v ? "true" : "false")); }
-	void end()
-	{
-		s_ += "\r\n";
-		first_ = true;
-	}
-	const std::string &str() const { return s_; }
-private:
 	char sep_;
 	bool first_;
 	std::string s_;

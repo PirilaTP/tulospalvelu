@@ -610,6 +610,17 @@ TEST_CASE("Safety: CSV of every list (V-TUR-7)")
 	m.rows[0].club = "Club; \"A\"";
 	HandlerResult q = handleSafety(R_V1_SAFETY_IN_FOREST, get("/x?format=csv"), &m, c, w);
 	CHECK(q.body.find(";\"Club; \"\"A\"\"\";") != std::string::npos);
+	// A text cell that would be a formula gets an apostrophe (review of PR #118, finding 4).
+	m.rows[0].club = "=HYPERLINK(\"x\")";
+	m.rows[0].name = "@N1";
+	m.rows[0].course = "-A";
+	q = handleSafety(R_V1_SAFETY_IN_FOREST, get("/x?format=csv"), &m, c, w);
+	CHECK(q.body.find("\r\n1;'@N1;\"'=HYPERLINK(\"\"x\"\")\";H21;'-A;") != std::string::npos);
+	m.rows[0].name = "+1";
+	m.rows[0].club = "Club";
+	m.rows[0].course = "A";
+	q = handleSafety(R_V1_SAFETY_IN_FOREST, get("/x?format=csv"), &m, c, w);
+	CHECK(q.body.find("\r\n1;'+1;Club;") != std::string::npos);
 
 	CHECK(handleSafety(R_V1_SAFETY_SUMMARY, get("/x?format=xml"), &m, c, w).status == 400);
 	CHECK(handleSafety(R_V1_SAFETY_SUMMARY, get("/x?format=csv&delimiter=tab"), &m, c, w).status == 400);
