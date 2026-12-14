@@ -1751,3 +1751,53 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
     `--stop-when-finished` on esittelyä varten.
 97. **`ws_open`/`ws_close` eivät saa omaa budjettia.** Niiden määrää rajaa päivityspyyntöjen
     nopeusraja ja lokitiedoston kokoraja; erillinen budjetti lisätään, jos lokista tulee kohinaa.
+
+### 11.6 Katselmointi #116 (2026-12-14) ja korjaussuunnitelma
+
+Lähde: artopuro-ahon katselmointi #116:ssa 2026-12-14 revisiosta `9358598` (koodi luettu, ei
+käännetty eikä ajettu). Havainnot ovat lajia C; jokainen tarkistettiin koodista samana päivänä
+(revisio `9358598`), ja kaikki pitävät paikkansa. Tehtävät ovat suunnitelma (laji E).
+
+| # | Havainto | Tarkistus koodista | Vakavuus (katselmoija) |
+|---|---|---|---|
+| R1 | HK: juoksija ilman omaa ja sarjan lähtöaikaa puuttuu maastossa olevista. | `Hk/HkSeuranta.cpp:159-163` antaa `startClockMs = -1`, ja `assessRow` (`Tp/RestSafety.cpp`) luokittelee hänet lähtemättömäksi. Ohjelman Maastossa-ikkuna (`cbHk/UnitMaastossa.cpp:161-163`) ei katso lähtöaikaa. | korkea |
+| R2 | 12 tunnin kellokäännös: yli 12 h matkalla ollut muuttuu lähtemättömäksi, ja viestin vaihtoarvio näyttää 23.00 alkaneen sarjan alkamattomana klo 11 jälkeen. | `clockDiff` (`Tp/RestSafety.cpp:196`) vähentää vuorokauden, kun ero on yli 12 h. | korkea pitkissä kilpailuissa |
+| R3 | Ohjelman uudelleenkäynnistyksen jälkeen tapahtumat alkavat taas 1:stä, eikä edellä oleva asiakas saa aukkoviestiä; CIS ohittaa uudet tapahtumat. | `EventBuffer::query` (`Tp/RestEvents.cpp:122`) muuttaa `since > lastSeq` arvoksi `lastSeq` asettamatta `gap`-tietoa; `wsMessage` (`Tp/RestService.cpp:691`) jatkaa vain, kun `since` on kursorin takana; `proxy/app/cis/app.js:275`. | keskitaso |
+| R4 | Tilannekuvaa ei koskaan merkitä vanhentuneeksi, vaikka PR:n kuvaus mainitsee V-TUR-9:n. | `sc.stale = false` sekä HK:ssa (`Hk/HkRest.cpp:733`) että viestissä (`Juk/VRest.cpp:823`). | keskitaso |
+| R5 | Yhden WebSocket-yhteyden tilaus kasvaa rajatta, eikä viestien tahtia rajoiteta. | `applyWsMessage` (`Tp/RestSubscribe.cpp:216-222`) lisää kohteet edellisten perään; tilaus ottaa `tall_CriticalSection`in. | keskitaso |
+| R6 | Poikkeus palvelimen säikeessä kaataa ajanotto-ohjelman. Sama kuin #118:n katselmoinnin kohta 2. | Vain palvelukutsut ovat `try`-lohkossa (`com/RestServer.cpp:180`, `:241`); `connThread` (`:375`) ja `acceptThread` (`:459`) eivät sieppaa. | keskitaso–matala |
+
+Omistajan päätökset 2026-12-14:
+
+142. **Juoksija ilman lähtöaikaa lasketaan maastossa olevaksi epäselvänä** (`start_unknown`), jos
+     hän ei ole maalissa eikä tilassa E, K, H, P tai V. Turvallisuusnäkymä erehtyy varovaiseen
+     suuntaan, ja luku vastaa ohjelman Maastossa-ikkunaa.
+143. **`stale` perustuu nyt lukumallin tuoreuteen**: `true`, kun mallin rakennus on epäonnistunut
+     tai malli on vanhempi kuin `safety.stale_s`. Yhteys pääkoneeseen (V-VKA-3) tehdään myöhemmin,
+     ja PR:n #116 kuvaus korjataan sen mukaan.
+144. **WebSocket-tilauksen rajat**: enintään 200 kohdetta (rastit ja sarjat yhteensä) yhtä
+     yhteyttä kohden ja enintään 20 asiakkaan viestiä sekunnissa.
+
+Tehtävät:
+
+| Tunnus | Havainto | Haara (PR) | Kohteet | Korjaus | Testi |
+|---|---|---|---|---|---|
+| KH-13 | R6 | `feature/rest-api` (#113) | `com/RestServer.cpp` (`connThread`, `acceptThread`) | Säikeen ylimmälle tasolle `catch`: yhteys suljetaan, lokiin rajoitetusti `error thread ...`, `acceptThread` jatkaa kuuntelua. Yhdistämisen jälkeen kattaa vaiheen 3 WebSocket-silmukan ja vaiheen 4 dokumenttipolun (#118, kohta 2). | `RestServerTest` (MSVC): poikkeus palvelukutsun ulkopuolella; palvelin vastaa yhä ja `stop()` palauttaa `true`. |
+| KH-14 | R3 | `feature/rest-api-phase3` (#116) | `Tp/RestEvents.cpp`, `Tp/RestService.cpp` (`wsMessage`), `proxy/app/cis/app.js` | `since > lastSeq` antaa `gap = true` pollauksessa (V-PST-3) ja aukkoviestin WebSocketissa (V-WS-4). CIS nollaa järjestysnumeronsa aukkoviestistä ja hakee tilan uudelleen. | Yksikkötestit kummallekin polulle; e2e: asiakas, jonka `since` on palvelinta edellä. |
+| KH-15 | R5 | `feature/rest-api-phase3` (#116) | `Tp/RestSubscribe.cpp`, `Tp/RestService.cpp`, `com/RestServer.cpp` (`wsLoop`), `doc/api/*.yaml`, vaatimukset | Päätös 144: tilaus, joka ylittäisi 200 kohdetta, hylätään virheellä `invalid_parameter` (tilaus ennallaan); yli 20 viestiä sekunnissa sulkee yhteyden koodilla 1008. Kuvaukset `kuvaukset.py tuota`. | Yksikkötestit: raja tarkalleen ja yli; tahtiraja. `kuvaukset.py tarkista`. |
+| KH-16 | R1 | `feature/rest-api-phase3` (#116) | `Tp/RestSafety.cpp` (`assessRow`), `Hk/HkSeuranta.cpp` | Päätös 142. Ensin tarkistetaan, mihin vapaan lähdön ja leimauslähdön kilpailu tallentaa lähtöajan. | `RestSafetyTest`: rivi ilman lähtöaikaa, maalissa olevat ja E/K/H/P/V ennallaan. |
+| KH-17 | R2 | `feature/rest-api-phase3` (#116) | `Tp/RestSafety.cpp` (`clockDiff`, `assessRow`, `changeoverRule`), `Hk/HkSeuranta.cpp`, viestin mallin rakennus | Ajat lasketaan ilman 12 tunnin käännöstä: ensin selvitetään, säilyttääkö ohjelman sisäinen aika (suhteessa `t0`:aan) vuorokauden; muuten malliin lisätään kilpailupäivä. | `RestSafetyTest`: 13 h matkalla, viesti alkaa 23.00 ja tarkastellaan 11.30 seuraavana päivänä, keskiyön ylitys ennallaan. |
+| KH-18 | R4 | `feature/rest-api-phase3` (#116) | `Hk/HkRest.cpp:733`, `Juk/VRest.cpp:823`, lukumallin rakennus | Päätös 143: mallille rakennusaika ja virhetila; `stale` niistä. | Yksikkötesti: vanha malli ja epäonnistunut rakennus antavat `stale: true`. |
+
+Järjestys:
+
+1. `feature/rest-api`: KH-13. Push ja #113:n CI.
+2. Yhdistäminen vaiheen 2 ja 3 haaroihin; vaiheen 3 haarassa KH-14, KH-15, KH-16, KH-17, KH-18.
+   Testit luvun 11.2 kohdan 5 mukaan (myös `proxy/tools/e2e.py` ja kuormitustestin viestin
+   pahin tapaus). Push ja #116:n CI.
+3. Yhdistäminen vaiheen 4 haaraan (#118).
+4. Vastaus katselmoijalle #116:ssa ja #118:ssa (kohta 2) ihmisen hyväksynnällä.
+
+Katselmoija ei tarkistanut JSON-lukijan sisustaa, ratatietojen lukemista ilman lukkoa ratojen
+uudelleentuonnin aikana, käynnistääkö kortin luku aina mallin uudelleenrakennuksen eikä
+havainnon R4 viestin puolta (tarkistettu yllä). Ne jäävät avoimiksi kysymyksiksi.
