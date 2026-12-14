@@ -5410,7 +5410,9 @@ static void emit_syy(tulostusparamtp *tulprm, emittp *em, ratatp *rt, INT tarkvi
 			   break;
 			   }
 			}
-		 if (bo > 0 && found < 0) {
+		 // Mentioned only when two cards are registered for the competitor, not when the single
+		 // registered card differs from the card that was read
+		 if (bo > 0 && found < 0 && kilp->pv[k_pv].badge[0] > 0 && kilp->pv[k_pv].badge[1] > 0) {
 			wcscpy(txt, L"Kilpailijan toista korttia ei ole luettu.");
 			}
 		 else if (found >= 0) {
