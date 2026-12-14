@@ -3354,3 +3354,45 @@ Omistajan päätös 2026-12-14:
 | RestTest (MSVC) | 293/293 |
 | konsoliohjelmat HkMaali, ViestiMaali ja ViestiLuenta (MSVC) | käännös onnistui |
 | GUI-ohjelmat (bcc32, kaikki objektit käännetty uudelleen) | käännös onnistui |
+
+### 12.18 Vaiheen 4 valmiuden tarkistus issueta #117 vasten (2026-12-14)
+
+Luku kuvaa tarkistetun koodin ja ajetut testit (laji A). Tarkistus tehtiin commitissa `53a4d02`
+ennen siirtymistä vaiheeseen 5. Jokainen issuen #117 toimitettava kohta löytyi haarasta:
+
+| Issuen kohta | Missä |
+|---|---|
+| Lukutila (V-TLS-2) | `tulostusparamtp::vainluku` (`Hk/HkDef.h`, `Juk/VDef.h`), `Tp/PrintReadOnly.h`; ydintestit V-TST-4a |
+| Välimuisti, jono ja työsäie (V-TLS-4, V-TLS-5, V-TVM) | `Tp/RestDocs`, `com/RestDocWorker`; `documents` `status/api`:ssa; H-091 korjattu |
+| HTML-, JSON- ja PDF-luettelot | reitit `results/classes/{class}`, `…/legs/{leg}` ja `results` (`.html`, `.json`, `.pdf`) |
+| Rajausparametrit (V-TLS-10) | kaikki issuen 21 parametria käsitellään; tukemattomat 400 `not_supported` |
+| IOF XML 3.0 (V-TLS-40–45) | `results/iof.xml`, `Snapshot`; skeematarkistus `Tests/iof/ValidateIof.java` CI:ssä |
+| PDF (V-TLS-30–34) | `Tp/PdfOutput`, `page_break`, 503 `pdf_unavailable` |
+| CSV, historia, taustatietolinkki | `format=csv`, `delimiter`; `safety/history?interval_min`; `background_url` (`Tp/RestLinks.h`) |
+| Ohjesivu ja sopimustestit | `/api/docs` (`doc/api/gen/docs.html`); `Tests/contract/contract.py`, `run-contract.ps1` |
+| Tulossivut Caddyn kautta | `proxy/Caddyfile` `/results/`; H-149 ja H-151 korjattu |
+| Käyttöönotto-ohje | `doc/api/deploy/README.md` |
+
+Issuen avoimet kohdat:
+- **Kuormitustesti dokumenttien kanssa (V-KUO-5a): ajettu.** Ajo on kuvattu luvussa 12.16, ja rajat
+  vahvistettiin päätöksillä 140 ja 141.
+- **ASan-ajot (`autofile`-testit): ajettu.** ASan-ohjelmat käännettiin uudelleen päätöksen 145
+  jälkeen.
+- **Automaattitulostus GUI-ohjelmissa ja oikealla TCP-yhteydellä: ei ajettu.** Sama koskee #118:n
+  katselmoinnin regressioaukkoa (luku 12.17). Nämä ajetaan oikealla kilpailulla ennen yhdistämistä
+  `main`iin.
+- **Omat ratkaisut 98–138 odottavat yhä omistajan vahvistusta.** Ratkaisut 139–145 on vahvistettu.
+
+Ajetut testit:
+
+| Testi | Tulos |
+|---|---|
+| Sopimustesti, HkKisaWin (suoraan ja Caddyn kautta) | 57 pyyntöä, 32 operaatiota, 0 virhettä |
+| Sopimustesti, ViestiWin (suoraan ja Caddyn kautta) | 63 pyyntöä, 39 operaatiota, 0 virhettä |
+| Ydintestit (`run_core_tests.py`, Release ja juuri käännetty ASan) | PASS 68, XFAIL 24 (tunnetut avoimet viat), ei FAIL |
+| RestTest (MSVC) | 293/293 |
+| g++ kolmella tavalla | 272/272 |
+| e2e | 76/76 |
+| GitHub CI, `b66a19f` | konsoli, g++, proxy ja build läpi; GUI ja deploy ohitettu |
+
+Ainoa sopimustestin varoitus on tunnettu puute: `status/connections` vastaa 503 `not_available`.
