@@ -3229,3 +3229,106 @@ Ohjelma ilmoittaa muodostus- ja lukkoajat suurimpina arvoina kaikista sarjoista,
 valitaan kilpailun suurimman sarjan mukaan: PDF alle 10 s, jos sarjassa on yli 1000 kilpailijaa
 tai joukkuetta, ja viestissä PDF-kaappauksen lukko enintään 63 ms, jos lisäksi tulosvirta on
 käynnissä (`-Stream`). Muuten rajat ovat 5 s ja 50 ms. Aiempia raportteja ei ole tehty uudelleen.
+
+### 12.17 Toinen katselmointi (#118, 2026-12-14)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A) sekä yhtä avointa päätöstä (laji E).
+Katselmoija kommentoi pull requestiin #118 2026-12-14. Katselmoitu kärki oli `ea552ae`. Hän esitti
+kuusi havaintoa sekä huomiot lukkojärjestyksestä ja regressiotestauksesta. Havainto 2 (poikkeus
+yhteys- tai kuuntelusäikeessä) korjattiin jo vaiheen 1 haarassa #116:n katselmoinnin kohtana R6
+(luku 11.7), ja korjaus tuli tähän haaraan yhdistämisessä `b17d537`.
+
+**Havainto 1a: piilotetut sarakkeet asetettiin ennen `tall`-lukkoa (korjattu, `11aa8cf`).**
+- Viestin HTML- ja PDF-muodostaja (`Juk/VRestDoc.cpp`) ja HK:n PDF-muodostaja
+  (`Hk/HkRestDoc.cpp`) piilottivat rajatun luettelon sarakkeet ohjelman yhteisistä kenttälistoista
+  (`fileflds`, `prtflds` ym.) jo `print`-lukon alla, ennen `tall_CriticalSection`ia.
+- Automaattinen tiedostotulostus lukee samoja listoja pitäen vain `tall`-lukkoa. Se saattoi siis
+  kirjoittaa omaan tiedostoonsa luettelon ilman sarakkeita.
+- Nyt `FieldMask` asetetaan ja palautetaan `tall`-vartijan sisällä. HK:n HTML-muodostaja käyttää
+  listojen kopiota, joten se ei ollut altis.
+- Testiä ei tehty. Kilpailutilanne vaatisi kaksi säiettä ja ohjelman automaattitulostuksen.
+
+**Havainto 1b: HTML-alun ja -lopun yhteinen lippu (avoin, päätös 145).**
+- `htmlalku` ja `htmlloppu` (`Hk/HkTulostus.cpp:6997`, `Juk/VTulostus.cpp:7043`) pitävät
+  tiedostokohtaista `static int htmlalkufl` -lippua. Lippu kertoo, kirjoitetaanko lopussa
+  ohjelman oma alatunniste.
+- Dokumenttien muodostajat kutsuvat funktioita `print`- ja `tall`-lukkojen alla.
+  `autofile` kutsuu niitä vain `autotul`-lukon alla (HK `:7300`–`:7493`, viesti `:7273`–`:7384`).
+- Jos muodostaja ja automaattitulostus ajavat yhtä aikaa, kumpi tahansa tiedosto voi saada väärän
+  lopun, tai alatunniste voi jäädä pois. Tiedot eivät muutu.
+- Korjaus vaatii muutoksen ohjelman omaan tulostuskoodiin, joten se odottaa omistajan päätöstä.
+
+**Havainto 3: virheikkuna työsäikeessä (korjattu, `11aa8cf`).**
+- `openprfile` (`tputilv2/Wrttext.cpp`) näyttää virheikkunan, jos tiedosto ei aukea.
+- Dokumenttityösäikeessä ikkuna olisi odottanut käyttäjää, ja `print`-lukko olisi ollut
+  varattuna koko ajan.
+- HTML- ja IOF XML -muodostajat yrittävät nyt ensin luoda väliaikaistiedoston itse
+  (`tempWritable`). Jos se ei onnistu, ne palauttavat virheen "temporary file could not be
+  written" ilman ikkunaa.
+- Ennallaan: `openprfile` näyttää ikkunan myös silloin, kun kaikki `PRLKM` tulostekanavaa ovat
+  käytössä. Tätä ei ole havaittu muodostajien käytössä, koska ne sulkevat kanavansa saman
+  lukon alla.
+
+**Havainto 4: CSV-kenttä voi olla taulukkolaskennan kaava (korjattu, `ffec307`).**
+- Tekstisolu, joka alkaa merkillä `=`, `+`, `-`, `@`, sarkain tai CR, saa eteensä heittomerkin.
+- Numerot kirjoitetaan ennallaan. Tekstinä kirjoitettavat luvut (rasti, matka ja kortti) ovat
+  aina positiivisia.
+- Testi: `RestSafetyTest.cpp`.
+
+**Havainto 5: sarjan nimi, jossa on `/` (korjattu, `43ccb2a`).**
+- Jäsennin purki koko polun ennen reititystä, joten `%2F` muuttui erottimeksi. Esimerkiksi sarjan
+  `H21/B` reitit vastasivat 404.
+- Palkintojenjaon sovellus (`proxy/app/awards/app.js`) muodostaa tällaisia linkkejä.
+- `HttpRequest` säilyttää nyt raakapolun (`rawPath`). Reititin jakaa polun ensin osiin ja purkaa
+  sitten jokaisen osan.
+- Polku, jossa ei ole koodattuja merkkejä, reititetään kuten ennen.
+- Testit: `RestRouterTest.cpp` ja `RestHttpTest.cpp`.
+
+**Havainto 6: käsikirja ja muutoshistoria (korjattu).**
+- Luku `doc/tietopohja/kasikirja/11-julkaisu.md` kertoo nyt, että H-091, H-149 ja H-151 on
+  korjattu tässä haarassa.
+- Luku kertoo myös, että jatkuva sivutuloste tulostuu omassa säikeessään hetken tallennuksen
+  jälkeen (päätös 106).
+- Auditoinnin aikainen kuvaus on säilytetty, ja korjaukset on merkitty sen viereen.
+- `CHANGELOG.md`: vaiheen 4 rivi.
+- `tietopohja.py tarkista` antaa 908 virhettä sekä ennen että jälkeen muutoksen
+  (`ea552ae`, `b17d537`): virheet ovat vanhoja eivätkä johdu tästä muutoksesta.
+
+**Huomio lukkojärjestyksestä (siirretty).** `EmitHtmlOsuus` ottaa lukot järjestyksessä `tall` →
+`print` (H-087). Tämä haara ottaa ne järjestyksessä `print` → `tall`. Järjestys korjataan H-087:n
+korjauksen yhteydessä, ei tässä haarassa.
+
+**Regressiotestaus (ei ajettu).** Näitä ei ole ajettu:
+- tavutarkka vertailu ohjelman omaan HTML-tulosteeseen;
+- GUI-ajo, jossa jatkuva sivutuloste ja TCP-tiedostonsiirto ovat käytössä.
+
+Ne ajetaan ennen yhdistämistä `main`iin oikealla kilpailulla.
+
+**Ajetut testit 2026-12-14** (`43ccb2a`):
+
+| Testi | Tulos |
+|---|---|
+| RestTest (MSVC) | 293/293 |
+| g++ ilman lisävalintoja | 272/272 |
+| g++ ASan+UBSan | 272/272 |
+| g++ `-funsigned-char -fshort-wchar` | 272/272 |
+| GUI-ohjelmien käännös (bcc32, neljä projektia) | onnistui |
+| `kuvaukset.py tarkista` | OK |
+| `paketoi.py tarkista` | OK |
+| e2e | 76/76 |
+
+Avoin päätös:
+
+145. **HTML-alun ja -lopun lippu (havainto 1b).** Vaihtoehdot:
+     - a) Lippu siirretään tulostusparametreihin (`tulostusparamtp`).
+       - Kaikki kutsujat (`autofile`, tulostusfunktiot, konsoliohjelmat ja muodostajat) antavat
+         alulle ja lopulle saman parametriolion, joten kilpailutilanne poistuu kokonaan.
+       - Muutos tehdään ohjelman omaan tulostuskoodiin molemmissa ohjelmissa, ja `nollaa()`
+         nollaa lipun.
+     - b) `autofile` ottaa `print`-lukon.
+       - Ohjelman koodi muuttuu vähemmän.
+       - `tall` → `print` -järjestystä käyttävän `EmitHtmlOsuus`in (H-087) kanssa syntyy
+         lukkiutumisen vaara.
+     - c) Muodostaja tallentaa ja palauttaa lipun. Tämä vain kaventaa kilpailutilannetta.
+
+     Ehdotus: a.
