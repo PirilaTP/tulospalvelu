@@ -6994,7 +6994,7 @@ void autoalku(wchar_t *koodit)
    autoruutu();
    }
 
-static int htmlalkufl;
+// htmlalkufl is a member of tulostusparamtp (review of PR #118, finding 1b).
 static wchar_t htmlIndexName[200];   // responsiivisen hakemistosivun nimi sarjakohtaisten sivujen paluulinkkiin
 
 // Responsiivisen html-sivun head-osa ilman loppumerkint‰‰ </head>: kieli, merkistˆ, viewport,
@@ -7065,7 +7065,7 @@ void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tul
 	TextFl *hfl;
 	wchar_t rivi[400], fnm[13] = L"HTMLALKY.TXT", defots[1] = L"";
 
-	htmlalkufl = 0;
+	tulprm->htmlalkufl = 0;
 	fnm[7] = tulprm->yksihtml ? L'Y' : L'M';
 	// Responsiivinen sivu tarvitsee oman head-osan (viewport, css, utf-8),
 	// joten HTMLALK?.TXT-tiedostoa ei silloin k‰ytet‰
@@ -7075,16 +7075,16 @@ void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tul
 			while (!hfl->Feof()) {
 				if (hfl->ReadLine(rivi, 198) != NULL) {
 					tulprm->writehtml(rivi);
-					htmlalkufl = 1;
+					tulprm->htmlalkufl = 1;
 					}
 				}
 			}
 		delete hfl;
 		}
-	if (!htmlalkufl && html_resp(tulprm)) {
+	if (!tulprm->htmlalkufl && html_resp(tulprm)) {
 		htmlalku_resp(wtitle, wheader, frame, tulprm);
 		}
-	else if (!htmlalkufl) {
+	else if (!tulprm->htmlalkufl) {
 		tulprm->writehtml(L"<!DOCTYPE html>\n<html>");
 		if (tulprm->merkit == L'A')
 			tulprm->writehtml(L"<head><meta http-equiv=\"content-type\" content=\"text/html; charset=iso-8859-1\" />\n");
@@ -7122,7 +7122,7 @@ void htmlloppu(tulostusparamtp *tulprm)
    wchar_t rivi[200], fnm[13] = L"HTMLLOPY.TXT";
 
    fnm[7] = tulprm->yksihtml ? L'Y' : L'M';
-   if (htmlalkufl) {
+   if (tulprm->htmlalkufl) {
 		hfl = new TextFl(fnm, L"rt");
 		if (hfl->IsOpen()) {
 		  while (!hfl->Feof()) {
@@ -7133,9 +7133,9 @@ void htmlloppu(tulostusparamtp *tulprm)
 		  }
 	  delete hfl;
 	  }
-   if (!htmlalkufl)
+   if (!tulprm->htmlalkufl)
 	  tulprm->writehtml(L"</body>\n</html>\n");
-   htmlalkufl = 0;
+   tulprm->htmlalkufl = 0;
    }
 
 #ifdef AUTOFILE

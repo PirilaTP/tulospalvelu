@@ -7040,7 +7040,7 @@ void kaikki_tiedostoon(tulostusparamtp *tulprm, int sarja, int ens)
    return;
    }
 
-static int htmlalkufl;
+// htmlalkufl is a member of tulostusparamtp (review of PR #118, finding 1b).
 
 //void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, int emitvali, tulostusparamtp *tulprm)
 void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tulprm)
@@ -7048,7 +7048,7 @@ void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tul
 	TextFl *hfl;
 	wchar_t rivi[200], fnm[13] = L"HTMLALKY.TXT";
 
-	htmlalkufl = 0;
+	tulprm->htmlalkufl = 0;
 	fnm[7] = tulprm->yksihtml ? L'Y' : L'M';
 	if (tulprm->yksihtml || frame) {
 		hfl = new TextFl(fnm, L"rt");
@@ -7056,13 +7056,13 @@ void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tul
 			while (!hfl->Feof()) {
 				if (hfl->ReadLine(rivi, 198) != NULL) {
 					tulprm->writehtml(rivi);
-					htmlalkufl = 1;
+					tulprm->htmlalkufl = 1;
 					}
 				}
 			}
 		delete hfl;
 		}
-	if (!htmlalkufl) {
+	if (!tulprm->htmlalkufl) {
 		html_avaus(tulprm, frame ? L"" : wtitle, 1);
 		}
 	if (tulprm->yksihtml) {
@@ -7083,7 +7083,7 @@ void htmlloppu(tulostusparamtp *tulprm)
    wchar_t rivi[200], fnm[13] = L"HTMLLOPY.TXT";
 
    fnm[7] = tulprm->yksihtml ? L'Y' : L'M';
-   if (htmlalkufl) {
+   if (tulprm->htmlalkufl) {
 		hfl = new TextFl(fnm, L"rt");
 		if (hfl->IsOpen()) {
 		  while (!hfl->Feof()) {
@@ -7094,9 +7094,9 @@ void htmlloppu(tulostusparamtp *tulprm)
 		  }
 	  delete hfl;
 	  }
-   if (!htmlalkufl)
+   if (!tulprm->htmlalkufl)
 	  tulprm->writehtml(L"</BODY>\n</HTML>\n");
-   htmlalkufl = 0;
+   tulprm->htmlalkufl = 0;
    }
 
 #ifdef AUTOFILE

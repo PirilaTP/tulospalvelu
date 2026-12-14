@@ -316,3 +316,47 @@ TEST_CASE("V-TLS-2 HK read-only ranks are seen only by the owning thread")
 	k.GETREC(1);
 	CHECK(k.pv[0].va[1].vasija == 0);
 }
+
+// Review of PR #118, finding 1b: htmlalku and htmlloppu kept the "header file
+// was used" flag in one static variable. An output that began in between
+// (the API and autofile run under different locks) reset it, and the first
+// output got the default end instead of HTMLLOPY.TXT. The flag is now kept in
+// tulostusparamtp. Two interleaved outputs: A uses the one-file header
+// (yksihtml), B does not.
+TEST_CASE("HK HTML header flag is per output (review of PR #118 finding 1b)")
+{
+	fixture();
+	FILE *f = fopen("HTMLALKY.TXT", "wb");
+	REQUIRE(f != NULL);
+	fputs("<!-- headerY -->\n", f);
+	fclose(f);
+	f = fopen("HTMLLOPY.TXT", "wb");
+	REQUIRE(f != NULL);
+	fputs("<!-- footerY -->\n", f);
+	fclose(f);
+	remove("HTMLALKM.TXT");
+
+	tulostusparamtp a, b;
+	a.kohde = b.kohde = L'H';
+	a.merkit = b.merkit = L'A';
+	a.yksihtml = true;
+	a.lstf = openprfile((wchar_t *)L"hdrA.html", -1, 1, 0, (char *)&a.merkit, 0);
+	b.lstf = openprfile((wchar_t *)L"hdrB.html", -1, 1, 0, (char *)&b.merkit, 0);
+	REQUIRE(a.lstf != NULL);
+	REQUIRE(b.lstf != NULL);
+	htmlalku((wchar_t *)L"A", (wchar_t *)L"A", 0, &a);
+	htmlalku((wchar_t *)L"B", (wchar_t *)L"B", 0, &b);
+	htmlloppu(&b);
+	htmlloppu(&a);
+	closeprfile(a.lstf);
+	closeprfile(b.lstf);
+	std::string ha = readFile("hdrA.html");
+	std::string hb = readFile("hdrB.html");
+	remove("HTMLALKY.TXT");
+	remove("HTMLLOPY.TXT");
+	CHECK(ha.find("headerY") != std::string::npos);
+	CHECK(ha.find("footerY") != std::string::npos);
+	CHECK(hb.find("headerY") == std::string::npos);
+	CHECK(hb.find("footerY") == std::string::npos);
+	CHECK((hb.find("</BODY>") != std::string::npos || hb.find("</body>") != std::string::npos));
+}

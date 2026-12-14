@@ -1120,6 +1120,34 @@
       "expected": "PASS: three rounds without a TCP link return 0 and leave aftulparam.lstf NULL.",
       "timeout": 60,
       "needs_asan_runtime": true
+    },
+    {
+      "id": "hk-html-header-flag",
+      "program": "TpCoreHk",
+      "test_case": "HK HTML header flag is per output (review of PR #118 finding 1b)",
+      "kind": "control",
+      "expected": "PASS: two interleaved HTML outputs; the one that used HTMLALKY.TXT ends with HTMLLOPY.TXT, the other with the default end",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
+      "id": "juk-html-header-flag",
+      "program": "TpCoreJuk",
+      "test_case": "Relay HTML header flag is per output (review of PR #118 finding 1b)",
+      "kind": "control",
+      "expected": "PASS: two interleaved HTML outputs; the one that used HTMLALKY.TXT ends with HTMLLOPY.TXT, the other with the default end",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/juk/vtst3_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
     }
   ]
 }

@@ -369,6 +369,9 @@ public:
 	INT *docpiirit;       // district flags of the API (V-TLS-10); 0: piirifl
 	const wchar_t *dociofstatus; // IOF ResultList status of the API (V-TLS-41); 0: Complete
 	bool docnoids;        // the API leaves Person Id out of the IOF list (V-TLS-6)
+	bool htmlalkufl;      // htmlalku used the HTMLALK?.TXT header: htmlloppu writes HTMLLOP?.TXT.
+	                      // Kept per output, not shared, so concurrent outputs (the API and
+	                      // autofile) do not mix (review of PR #118, finding 1b)
 	INT16 *sarjalista;
 	wchar_t *pistelista;
 	wchar_t *sukuprajaus;
