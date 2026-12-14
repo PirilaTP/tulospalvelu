@@ -660,6 +660,12 @@
         <CppCompile Include="..\Tp\RestLinks.cpp">
             <BuildOrder>182</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestEntry.cpp">
+            <BuildOrder>183</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestAudit.cpp">
+            <BuildOrder>184</BuildOrder>
+        </CppCompile>
         <None Include="..\INCLUDE\tputil.h">
             <BuildOrder>14</BuildOrder>
         </None>

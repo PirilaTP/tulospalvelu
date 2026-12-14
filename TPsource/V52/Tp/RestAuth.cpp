@@ -163,6 +163,8 @@ AuthResult authenticate(const AuthSettings &s, const HttpRequest &req, bool allo
 	}
 	res.outcome = AUTH_OK;
 	res.clientId = k.clientId;
+	res.entryOps = k.entryOps;
+	res.entryForce = k.entryForce;
 	// With auth off every request already has the anonymous roles; a
 	// valid key adds its own.
 	res.roles = expandRoles(k.roles | (s.enabled ? 0 : s.anonymousRoles));

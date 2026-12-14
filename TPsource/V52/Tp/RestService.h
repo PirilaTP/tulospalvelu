@@ -31,8 +31,10 @@
 
 #include <string>
 #include <vector>
+#include "RestAudit.h"
 #include "RestCache.h"
 #include "RestDocs.h"
+#include "RestEntry.h"
 #include "RestResultDocs.h"
 #include "RestConfig.h"
 #include "RestHttp.h"
@@ -181,6 +183,16 @@ public:
 		(void)classNames;
 		return HandlerResult::fail(503, "not_available", "Result lists are not available.");
 	}
+	// Data transfer links (phase 5: V-STA-4, V-VKA-1..4, V-SYO-7) and the
+	// adapter's part of the context: ownStage (0 in a relay) and
+	// ownRecords. The service sets primary and maxStaleMs. False if the
+	// adapter cannot report its links.
+	virtual bool links(std::vector<LinkSample> &out, LinkContext &ctx)
+	{
+		(void)out;
+		(void)ctx;
+		return false;
+	}
 };
 
 // State of one WebSocket connection, kept by the socket layer and changed
@@ -239,6 +251,13 @@ public:
 	// Result document store (phase 4, V-TLS-5); not owned, may be NULL.
 	// Its statistics go into GET /api/v1/status/api (V-TVM-14).
 	void setDocStore(DocStore *store) { documents_ = store; }
+	// Opens the audit log file of entry.audit_file (V-SYO-8); called by the
+	// program at start and after a reload. False if it could not be opened:
+	// the entries are then kept in memory only.
+	bool openAuditFile();
+	const AuditLog &audit() const { return audit_; }
+	// The link check of data entry with the current settings (decision 151).
+	LinkVerdict upstream(std::vector<LinkSample> *links = 0);
 	// Whether the PDF printer (documents.pdf_printer) could be opened at the
 	// start: features.documents.pdf and status/api (V-TLS-32).
 	void setPdfAvailable(bool available) { pdfAvailable_ = available; }
@@ -295,6 +314,8 @@ private:
 		const char *contentType) const;
 
 	void writeVersion(JsonWriter &w, RoleSet roles, long long nowMs, int utcOffsetMin) const;
+	// Fields of every data response (V-API-10).
+	void writeEnvelope(JsonWriter &w, long long version, long long nowMs, int utcOffsetMin) const;
 	void writeLinks(JsonWriter &w) const;
 	std::string docsPage() const;
 	std::vector<std::string> healthReasons(long long nowMs) const;
@@ -311,6 +332,8 @@ private:
 	long long lastPruneMs_;
 	ResponseCache cache_;       // cache.max_bytes (V-VM-7, V-VM-9)
 	LineBudget rejectLog_;      // 4xx request lines per minute (log.max_reject_lines_per_min)
+	AuditLog audit_;            // data entry (V-SYO-8)
+	bool auditFileWanted_;      // openAuditFile() was called
 
 	// Adds a request line to the log; 4xx lines go through rejectLog_.
 	void logRequest(ServiceResult &res, long long nowMs, int status, const std::string &line);

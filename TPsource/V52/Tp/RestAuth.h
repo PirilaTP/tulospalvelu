@@ -61,7 +61,12 @@ struct ApiKey {
 	RoleSet roles;
 	std::vector<std::string> allowedIps;  // empty = any address
 	long long expiresAt;            // seconds since 1970 UTC; 0 = never
-	ApiKey() : roles(0), expiresAt(0) {}
+	// Data entry (V-SYO-12, decision 152): the operations this key may use,
+	// empty = every operation of entry.operations, and the force right
+	// (entry:force in the requirements).
+	std::vector<std::string> entryOps;
+	bool entryForce;
+	ApiKey() : roles(0), expiresAt(0), entryForce(false) {}
 };
 
 struct AuthSettings {
@@ -83,7 +88,9 @@ struct AuthResult {
 	AuthOutcome outcome;
 	RoleSet roles;            // expanded effective roles
 	std::string clientId;     // empty for anonymous
-	AuthResult() : outcome(AUTH_ANONYMOUS), roles(0) {}
+	std::vector<std::string> entryOps;   // the key's entry_ops (empty = no limit)
+	bool entryForce;                     // the key's entry_force
+	AuthResult() : outcome(AUTH_ANONYMOUS), roles(0), entryForce(false) {}
 	bool failed() const { return outcome >= AUTH_INVALID_KEY; }
 	// HTTP status and error code for a failed result.
 	int status() const;

@@ -35,6 +35,7 @@
 #include "RestResultDocs.h"
 #include "HkRestDoc.h"
 #include "RestDocJson.h"
+#include "RestLinkProbe.h"
 
 using namespace rest;
 
@@ -592,6 +593,14 @@ public:
 	PrepareResult prepare(RouteId id, const RouteMatch &m, const HttpRequest &req, RoleSet roles);
 	void done() { model = SnapshotRef(); }
 	void writeApiStats(JsonWriter &out);
+	// Data transfer links (phase 5: V-STA-4, V-VKA-1, decision 151).
+	bool links(std::vector<LinkSample> &out, LinkContext &ctx)
+	{
+		restprobe::links(out);
+		ctx.ownStage = k_pv + 1;
+		ctx.ownRecords = datf2.numrec;
+		return true;
+	}
 	bool queryEvents(const EventQuery &q, EventQueryResult &out)
 	{
 		EventLog *log = hkEventLog;
@@ -978,7 +987,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 		return HandlerResult();
 	}
 
-	// R_V1_STATUS_CONNECTIONS: next batch (V-STA-4).
+	// R_V1_STATUS_CONNECTIONS is answered by the service (links()).
 	return HandlerResult::fail(503, "not_available", "Not implemented in this version.");
 }
 

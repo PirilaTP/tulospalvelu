@@ -39,6 +39,8 @@ tags:
     description: Safety picture of the competitors in the forest (phase 3, role safety).
   - name: documents
     description: Result lists made by the program's print pipeline (phase 4, requirements 5.11).
+  - name: entry
+    description: Data entry through the program's own save path (phase 5, requirements chapter 7).
 security:
   - bearer: []
   - apiKey: []
@@ -317,6 +319,11 @@ paths:
       tags: [status]
       operationId: getStatusConnections
       summary: Data transfer links of this instance (V-STA-4).
+      description: |
+        Every link of the program and, in upstream, the link check that data entry uses
+        (decision 151): with entry.source = replica an entry needs an open link that carries
+        every change to the main computer, whose peer has been heard and, if messages wait, within entry.max_stale_s,
+        and whose opening message gave the same stage and record count.
       x-roles: [operations]
       responses:
         '200':
@@ -1179,6 +1186,57 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/DocumentUnavailable' }
+  /api/v1/ping:
+    get:
+      tags: [entry]
+      operationId: getPing
+      summary: Key check and link to the main computer for data entry clients (V-SYO-23).
+      description: |
+        Any valid key, whatever its roles; without a key only when authentication is off.
+        connected tells whether data entry could reach the main computer now (decision 151):
+        always true with entry.source = primary. Answered also before the data are loaded.
+        The body is the contract of the DNS start app (K29), without the envelope.
+      x-roles: [public, commentator, safety, operations, entry]
+      responses:
+        '200':
+          description: The key is valid.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ping' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/v1/audit:
+    get:
+      tags: [entry]
+      operationId: getAuditLog
+      summary: Audit log of data entry (V-SYO-8).
+      description: |
+        The latest entries kept in memory (1000, decision 150), oldest first. Every entry
+        request that passed authentication and the role check has one entry, also a refused
+        one. The same lines go to the file entry.audit_file; keys are never written.
+      x-roles: [operations]
+      parameters:
+        - name: since
+          in: query
+          required: false
+          description: Entries after this sequence number. Without it, the latest limit entries.
+          schema: { type: integer, minimum: 0 }
+        - name: limit
+          in: query
+          required: false
+          description: At most this many entries (default 100).
+          schema: { type: integer, minimum: 1, maximum: 1000 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditLog' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 components:
   securitySchemes:
     bearer:
@@ -1792,21 +1850,70 @@ components:
             by_class: { type: array, items: { $ref: '#/components/schemas/ClassStatus' } }
     Connection:
       type: object
+      required: [index, type, target, direction, state, queued, sent, full, heard_age_s, peer_stage, peer_records, refused]
       properties:
-        index: { type: integer }
-        type: { type: string, examples: [udp, tcp, tcp-xml, serial] }
-        target: { type: string }
-        direction: { type: string, enum: [in, out, both] }
-        state: { type: string, enum: [open, closed, error] }
-        queued: { type: integer }
-        sent: { type: integer }
+        index: { type: integer, description: 'Link number n of yhteys<n> in laskenta.cfg (1-based).' }
+        type: { type: string, examples: [udp, tcp, tcp-server, tcp-xml, serial] }
+        target: { type: string, description: 'Peer address and port; empty when not known.' }
+        direction: { type: string, enum: [in, out, both], description: 'out: the program sends its changes over the link.' }
+        state: { type: string, enum: [open, closed] }
+        queued: { type: integer, description: Messages waiting to be sent or acknowledged. }
+        sent: { type: integer, description: Messages sent and acknowledged since the start (as in the program's Status form). }
+        full: { type: boolean, description: 'The link carries every message class: not XML, log or import, not clock or card codes only (V-VKA-5).' }
+        heard_age_s: { type: [integer, 'null'], description: Seconds since the last message or acknowledgement from the peer; null = never. }
+        peer_stage: { type: [integer, 'null'], description: Stage in the peer's opening message; null = none received. }
+        peer_records: { type: [integer, 'null'], description: Record count in the peer's opening message. }
+        refused: { type: boolean, description: The program refused the peer's opening message. }
     Connections:
       allOf:
         - $ref: '#/components/schemas/Envelope'
         - type: object
-          required: [connections]
+          required: [connections, upstream]
           properties:
             connections: { type: array, items: { $ref: '#/components/schemas/Connection' } }
+            upstream:
+              type: object
+              description: Link check of data entry (decision 151, V-VKA-1..4).
+              required: [source, connected, error, message]
+              properties:
+                source: { type: string, enum: [replica, primary], description: entry.source (decision 147). }
+                connected: { type: boolean }
+                error: { type: [string, 'null'], enum: [stale_replica, stage_mismatch, null] }
+                message: { type: [string, 'null'] }
+    Ping:
+      type: object
+      required: [ok, connected]
+      properties:
+        ok: { type: boolean, const: true }
+        connected: { type: boolean, description: Data entry could reach the main computer now. }
+    AuditEntry:
+      type: object
+      required: [seq, time, client_id, client, operation, method, path, bib, leg, old, new, reason, force, changed, status, result]
+      properties:
+        seq: { type: integer }
+        time: { type: string, format: date-time }
+        client_id: { type: [string, 'null'], description: The key's client_id; null without a key. }
+        client: { type: string, description: Client address (V-SEC-5). }
+        operation: { type: string, examples: [dns, open, start_time, badge, penalties, runner] }
+        method: { type: string }
+        path: { type: string }
+        bib: { type: [integer, 'null'] }
+        leg: { type: [integer, 'null'] }
+        old: { type: string, description: Value before the request as the API shows it; empty when not read. }
+        new: { type: string }
+        reason: { type: string }
+        force: { type: boolean }
+        changed: { type: boolean }
+        status: { type: integer, description: HTTP status of the answer. }
+        result: { type: string, description: ok or the error code. }
+    AuditLog:
+      type: object
+      required: [generated, last_seq, file, entries]
+      properties:
+        generated: { type: string, format: date-time }
+        last_seq: { type: integer, description: Sequence number of the latest entry since the start; 0 = none. }
+        file: { type: boolean, description: The entries are also written to entry.audit_file. }
+        entries: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
     StandingsPoint:
       type: object
       required: [point, index, name]

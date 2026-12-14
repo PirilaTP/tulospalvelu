@@ -33,7 +33,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
-| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja päätettävät asiat (13.1–13.4). Koodia ei vielä ole. |
+| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5). |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -3507,7 +3507,10 @@ Jokaisessa erässä on yksikkötestit (MSVC ja g++), ydintestit tuotannon funkti
 kutsutaan, ja GUI-käännös. Syöttöreitit ovat pois päältä, kunnes `entry.enabled` on asetettu
 (V-SYO-10). Rajapinta on siis edelleen oletuksena lukeva.
 
-### 13.4 Päätettävää ennen erää 1
+### 13.4 Erän 1 ratkaisut
+
+Omat ratkaisut, vahvistettu 2026-12-15:
+
 
 146. **Missä säikeessä syöttö tehdään.**
      - Ehdotus: HTTP-yhteyden säikeessä `tall_CriticalSection`in alla, kuten tiedonsiirron
@@ -3536,6 +3539,84 @@ kutsutaan, ja GUI-käännös. Syöttöreitit ovat pois päältä, kunnes `entry.
        varatiedosto kuten pyyntölokissa.
      - `GET /api/v1/audit` lukee muistissa pidettävät viimeiset 1000 riviä (`limit`, `since`).
      - Loki ei sisällä avainta, vaan vain `client_id`:n.
+
+### 13.5 Erä 1, osa 1: oikeudet, yhteystila, ping ja audit-loki
+
+Tehty 2026-12-15 (laji A, haaran `feature/rest-api-phase5` työkopio). Erän 1 yhteinen
+kirjoitusapu ja syöttöputki (lukko → `GETREC` → muutos → `tallenna`, `If-Match`, audit-rivin
+kirjoitus) tehdään erän 2 alussa ensimmäisen syöttöreitin kanssa, koska niitä ei voi testata
+ilman reittiä. Tämän osan yksiköt ovat valmiita niitä varten.
+
+Uudet yksiköt:
+- `Tp/RestEntry` (puhdas, C++03):
+  - Syöttötoimintojen nimet.
+  - Oikeustarkistus `checkEntryRights` (V-SYO-10, V-SYO-12) tässä järjestyksessä:
+    `entry_disabled`, `forbidden`, `operation_not_allowed` (`entry.operations` tai avaimen
+    `entry_ops`), `force_not_allowed`. Kaikki ovat 403.
+  - Yhteystilan arvio `judgeLinks` (ratkaisu 151) ja `status/connections`-luettelo.
+  - Tietueen ETag `recordEtag` (SHA-256 tietueen tavuista) ja `checkIfMatch` (428
+    `precondition_required`, 412 `precondition_failed`; heikko tunniste ei täsmää).
+- `Tp/RestAudit` (puhdas): audit-loki (ratkaisu 150). JSON-rivit tiedostoon `entry.audit_file`
+  kokorajalla ja yhdellä varatiedostolla (`LogFile`), viimeiset 1000 muistissa.
+- `Tp/RestLinkProbe.h`: HK:n ja viestin sovittimien yhteinen yhteysluenta. Lukee ohjelman
+  yhteystaulukot ilman lukkoa kuten Tila-ikkuna (`cbHk/UnitStatus.cpp`).
+
+Muutokset:
+- `Tp/TpComY.cpp` (jaettu tiedonsiirto, myös konsoliohjelmissa):
+  - Uudet taulukot `yhtKuultuMs`/`yhtKuultuLkm` (milloin vertainen on viimeksi kuultu) ja
+    `yhtAlkuSaatu`/`yhtAlkuVaihe`/`yhtAlkuNrec`/`yhtAlkuHylatty` (vertaisen avaussanoman tiedot).
+  - `addseur` merkitsee jokaisen vastaanotetun sanoman ja tallettaa ALKUT-sanoman vaiheen,
+    tietuemäärän ja `tark_alku`n tuloksen. `kirjaahyv` merkitsee kuittauksen.
+  - Ohjelman oma toiminta ei muutu: vain arvoja kirjoitetaan.
+- Asetukset (`Tp/RestConfig`):
+  - `entry.source` (`replica`/`primary`, ratkaisu 147), `entry.audit_file` ja
+    `entry.audit_max_bytes`.
+  - Avaimen `entry_ops` ja `entry_force` (ratkaisu 152). Ne vaativat avaimelle roolin `entry`.
+  - `entry.retries` ja `entry.ack_timeout_s` poistettiin (K31). Ne hyväksytään yhä ja
+    ohitetaan, jotta vanhat asetustiedostot latautuvat.
+- Reitit:
+  - `GET /api/v1/ping` (V-SYO-23) uudella pääsytavalla `ACCESS_KEY`: mikä tahansa kelvollinen
+    avain, ilman avainta vain, kun tunnistautuminen on pois päältä. Vastaus
+    `{"ok": true, "connected": …}` vastataan myös ennen kuin tiedot on ladattu.
+  - `GET /api/v1/audit` (`operations`, parametrit `since` ja `limit`).
+  - `GET /api/v1/status/connections` vastaa nyt palvelussa (aiemmin 503): yhteydet ja
+    `upstream`, eli syötön yhteystarkistuksen tulos.
+- OpenAPI: uusi tagi `entry`, skeemat `Ping`, `AuditEntry` ja `AuditLog`, ja `Connection`
+  täydennettiin.
+
+Ratkaisut, jotka omistajan pitää vahvistaa:
+
+151. **Yhteyden tuoreus ilman elonmerkkiä.**
+     - V-VKA-4 (a) hylkää syötön, jos pääkoneelta ei ole tullut sanomaa `entry.max_stale_s`
+       sekunnin aikana. Protokollassa ei kuitenkaan ole elonmerkkisanomaa: hiljaisena hetkenä
+       pääkone ei lähetä mitään, eikä kellosanomalle ole käsittelijää (SAN-2). Sääntö sellaisenaan
+       hylkäisi syötöt aina, kun kilpailussa on hiljaista.
+     - Toteutus: yhteys hyväksytään, kun se on auki, ohjelma lähettää sen kautta muutoksensa ja se
+       kuljettaa kaikki sanomaluokat (ei XML-TCP:tä, lokia, tuontia, pelkkää kelloa eikä pelkkiä
+       emit-koodeja, V-VKA-5).
+     - Lisäksi vertainen on kuultu ainakin kerran (sanoma tai kuittaus). Jos jonossa on
+       lähettämättömiä tai kuittaamattomia sanomia, vertainen on kuultu `entry.max_stale_s`
+       sekunnin sisällä. Rajapintakoneen omat lähetykset kuitataan, joten jumiutunut pääkone
+       huomataan heti ensimmäisestä syötöstä.
+     - Vertaisen avaussanoman vaiheen (HK) tai tietuemäärän ristiriita, tai `tark_alku`n hylkäys,
+       antaa 503 `stage_mismatch`. Muut tapaukset antavat 503 `stale_replica`.
+     - Yksi kelvollinen yhteys riittää.
+152. **Syöttöoikeuksien muoto.**
+     - Avaimen määreet ovat `entry_ops="dns,start_time"` ja `entry_force="yes"`
+       (vaatimusten `entry:force`).
+     - Kun `entry.enabled` on pois päältä, syöttöreitit vastaavat 403 `entry_disabled`, eivät 404
+       tai 501. Kun syöttö kytketään pois, asiakas näkee syyn.
+     - `ping` on kaikille rooleille, kuten V-SYO-23 vaatii. Siksi sen `x-roles` luettelee kaikki
+       roolit.
+
+Testit:
+- REST-testit: uusi `Tests/rest/RestEntryTest.cpp`. g++ kolmella tavalla 284/284, MSVC 305/305.
+- Ydintestit: uusi `juk-rest-link-hook` (`Tests/core/VRecvTests.cpp`) ajaa oikean `addseur`in
+  avaussanomalla ja tavallisella sanomalla. PASS 69, XFAIL 24, ei epäonnistumisia.
+- Konsoliohjelmat kääntyvät ilman uusia varoituksia.
+- Ei vielä ajettu: yhteystilaa oikealla UDP- tai TCP-yhteydellä kahden koneen välillä.
+  Hylätyn avaussanoman tapausta ei voi ajaa ydintestinä, koska `tark_alku` avaa silloin
+  kyselyikkunan.
 
 Sivuhuomio: epicin #97 vaiheen 4 tehtävälistassa Tilanne-ikkunan siirto lukumalliin (V-VM-11) on
 merkitty tehdyksi. Issuen #117 mukaan se kuitenkin jätettiin pois vaiheesta 4 (päätös 12.4/6).

@@ -212,6 +212,9 @@ bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error, D
 		restApiLog(warning);
 
 	service = new RestService(cfg, app, loadDescriptions(), data);
+	// Audit log of data entry (V-SYO-8, decision 150).
+	if (!service->openAuditFile())
+		restApiLog("warning audit file " + cfg.entry.auditFile + " cannot be opened: entries kept in memory only");
 	if (builder) {
 		// Result lists (phase 4): one worker thread builds the documents
 		// (V-TLS-4, decision 12.4/3).

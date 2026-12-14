@@ -82,8 +82,14 @@ struct EntryConfig {
 	bool allowForce;
 	std::vector<std::string> operations;  // dns, start_time, badge, penalties, runner
 	int maxStaleS;
-	int retries;
-	int ackTimeoutS;
+	// entry.source (decision 147): replica = the API computer holds a copy
+	// of the main computer's data and checks the link (V-VKA-1..4);
+	// primary = the API runs on the main computer itself.
+	bool primary;
+	std::string auditFile;      // V-SYO-8, decision 150; "" = memory only
+	long auditMaxBytes;         // size limit; the old file is kept as <file>.1
+	// entry.retries and entry.ack_timeout_s are accepted and ignored: the
+	// answer does not wait for the main computer (K31).
 };
 
 struct CacheConfig {

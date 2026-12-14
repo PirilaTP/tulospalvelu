@@ -348,6 +348,14 @@
       }
     },
     {
+      "id": "juk-rest-link-hook",
+      "program": "TpCoreJuk",
+      "test_case": "REST link hook records the peer's opening message (decision 151)",
+      "kind": "control",
+      "expected": "PASS: addseur marks the link heard and keeps the stage and record count of an accepted opening message; a later message keeps them",
+      "timeout": 30
+    },
+    {
       "id": "H-026-control",
       "program": "TpCoreJuk",
       "test_case": "H-026 control: valid packets are consumed and the loop stops",

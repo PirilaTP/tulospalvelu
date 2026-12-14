@@ -33,13 +33,60 @@ RestService::RestService(const RestConfig &cfg, const AppInfo &app, const ApiDes
 	  limiter_((unsigned int)cfg.rateLimitPerMinPerKey), authFailures_(AUTH_FAILURES_PER_MIN),
 	  lastPruneMs_(0), cache_((size_t)(cfg.cache.maxBytes > 0 ? cfg.cache.maxBytes : 0)),
 	  rejectLog_((unsigned int)cfg.log.maxRejectLinesPerMin),
+	  audit_(1000), auditFileWanted_(false),
 	  wsOpen_(0), wsOpened_(0), wsDropped_(0), wsMessages_(0)
 {
 }
 
+// A decimal count in min..max (query parameters of GET /api/v1/audit).
+static bool parseCount(const std::string &s, long long min, long long max, long long &out)
+{
+	if (s.empty() || s.size() > 19)
+		return false;
+	long long v = 0;
+	for (size_t i = 0; i < s.size(); i++) {
+		if (s[i] < '0' || s[i] > '9')
+			return false;
+		v = v * 10 + (s[i] - '0');
+	}
+	if (v < min || v > max)
+		return false;
+	out = v;
+	return true;
+}
+
+bool RestService::openAuditFile()
+{
+	auditFileWanted_ = true;
+	return audit_.open(cfg_.entry.auditFile, cfg_.entry.auditMaxBytes);
+}
+
+LinkVerdict RestService::upstream(std::vector<LinkSample> *out)
+{
+	std::vector<LinkSample> links;
+	LinkContext c;
+	bool have = data_ && data_->links(links, c);
+	if (!have)
+		links.clear();
+	c.primary = cfg_.entry.primary;
+	c.maxStaleMs = (long long)cfg_.entry.maxStaleS * 1000;
+	LinkVerdict v;
+	if (!have && !c.primary)
+		v.check = EntryCheck::fail(503, "stale_replica", "The state of the data transfer links is not available.");
+	else
+		v = judgeLinks(links, c);
+	if (out)
+		out->swap(links);
+	return v;
+}
+
 void RestService::setConfig(const RestConfig &cfg)
 {
+	bool reopenAudit = auditFileWanted_ && (cfg.entry.auditFile != cfg_.entry.auditFile ||
+		cfg.entry.auditMaxBytes != cfg_.entry.auditMaxBytes);
 	cfg_ = cfg;
+	if (reopenAudit)
+		openAuditFile();
 	auth_ = cfg.authSettings();
 	limiter_.setLimit((unsigned int)cfg.rateLimitPerMinPerKey);
 	// Visibility and roles may have changed: cached answers are stale.
@@ -385,6 +432,10 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 			sendError(res, &req, 401, "key_required", "An API key is required.");
 			res.response.setHeader("WWW-Authenticate", "Bearer");
 		}
+		else if (r.access == ACCESS_KEY && a.outcome == AUTH_ANONYMOUS && auth_.enabled) {
+			sendError(res, &req, 401, "key_required", "An API key is required.");
+			res.response.setHeader("WWW-Authenticate", "Bearer");
+		}
 		else if (!routeAllows(r, a.roles)) {
 			if (a.outcome == AUTH_ANONYMOUS) {
 				sendError(res, &req, 401, "key_required", "An API key is required for this operation.");
@@ -498,6 +549,67 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 						data_->writeApiStats(w);
 					w.endObject();
 					sendJson(res, req, w.str());
+					break;
+				}
+				case R_V1_PING: {
+					// The DNS start app's check (V-SYO-23, K29): a valid key, and
+					// whether data entry could reach the main computer now.
+					LinkVerdict v = upstream();
+					JsonWriter w;
+					w.beginObject().field("ok", true).field("connected", v.connected).endObject();
+					sendJson(res, req, w.str());
+					res.response.setHeader("Cache-Control", "no-store");
+					break;
+				}
+				case R_V1_AUDIT: {
+					// Audit log of data entry (V-SYO-8, decision 150).
+					long long since = 0, limit = 100;
+					const std::string *ps = req.param("since");
+					const std::string *pl = req.param("limit");
+					if ((ps && !parseCount(*ps, 0, 9000000000000000000LL, since)) ||
+						(pl && !parseCount(*pl, 1, 1000, limit))) {
+						sendError(res, &req, 400, "invalid_parameter",
+							"since must be a sequence number and limit 1..1000.");
+						break;
+					}
+					std::vector<AuditEntry> rows = audit_.query(since, (size_t)limit);
+					JsonWriter w;
+					w.beginObject()
+						.field("generated", isoTime(nowMs, utcOffsetMin))
+						.field("last_seq", audit_.lastSeq())
+						.field("file", audit_.fileOpen());
+					w.key("entries").beginArray();
+					for (size_t i = 0; i < rows.size(); i++)
+						AuditLog::writeEntry(w, rows[i], utcOffsetMin);
+					w.endArray().endObject();
+					sendJson(res, req, w.str());
+					res.response.setHeader("Cache-Control", "no-store");
+					break;
+				}
+				case R_V1_STATUS_CONNECTIONS: {
+					// Data transfer links (V-STA-4) and the link check of data
+					// entry (decision 151).
+					if (!data_ || !data_->ready()) {
+						sendError(res, &req, 503, "not_ready", "Competition data is not loaded yet.");
+						res.response.setHeader("Retry-After", "5");
+						break;
+					}
+					std::vector<LinkSample> links;
+					LinkVerdict v = upstream(&links);
+					JsonWriter w;
+					w.beginObject();
+					writeEnvelope(w, data_->dataVersion(), nowMs, utcOffsetMin);
+					writeConnections(w, links);
+					w.key("upstream").beginObject()
+						.field("source", cfg_.entry.primary ? "primary" : "replica")
+						.field("connected", v.connected);
+					if (v.check.ok())
+						w.fieldNull("error").fieldNull("message");
+					else
+						w.field("error", v.check.error).field("message", v.check.message);
+					w.endObject().endObject();
+					sendJson(res, req, w.str());
+					res.response.setHeader("Cache-Control", "no-store");
 					break;
 				}
 				case R_V1_WS: {
@@ -644,22 +756,9 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 						}
 					}
 					// Envelope (V-API-10), then the handler's payload.
-					SourceInfo src = data_->source();
 					JsonWriter w;
-					w.beginObject()
-						.field("generated", isoTime(nowMs, utcOffsetMin))
-						.field("stage", data_->stage())
-						.field("data_version", version);
-					w.key("source").beginObject().field("mode", src.mode);
-					if (src.lastUpdateMs) {
-						w.field("last_update", isoTime(src.lastUpdateMs, utcOffsetMin));
-						w.field("last_update_age_s", (long long)((nowMs - src.lastUpdateMs) / 1000));
-					}
-					else {
-						w.fieldNull("last_update");
-						w.fieldNull("last_update_age_s");
-					}
-					w.endObject();
+					w.beginObject();
+					writeEnvelope(w, version, nowMs, utcOffsetMin);
 					HandlerResult hr = data_->handle(r.id, m, req, a.roles, w);
 					data_->done();
 					if (hr.status != 200) {
@@ -710,6 +809,24 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 	logRequest(res, nowMs, res.response.status, client + " " + req.method + " " +
 		shortenTarget(redactTarget(req.target), (size_t)cfg_.log.maxTarget) + " " + st);
 	return res;
+}
+
+void RestService::writeEnvelope(JsonWriter &w, long long version, long long nowMs, int utcOffsetMin) const
+{
+	SourceInfo src = data_->source();
+	w.field("generated", isoTime(nowMs, utcOffsetMin))
+		.field("stage", data_->stage())
+		.field("data_version", version);
+	w.key("source").beginObject().field("mode", src.mode);
+	if (src.lastUpdateMs) {
+		w.field("last_update", isoTime(src.lastUpdateMs, utcOffsetMin));
+		w.field("last_update_age_s", (long long)((nowMs - src.lastUpdateMs) / 1000));
+	}
+	else {
+		w.fieldNull("last_update");
+		w.fieldNull("last_update_age_s");
+	}
+	w.endObject();
 }
 
 void RestService::finishDocument(ServiceResult &res, const HttpRequest &req, const DocOutcome &o)

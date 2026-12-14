@@ -72,12 +72,16 @@ enum RouteId {
 	R_V1_RESULTS_CLASS_PDF,     // PDF through the program's printer pipeline (V-TLS-30)
 	R_V1_RESULTS_LEG_PDF,
 	R_V1_RESULTS_PDF,
+	R_V1_PING,                  // phase 5: key and link check (V-SYO-23)
+	R_V1_AUDIT,                 // audit log of data entry (V-SYO-8)
 	R_ROUTE_COUNT
 };
 
 enum RouteAccess {
 	ACCESS_OPEN,      // no key needed (version, health, descriptions; V-VER-6, V-VER-7)
-	ACCESS_ROLES      // one of minRoles needed
+	ACCESS_ROLES,     // one of minRoles needed
+	ACCESS_KEY        // any valid key, whatever its roles; without a key
+	                  // only when authentication is off (V-SYO-23)
 };
 
 // Domain restriction of an operation (V-API-11).

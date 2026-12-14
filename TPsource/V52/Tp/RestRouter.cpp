@@ -22,7 +22,7 @@ namespace rest {
 static const RoleSet READ = ROLE_PUBLIC;
 static const RoleSet STATUS_ROLES = ROLE_COMMENTATOR | ROLE_OPERATIONS;  // V-STA-1
 
-// Operations of phases 1 to 3 (requirements chapter 11). Keep in step with
+// Operations of phases 1 to 5 (requirements chapter 11). Keep in step with
 // doc/api/openapi.yaml; Tests/rest/RestSpecTest.cpp checks it.
 static const RouteDef ROUTES[] = {
 	{ R_API_ROOT,            "GET", "/api",                           "getApiRoot",          ACCESS_OPEN,  0, DOMAIN_ANY },
@@ -68,7 +68,10 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_RESULTS_IOF,       "GET", "/api/v1/results/iof.xml",        "getResultsIofXml",    ACCESS_ROLES, READ, DOMAIN_ANY },
 	{ R_V1_RESULTS_CLASS_PDF, "GET", "/api/v1/results/classes/{class}.pdf", "getClassResultsPdf", ACCESS_ROLES, READ, DOMAIN_ANY },
 	{ R_V1_RESULTS_LEG_PDF,  "GET", "/api/v1/results/classes/{class}/legs/{leg}.pdf", "getLegResultsPdf", ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
-	{ R_V1_RESULTS_PDF,       "GET", "/api/v1/results.pdf",            "getResultsPdf",       ACCESS_ROLES, READ, DOMAIN_ANY }
+	{ R_V1_RESULTS_PDF,       "GET", "/api/v1/results.pdf",            "getResultsPdf",       ACCESS_ROLES, READ, DOMAIN_ANY },
+	// Phase 5: data entry (requirements chapter 7).
+	{ R_V1_PING,              "GET", "/api/v1/ping",                   "getPing",             ACCESS_KEY,   ROLES_ALL, DOMAIN_ANY },
+	{ R_V1_AUDIT,             "GET", "/api/v1/audit",                  "getAuditLog",         ACCESS_ROLES, ROLE_OPERATIONS, DOMAIN_ANY }
 };
 
 typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];
@@ -175,7 +178,7 @@ RouteMatch matchRoute(const std::string &method, const std::string &path)
 
 bool routeAllows(const RouteDef &r, RoleSet roles)
 {
-	if (r.access == ACCESS_OPEN)
+	if (r.access == ACCESS_OPEN || r.access == ACCESS_KEY)
 		return true;
 	return (expandRoles(roles) & r.roles) != 0;
 }

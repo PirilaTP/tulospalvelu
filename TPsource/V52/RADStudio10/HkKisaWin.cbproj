@@ -1073,6 +1073,12 @@
         <CppCompile Include="..\Tp\RestLinks.cpp">
             <BuildOrder>184</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestEntry.cpp">
+            <BuildOrder>185</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestAudit.cpp">
+            <BuildOrder>186</BuildOrder>
+        </CppCompile>
         <None Include="..\Hk\BuildNo.h">
             <BuildOrder>103</BuildOrder>
         </None>

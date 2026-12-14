@@ -77,6 +77,12 @@
 <tr><td class="m">GET</td><td class="m">/api/v1/results.pdf</td><td>public</td><td>Result lists of several classes as one PDF (V-TLS-12, V-TLS-30).</td></tr>
 <tr><td class="m">GET</td><td class="m">/api/v1/results/iof.xml</td><td>public</td><td>IOF XML 3.0 ResultList of the whole competition (V-TLS-40 - V-TLS-45).</td></tr>
 </table>
+<h3>entry</h3>
+<p class="d">Data entry through the program&#x27;s own save path (phase 5, requirements chapter 7).</p>
+<table><tr><th>Method</th><th>Path</th><th>Roles</th><th>Summary</th></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/ping</td><td>public, commentator, safety, operations, entry</td><td>Key check and link to the main computer for data entry clients (V-SYO-23).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/audit</td><td>operations</td><td>Audit log of data entry (V-SYO-8).</td></tr>
+</table>
 <h2>WebSocket messages</h2>
 <p>tulospalvelu WebSocket events: <code>/api/v1/ws</code>, AsyncAPI 1.0.0.</p>
 <table><tr><th>Message</th><th>Direction</th><th>Summary</th></tr>

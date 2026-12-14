@@ -626,7 +626,7 @@ V-KONF-2:n osat ja oletusarvot:
 | `websocket` | `max_clients`, `ping_interval_s`, `max_queue` | 32, 30, 1000 |
 | `safety` | `max_time_min`, `leader_factor`, `start_grace_min`, `stale_s` | 240, 2,0, 10, 60 |
 | `estimate` | `min_samples` | 3 |
-| `entry` | `enabled`, `allow_force`, `operations` (sallitut toiminnot: `dns`, `start_time`, `badge`, `penalties`, `runner`) | ei, ei, kaikki |
+| `entry` | `enabled`, `allow_force`, `operations` (sallitut toiminnot: `dns`, `start_time`, `badge`, `penalties`, `runner`), `max_stale_s`, `source` (`replica` tai `primary`, toteutuksen ratkaisu 147), `audit_file`, `audit_max_bytes` (ratkaisu 150). Avaimen määreet `entry_ops` ja `entry_force` (ratkaisu 152) | ei, ei, kaikki, 5, `replica`, `restapi-audit.log`, 10 MB |
 | `rate_limit` | `requests_per_min_per_key` | 600 |
 | `cache` | `max_bytes`, `rebuild_min_interval_ms`, `stale_max_ms`, `snapshot_interval_ms` | 16 MB, 250, 1000, 1000 |
 | `log` | `file`, `max_bytes`, `max_target`, `max_reject_lines_per_min` (V-SEC-7) | `restapi.log`, 10 MB, 200, 120 |

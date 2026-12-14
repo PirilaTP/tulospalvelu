@@ -54,8 +54,9 @@ RestConfig::RestConfig()
 	for (int i = 0; i < 5; i++)
 		entry.operations.push_back(ops[i]);
 	entry.maxStaleS = 5;
-	entry.retries = 3;
-	entry.ackTimeoutS = 10;
+	entry.primary = false;
+	entry.auditFile = "restapi-audit.log";
+	entry.auditMaxBytes = 10L * 1024 * 1024;
 	rateLimitPerMinPerKey = 600;
 	cache.maxBytes = 16L * 1024 * 1024;   // review of #113, finding 6: 32-bit process; the load test used at most 4.4 MB
 	cache.rebuildMinIntervalMs = 250;
@@ -154,6 +155,10 @@ std::vector<std::string> RestConfig::describe() const
 			line += " ip=" + joinList(k.allowedIps);
 		if (k.expiresAt)
 			line += " expires=" + num((long)k.expiresAt);
+		if (!k.entryOps.empty())
+			line += " entry_ops=" + joinList(k.entryOps);
+		if (k.entryForce)
+			line += " entry_force=yes";
 		o.push_back(line);
 	}
 	o.push_back("visibility.commentator_min_level = " + num(visibility.commentatorMinLevel));
@@ -172,8 +177,9 @@ std::vector<std::string> RestConfig::describe() const
 	o.push_back("entry.allow_force = " + yesNo(entry.allowForce));
 	o.push_back("entry.operations = " + joinList(entry.operations));
 	o.push_back("entry.max_stale_s = " + num(entry.maxStaleS));
-	o.push_back("entry.retries = " + num(entry.retries));
-	o.push_back("entry.ack_timeout_s = " + num(entry.ackTimeoutS));
+	o.push_back(std::string("entry.source = ") + (entry.primary ? "primary" : "replica"));
+	o.push_back("entry.audit_file = " + entry.auditFile);
+	o.push_back("entry.audit_max_bytes = " + num(entry.auditMaxBytes));
 	o.push_back("rate_limit.requests_per_min_per_key = " + num(rateLimitPerMinPerKey));
 	o.push_back("cache.max_bytes = " + num(cache.maxBytes));
 	o.push_back("cache.rebuild_min_interval_ms = " + num(cache.rebuildMinIntervalMs));
@@ -528,6 +534,24 @@ private:
 	std::vector<bool> used_;
 };
 
+// Names of entry.operations and a key's entry_ops (V-SYO-12).
+bool knownEntryOp(const std::string &op)
+{
+	static const char *const known[] = { "dns", "start_time", "badge", "penalties", "runner" };
+	for (int i = 0; i < 5; i++)
+		if (op == known[i])
+			return true;
+	return false;
+}
+
+bool asciiPath(const std::string &p)
+{
+	for (size_t i = 0; i < p.size(); i++)
+		if ((unsigned char)p[i] > 126 || (unsigned char)p[i] < 32)
+			return false;
+	return true;
+}
+
 bool isHex64(const std::string &s)
 {
 	if (s.size() != 64)
@@ -562,6 +586,8 @@ void readKey(const XmlNode &n, RestConfig &cfg, std::vector<std::string> &errors
 	s.str("roles", roles);
 	s.str("expires", expires);
 	s.list("ip", k.allowedIps);
+	s.list("entry_ops", k.entryOps);
+	s.boolean("entry_force", k.entryForce);
 	if (k.clientId.empty())
 		s.error(n.line, "auth.key: client_id missing");
 	hash = lower(hash);
@@ -572,6 +598,11 @@ void readKey(const XmlNode &n, RestConfig &cfg, std::vector<std::string> &errors
 		s.error(n.line, "auth.key " + k.clientId + ": roles missing or unknown");
 	if (!expires.empty() && !rest::parseIsoTime(expires, k.expiresAt))
 		s.error(n.line, "auth.key " + k.clientId + ": expires is not an ISO 8601 date or time");
+	for (size_t i = 0; i < k.entryOps.size(); i++)
+		if (!knownEntryOp(k.entryOps[i]))
+			s.error(n.line, "auth.key " + k.clientId + ": entry_ops: unknown operation " + k.entryOps[i]);
+	if ((!k.entryOps.empty() || k.entryForce) && !(k.roles & ROLE_ENTRY))
+		s.error(n.line, "auth.key " + k.clientId + ": entry_ops and entry_force need the role entry");
 	for (size_t i = 0; i < cfg.auth.keys.size(); i++) {
 		if (cfg.auth.keys[i].clientId == k.clientId)
 			s.error(n.line, "auth.key " + k.clientId + ": client_id repeated");
@@ -650,17 +681,26 @@ void readSection(const XmlNode &n, RestConfig &cfg, std::vector<std::string> &er
 		s.boolean("allow_force", cfg.entry.allowForce);
 		s.list("operations", cfg.entry.operations);
 		s.integer("max_stale_s", cfg.entry.maxStaleS, 1, 3600);
-		s.integer("retries", cfg.entry.retries, 0, 100);
-		s.integer("ack_timeout_s", cfg.entry.ackTimeoutS, 1, 600);
-		static const char *known[] = { "dns", "start_time", "badge", "penalties", "runner" };
-		for (size_t i = 0; i < cfg.entry.operations.size(); i++) {
-			bool ok = false;
-			for (int j = 0; j < 5; j++)
-				if (cfg.entry.operations[i] == known[j])
-					ok = true;
-			if (!ok)
+		// Accepted and ignored since K31 (the answer does not wait for the
+		// main computer), so that older files still load.
+		int ignored = 0;
+		s.integer("retries", ignored, 0, 100);
+		s.integer("ack_timeout_s", ignored, 1, 600);
+		std::string source = cfg.entry.primary ? "primary" : "replica";
+		s.str("source", source);
+		if (source == "primary")
+			cfg.entry.primary = true;
+		else if (source == "replica")
+			cfg.entry.primary = false;
+		else
+			s.error(n.line, "entry.source must be replica or primary");
+		s.str("audit_file", cfg.entry.auditFile);
+		s.longInt("audit_max_bytes", cfg.entry.auditMaxBytes, 64 * 1024, 1000L * 1024 * 1024);
+		if (!asciiPath(cfg.entry.auditFile))
+			s.error(n.line, "entry.audit_file: the path must be ASCII");
+		for (size_t i = 0; i < cfg.entry.operations.size(); i++)
+			if (!knownEntryOp(cfg.entry.operations[i]))
 				s.error(n.line, "entry.operations: unknown operation " + cfg.entry.operations[i]);
-		}
 	}
 	else if (name == "rate_limit") {
 		s.integer("requests_per_min_per_key", cfg.rateLimitPerMinPerKey, 0, 1000000);
