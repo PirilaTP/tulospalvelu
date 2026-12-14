@@ -3613,7 +3613,12 @@ Testit:
 - REST-testit: uusi `Tests/rest/RestEntryTest.cpp`. g++ kolmella tavalla 284/284, MSVC 305/305.
 - Ydintestit: uusi `juk-rest-link-hook` (`Tests/core/VRecvTests.cpp`) ajaa oikean `addseur`in
   avaussanomalla ja tavallisella sanomalla. PASS 69, XFAIL 24, ei epäonnistumisia.
-- Konsoliohjelmat kääntyvät ilman uusia varoituksia.
+- Konsoliohjelmat kääntyvät ilman uusia varoituksia. GUI-käännös (bcc32) onnistui molemmille
+  ohjelmille.
+- Sopimustestit (`Tests/contract`, nyt myös `getPing` ja `getAuditLog`) oikeaa ohjelmaa vasten
+  suoraan ja Caddyn kautta: HK 63 pyyntöä, 35 operaatiota; viesti 69 pyyntöä, 42 operaatiota;
+  ei epäonnistumisia eikä varoituksia. Tunnettu aukko `status/connections` 503 poistui
+  testistä.
 - Ei vielä ajettu: yhteystilaa oikealla UDP- tai TCP-yhteydellä kahden koneen välillä.
   Hylätyn avaussanoman tapausta ei voi ajaa ydintestinä, koska `tark_alku` avaa silloin
   kyselyikkunan.

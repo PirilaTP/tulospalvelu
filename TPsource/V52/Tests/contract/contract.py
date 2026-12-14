@@ -52,7 +52,7 @@ METHODS = ('get', 'put', 'post', 'delete', 'patch', 'head', 'options')
 DOC_RETRY_S = 120   # documents may answer 503 busy/timeout while they are made
 # Operations documented but not implemented yet (doc/rest-api-toteutus.md):
 # they may answer 503 not_available, which is reported as a warning.
-KNOWN_GAPS = {'getStatusConnections': 'not_available'}
+KNOWN_GAPS = {}
 
 
 class Response:
@@ -351,13 +351,12 @@ class Contract:
         # Every operation with a valid request.
         c, cl = {'class': cls}, {'class': cls, 'leg': 1}
         self.call('getClassSplits', c, expect=200)
-        res = self.call('getStatusConnections', expect=(200, 503))
-        if res.status == 503:
-            if self.json(res).get('error') == KNOWN_GAPS['getStatusConnections']:
-                self.warn('getStatusConnections', 'not implemented (503 not_available), a known gap')
-            else:
-                self.fail('getStatusConnections', 'status 503 %r' % res.body[:200])
+        self.call('getStatusConnections', expect=200)
         self.call('getStatusApi', expect=200)
+        # Phase 5: any valid key may ping (V-SYO-23); the audit log needs operations.
+        self.call('getPing', key=self.safety_key, expect=200)
+        self.call('getAuditLog', expect=200)
+        self.call('getAuditLog', query={'since': 0, 'limit': 10}, expect=200, note='since, limit')
         if self.domain == 'hk':
             self.call('getClassStandings', c, {'splits': 'all'}, expect=200, note='splits=all')
         else:
@@ -400,6 +399,9 @@ class Contract:
         self.call('getSafetySummary', key=None, expect=401, note='no key')
         self.call('getStatusApi', key=None, expect=401, note='no key')
         self.call('getStatusApi', key=self.safety_key, expect=403, note='safety key')
+        self.call('getPing', key=None, expect=401, note='no key')
+        self.call('getAuditLog', key=self.safety_key, expect=403, note='safety key')
+        self.call('getAuditLog', query={'limit': 0}, expect=400, note='limit=0')
         self.call('getClassSplits', {'class': 'NO-SUCH-CLASS'}, expect=404, note='unknown class')
         self.call('getClassResultsHtml', {'class': 'NO-SUCH-CLASS'}, expect=404, note='unknown class')
         self.call('getSafetyHistory', query={'interval_min': 0}, expect=400, note='interval_min=0')
