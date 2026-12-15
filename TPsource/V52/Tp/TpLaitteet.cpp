@@ -1966,6 +1966,17 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 							kirjloki(line);
 							SIlokiHex("SI raaka", (char *) SIraw, SIrawn);
 							}
+						{
+						// Visible warning: without it a rejected card only shows as a
+						// missing beep. OK button only (vainok), closes by itself.
+						wchar_t msg[200];
+						const wchar_t *syy = SIkv == SIKEHYS_STX ? L"sanoman alku virheellinen" :
+							SIkv == SIKEHYS_ETX ? L"sanoman loppu puuttuu" :
+							SIkv == SIKEHYS_CRC ? L"tarkistussumma v\x00E4\x00E4rin" :
+							L"sanoma j\x00E4i kesken";
+						swprintf(msg, L"SportIdent-kortin luku hyl\x00E4ttiin: asemalta saatu sanoma on virheellinen (%s). Lue kortti uudelleen.", syy);
+						writeerror_w(msg, 4000, true);
+						}
 						break;
 						}
 					}

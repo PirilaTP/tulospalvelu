@@ -10,7 +10,9 @@ ei ole korjattu; ne on kirjattu tähän, jotta ne eivät huku.
   (`siTarkistaKehykset`, `siCrc16`, `Tp/SITulkinta.cpp`) ennen kuin tiedot tulkitaan.
   Virheellinen luku (STX, ETX tai CRC väärin, tai kehys jää kesken aikarajaan mennessä)
   hylätään: tulosta ei tallenneta eikä asema piippaa, joten kortti on luettava uudelleen.
-  Syy kirjataan lokiin (`LOKI`) rivillä "SI luenta hylatty (kehys)" ja raakatavut riville
+  Ohjelma näyttää siitä ilmoituksen ("SportIdent-kortin luku hylättiin ... Lue kortti
+  uudelleen", syynä sanoman alku, loppu, tarkistussumma tai kesken jäänyt sanoma); ilmoitus
+  sulkeutuu itsestään 4 sekunnissa ja pysäyttää lukusäikeen siksi aikaa. Syy kirjataan lokiin (`LOKI`) rivillä "SI luenta hylatty (kehys)" ja raakatavut riville
   "SI raaka". CRC-funktio on tarkistettu 12 pcap-lokista varmennettua pyyntökehystä vastaan
   (yksikkötesti), mutta tarkistusta ei ole kokeiltu oikealla asemalla.
 - **Ei tarkisteta:** vanha protokolla (SI5/SI6, DLE-koodattu, SI5:n automaattilähetys) ja

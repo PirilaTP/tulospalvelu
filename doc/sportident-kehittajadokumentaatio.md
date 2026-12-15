@@ -115,7 +115,8 @@ uudelleen, näin virheellinen sanoma ei jumita lukijaa) tai `SISAN_OK`. D3-sanom
 tarkisteta (ks. tunnetut rajoitukset). EXT-protokollan korttiluvussa (`lue_SI`) kehykset
 tarkistetaan `siTarkistaKehykset`-funktiolla (STX, ETX, CRC, `siCrc16`): luenta kerää
 kaikki tavut puskuriin `SIraw`, odottaa viimeisen kehyksen CRC:n ja ETX:n ja hylkää
-virheellisen luvun ennen `tulkSI`-kutsua.
+virheellisen luvun ennen `tulkSI`-kutsua. Hylkäyksestä näytetään `writeerror_w`-ilmoitus
+(vain OK, 4 s) ja syy kirjataan lokiin.
 
 D3-sanoman data on `CN1 CN0 SI3 SI2 SI1 SI0 TD TH TL TSS [MEM...]`. `siPuraD3` purkaa
 kentät ja `decodeD3SiidSI5` päättelee kortin numeron:
