@@ -310,8 +310,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `9658460`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` cb94426a9dd9; `riskiarvio.csv` 43d8f5bd0a1b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 474b97661aec; `korjauskokonaisuudet.csv` 5c19cce94bf2.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `ce75122`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` d68be5fd9337; `riskiarvio.csv` 43d8f5bd0a1b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 474b97661aec; `korjauskokonaisuudet.csv` 5c19cce94bf2.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -36643,11 +36643,13 @@ Rekisteririvien tiiviste nyt: `d386c362e9db`.
 ### 1. Mistä on kyse
 
 Koodissa on lohkoja ja tiedostoja, jotka eivät koskaan kuulu käännettyyn ohjelmaan, koska ne vaativat valitsimen, jota ei ole määritelty missään, tai viittaavat kirjastoihin, joita ei ole. Aineisto luettelee:
-- `SQLDATA`-lohko (`mysql_*`-kutsut, ei kääntyisi), `EI_OLE`-lohkot, `lue_SI` (määrittelemättömiä muuttujia);
+- `SQLDATA`-lohko (`mysql_*`-kutsut, ei kääntyisi), `EI_OLE`-lohkot, `lue_SI` (määrittelemättömiä muuttujia; ks. alla oleva huomautus);
 - laitevalitsimet `SPORTIDENT`, `MAKI`, `TUTKA`, `SWIM2000`, `SIIMPORT` ja `LID_SWIM2000`;
 - `as_v_pv`, joka kutsuu `system("DATE")`;
 - `TGetHttpForm` ja `HkConsole/GetHttp.h`;
 - yhteensä 31 tiedostoa, joita mikään tuote ei käännä.
+
+Huomautus (muutos auditoinnin jälkeen, E: muutos tehty, ei vielä päähaarassa): PR #45 (haara `feature/sportident-reader`) määrittelee `SPORTIDENT`-valitsimen HkKisaWin- ja ViestiWin-projekteissa ja kirjoittaa `lue_SI`:n uudelleen. Nämä kaksi kohtaa eivät silloin ole enää kuollutta koodia GUI-ohjelmissa. Muut luetellut kohdat ovat ennallaan ja tila pysyy avoimena. Rekisterin tila-arvo on vain `avoin` tai `korjattu`, joten osittaista muutosta ei voi kirjata tilaan.
 
 Vertaus: vanhoja varaosia kaapissa, jotka eivät sovi mihinkään nykyiseen koneeseen.
 
@@ -36679,7 +36681,7 @@ Aineisto ei kirjaa erillistä hyötyä. Aiemman suunnitelman mukaan poisto piene
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-049 |
-| Rekisterin kuvaus | Kuollutta riippuvuuskoodia: `SQLDATA`-lohko (`mysql_*`, ei kääntyisi), `EI_OLE`-lohkot, `lue_SI` (määrittelemättömät muuttujat), `SPORTIDENT`/`MAKI`/`TUTKA`/`SWIM2000`/`SIIMPORT`, `LID_SWIM2000`, `as_v_pv` (`system("DATE")`), `TGetHttpForm` ja `HkConsole/GetHttp.h`; 31 tiedostoa, joita mikään tuote ei käännä; liittyy T-011:een / dead dependency code Kokonaisuus / package **KK-C10-3** (`../riippuvuudet.md` 19.4–19.5). |
+| Rekisterin kuvaus | Kuollutta riippuvuuskoodia: `SQLDATA`-lohko (`mysql_*`, ei kääntyisi), `EI_OLE`-lohkot, `lue_SI` (määrittelemättömät muuttujat), `SPORTIDENT`/`MAKI`/`TUTKA`/`SWIM2000`/`SIIMPORT`, `LID_SWIM2000`, `as_v_pv` (`system("DATE")`), `TGetHttpForm` ja `HkConsole/GetHttp.h`; 31 tiedostoa, joita mikään tuote ei käännä; liittyy T-011:een. Auditoinnin jälkeen (PR #45, haara feature/sportident-reader) `SPORTIDENT` on määritelty HkKisaWin- ja ViestiWin-projekteissa ja `lue_SI` on kirjoitettu uudelleen, joten nämä kaksi kohtaa eivät enää ole kuollutta koodia näissä GUI-ohjelmissa; muut kohdat ovat edelleen avoimia (tila ei muutu) / dead dependency code. After the audit (PR #45, branch feature/sportident-reader) `SPORTIDENT` is defined in the HkKisaWin and ViestiWin projects and `lue_SI` was rewritten, so these two items are no longer dead code in those GUI programs; the other items remain open (status unchanged) Kokonaisuus / package **KK-C10-3** (`../riippuvuudet.md` 19.4–19.5). |
 | Erä | C-10 |
 | Tila | avoin |
 | Vakavuus (rekisteri) | matala / low |
@@ -36694,7 +36696,7 @@ Aineisto ei kirjaa erillistä hyötyä. Aiemman suunnitelman mukaan poisto piene
 | Liittyvät havainnot | T-011 |
 | Lähdeviitteet (revisio 4b48749, polut `TPsource/V52/`-hakemistosta) | `Juk/vdat.cpp:38-60`; `Tp/TpLaitteet.cpp:1396-1486`; `Hk/HkIV.cpp:2129`; `tputilv2/lue_v_pv.cpp:35-48`; `cbHk/WinHk.cpp:1167-1171`; `../todisteet/c10/raportit/osaA-luokittelu.md` luku / section 5 |
 
-Rekisteririvien tiiviste nyt: `60cba24a6d2f`.
+Rekisteririvien tiiviste nyt: `ba11d18b87d9`.
 
 
 ---
