@@ -193,6 +193,7 @@
 | [H-176](#h-176) | Kymmenen pientä asetusten ja valitsinten vikaa: osa asetuksista jää huomiotta, tulkitaan väärin tai ei toimi (kokoomarivi) | avoin | P5 | matala | luettu koodista; riippumaton tarkastus vahvisti osittain |
 | [H-177](#h-177) | HkMaalin konsolin seuratulosnäkymä (noin 325 riviä koodia) on käännetty pois eikä edes kääntyisi takaisin päälle kytkettynä | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
 | [H-178](#h-178) | IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia | korjattu | P4 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-181](#h-181) | Lähtöajan muuttaminen kilpailijan tiedoissa siirtää väliajat väärin, kun väliaikoja on jo kirjattu | avoin | P4 | matala-keskitaso | yhden analyysin löydös, ei riippumattomasti tarkastettu |
 | [T-001](#t-001) | Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot | avoin | - | keskitaso | - |
 | [T-002](#t-002) | Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen | avoin | - | keskitaso | - |
 | [T-003](#t-003) | Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä | avoin | - | keskitaso | - |
@@ -310,9 +311,9 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 
 ### Lähderevisio
 
-- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `4b48749`, `7aaca40`, `9dfc16a`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `b1e0bb5`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` c7ac365d2110; `riskiarvio.csv` bc0650f1dc8b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` cf3fd30b5ba0; `korjauskokonaisuudet.csv` fe89aed32175.
+- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `4b48749`, `7aaca40`, `9dfc16a`, `ab10f88`, `c273b9f`, `d4d0bf0`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `d4d0bf0`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 2b1e0ef2f939; `riskiarvio.csv` 4f906f8d3488; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 88f41874fca1; `korjauskokonaisuudet.csv` 165b90fc0203.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -12810,7 +12811,7 @@ kuntosuunnistustiloja eikä tätä vikaa.
 | Liittyvät havainnot | H-112 |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:373`, `:418`, `:464`; `ViestiWin/UnitImport.cpp:911`, `:986`; `ViestiWin/UnitAjanotto.cpp:998`, `:1096`, `:1101`; C-7: `TallennaVaihto`n alustamaton `kno` (W8013) siirretty H-112:een / moved to H-112 |
 
-Rekisteririvien tiiviste nyt: `f372cd65cc78`.
+Rekisteririvien tiiviste nyt: `62d87c948386`.
 
 
 ---
@@ -14997,7 +14998,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitSakkoKierr.cpp:153`, `:167`, `:251`, `:256`; `ViestiWin/UnitMain.cpp:1932` |
 
-Rekisteririvien tiiviste nyt: `56d50364b3b7`.
+Rekisteririvien tiiviste nyt: `ddf6fe42fbaf`.
 
 
 ---
@@ -15186,7 +15187,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbTp/UnitMaalikello.cpp:252`, `:271-290`, `:327-353`, `:485-506`; `include/wincom.h:44` |
 
-Rekisteririvien tiiviste nyt: `90417c285371`.
+Rekisteririvien tiiviste nyt: `b0181f5d3b08`.
 
 
 ---
@@ -15364,7 +15365,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTaulu.cpp:316`, `:495`, `:766`; `ViestiWin/UnitGAZ.cpp:515` |
 
-Rekisteririvien tiiviste nyt: `d68daa19dbb0`.
+Rekisteririvien tiiviste nyt: `a4e724977c74`.
 
 
 ---
@@ -15557,7 +15558,7 @@ Omistajan päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kunto
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitArvonta.cpp:806-828`, `:914-917`, `:957-958`, `:1019-1021`, `:1052`; C-7: toinen laukaisija jakotavassa 'P': tyhjä tai virheellinen sarjanimi välirivillä → alustamaton `msrj[rs]` → `setSarjaAll(roska)` / second trigger in split mode 'P' (`cbHk/UnitArvonta.cpp:949-984`, `:1048-1060`; `../gui-liiketoimintalogiikka.md` luku 6) |
 
-Rekisteririvien tiiviste nyt: `7d90d2617a74`.
+Rekisteririvien tiiviste nyt: `b6cace2a308a`.
 
 
 ---
@@ -21898,7 +21899,7 @@ päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistus
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:375`, `:387`, `:442-455`, `:219-228` |
 
-Rekisteririvien tiiviste nyt: `a7629da2aba2`.
+Rekisteririvien tiiviste nyt: `f15927b3f239`.
 
 
 ---
@@ -22074,7 +22075,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1663-1681`, `:1698-1745`, `:203-206`, `:1592-1598` |
 
-Rekisteririvien tiiviste nyt: `945602bd2d64`.
+Rekisteririvien tiiviste nyt: `bebf7fa29dda`.
 
 
 ---
@@ -22255,7 +22256,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1615`, `:693-703`, `:722-727`; `Hk/HkIV.cpp:1577-1622`; `Hk/HkDat.cpp:950`, `:1055-1064` |
 
-Rekisteririvien tiiviste nyt: `f15fb4578a39`.
+Rekisteririvien tiiviste nyt: `1b10c36f5c86`.
 
 
 ---
@@ -22592,7 +22593,7 @@ päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistus
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:35`, `:154-181` |
 
-Rekisteririvien tiiviste nyt: `3d9458cab5bb`.
+Rekisteririvien tiiviste nyt: `b9006eb63312`.
 
 
 ---
@@ -22762,7 +22763,7 @@ tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistustiloja (sarja
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:81`, `:353`, `:404-460`, `:480` |
 
-Rekisteririvien tiiviste nyt: `51840fd46b2a`.
+Rekisteririvien tiiviste nyt: `076f43657b29`.
 
 
 ---
@@ -22933,7 +22934,7 @@ tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistustiloja (sarja
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitArvonta.cpp:575`, `:677-678`, `:708-716` |
 
-Rekisteririvien tiiviste nyt: `420d1deb9a44`.
+Rekisteririvien tiiviste nyt: `fa2e33bd4280`.
 
 
 ---
@@ -23336,7 +23337,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitAjanotto.cpp:633`, `:947`, `:291-332`; `ViestiWin/UnitEmit.cpp:949-950`, `:1002-1006`; `ViestiWin/UnitJoukkuetiedot.cpp:1459-1462` |
 
-Rekisteririvien tiiviste nyt: `7ca00da81abd`.
+Rekisteririvien tiiviste nyt: `acc8291cf9f5`.
 
 
 ---
@@ -23562,7 +23563,7 @@ GUI-testejä. Kohta 3 liittyy kuntosuunnistustiloihin; sarja c odottaa päätös
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1350-1352`, `:1588`, `:1597`; `cbHk/UnitKilpailijatiedot.cpp:1089-1101`, `:1358`, `:1895-1898`; `ViestiWin/UnitJoukkuetiedot.cpp:843-856`; `cbHk/UnitAjanotto.cpp:239-272`, `:719-725` |
 
-Rekisteririvien tiiviste nyt: `3b38e31878d1`.
+Rekisteririvien tiiviste nyt: `0c02d76291e4`.
 
 
 ---
@@ -32293,7 +32294,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio ab10f88, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:113`; `cbHk/UnitEmit.cpp:186-193`; `cbHk/UnitEmit.cpp:3196-3197`; `ViestiWin/UnitEmit.cpp:113`; `Hk/HkInit.cpp:820` |
 
-Rekisteririvien tiiviste nyt: `249ae747481c`.
+Rekisteririvien tiiviste nyt: `96ab968e4ee1`.
 
 
 ---
@@ -32769,6 +32770,170 @@ GUI-ohjelmassa.
 | Lähdeviitteet (revisio 9dfc16a, polut `TPsource/V52/`-hakemistosta) | `Hk/HkXml_IOF30.cpp:1021`, `:1101`; `Juk/VXml_IOF30.cpp:1084` |
 
 Rekisteririvien tiiviste nyt: `5b335d077314`.
+
+
+---
+
+<a id="h-181"></a>
+
+## H-181 – Lähtöajan muuttaminen kilpailijan tiedoissa siirtää väliajat väärin, kun väliaikoja on jo kirjattu
+
+> **H-181** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
+> Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
+> Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+### 1. Lyhyesti
+
+Kun HkKisaWinin kilpailijatietojen kaavakkeella muutetaan lähtöaikaa kilpailijalle, jolla on jo
+väliaikoja, ohjelma korjaa maalituloksen mutta jättää väliajat ennalleen. Väliajat on tallennettu
+lähdöstä laskettuina, joten väliajat ja väliaikasijat muuttuvat lähtöajan muutoksen verran vääriksi.
+Koodin toiminta on todennettu lukemalla. Seurausta tulosteisiin ja tulospalveluun ei ole ajettu.
+Ohjelma ei ilmoita asiasta.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Kilpailijan lähtöaikaa korjataan jälkikäteen, esimerkiksi kun kilpailija myöhästyi lähdöstä ja
+hänen todellinen lähtöaikansa kirjataan. Korjauksen jälkeen tulosten pitäisi laskea aika
+todellisesta lähdöstä. Kirjatut maali- ja väliaikojen kellonajat eivät muutu, koska kilpailija
+ohitti rastit ja maalin silloin, kun ne kirjattiin.
+
+### 3. Mikä menee vikaan
+
+Ohjelma tallentaa lähtöajan kellonaikana mutta maali- ja väliajat lähdöstä laskettuina tuloksina.
+Kellonaika lasketaan aina näin: tulos + lähtöaika. Kun lähtöaika muuttuu, kaavake vähentää
+muutoksen maalituloksesta, joten maalin kellonaika säilyy oikeana. Väliaikoihin kaavake ei koske.
+Siksi väliaikojen kellonajat siirtyvät lähtöajan muutoksen verran, ja väliajat ovat yhtä paljon
+liian pitkiä tai lyhyitä.
+
+Esimerkki: arvottu lähtö on 10.00.00, mutta kilpailija lähti 10.02.00. Väliaika kirjattiin kello
+10.15.00 ja maali kello 10.40.00. Kun lähtöajaksi korjataan 10.02.00, maalitulos muuttuu 38.00:ksi
+(oikein). Väliaika jää 15.00:ksi (oikea olisi 13.00), ja sen kellonajaksi tulee 10.17.00.
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+Normaalikäytössä HkKisaWinissä, kun kilpailijatietojen kaavakkeella muutetaan arvottua tai
+toteutunutta lähtöaikaa kilpailijalle, jolla on aktiivisessa vaiheessa jo kirjattu väliaika.
+Erityisasetusta ei tarvita. Lähtöporttikilpailussa arvotun lähtöajan muutos koskee aikoja vain, jos
+toteutunut lähtöaika oli sama kuin arvottu. Toteutuneen lähtöajan muutos koskee niitä aina.
+
+Kaavakkeen muut lähtöajan muokkauspolut eivät siirrä maali- eikä väliaikoja. Niitä ei arvioitu.
+ViestiWinin joukkuekaavaketta eikä konsoliohjelmia tarkistettu.
+
+### 5. Mitä käyttäjä voi huomata
+
+Kaavake päivittää ruudulle uuden maalituloksen mutta ei kerro väliajoista mitään. Väärän väliajan
+voi huomata väliaikatulosteista tai tulospalvelusta, jos väliaikaa vertaa aiempaan tai muihin
+kilpailijoihin. Muuten vika voi jäädä huomaamatta.
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | **Vahvistettu** | Väliajat ja väliaikasijat muuttuvat lähtöajan muutoksen verran vääriksi, koska väliajat on tallennettu lähdöstä laskettuina eikä kaavake siirrä niitä. Maalitulos pysyy oikeana. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Kaavake muuttaa vain tallennettuja aikoja; ajanotto ja uusien aikojen kirjaus jatkuvat. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei sovellu | Havainto koskee lähtöajan käsin tehtyä muutosta, ei leimausten vastaanottoa. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Mahdollinen | Väliaikojen oikeat kellonajat eivät katoa: ne saa takaisin siirtämällä väliaikoja lähtöajan muutoksen verran. Tietueeseen tallentuu kuitenkin väärä väliaika, ja se lähtee tiedonsiirrossa muille koneille. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei vaikutusta (perusteltu) | Havainto on laskennallinen; muistia tai osoittimia se ei koske. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei sovellu | Havainto ei koske lukkoja. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | **Vahvistettu** | Kaavake ei ilmoita väliaikojen muuttumisesta; vain maalitulos päivittyy ruudulle. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Mahdollinen | Muutettu tietue lähetetään muille työasemille tavalliseen tapaan, joten väärät väliajat leviävät niihin. Tiedonsiirto itse toimii. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Havainto koskee tallennettuja aikoja, ei laitteita. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Mahdollinen | Väärät väliajat ja väliaikasijat näkyvät väliaikatulosteissa, tulospalvelussa ja rajapinnassa. Tätä ei ole ajettu. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Havainto vaatii kaavakkeen käyttöä; ulkopuolinen ei voi käyttää sitä. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | **Vahvistettu** | Ilmenee aina, kun lähtöaikaa muutetaan kaavakkeella kilpailijalle, jolla on jo väliaikoja (esim. myöhästyneen lähdön korjaus kesken kilpailun). Erityisasetusta ei tarvita. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Vika ei vaadi virhettä tai katkoa; se ilmenee tavallisessa korjauksessa. |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Näkyy, jos käyttäjä vertaa väliaikoja ennen ja jälkeen muutoksen tai huomaa väliajan poikkeavan; ohjelma ei ilmoita siitä. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton: lähtöaika korjataan ennen kuin väliaikoja on kirjattu, tai väliajat korjataan käsin samalla. REST-rajapinnan lähtöajan muutos siirtää kaikki ajat (ratkaisu 159). |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton: väliajat voi korjata käsin siirtämällä niitä lähtöajan muutoksen verran. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Myöhästyneen kilpailijan lähtöaika korjataan, kun hän on jo ohittanut väliaikapisteitä. Hänen
+maalituloksensa on oikein (todennettu lukemalla), mutta väliajat ja väliaikasijat näkyvät
+väliaikatulosteissa, tulospalvelussa ja muilla työasemilla väärinä (mahdollinen, ei ajettu).
+Lopputulokseen vika ei vaikuta.
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** virhetilaa ei synny. Väärät väliajat jäävät tietueeseen, kunnes ne
+  korjataan.
+- **Normaalin toiminnan palauttaminen:** ei tarvita. Ohjelma toimii muuten normaalisti.
+- **Tietojen palauttaminen:** väliajat voi korjata käsin siirtämällä jokaista lähtöajan muutoksen
+  verran.
+- **Uusiutuminen:** toistuu jokaisessa vastaavassa lähtöajan muutoksessa.
+- **Muut työasemat:** muutettu tietue lähtee tiedonsiirrossa muille työasemille, joten väärät
+  väliajat leviävät niihin. Käsin tehty korjaus leviää samalla tavalla.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Perusteltu, testaamaton suositus] Korjaa lähtöaika ennen kuin kilpailijalle on kirjattu
+  väliaikoja. Peruste: ilman väliaikoja siirrettävää ei ole.
+- [Perusteltu, testaamaton suositus] Jos lähtöaikaa muutetaan, kun väliaikoja on, tarkista ja
+  korjaa väliajat samalla siirtämällä niitä lähtöajan muutoksen verran. Peruste: kaavake siirtää
+  vain maalituloksen (luku 3).
+- [Perusteltu, testaamaton suositus] REST-rajapinnan lähtöajan muutos (`PUT
+  /api/v1/competitors/{bib}/start-time`) siirtää sekä maaliajan että väliajat
+  (`doc/rest-api-toteutus.md` luku 13.7, ratkaisu 159). Sitä ei ole vielä julkaistu.
+
+### 10. Tekninen juurisyy
+
+`TFormKilpailijatiedot::paivitaMuutos` (`cbHk/UnitKilpailijatiedot.cpp`) laskee lähtöajan muutoksen
+`tle` ja kutsuu `tall_tulos(0, p_aika(0) - tle)` vain maalille (piste 0). Väliaikojen tulokset
+`va[i].vatulos` lasketaan samalla tavalla lähdöstä (`kilptietue::tmpmaali`, `Hk/HkTls.cpp`), mutta
+niitä ei siirretä. Kyse on yksittäisestä virheestä, jolla ei ole yhteistä juurisyytä.
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: koodi luettiin REST-rajapinnan vaiheen 5 erässä 3, kun rajapinnan
+lähtöajan muutosta tehtiin. Kaavake siirtää maalituloksen mutta ei väliaikoja. Ajan tallennus
+lähdöstä laskettuna nähtiin funktiosta `kilptietue::tmpmaali`. Lukija oli yksi, eikä
+riippumatonta tarkastusta ole tehty.
+
+(b) Käytännön seuraus: ei ajettu. Ei tiedetä, laskeeko jokin muu ohjelman polku väliajat myöhemmin
+uudelleen esimerkiksi aikajonosta. Sellaista ei löytynyt, mutta kaikkia polkuja ei käyty läpi.
+
+### 12. Mitä ei vielä tiedetä
+
+- Siirtääkö jokin muu polku väliajat myöhemmin oikein.
+- Onko väliaikojen siirtämättä jättäminen tarkoituksellista.
+- Toimivatko ViestiWinin joukkuekaavake ja konsoliohjelmien lähtöajan muutos samoin.
+
+### 13. Miten vika on tarkoitus korjata
+
+Havainto on liitetty korjauskokonaisuuteen KK-C13-15 (käyttöliittymän syöterajat ja pienet
+logiikkaviat). Korjausta ei ole suunniteltu, eikä omistaja ole tehnyt siitä päätöstä.
+REST-rajapinta siirtää lähtöajan muuttuessa kaikki ajat (ratkaisu 159, vahvistettu 2026-12-15),
+joten rajapinta ja kaavake käsittelevät saman muutoksen nyt eri tavalla.
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-181 |
+| Rekisterin kuvaus | Lähtöajan muutos HK:n kilpailijatietojen kaavakkeella (`TFormKilpailijatiedot::paivitaMuutos`, arvotun lähtöajan ja toteutuneen lähtöajan sarakkeet) siirtää maalitulosta niin, että maalin kellonaika säilyy (`tall_tulos(0, p_aika(0) - tle)`), mutta jättää väliajat ennalleen. Väliajat on tallennettu lähdöstä laskettuina (`va[i].vatulos`; kellonaika = tulos + lähtöaika, `kilptietue::tmpmaali`), joten niiden kellonajat siirtyvät lähtöajan muutoksen verran, ja väliajat ja väliaikasijat muuttuvat vääriksi. Ohjelma ei ilmoita tästä. Kaavakkeen muut lähtöajan muokkauspolut (`cbHk/UnitKilpailijatiedot.cpp:540-544`, `cbHk/UnitKilpailijaOnline.cpp:475-479`) eivät siirrä maali- eikä väliaikoja; niitä ei arvioitu. Löytyi REST-rajapinnan vaiheen 5 erässä 3 (toteuttajan ratkaisu 159) / changing the start time in the HK competitor form shifts the finish result but leaves the split times, so their clock times move |
+| Erä | REST |
+| Tila | avoin |
+| Vakavuus (rekisteri) | matala–keskitaso / low–medium |
+| Varmuus (rekisteri) | [todennettu] (koodin toiminta); seuraus tulosluetteloihin [päätelty] |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed (yhden lukijan lähdetarkastus REST-työn aikana / one reader during the REST work) |
+| Prioriteetti | P4 |
+| Riskiarvio | vakavuus matala-keskitaso; saavutettavuus normaalikaytto; todennus ei; tulokset suora; ajanotto ei; palautettavuus kasin; tietoturva ei |
+| Riskiarvion peruste | Wrong split times and split ranks, silently, whenever the start time of a competitor with split times is changed in the competitor form; the finish result is kept right. Found in REST API phase 5 batch 3 (implementer decision 159), after the audit; the REST API itself shifts every time. ViestiWin (UnitJoukkuetiedot) and the console were not checked. |
+| Lähde (raportti) | `../../rest-api-toteutus.md` luku 13.7 (ratkaisu 159) |
+| Näytön laji | staattinen, lähdekoodi / static, source |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin (peruste: tiedosto) |
+| Korjauskokonaisuus | KK-C13-15 GUI: syöterajat ja pienet logiikkaviat; vaihe 3, aalto 4; haara `korjaus/kk-c13-15-gui-syoterajat` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kokonaisuuden KK-C13-15 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio d4d0bf0, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitKilpailijatiedot.cpp:862-873`; `cbHk/UnitKilpailijatiedot.cpp:902-909`; `Hk/HkTls.cpp:1173-1189` |
+
+Rekisteririvien tiiviste nyt: `406f78dc4875`.
 
 
 ---

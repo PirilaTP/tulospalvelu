@@ -2831,3 +2831,19 @@ H-178,poikkeustilanne,ei_perusteltu,Vika ei vaatinut virhettä tai katkoa.,riski
 H-178,havaittavuus,mahdollinen,"Näkyy, jos tiedosto validoidaan skeemaa vasten tai jos vastaanottava palvelu hylkää sen; ohjelma ei ilmoita siitä.",Tests/iof/ValidateIof.java
 H-178,kiertotapa,mahdollinen,"Perusteltu, testaamaton: radan nousun jättäminen pois olisi estänyt toisen Length-elementin. Tehoa ei ole kokeiltu.",kortti H-178 luku 9
 H-178,palautuminen,ei_sovellu,Ohjelman tietoja ei menetetty; korjatulla versiolla tiedoston voi viedä uudelleen.,riskiarvio.csv H-178
+H-181,tulokset,vahvistettu,"Väliajat ja väliaikasijat muuttuvat lähtöajan muutoksen verran vääriksi, koska väliajat on tallennettu lähdöstä laskettuina eikä kaavake siirrä niitä. Maalitulos pysyy oikeana.",cbHk/UnitKilpailijatiedot.cpp:862-873; Hk/HkTls.cpp:1173-1189
+H-181,ajanotto,ei_perusteltu,Kaavake muuttaa vain tallennettuja aikoja; ajanotto ja uusien aikojen kirjaus jatkuvat.,riskiarvio.csv H-181
+H-181,leimaukset,ei_sovellu,"Havainto koskee lähtöajan käsin tehtyä muutosta, ei leimausten vastaanottoa.",
+H-181,tietojen_sailyminen,mahdollinen,"Väliaikojen oikeat kellonajat eivät katoa: ne saa takaisin siirtämällä väliaikoja lähtöajan muutoksen verran. Tietueeseen tallentuu kuitenkin väärä väliaika, ja se lähtee tiedonsiirrossa muille koneille.",riskiarvio.csv H-181
+H-181,kaatuminen,ei_perusteltu,Havainto on laskennallinen; muistia tai osoittimia se ei koske.,cbHk/UnitKilpailijatiedot.cpp:862-873
+H-181,lukkiutuminen,ei_sovellu,Havainto ei koske lukkoja.,
+H-181,hiljainen_hairio,vahvistettu,Kaavake ei ilmoita väliaikojen muuttumisesta; vain maalitulos päivittyy ruudulle.,cbHk/UnitKilpailijatiedot.cpp:862-873
+H-181,tiedonsiirto,mahdollinen,"Muutettu tietue lähetetään muille työasemille tavalliseen tapaan, joten väärät väliajat leviävät niihin. Tiedonsiirto itse toimii.",riskiarvio.csv H-181
+H-181,laitteet,ei_sovellu,"Havainto koskee tallennettuja aikoja, ei laitteita.",
+H-181,julkaisu,mahdollinen,"Väärät väliajat ja väliaikasijat näkyvät väliaikatulosteissa, tulospalvelussa ja rajapinnassa. Tätä ei ole ajettu.",riskiarvio.csv H-181
+H-181,tietoturva,ei_perusteltu,Havainto vaatii kaavakkeen käyttöä; ulkopuolinen ei voi käyttää sitä.,riskiarvio.csv H-181
+H-181,normaalikaytto,vahvistettu,"Ilmenee aina, kun lähtöaikaa muutetaan kaavakkeella kilpailijalle, jolla on jo väliaikoja (esim. myöhästyneen lähdön korjaus kesken kilpailun). Erityisasetusta ei tarvita.",cbHk/UnitKilpailijatiedot.cpp:862-873
+H-181,poikkeustilanne,ei_perusteltu,Vika ei vaadi virhettä tai katkoa; se ilmenee tavallisessa korjauksessa.,riskiarvio.csv H-181
+H-181,havaittavuus,mahdollinen,"Näkyy, jos käyttäjä vertaa väliaikoja ennen ja jälkeen muutoksen tai huomaa väliajan poikkeavan; ohjelma ei ilmoita siitä.",riskiarvio.csv H-181
+H-181,kiertotapa,mahdollinen,"Perusteltu, testaamaton: lähtöaika korjataan ennen kuin väliaikoja on kirjattu, tai väliajat korjataan käsin samalla. REST-rajapinnan lähtöajan muutos siirtää kaikki ajat (ratkaisu 159).",doc/rest-api-toteutus.md luku 13.7
+H-181,palautuminen,mahdollinen,"Perusteltu, testaamaton: väliajat voi korjata käsin siirtämällä niitä lähtöajan muutoksen verran.",riskiarvio.csv H-181
