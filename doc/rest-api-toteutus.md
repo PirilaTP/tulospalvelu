@@ -3933,7 +3933,7 @@ on lisäksi muutetut vaiheet (`stages`). Audit-rivin arvo on muotoa `2045678` ta
 | sama kortti ja vuokramerkintä uudelleen | 200, `changed: false` | – |
 | kortti on jo luettu (V-SYO-15) | 409 `readout_exists` | ohittaa; luetut tiedot säilyvät, `readout_kept: true` |
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 164. **`If-Match` on valinnainen.**
      - Kortilla ei ole `GET`-reittiä, josta tietueen ETagin saisi. Lisäksi vaihto asettaa arvon
