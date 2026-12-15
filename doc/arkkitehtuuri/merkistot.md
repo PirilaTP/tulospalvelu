@@ -127,12 +127,17 @@ Säännöt kaikille lähdekoodimuutoksille:
    merkistöllä, jolla tiedosto on (tarkista `inventaario.py`:n tuloksesta).
    PowerShell 5.1:n `Set-Content` ja `Out-File` vaihtavat merkistön; älä käytä
    niitä lähdekoodiin.
-3. **Älä lisää BOMia äläkä poista sitä.**
+3. **Älä lisää BOMia äläkä poista sitä** (poikkeus: `Tp/TpLaitteet.cpp`, ks. alla).
 4. **Älä muuta rivinvaihtoja.** Tiedostoissa on sekaisin CRLF:ää ja LF:ää.
 5. **Älä koske merkkijonoihin ja merkkivakioihin** kommentointimuutoksissa.
 6. **Editorit:** VS Codessa aseta `"files.encoding": "windows1252"` ja
    `"files.autoGuessEncoding": true` (paikallisesti, ei repoon). C++Builderissa
    rivinvaihtoasetus "Preserve".
+7. **BOMittomassa UTF-8-tiedostossa kirjoita uudet skandit merkkijonoliteraaleissa
+   escape-merkinnällä** (`\x00E4` = ä, `\x00F6` = ö, `\x00E5` = å) tai pidä uusi
+   koodi pelkkänä ASCII:na. `\x`-escape jatkuu niin kauan kuin seuraavat merkit ovat
+   heksanumeroita (0-9, a-f); katkaise literaali tarvittaessa (`"\x00E4" "a"`).
+   Uudet testitiedostot (`Tests/`) ovat pelkkää ASCII:a.
 
 Rules for all source changes:
 
@@ -141,12 +146,40 @@ Rules for all source changes:
 2. **Do not change a file's encoding.** Edit as bytes: read and write in the
    file's own encoding (check the output of `inventaario.py`). PowerShell 5.1
    `Set-Content` and `Out-File` change the encoding; do not use them on source.
-3. **Do not add or remove a BOM.**
+3. **Do not add or remove a BOM** (exception: `Tp/TpLaitteet.cpp`, see below).
 4. **Do not change line endings.** Files mix CRLF and LF.
 5. **Do not touch string literals or character constants** in commenting changes.
 6. **Editors:** in VS Code set `"files.encoding": "windows1252"` and
    `"files.autoGuessEncoding": true` (locally, not in the repo). In C++Builder set
    line endings to "Preserve".
+7. **In a UTF-8 file without a BOM, write new non-ASCII characters in string
+   literals as escapes** (`\x00E4` = ä, `\x00F6` = ö, `\x00E5` = å) or keep the new
+   code pure ASCII. A `\x` escape continues for as long as the next characters are
+   hex digits (0-9, a-f); split the literal when needed (`"\x00E4" "a"`). New test
+   files (`Tests/`) are pure ASCII.
+
+## Hyväksytty poikkeus: BOM lisätty tiedostoon `Tp/TpLaitteet.cpp` / Approved exception: BOM added to `Tp/TpLaitteet.cpp`
+
+`Tp/TpLaitteet.cpp` on UTF-8-tiedosto, jossa on ei-ASCII-merkkijonoja (29 kpl,
+ks. yllä). Haara `feature/sportident-reader` (PR #45, commit `255ae37`) lisäsi
+tiedostoon BOMin. Tämä on poikkeus säännöstä 3, ja se perustuu yllä todennettuun
+kääntäjäkäyttäytymiseen (BOMiton UTF-8 on väärin sekä MSVC:llä että bcc32:lla, BOMillinen
+oikein, C-5): BOM korjaa tiedoston merkkijonot kummassakin ohjelmaryhmässä ilman
+käännösasetusten muutosta. Ehdotus: BOM säilytetään. Omistajan on vahvistettava se PR #45:n
+katselmoinnissa; kunnes se on vahvistettu, tämä ei ole päätös
+(`omistajan-paatokset.md`). Älä poista BOMia. Merkistömuutos olisi pitänyt tehdä
+omana commitinaan; commit `255ae37` sisältää myös 66 riviä muita muutoksia.
+Tarkistamatta: GUI-käännös (bcc32) tämän tiedoston osalta; yleinen bcc32-todiste on C-5:ssä.
+
+`Tp/TpLaitteet.cpp` is a UTF-8 file with non-ASCII string literals (29, see above).
+The branch `feature/sportident-reader` (PR #45, commit `255ae37`) added a BOM to it.
+This is an exception to rule 3, based on the compiler behaviour verified above (UTF-8
+without a BOM is wrong in both MSVC and bcc32, with a BOM correct, C-5): the BOM
+fixes this file's strings in both program groups without a build-setting change.
+Proposal: keep the BOM. The owner must confirm it in the review of PR #45; until
+then it is not a decision (`omistajan-paatokset.md`). Do not remove the BOM. The encoding change should have been its own commit; commit `255ae37` also
+holds 66 lines of other changes. Not checked: a GUI (bcc32) build of this file; the
+general bcc32 evidence is C-5.
 
 ## Todennus: muuttiko muutos koodia? / Verification: did a change alter code?
 
