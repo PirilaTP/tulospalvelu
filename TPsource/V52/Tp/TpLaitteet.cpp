@@ -1,4 +1,4 @@
-﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -1396,7 +1396,7 @@ static int lue_MTR(int r_no, int cn, san_type *vastaus, int *nmsg,
 	if (er || *tyhjpuskuri) {
 		*nmsg = 0;
 #ifdef DBGEMIT
-		writeerror_w(L"Tyhjennä puskuri", 400);
+		writeerror_w(L"Tyhjenn\x00E4 puskuri", 400);
 #endif
 		}
 	else {
@@ -1498,7 +1498,7 @@ static int lue_MTR(int r_no, int cn, san_type *vastaus, int *nmsg,
 
 	if (*nmsg < nmsg0 && pkg_alku[r_no] <= pkg_loppu[r_no] && !mtr_yksi) {
 #ifdef DBGEMIT
-		writeerror_w(L"Pyyntö", 400);
+		writeerror_w(L"Pyynt\x00F6", 400);
 #endif
 		memcpy(pyynto, "/GB", 3);
 		*(INT32 *)(pyynto+3) = pkg_alku[r_no];
@@ -2029,7 +2029,7 @@ int lue_regnly(INT r_no)
 #endif
 	if (!vastaus[r_no]) {
 		if ((vastaus[r_no] = (san_type *) malloc(sizeof(san_type))) == 0) {
-			writeerror_w(L"Muisti ei riitä sanomapuskureille", 0);
+			writeerror_w(L"Muisti ei riit\x00E4 sanomapuskureille", 0);
 			return(-1);
 			}
 		}
@@ -2538,7 +2538,7 @@ void lue_regnlyThread(LPVOID lpCn)
 		}
 	regnly_open[r_no] = 0;
 	if (!inLopetus && !katkaisuPyydetty)
-		writeerror_w(L"Häiriö. Ajanoton/leimantarkastuksen jatko vaatii uudelleenkäynnistyksen", 0);
+		writeerror_w(L"H\x00E4iri\x00F6. Ajanoton/leimantarkastuksen jatko vaatii uudelleenk\x00E4ynnistyksen", 0);
 }
 
 // Käynnistää lukijalaitteen r_no: asettaa sarjaporttiparametrit laitteen tyypin mukaan ja avaa yhteyden.
@@ -2556,7 +2556,7 @@ INT start_regnly(INT r_no)
 #ifdef SIIMPORT
 	   if (regnly[r_no] == LID_SIIMPORT) {
 		   viwrrectw(ySize - 3, 0, ySize - 3, 31,
-			   L"Anna maalikellon käynnistysaika:", 7, 0, 0);
+			   L"Anna maalikellon k\x00E4ynnistysaika:", 7, 0, 0);
 		   INPUTAIKAW(&t0_regnly, t0, 8, 50, ySize - 3, L"\xD", &wch);
 		   maaliajat[9] = t0_regnly;
 		   return(0);
@@ -2578,7 +2578,7 @@ INT start_regnly(INT r_no)
 #ifdef EMITFILE
 		   if (port_regnly[r_no] > 900) {
 			   r_no_file = r_no;
-			   writeerror_w(L"Ohjelma lukee EMIT-tietoja tiedostosta näppäimellä "
+			   writeerror_w(L"Ohjelma lukee EMIT-tietoja tiedostosta n\x00E4pp\x00E4imell\x00E4 "
 				   L"N valinnassa lE)imat", 2000);
 			   return(0);
 			   }
@@ -2612,7 +2612,7 @@ INT start_regnly(INT r_no)
 					   wcscpy(msg, L"Anna poikkeama: kilpailuaika - MTR-laitteen aika :");
 				   else
 				   if (regnly[r_no] <= LID_RTR2)
-					   wcscpy(msg, L"Anna maalikellon käynnistysaika:");
+					   wcscpy(msg, L"Anna maalikellon k\x00E4ynnistysaika:");
 				   else
 					   wcscpy(msg, L"Anna poikkeama: kilpailuaika - maalikellon aika :");
 #ifdef _CONSOLE
@@ -2898,7 +2898,7 @@ int openSirit2(int r_no, bool reconnect)
 	ipparam[MAX_LAHPORTTI + r_no].noreconnect = 1;
 	ipparam[MAX_LAHPORTTI + r_no + NREGNLY].noreconnect = 1;
 	if (loki) {
-		swprintf(wline, L"%d: Sirit-käynnistys aloitettu", mstimer());
+		swprintf(wline, L"%d: Sirit-k\x00E4ynnistys aloitettu", mstimer());
 		wkirjloki(wline);
 		}
 	if (!TCPyht_on(hComm[cn_regnly[r_no + NREGNLY]])) {
@@ -3133,10 +3133,10 @@ void aseta_emitag(int r_no)
 	kbflush();
 	for (;;) {
 		clrln(ySize - 3);
-		vidspwmsg(ySize - 3, 0, 7, 0, L"K)ellon synkronointi, aseta M)oodi, aseman kO)odi, U)udelleenläh., Esc: Poistu");
+		vidspwmsg(ySize - 3, 0, 7, 0, L"K)ellon synkronointi, aseta M)oodi, aseman kO)odi, U)udelleenl\x00E4h., Esc: Poistu");
 		swprintf(msg, L"Laiteversio: %s, toimintamoodi: %d    ", ansitowcs(was, ecdata[r_no].devtype, 39), ecdata[r_no].mode);
 		if (ecdata[r_no].mode != 0)
-			vidspwmsg(6, 15, 7, 0, L"Toiminta edellyttää, että moodi = 0");
+			vidspwmsg(6, 15, 7, 0, L"Toiminta edellytt\x00E4\x00E4, ett\x00E4 moodi = 0");
 		vidspwmsg(5, 5, 7, 0, msg);
 		swprintf(msg, L"Aseman koodi: %d  Tallennetut sanomat %d - %d     ",
 			ecdata[r_no].code, ecdata[r_no].first, ecdata[r_no].next - 1);
@@ -3169,7 +3169,7 @@ void aseta_emitag(int r_no)
 				wselectopt(L"Anna moodin numero", L"0123456789", &wch);
 				if (wch != L'0') {
 					ch2 = L' ';
-					wselectopt(L"Haluatko varmasti asettaa ohjelman toimivuuden estävän moodin?", L"KE", &ch2);
+					wselectopt(L"Haluatko varmasti asettaa ohjelman toimivuuden est\x00E4v\x00E4n moodin?", L"KE", &ch2);
 					if (ch2 != L'K')
 						break;
 				}
@@ -3187,13 +3187,13 @@ void aseta_emitag(int r_no)
 						continue;
 					}
 					if (i == 0)
-						wcscpy(msg, L"Lähtönollauksen koodi, vahvista (K/E)");
+						wcscpy(msg, L"L\x00E4ht\x00F6nollauksen koodi, vahvista (K/E)");
 					else if (i < 66)
-						swprintf(msg, L"Koodi %d - Alle 66 oleva koodi kieltää tiedonsiirron, vahvista (K/E)", i);
+						swprintf(msg, L"Koodi %d - Alle 66 oleva koodi kielt\x00E4\x00E4 tiedonsiirron, vahvista (K/E)", i);
 					else if (i < 240)
-						swprintf(msg, L"Koodi %d - Asema lähettää tietoja, vahvista (K/E)", i);
+						swprintf(msg, L"Koodi %d - Asema l\x00E4hett\x00E4\x00E4 tietoja, vahvista (K/E)", i);
 					else if (i < 244)
-						swprintf(msg, L"Koodi %d - Tietojen luenta, 5 viim. päivää, vahvista (K/E)", i);
+						swprintf(msg, L"Koodi %d - Tietojen luenta, 5 viim. p\x00E4iv\x00E4\x00E4, vahvista (K/E)", i);
 					else if (i == 244)
 						swprintf(msg, L"Koodi %d - Tietojen luenta, kaikki kortin tiedot, vahvista (K/E)", i);
 					else if (i == 248)
@@ -3211,7 +3211,7 @@ void aseta_emitag(int r_no)
 				break;
 			case L'U':
 				ch = L' ';
-				wselectopt(L"P)äivän sanomat, sanomat N)umerosta, Y)ksi sanoma, K)aikki sanomat, Esc: peru", L"PNYK\x1b", &ch);
+				wselectopt(L"P)\x00E4iv\x00E4n sanomat, sanomat N)umerosta, Y)ksi sanoma, K)aikki sanomat, Esc: peru", L"PNYK\x1b", &ch);
 				if (ch == L'N' || ch == L'Y') {
 					i = ecdata[r_no].next - 1;
 					clrln(ySize - 3);
@@ -3225,14 +3225,14 @@ void aseta_emitag(int r_no)
 					sprintf(st, "/Q%c\r\n", ch == L'P' ? 'M' : 'D');
 				if (st[0]) {
 					ch = L' ';
-					wselectopt(L"Vahvista uudelleenlähetyspyyntö (K/E)", L"KE", &ch);
+					wselectopt(L"Vahvista uudelleenl\x00E4hetyspyynt\x00F6 (K/E)", L"KE", &ch);
 					if (ch != L'K')
 						st[0] = 0;
 				}
 				break;
 			case L'0':
 				ch = L' ';
-				wselectopt(L"Haluatko varmasti tyhjentää aseman muistin (K/E)", L"KE", &ch);
+				wselectopt(L"Haluatko varmasti tyhjent\x00E4\x00E4 aseman muistin (K/E)", L"KE", &ch);
 				if (ch == L'K') {
 					sprintf(st, "/CL\r\n/ST\r\n");
 				}
@@ -3316,7 +3316,7 @@ void aseta_mtr(void)
 	if (nch < MTR_ST_LEN || vastaus.r13st.alku != 0xffffffffL ||
 		vastaus.r13st.msglen != MTR_ST_LEN - 4 || vastaus.r13st.tunnus != 'S' ||
 		r_tarksum(vastaus.bytes, MTR_ST_LEN - 2, vastaus.r13st.chksum2, 0)) {
-		writeerror_w(L"MTR:n tilatietojen lukeminen epäonnistui", 0);
+		writeerror_w(L"MTR:n tilatietojen lukeminen ep\x00E4onnistui", 0);
 		clearframe63();
 		in_aseta_mtr = 0;
 		return;
@@ -3338,7 +3338,7 @@ void aseta_mtr(void)
 		vidspwmsg(8, 1, 7, 0, L"Laitteessa ei tietoja");
 	else {
 		vidspwmsg(8, 1, 7, 0, L"Laitteen muistissa olevat istunnot");
-		vidspwmsg(9, 1, 7, 0, L"Istunto   aloituspvm ja -aika  vanhin nro  uusin nro  lukumäärä");
+		vidspwmsg(9, 1, 7, 0, L"Istunto   aloituspvm ja -aika  vanhin nro  uusin nro  lukum\x00E4\x00E4r\x00E4");
 		ed_alku = vastaus.r13st.pkgno + 1;
 		for (i = 0; i < 8; i++) {
 			if (i == 0) wcscpy(ist, L"viimeisin");
@@ -3373,7 +3373,7 @@ void aseta_mtr(void)
 				if (nch < r_msg_len[r_no] || vast1.r13.alku != 0xffffffffL ||
 					vast1.r13.msglen != r_msg_len[r_no] - 4 || vast1.r13.tunnus != 'M' ||
 					r_tarksum(vast1.bytes, r_msg_len[r_no] - 2, vast1.r13.chksum2, 0)) {
-					swprintf(msg, L"%s  Tilatietojen lukeminen epäonnistui", ist);
+					swprintf(msg, L"%s  Tilatietojen lukeminen ep\x00E4onnistui", ist);
 				}
 				else {
 					luku = ed_alku - vastaus.r13st.s_start[i];
@@ -3395,7 +3395,7 @@ void aseta_mtr(void)
 		vidspwmsg(ySize - 5, 1, 7, 0, msg);
 	}
 	ch = L' ';
-	wselectopt(L"L)ue sanomia, siirrä tietokoneen A)ika MTR:ään, sulje I)stunto, Esc : poistu",
+	wselectopt(L"L)ue sanomia, siirr\x00E4 tietokoneen A)ika MTR:\x00E4\x00E4n, sulje I)stunto, Esc : poistu",
 		L"LAIN\x1b", &ch);
 	switch (ch) {
 	case ESC:
@@ -3427,7 +3427,7 @@ void aseta_mtr(void)
 		if (ch == L'E')
 			break;
 		ch = L' ';
-		wselectopt(L"V)ahvista, että haluat tyhjentää MTR-laitteen muistin (V/E)",
+		wselectopt(L"V)ahvista, ett\x00E4 haluat tyhjent\x00E4\x00E4 MTR-laitteen muistin (V/E)",
 			L"VE", &ch);
 		if (ch == L'V') {
 			memcpy(san, L"/CL", 3);
@@ -3440,7 +3440,7 @@ void aseta_mtr(void)
 		if (ch == L'Y') {
 			mtr_yksi = 1;
 			lue_rno = r_no;
-			writeerror_w(L"Pyydä seuraava tieto aina näppäimellä L'N'", 0);
+			writeerror_w(L"Pyyd\x00E4 seuraava tieto aina n\x00E4pp\x00E4imell\x00E4 L'N'", 0);
 		}
 		else
 			mtr_yksi = 0;
@@ -3469,7 +3469,7 @@ void aseta_mtr(void)
 			break;
 		case L'S':
 			clrln(ySize - 3);
-			vidspwmsg(ySize - 3, 0, 7, 0, L"Ensimmäinen           viimeinen");
+			vidspwmsg(ySize - 3, 0, 7, 0, L"Ensimm\x00E4inen           viimeinen");
 			pkg_alku[r_no] = 0;
 			inputlongw((INT32 *)&pkg_alku[r_no], 4, 13, ySize - 3, L"\r", &ch);
 			pkg_loppu[r_no] = 0;
@@ -3501,7 +3501,7 @@ void aseta_s4(void)
 
 	if (regnly[0] == LID_RTR2) {
 		clrln(ySize - 3);
-		vidspwmsg(ySize - 3, 0, 7, 0, L"Uudelleen lähetettävien aikojen luku (9999 = kaikki)");
+		vidspwmsg(ySize - 3, 0, 7, 0, L"Uudelleen l\x00E4hetett\x00E4vien aikojen luku (9999 = kaikki)");
 		ens = 0;
 		INPUTINTW(&ens, 4, 54, ySize - 3, L"\r\x1b", &ch);
 		if (ch == L'\r' && ens > 0) {
@@ -3519,12 +3519,12 @@ void aseta_s4(void)
 				ens -= viim;
 			}
 			if (i == 20)
-				writeerror_w(L"RTR-kello ei vahvistanut pyynnön hyväksymistä", 0);
+				writeerror_w(L"RTR-kello ei vahvistanut pyynn\x00F6n hyv\x00E4ksymist\x00E4", 0);
 		}
 	}
 	if (regnly[0] == LID_ALGE4) {
 		san[0] = 0;
-		wselectopt(L"T)yhjennys, U)udelleenlähetys, V)iive  Esc : Peruuta", L"TUV\x1b",
+		wselectopt(L"T)yhjennys, U)udelleenl\x00E4hetys, V)iive  Esc : Peruuta", L"TUV\x1b",
 			&ch);
 		switch (ch) {
 		case L'T':
@@ -3553,7 +3553,7 @@ void aseta_s4(void)
 			break;
 		case L'V':
 			clrln(ySize - 3);
-			vidspwmsg(ySize - 3, 0, 7, 0, L"Toistoviive sekunnin kymmenyksinä");
+			vidspwmsg(ySize - 3, 0, 7, 0, L"Toistoviive sekunnin kymmenyksin\x00E4");
 			viim = 0;
 			INPUTINTW(&viim, 2, 34, ySize - 3, L"\r\x1b", &ch);
 			sprintf(san, "\x82%02d\r\x83%02d\r", viim, viim);
