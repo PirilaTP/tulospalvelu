@@ -102,11 +102,11 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 	int r_buflen, int r_msg_len);
 void paivitaEcdata(void);
 
-// SportIdent on kaytossa, jos suoralukija (LID_SPORTIDENT) tai SRR-dongle
-// (LID_SRRLUKIJA, Air+-radioleimaus) on konfiguroitu johonkin lukijapaikkaan,
-// tai kilpailun badge-laji on erikseen asetettu SportIdentiksi
-// (kilpparam.badgelaji == 'I'). Hk ja Juk jakavat taman TpLaitteet.cpp:n
-// kautta - ks. tiedoston alun #include HkDeclare.h/VDeclare.h -valinta.
+// SportIdent is in use if a direct reader (LID_SPORTIDENT) or an SRR dongle
+// (LID_SRRLUKIJA, Air+ radio punches) is configured in some reader slot,
+// or the competition's badge type has been set to SportIdent explicitly
+// (kilpparam.badgelaji == 'I'). Hk and Juk share this TpLaitteet.cpp -
+// see the HkDeclare.h/VDeclare.h include selection at the top of the file.
 bool IsSportidentInUse(void)
 	{
 	if (kilpparam.badgelaji == L'I')
@@ -117,42 +117,42 @@ bool IsSportidentInUse(void)
 	return false;
 	}
 
-// BADGEASKEL (HkDef.h/VDef.h): luetun kortin numeron siirtoaskel. Paatetaan
-// kilpailun tallennetusta tunnistinlajista (kilpparam.badgelaji), ei tyoaseman
-// lukijakonfiguraatiosta (IsSportidentInUse), jotta kaikki tyoasemat kayttavat
-// samaa askelta samoille tiedoille. Ks. siBadgeAskel (SITulkinta.cpp).
+// BADGEASKEL (HkDef.h/VDef.h): step by which a read card number is shifted. It is
+// decided by the competition's stored badge type (kilpparam.badgelaji), not by
+// the workstation's reader configuration (IsSportidentInUse), so that all
+// workstations use the same step for the same data. See siBadgeAskel (SITulkinta.cpp).
 INT32 BadgeAskel(void)
 	{
 	return (INT32) siBadgeAskel(kilpparam.badgelaji);
 	}
 
-// Kortin numero listan kenttaan (HkDef.h/VDef.h), ks. siNaytettavaBadge.
+// Card number as a list field (HkDef.h/VDef.h), see siNaytettavaBadge.
 wchar_t *BadgeTeksti(wchar_t *st, INT32 badge, int len)
 	{
 	_itow((int) siNaytettavaBadge(badge, BADGEASKEL, len), st, 10);
 	return st;
 	}
 
-// Kortin numeron siirtojen enimmaismaara (VDef.h), ks. siMaxSiirrot.
+// Maximum number of shifts of a card number (VDef.h), see siMaxSiirrot.
 int BadgeMaxSiirrot(INT32 badge, INT32 askel)
 	{
 	return (int) siMaxSiirrot(badge, askel);
 	}
 
-// Viallinen Emit-kortti (koodi 200)? Ei SportIdent-kilpailussa, ks.
+// Faulty Emit card (code 200)? Not in a SportIdent competition, see
 // siViallinenEmit200.
 bool ViallinenEmit200(INT32 badge)
 	{
 	return siViallinenEmit200(badge, kilpparam.badgelaji);
 	}
 
-// Kaynnistyksen tarkistus: tyoasemalle on maaritelty SportIdent-lukija
-// (SPORTIDENT= tai SRRLUKIJA=), mutta kilpailun tunnistinlaji ei ole
-// SportIdent. Luetun kortin koodin siirtoaskel (BADGEASKEL) maaraytyy
-// tunnistinlajista, joten Emit-askeleella (1 000 000) siirretty koodi voisi
-// olla toisen SportIdent-kortin numero. Vain varoitus - mitaan ei muuteta.
-// Kutsutaan HkInit.cpp:sta ja VInit.cpp:sta, kun seka parametrit etta
-// kilpailun tiedot on luettu.
+// Start-up check: a SportIdent reader (SPORTIDENT= or SRRLUKIJA=) is defined for
+// this workstation, but the competition's badge type is not SportIdent. The
+// shift step of a read card code (BADGEASKEL) is decided by the badge type, so a
+// code shifted by the Emit step (1 000 000) could be another SportIdent card's
+// number. Warning only - nothing is changed.
+// Called from HkInit.cpp and VInit.cpp once both the parameters and the
+// competition data have been read.
 void SITunnistinVaroitus(void)
 	{
 	bool lukija = false;
@@ -726,9 +726,9 @@ int siritaika(INT32 *t, san_type *vastaus, aikatp *ut, INT *jono, int r_no)
 				}
 			}
 		if (p) {
-			// Sirit/Zebra: tallennetaan lukijan oma tunnistushetki (first=/last=).
-			// SRRKORTTIAIKA ei koske tata: SRR-donglen leimat eivat kulje
-			// taman kautta, ks. tallSRRleima.
+			// Sirit/Zebra: store the reader's own identification time (first=/last=).
+			// SRRKORTTIAIKA does not apply here: SRR dongle punches do not pass
+			// through this code, see tallSRRleima.
 			strncpy(st, p+17, 12);
 			st[12] = 0;
 			st[2] = 0;
@@ -1032,27 +1032,27 @@ static int lue_EmitKello(int r_no, int cn, san_type *vastaus, int *nmsg, int r_m
 	return(0);
 }
 
-// SRR-donglen Air+-radioleimaus (D3-sanoma). data = CN1 CN0 SI3 SI2 SI1 SI0
-// TD TH TL TSS MEM2 MEM1 MEM0: CN1/CN0 = rastikoodi (ylin/alin tavu),
-// SI2..SI0 = kortin numero (ks. decodeD3Siid), TD bitti 0 = iltapaiva,
-// TH:TL = sekunnit 12 h jaksossa, TSS = 1/256 s.
+// SRR dongle Air+ radio punch (D3 message). data = CN1 CN0 SI3 SI2 SI1 SI0
+// TD TH TL TSS MEM2 MEM1 MEM0: CN1/CN0 = control code (high/low byte),
+// SI2..SI0 = card number (see decodeD3Siid), TD bit 0 = afternoon,
+// TH:TL = seconds in a 12 h period, TSS = 1/256 s.
 //
-// Leima tallennetaan suoraan tall_etulos:lla kuten EMITHTTP-radioleimat
-// (ks. tulk_emiTag, EMITHTTP). add_bdg_t/tall_bdg_t eivat kelpaa: niiden badge-kohtainen
-// toistosuodatus hylkasi saman kortin perakkaiset leimat eri rasteilta
-// (esim. viimeinen rasti ja heti perassa maali). Tassa hylataan vain
-// saman kortin toistuva leima samalla rastilla 3 s sisalla (sama sanoma
-// voi tulla useamman kerran). Rastikoodi ohjaa lahdepistehakua samoin
-// kuin EMITHTTP:n eccode.
+// The punch is stored directly with tall_etulos, like EMITHTTP radio punches
+// (see tulk_emiTag, EMITHTTP). add_bdg_t/tall_bdg_t are not suitable: their per-badge
+// repeat filter rejected consecutive punches of the same card at different controls
+// (e.g. the last control and the finish right after it). Here only a repeated
+// punch of the same card at the same control within 3 s is rejected (the same
+// message can arrive several times). The control code drives the start point
+// lookup like the eccode of EMITHTTP.
 //
-// Aika: oletuksena tietokoneen kello (msdaytime), SRRKORTTIAIKA-parametrilla
-// leimasinaseman oma aika sanomasta.
+// Time: by default the computer's clock (msdaytime); with the SRRKORTTIAIKA
+// parameter the station's own time from the message.
 //
-// Samaa kasittelya kaytetaan myos suoraan SPORTIDENT-yhteyteen kytketyn
-// online-rastiaseman D3-sanomille (ks. lue_SID3). SI5-kortin numero on
-// sanomassa kortin omassa muodossa - myos SRR:n kautta, kun SRR-rasti
-// valittaa SI5-kortin kosketusleiman - joten numero puretaan
-// decodeD3SiidSI5:lla (alle 500000 kuten tulkSI:n case 5).
+// The same handling is used for D3 messages of an online control station
+// connected directly to a SPORTIDENT connection (see lue_SID3). The SI5 card number is
+// in the message in the card's own form - also through SRR, when an SRR control
+// forwards an SI5 touch punch - so the number is decoded with
+// decodeD3SiidSI5 (below 500000, as in case 5 of tulkSI).
 static void tallSRRleima(int r_no, const unsigned char *data, int dlen)
 	{
 	static UINT32 edsiid[NREGNLY];
@@ -1063,8 +1063,8 @@ static void tallSRRleima(int r_no, const unsigned char *data, int dlen)
 	int koodi;
 	INT32 tms, pctms, korttitms;
 
-	// Kenttien purku ja toistosuodatus: siPuraD3/siToistoLeima
-	// (SID3Punch.cpp, yksikkotestattu).
+	// Field decoding and repeat filter: siPuraD3/siToistoLeima
+	// (SID3Punch.cpp, unit tested).
 	siPuraD3(data, dlen, &leima);
 	siid = leima.siid;
 	koodi = leima.koodi;
@@ -1086,19 +1086,19 @@ static void tallSRRleima(int r_no, const unsigned char *data, int dlen)
 	edkoodi[r_no] = koodi;
 	edtms[r_no] = tms;
 #if defined(MAXOSUUSLUKU) && defined(LUENTA)
-	// Viestin luentaversiossa ei ole aikojen tallennusta (tall_etulos);
-	// add_bdg_t oli siella tyhja.
+	// The relay reader version has no time storing (tall_etulos);
+	// add_bdg_t was empty there.
 #elif !defined(MAXOSUUSLUKU)
-	// Kuten add_bdg_t: lukijalle asetettu kiintea lahde (LUKIJALAHDE,
-	// lukijalahde[r_no]) ohittaa rastikoodin - tall_etulos kasittelee sen
-	// vain alkuperaisella r_no:lla.
+	// Like add_bdg_t: a fixed source set for the reader (LUKIJALAHDE,
+	// lukijalahde[r_no]) overrides the control code - tall_etulos handles it
+	// only with the original r_no.
 	if (lahdepistehaku && koodi > 0 && koodi < 256 && !lukijalahde[r_no] &&
 		vainpiste[r_no+1] <= -3 && vainpiste[0] <= -3)
 		r_no = NREGNLY + koodi - 1;
 	tall_etulos(siid, 0, tms, r_no, -1);
 #else
 	{
-	// Kuten add_bdg_t: kiintea lahde (LUKIJALAHDE) ensin, muuten rastikoodi.
+	// Like add_bdg_t: fixed source (LUKIJALAHDE) first, otherwise the control code.
 	int lahde = 0;
 	if (lahdepistehaku) {
 		if (lukijalahde[r_no])
@@ -1112,28 +1112,28 @@ static void tallSRRleima(int r_no, const unsigned char *data, int dlen)
 #endif
 	}
 
-// Kasittelee SRR-donglen (LID_SRRLUKIJA) SportIdent-sanomat puskurista:
+// Handles the SportIdent messages of an SRR dongle (LID_SRRLUKIJA) from the buffer:
 //   [FF] 02 <cmd> <dlen> <data[dlen]> <crc_hi> <crc_lo> 03
-// FF on vapaaehtoinen heratetavu. Kaikki puskurissa olevat taydet sanomat
-// kasitellaan (cmd D3 = radioleimaus, ks. tallSRRleima; muut ohitetaan).
-// Jos puskurin alku ei ole sanoman alku tai sanoman lopussa ei ole ETX:aa,
-// poistetaan yksi tavu ja yritetaan uudelleen - muuten yksikin
-// virheellinen sanoma jumittaisi lukijan pysyvasti, kun puskuri tayttyy
-// eika siita koskaan poisteta mitaan. Jos puskuriin on jaanyt keskenerainen
-// sanoma eika uutta dataa ole tullut (tyhjpuskuri), se hylataan.
+// FF is an optional wake-up byte. All complete messages in the buffer are
+// handled (cmd D3 = radio punch, see tallSRRleima; others are skipped).
+// If the start of the buffer is not the start of a message or the message does not
+// end with ETX, one byte is removed and the parse is retried - otherwise even one
+// faulty message would block the reader for good once the buffer fills up and
+// nothing is ever removed from it. If an incomplete message is left in the buffer
+// and no new data has arrived (tyhjpuskuri), it is discarded.
 static void lue_SRRsanomat(int r_no, san_type *vastaus, int *nmsg, int tyhjpuskuri)
 	{
 	unsigned char *b = (unsigned char *) vastaus->bytes;
 	int alku, dlen, total, poista;
 
 	while (*nmsg > 0) {
-		// Kehyksen tunnistus: siEtsiSanoma (SID3Punch.cpp, yksikkotestattu).
+		// Frame detection: siEtsiSanoma (SID3Punch.cpp, unit tested).
 		switch (siEtsiSanoma(b, *nmsg, &alku, &dlen, &total)) {
 			case SISAN_KESKEN:
-				poista = 0;            // sanoma kesken, odotetaan lisaa
+				poista = 0;            // message incomplete, wait for more
 				break;
 			case SISAN_OHITA:
-				poista = 1;            // ei sanoman alku - tahdistetaan
+				poista = 1;            // not the start of a message - resynchronise
 				break;
 			default:
 				if (b[alku + 1] == 0xD3 && dlen >= 6)
@@ -1229,10 +1229,10 @@ static int lue_LUKIJA(int r_no, int cn, san_type *vastaus, int *nmsg,
 		*nmsg = 0;
 		}
 	else if (*nmsg >= 10 || *tyhjpuskuri) {
-	// SRR-dongle (LID_SRRLUKIJA) puhuu vain SportIdent-protokollaa, ks.
-	// lue_SRRsanomat. EMIT-lukijan (LID_LUKIJA) puskuria ei tulkita
-	// SI-sanomina: satunnainen FF 02 / 02 D3 -tavupari EMIT-datassa ei saa
-	// ohjata sita SI-kasittelyyn.
+	// An SRR dongle (LID_SRRLUKIJA) speaks only the SportIdent protocol, see
+	// lue_SRRsanomat. The buffer of an EMIT reader (LID_LUKIJA) is not interpreted
+	// as SI messages: a random FF 02 / 02 D3 byte pair in EMIT data must not
+	// send it to the SI handling.
 	if (regnly[r_no] == LID_SRRLUKIJA) {
 		lue_SRRsanomat(r_no, vastaus, nmsg, *tyhjpuskuri);
 		return 0;
@@ -1618,9 +1618,9 @@ static INT od[NREGNLY];
 #endif
 
 #ifdef SPORTIDENT
-// Vianetsinta: kirjaa SportIdent-luennan raakatavut lokiin (LOKI-parametri),
-// 32 tavua heksana riville (kirjloki katkaisee n. 198 merkkiin). Rivin alussa
-// otsikko ja tavun sijainti, esim. "SI data   32: 20 84 82 ...".
+// Debugging: writes the raw bytes of a SportIdent read to the log (LOKI parameter),
+// 32 bytes per line in hex (kirjloki cuts at about 198 characters). The line starts
+// with a title and the byte position, e.g. "SI data   32: 20 84 82 ...".
 static void SIlokiHex(const char *otsikko, const char *buf, int len)
 	{
 	char line[200];
@@ -1641,8 +1641,8 @@ static void SIlokiHex(const char *otsikko, const char *buf, int len)
 		}
 	}
 
-// Vianetsinta: kirjaa tulkSI:n tuloksen lokiin (LOKI-parametri): badge,
-// lukuhetki, lahto/tarkastus/maali ja leimat muodossa koodi/aika(s).
+// Debugging: writes the result of tulkSI to the log (LOKI parameter): badge,
+// read time, start/check/finish and the punches as code/time(s).
 static void SIlokiTulos(int SItype, const SIResultTp *r)
 	{
 	char line[200];
@@ -1667,12 +1667,12 @@ static void SIlokiTulos(int SItype, const SIResultTp *r)
 		kirjloki(line);
 	}
 
-// Suoraan SPORTIDENT-yhteyteen kytketyn online-rastiaseman (auto-send-
-// tila) leimaussanoma: 02 D3 <dlen> <data[dlen]> <crc_hi> <crc_lo> 03, data
-// sama kuin SRR:n Air+-leimassa (ks. tallSRRleima). lue_SI lukee kerralla
-// vain r_msg_len (10) tavua, joten sanoman loppu luetaan tassa - muuten
-// loput tavut jaisivat porttiin ja seuraava kutsu hylkaisi ne.
-// nmsg = vastaus->bytes:iin jo luettujen tavujen maara (alkaa 02 D3).
+// Punch message of an online control station connected directly to a SPORTIDENT
+// connection (auto-send mode): 02 D3 <dlen> <data[dlen]> <crc_hi> <crc_lo> 03, with
+// the same data as an SRR Air+ punch (see tallSRRleima). lue_SI reads only
+// r_msg_len (10) bytes at a time, so the rest of the message is read here - otherwise
+// the remaining bytes would stay in the port and the next call would discard them.
+// nmsg = number of bytes already read into vastaus->bytes (starts with 02 D3).
 static void lue_SID3(int r_no, int cn, san_type *vastaus, int nmsg)
 	{
 	unsigned char *b = (unsigned char *) vastaus->bytes;
@@ -1690,7 +1690,7 @@ static void lue_SID3(int r_no, int cn, san_type *vastaus, int nmsg)
 		nmsg += nch;
 		if (nmsg >= total)
 			break;
-		if ((biostime(0, 0) + DAYTICKS - alku) % DAYTICKS > 10)   // n. 0,5 s
+		if ((biostime(0, 0) + DAYTICKS - alku) % DAYTICKS > 10)   // about 0.5 s
 			return;
 		if (!nch)
 			utsleep(1);
@@ -1703,9 +1703,9 @@ static void lue_SID3(int r_no, int cn, san_type *vastaus, int nmsg)
 	}
 
 // Lukee SportIdent SI5/SI6-lukijan sanomia lukijalta r_no kanavalta cn.
-// Vanhamuotoinen protokolla: lähettää kyselyn ja purkaa DLE-koodauksen.
-// EXT-protokolla (BSM8): tunnistaa 0xE5-ilmoituksen, lähettää B1-kyselyn,
-// lukee raakabinäärivastauksen ilman DLE-koodausta (ohittaa 2 tavun otsikon).
+// Legacy protocol: sends the request and decodes the DLE encoding.
+// EXT protocol (BSM8): recognises the 0xE5 notification, sends the B1 request,
+// reads the raw binary response without DLE encoding (skips the 2-byte header).
 static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 	int r_buflen, int r_msg_len)
 {
@@ -1713,12 +1713,12 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 	int t, dt, er = 0, nq, nch, l, ndata, nread, nmsg0, siirra, varm_ok;
 	char SI5pyynto[5] = "\002\002\061\003";
 	char SI6pyynto[6] = "\002\002\141\010\003";
-	// EXT-protokollan B1-kysely: FF(wake) STX B1 LEN=0 CRC_H CRC_L ETX
-	// pcap: host sends ff 02 b1 00 b1 00 03 — FF wakeup required before command
+	// EXT protocol B1 request: FF(wake) STX B1 LEN=0 CRC_H CRC_L ETX
+	// pcap: host sends ff 02 b1 00 b1 00 03 - FF wakeup required before command
 	// EXT request frames sent to BSM8 (FF=wakeup, STX=02, CMD, LEN, DATA, CRC_H, CRC_L, ETX=03).
-	// SI5 EXT: CMD=B1, LEN=0 — asks BSM8 to return the 133-byte SI5tp block.
+	// SI5 EXT: CMD=B1, LEN=0 - asks BSM8 to return the 133-byte SI5tp block.
 	static char SI5pyyntoEXT[7] = {'\377', '\002', '\261', '\000', '\261', '\000', '\003'};
-	// SI8/9/10/11 EXT: CMD=EF, LEN=1, DATA=block_number — asks BSM8 for one 128-byte memory block.
+	// SI8/9/10/11 EXT: CMD=EF, LEN=1, DATA=block_number - asks BSM8 for one 128-byte memory block.
 	// CRCs follow pattern CRC_H=0xE2+block_num, CRC_L=0x09 (verified against pcap for blocks 0,1,4).
 	static char SI9pyynto_b0[8] = {'\377','\002','\357','\001','\000','\342','\011','\003'};
 	static char SI9pyynto_b1[8] = {'\377','\002','\357','\001','\001','\343','\011','\003'};
@@ -1736,12 +1736,12 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 	// CMD=F9: tells BSM8 to beep once after a successful card read (count=1).
 	static char SIbeep[8] = {'\377','\002','\371','\001','\001','\027','\012','\003'};
 	char SIack = ACK;
-	// 128 (block 0) + up to 4 punch blocks × 128 = 640 bytes max for SI10/11.
+	// 128 (block 0) + up to 4 punch blocks x 128 = 640 bytes max for SI10/11.
 	char SIbuf[640], *SIbp;
 	// SItype encodes card family: 5=SI5, 6=SI6, 7=SI9, 8=SI10/11, 9=SI8, 10=pCard,
 	// 11=tCard, 12=SI6 via EXT protocol (distinct from legacy SI6, type 6).
-	// luku (SILukuTp, SITulkinta.h): kerattava pituus, luetut lohkot ja SI10/11:n
-	// tarvitsemat leimalohkot - ks. siLukuAloita/siLukuSeuraava.
+	// luku (SILukuTp, SITulkinta.h): length to collect, blocks read and the punch
+	// blocks needed by SI10/11 - see siLukuAloita/siLukuSeuraava.
 	int SItype, dle = 0, ilm;
 	SILukuTp luku;
 	char *lohkopyynto;
@@ -1749,9 +1749,9 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 	// SIext=0: legacy protocol (DLE-encoded, lower baud rate).
 	// SIskip: bytes remaining to discard from the current response header.
 	int SIext = 0, SImsglen = 0, SIskip = 0;
-	// SIautosend=1: vanhan protokollan SI5 auto-send (02 31 <data>): asema
-	// lahetti kortin sisallon itse, joten pyyntoa ei lahdeta; jo luetut
-	// tavut (SIpre) ovat datan alku.
+	// SIautosend=1: SI5 auto-send of the legacy protocol (02 31 <data>): the station
+	// sent the card contents by itself, so no request is sent; the bytes already
+	// read (SIpre) are the start of the data.
 	int SIautosend = 0, SIprelen = 0;
 	char SIpre[16];
 	INT32 SIt;
@@ -1771,37 +1771,37 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 			memmove(&vastaus->r21.stx, &vastaus->r21.tunnus, *nmsg-1);
 			--*nmsg;
 			}
-		// Ilmoituksen tunnistus: siTunnistaIlmoitus (SITulkinta.cpp,
-		// yksikkotestattu).
+		// Notification recognition: siTunnistaIlmoitus (SITulkinta.cpp,
+		// unit tested).
 		ilm = siTunnistaIlmoitus((unsigned char *) vastaus->bytes, *nmsg);
 		if (ilm == SIILM_ODOTA)
 			od[r_no]++;
 		else {
 			switch (ilm) {
 				case SIILM_SI5:
-					// Vanha SI5: kortti asetettu "02 46 49 03" (STX 'F' 'I' ETX).
+					// Legacy SI5: card inserted "02 46 49 03" (STX 'F' 'I' ETX).
 					msg = SI5pyynto;
 					SImsglen = 4;
 					SItype = 5;
 					SIext = 0;
 					break;
 				case SIILM_SI5EXT:
-					// EXT E5: SI5-kortti asetettu; pyydetaan B1-lohko.
+					// EXT E5: SI5 card inserted; the B1 block is requested.
 					msg = SI5pyyntoEXT;
 					SImsglen = sizeof(SI5pyyntoEXT);
 					SItype = 5;
 					SIext = 1;
 					break;
 				case SIILM_SI9:
-					// EXT E8: SI8/9/10/11, pCard tai tCard asetettu. Ensin lohko 0;
-					// tarkka tyyppi (SItype) paatetaan SIID:sta, ks. siLukuSeuraava.
+					// EXT E8: SI8/9/10/11, pCard or tCard inserted. Block 0 first;
+					// the exact type (SItype) is decided from the SIID, see siLukuSeuraava.
 					msg = SI9pyynto_b0;
 					SImsglen = sizeof(SI9pyynto_b0);
 					SItype = 7;
 					SIext = 1;
 					break;
 				case SIILM_SI6EXT:
-					// EXT E6: SI6 asetettu (EXT-protokolla, ei vanha DLE-koodattu SI6).
+					// EXT E6: SI6 inserted (EXT protocol, not the legacy DLE-encoded SI6).
 					msg = SI6EXTpyynto_b0;
 					SImsglen = sizeof(SI6EXTpyynto_b0);
 					SItype = 12;
@@ -1814,9 +1814,9 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 					SIext = 0;
 					break;
 				case SIILM_SI5AUTO:
-					// Vanha protokolla, SI5 auto-send: asema lahettaa kortin sisallon
-					// itse (02 31 <data> CS 03) ilman korttiilmoitusta ja pyyntoa.
-					// Jo luetut tavut talteen ennen puskurin nollausta alla.
+					// Legacy protocol, SI5 auto-send: the station sends the card contents
+					// by itself (02 31 <data> CS 03) without a card notification or a request.
+					// Keep the bytes already read before the buffer is cleared below.
 					SItype = 5;
 					SIext = 0;
 					SIautosend = 1;
@@ -1824,7 +1824,7 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 					memcpy(SIpre, vastaus->bytes, SIprelen);
 					break;
 				case SIILM_D3:
-					// Suoraan kytketty online-rastiasema (auto-send): leimaussanoma.
+					// Online control station connected directly (auto-send): punch message.
 					lue_SID3(r_no, cn, vastaus, *nmsg);
 					break;
 				default:
@@ -1848,12 +1848,12 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 		vastaus->bytes[0] = 0;
 		SIbp = SIbuf;
 		if (SIautosend) {
-			// Data on jo tulossa: ei tyhjennysta eika pyyntoa. SI5tp olettaa
-			// kolmen tavun otsikon ennen korttidataa (kuten pyydetyssa
-			// vastauksessa); yllaoleva tahdistus poisti toistuvat STX:t,
-			// joten otsikko rakennetaan ja jo luetut tavut 31:n jalkeen
-			// puretaan DLE-koodauksesta kuten lukusilmukassa.
-			// siAutosendAlku: SITulkinta.cpp, yksikkotestattu.
+			// The data is already on its way: no flush and no request. SI5tp expects
+			// a three-byte header before the card data (as in a requested
+			// response); the synchronisation above removed the repeated STXs,
+			// so the header is built and the bytes already read after 31 are
+			// decoded from DLE encoding as in the read loop.
+			// siAutosendAlku: SITulkinta.cpp, unit tested.
 			SIbp += siAutosendAlku((unsigned char *) SIpre, SIprelen,
 				(unsigned char *) SIbuf, &dle);
 			}
@@ -1866,13 +1866,13 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 		//   SI5  B1 response: "02 B1" (2 bytes) + 133-byte SI5tp data
 		//   SI9+ EF response: "02 EF 83 00 0A blocknum" (6 bytes) + 128-byte block data
 		// Legacy (SI5/SI6): no header; bytes are DLE-encoded and not framed.
-		// Kerattava pituus ja ohitettavat otsikkotavut: siLukuAloita
-		// (SITulkinta.cpp, yksikkotestattu).
+		// Length to collect and header bytes to skip: siLukuAloita
+		// (SITulkinta.cpp, unit tested).
 		siLukuAloita(&luku, SItype, SIext, &SIskip);
 		for(;;) {
-			// Puskurin ylitys: jokainen kierros lisaa enintaan yhden tavun, joten
-			// taydesta puskurista lopetetaan (rikkinainen/kohiseva asema ei saa
-			// kirjoittaa SIbuf:n yli).
+			// Buffer overrun: each round adds at most one byte, so a full buffer
+			// ends the read (a broken or noisy station must not write past
+			// SIbuf).
 			if (SIbp - SIbuf >= (int) sizeof(SIbuf)) {
 				if (loki)
 					kirjloki("SI luenta keskeytyi: puskuri tayttyi");
@@ -1899,9 +1899,9 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 							dle = 1;
 							}
 						else {
-							// Auto-send: kaikki tavut talteen (tarkistussumma voi
-							// olla < 32 koodaamatta; char voi olla etumerkillinen).
-							// Pyydetyn luennan kasittely ennallaan.
+							// Auto-send: keep all bytes (the checksum can be
+							// < 32 without encoding; char can be signed).
+							// Handling of a requested read is unchanged.
 							if (SIautosend || chin > 31 || chin == 2 || chin == 3) {
 								*(SIbp++) = chin;
 								}
@@ -1912,12 +1912,9 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 					}
 				}
 			l = SIbp - SIbuf;
-			if (l > 100) {
-				dle = 2*dle;
-				}
-			// Lohkon tayttyessa seuraava pyynto: siLukuSeuraava (SITulkinta.cpp,
-			// yksikkotestattu) paattaa SI9-perheen korttityypin SIID:sta,
-			// SI10/11:n leimalohkojen maaran ja SI6-EXT:n lohkosarjan.
+			// When a block is full, the next request: siLukuSeuraava (SITulkinta.cpp,
+			// unit tested) decides the SI9-family card type from the SIID,
+			// the number of punch blocks of SI10/11 and the block sequence of SI6-EXT.
 			switch (siLukuSeuraava(&luku, (unsigned char *) SIbuf, l, &SIskip)) {
 				case SIPYY_SI9_B1:  lohkopyynto = SI9pyynto_b1; break;
 				case SIPYY_SI11_B4: lohkopyynto = SI11pyynto_b4; break;
@@ -1931,7 +1928,7 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 				}
 			SItype = luku.SItype;
 			if (lohkopyynto) {
-				// kaikki lohkopyynnot ovat 8 tavua (ks. SI9pyynto_b1 ym.)
+				// all block requests are 8 bytes (see SI9pyynto_b1 etc.)
 				wrt_st_x(cn, sizeof(SI9pyynto_b1), lohkopyynto, &nch);
 				utsleep(2);
 				}
@@ -1940,8 +1937,8 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 				SIlokiHex("SI data", SIbuf, l);
 				if (!tulkSI(SIbuf, &SIresult, SIt, SItype, luku.datalen, t0)) {
 					SIlokiTulos(SItype, &SIresult);
-					// SIResultTp on tulkSI:n riippumaton tulostyyppi (ks. SITulkinta.h);
-					// kopioidaan san_type-unionin r21data-jasenten yli.
+					// SIResultTp is the independent result type of tulkSI (see SITulkinta.h);
+					// copied over the r21data members of the san_type union.
 					vastaus->r21data.badge = SIresult.badge;
 					vastaus->r21data.lukija = SIresult.lukija;
 					vastaus->r21data.start = SIresult.start;
@@ -1950,7 +1947,7 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 					memcpy(vastaus->r21data.cc, SIresult.cc, sizeof(SIresult.cc));
 					memcpy(vastaus->r21data.ct, SIresult.ct, sizeof(SIresult.ct));
 					tall_emit(vastaus, 0, r_no);
-					if (!SIautosend)   // auto-send-asema kuittaa itse
+					if (!SIautosend)   // an auto-send station acknowledges by itself
 						wrt_st_x(cn, sizeof(SIbeep), SIbeep, &nch);
 					}
 				break;
@@ -2714,7 +2711,7 @@ INT start_regnly(INT r_no)
 			   if (usb_regnly[r_no])
 				   bd = 9;          //  38400 (BSM8 USB)
 			   else
-				   bd = 6;          //  4800 (vanha RS-232-asema, SPORTIDENT=portti:R)
+				   bd = 6;          //  4800 (old RS-232 station, SPORTIDENT=portti:R)
 			   r_msg_len[r_no] = 10;
 			   break;
 		   case LID_ARES:
@@ -2797,7 +2794,7 @@ INT start_regnly(INT r_no)
 #ifdef SPORTIDENT
 		   if (regnly[r_no] == LID_SPORTIDENT && !usb_regnly[r_no]) {
 			   // Legacy RS-232 stations (BS7 etc.): send "remote mode" init.
-			   // USB BSM8 stations: skip — BSM8 responds with NAK (0xF0) to this
+			   // USB BSM8 stations: skip - BSM8 responds with NAK (0xF0) to this
 			   // legacy command and then stays silent; it auto-sends E5 notifications.
 			   wrt_st_x(cn_regnly[r_no], 4, "\002\002\161\003", &nw);
 		   }
