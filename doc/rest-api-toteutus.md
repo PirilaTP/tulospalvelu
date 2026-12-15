@@ -4068,7 +4068,7 @@ Audit-rivin arvo on ohjelman oma muoto, esim. `102-`.
 | ammunnan numero ei ole 1…ammuntojen määrä, taulukon pituus on väärä tai ohilaukauksia on liikaa | `invalid_penalty` |
 | sama arvo uudelleen | 200, `changed: false` |
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 171. **ETag luetaan sakkojen resurssista.** `GET …/penalties` antaa tietueen ETagin, kuten
      lähtöajan resurssi (ratkaisu 158). Jos ammuntoja ei ole, myös `GET` vastaa 422.
