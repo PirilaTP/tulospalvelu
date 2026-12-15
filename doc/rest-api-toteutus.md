@@ -3812,7 +3812,7 @@ sen, että tiedot on ladattu. Siitä ei kirjoiteta audit-riviä.
   vain toteutuneen lähdön muuttuessa, joten lähtöportilla rajapinnan syöttö ei olisi näkynyt
   tapahtumavirrassa (V-SYO-9).
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 158. **Tietueen ETag luetaan lähtöajan resurssista.**
      - Ratkaisu 156 aikoi lisätä tietueen ETagin `GET /api/v1/competitors/{bib}`-vastaukseen.
@@ -3824,6 +3824,9 @@ Omat ratkaisut, jotka omistajan pitää vahvistaa:
      - Kilpailijatietojen ikkuna siirtää lähtöajan muuttuessa vain maaliaikaa. Rajapinta siirtää
        myös väliajat, koska ne on tallennettu samalla tavalla lähdöstä laskettuina.
      - Ilman siirtoa väliaikojen kellonajat muuttuisivat.
+     - Kaavakkeen tapa siirtää vain maaliaika on kirjattu havainnoksi H-181 (avoin, P4,
+       korjauskokonaisuus KK-C13-15). Rajapinta ja kaavake käsittelevät saman muutoksen siis
+       eri tavalla, kunnes havainto korjataan.
 160. **Ristiriidat.**
      - Ristiriidaksi lasketaan vain aika, joka ei olisi uuden lähdön jälkeen (V-SYO-4:n
        sanamuoto). Muut ajat eivät estä muutosta, vaan ne siirretään (ratkaisu 159).
