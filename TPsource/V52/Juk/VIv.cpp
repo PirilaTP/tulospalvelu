@@ -1140,6 +1140,7 @@ static emittp *ed_em[NREGNLY];
 #ifdef SPORTIDENT
    if (regnly[r_no] == LID_SPORTIDENT) {
       em.badge = vastaus->r21data.badge;
+		em.package = EMITPKG_SPORTIDENT + r_no;   // SportIdent - see VDef.h: ON_SPORTIDENT_EM
 		em.time = vastaus->r21data.lukija;
 		// Leimat emittp:hen: siEmitLeimat (SITulkinta.cpp, yksikkotestattu)
 		// - nollahetki (lahto, sen puuttuessa nollaus/tarkastus tai
@@ -2492,7 +2493,9 @@ void vahaku(LPVOID lpCn)
 #endif
 
 #if defined(SPORTIDENT)
-static int siInHaku;
+// Set by siCenterHaku before the poll thread is started (not by the thread), so that
+// a second poll cannot start in between; cleared by the thread when it ends.
+static volatile LONG siInHaku;
 
 // Finds the leg (osuus) of kilp on which badge is currently active.
 // Same determination logic as tall_etulos (in this file) uses for
@@ -2750,7 +2753,6 @@ static void siVahaku(LPVOID lpCn)
 	__int64 maxTime;
 	FILE *tilaf;
 
-	siInHaku = 1;
 	siParam.buf = httpbuf;
 	siParam.buflen = sizeof(httpbuf);
 	// First poll of this run: continue from the cursor saved today with the
@@ -2840,6 +2842,7 @@ static void siVahaku(LPVOID lpCn)
 				}
 			}
 		}
+	// writeerror_w is called from this worker thread as the EMITHTTP thread (vahaku) does.
 	// Each failure is logged; the message box is shown once when an outage
 	// starts and once when it ends, not at every poll.
 	if (msg[0] && loki)
@@ -2872,7 +2875,9 @@ void siCenterHaku(void)
 		(t - edhaku + DAYTICKS) % DAYTICKS < (siParam.sihakuvali * 182L) / 10L)   // seconds -> biostime ticks (18.2 Hz)
 		return;
 	edhaku = t;
-	_beginthread(siVahaku, 40960, NULL);
+	siInHaku = 1;
+	if ((unsigned long) _beginthread(siVahaku, 40960, NULL) == (unsigned long) -1)
+		siInHaku = 0;
 }
 #endif
 

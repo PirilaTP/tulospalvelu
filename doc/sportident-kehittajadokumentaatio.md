@@ -2,8 +2,10 @@
 
 Tämä dokumentti kuvaa, miten SportIdent (SI) -tuki on kytketty ohjelmaan. Se on tarkoitettu
 ohjelman kehittäjille. Käyttäjille tarkoitetut ohjeet ovat liitteissä
-`docs-site/docs/*/liite_11._srr-dongle_siac-korttien_ajanotto.md` ja
-`liite_12._sportident-korttien_leimantarkastus.md`.
+`docs-site/docs/hkkisawin/liite_11._srr-dongle_siac-korttien_ajanotto.md` ja
+`liite_12._sportident-korttien_leimantarkastus.md` (HkKisaWin, Liite 11 ja 12) sekä
+`docs-site/docs/viestiwin/liite_7._srr-dongle_siac-korttien_ajanotto.md` ja
+`liite_6._sportident-korttien_leimantarkastus.md` (ViestiWin, Liite 7 ja 6).
 
 Tunnetut puutteet on kirjattu erikseen tiedostoon `sportident-tunnetut-rajoitukset.md`.
 
@@ -38,8 +40,10 @@ tietoliikenteen.
 | `include/sitypes.h` | Legacy-protokollan kortti-structit `SI5tp` ja `SI6tp` |
 | `Tp/TpLaitteet.cpp` | Sarjaportin luku: `lue_SI`, `lue_LUKIJA`, `lue_SRRsanomat`, `lue_regnly` |
 | `Hk/HkIV.cpp`, `Juk/VIv.cpp` | `tall_emit`-haara SI-datalle, `siVahaku`, `siParsePunch` (yksilökilpailu ja viesti erikseen) |
-| `Hk/HkEmit.cpp`, `Juk/VEmit.cpp` | Leimojen tarkistus radan mukaan (toistuvat leimat) |
+| `Hk/HkEmit.cpp`, `Juk/VEmit.cpp` | Leimojen tarkistus radan mukaan (toistuvat leimat). SI-säännöt koskevat vain SI-lukijalla luettuja kortteja: `ON_SPORTIDENT_EM(em)` (`emittp.package` = `EMITPKG_SPORTIDENT + r_no`, määritelty `HkDef.h`:ssa ja `VDef.h`:ssa; viestissä `package` asetetaan `Juk/VIv.cpp`:ssä) |
 | `com/gethttp.cpp` | `httphaku`: HTTPS-haku Center-rajapinnasta |
+
+**ViestiLuenta:** `Juk/VEmit.cpp` ja `Juk/vajat.cpp` kuuluvat ViestiLuennan projektiin vasta SI-tuen myötä, koska SI-kortin leimojen käsittely (`tall_emit`, `e_maaliaika`, `tarkista`, `vatulkinta`) tarvitsee ne. Vain ajanottoohjelman tarvitsemat osat (ratojen XML-luku, badge-luettelot, `leimat()`-näyttö) on rajattu pois ehdolla `#if !defined(LUENTA)`. ViestiLuennan aiemmin kääntämä koodi ei muutu. Lohko, jonka ehto oli `MAALI && !LUENTA`, on nyt `MAALI`, koska ViestiLuenta käännetään `MAALI`-valitsimella ja käyttää sen funktioita.
 
 **Käännösyksiköiden reunaehdot:** `SITulkinta.cpp`, `SID3Punch.cpp`, `SICenterJson.cpp` ja
 `EmitBadge.cpp` eivät saa sisällyttää `tputil.h`:ta (se vetää mukaan `windows.h`:n ja

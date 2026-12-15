@@ -3660,7 +3660,9 @@ void etHaku(void)
 #endif
 
 #if defined(SPORTIDENT)
-static int siInHaku;
+// Set by siCenterHaku before the poll thread is started (not by the thread), so that
+// a second poll cannot start in between; cleared by the thread when it ends.
+static volatile LONG siInHaku;
 
 // Kuten tall_etulos: olemassa olevaa maali- tai valiaikaa ei korvata, ellei
 // uusi aika ole uusinaika-rajan sisalla vanhasta. Nain myohassa saapuva
@@ -3850,7 +3852,6 @@ static void siVahaku(LPVOID lpCn)
 	__int64 maxTime;
 	FILE *tilaf;
 
-	siInHaku = 1;
 	siParam.buf = httpbuf;
 	siParam.buflen = sizeof(httpbuf);
 	// First poll of this run: continue from the cursor saved today with the
@@ -3940,6 +3941,7 @@ static void siVahaku(LPVOID lpCn)
 				}
 			}
 		}
+	// writeerror_w is called from this worker thread as the EMITHTTP thread (vahaku) does.
 	// Each failure is logged; the message box is shown once when an outage
 	// starts and once when it ends, not at every poll.
 	if (msg[0] && loki)
@@ -3972,7 +3974,9 @@ void siCenterHaku(void)
 		(t - edhaku + DAYTICKS) % DAYTICKS < (siParam.sihakuvali * 182L) / 10L)   // seconds -> biostime ticks (18.2 Hz)
 		return;
 	edhaku = t;
-	_beginthread(siVahaku, 40960, NULL);
+	siInHaku = 1;
+	if ((unsigned long) _beginthread(siVahaku, 40960, NULL) == (unsigned long) -1)
+		siInHaku = 0;
 }
 #endif
 

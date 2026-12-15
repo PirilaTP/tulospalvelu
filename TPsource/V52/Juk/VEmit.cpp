@@ -65,6 +65,13 @@ void emitva_uusinta(int cn, int tietue);
 void lueRatatiedotUudelleen(void);
 void addemitanal(emittp *em, int uusi);
 int monirata = 2;
+// ViestiLuenta (LUENTA) compiles this file since the SportIdent reader was added: the
+// card-to-punch code (tall_emit in VIv.cpp, e_maaliaika, tarkista, vatulkinta) needs
+// it. Before that VEmit.cpp was not part of ViestiLuenta. The parts that only the
+// timing program uses (course XML reading, badge lists, the leimat() screen) are left
+// out with #if !defined(LUENTA); nothing that ViestiLuenta already compiled has
+// changed. The block that was "MAALI && !LUENTA" is now plain MAALI because
+// ViestiLuenta is built with MAALI and uses those functions.
 int maalileimasin;
 static INT on_kuvio(INT rasti);
 void tarkkilpradat(void);
@@ -1335,7 +1342,7 @@ INT32 e_maaliaika(emittp *em, kilptietue *kilp, INT os)
 		 // ensimmaista (ks. tarkista). Ilman SportIdentia ennallaan.
 		 // siMaaliToistoAlkuun: SITulkinta.cpp, yksikkotestattu. Toistoissa
 		 // koodi on sama, joten radan tarkistus tehdaan kerran.
-		 if (IsSportidentInUse() && (rt->rastiluku < 2 ||
+		 if (ON_SPORTIDENT_EM(em) && (rt->rastiluku < 2 ||
 			oikeakoodi(rt, rt->rastiluku-2, em->ctrlcode[(lk+l)%50], 0) != 1))
 			l = siMaaliToistoAlkuun(em->ctrlcode, 50, lk, l);
 		 if (rt->ennakko >= 0) {
@@ -2178,7 +2185,7 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
 	  // edellinenkin radan rasti hyvaksyy saman koodin (sama rasti kahdesti
 	  // perakkain radalla) - silloin aiempi leima kuuluu sille.
 	  // Ilman SportIdentia (EMIT) toiminta ennallaan.
-	  if (!vapaajarj && i < rt->rastiluku && IsSportidentInUse() &&
+	  if (!vapaajarj && i < rt->rastiluku && ON_SPORTIDENT_EM(em) &&
 		 (i == 0 || oikeakoodi(rt, i-1, em->ctrlcode[j], 0) != 1)) {
 		 // Toistojen alkuun: siToistoAlkuun (SITulkinta.cpp, yksikkotestattu).
 		 // Ohitetut (myohemmat) leimat merkitaan ylimaaraisiksi kuten ennen.
@@ -2188,6 +2195,9 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
 		 if (tulkinta) {
 			for (h = 0; h < nohit; h++) {
 			   tulkinta[ohit[h]] = -(i+1);
+			   // Same counting as the existing code above in this file: start at i and
+			   // control codes 10000-10002 (the HK version in HkEmit.cpp uses i-1 and
+			   // 10000-10001, as its own existing code does).
 			   for (m = i; m >= 0; m--)
 				  if (rt->rastikoodi[m] > 9999 && rt->rastikoodi[m] <= 10002)
 					 tulkinta[ohit[h]]++;

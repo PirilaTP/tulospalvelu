@@ -1103,6 +1103,14 @@ typedef struct {
 	wchar_t kh;
 } emiterotp;
 
+// emittp.package of cards read by a SportIdent reader (LID_SPORTIDENT):
+// EMITPKG_SPORTIDENT + r_no, as in HkDef.h. The source of a punch record is
+// thus known per card, so the SportIdent rules in VEmit.cpp do not apply to
+// Emit cards read in the same competition.
+#define EMITPKG_SPORTIDENT 30000000L
+#define ON_SPORTIDENT_EM(em) ((em)->package >= (UINT32) EMITPKG_SPORTIDENT && \
+	(em)->package < (UINT32) EMITPKG_SPORTIDENT + 1000000L)
+
 class emittp {
    public:
    UINT32 package;

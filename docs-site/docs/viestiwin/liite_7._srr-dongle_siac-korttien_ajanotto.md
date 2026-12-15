@@ -12,7 +12,7 @@ ja välittää tietokoneelle virtuaalisen sarjaportin kautta.
 SRR-dongle vastaanottaa vain Air+-radioleimauksia, eli se toimii vain
 SIAC-korttien kanssa. Muut SportIdent-kortit (SI5, SI6, SI8, SI9, SI10, SI11,
 pCard, tCard) eivät lähetä radioleimauksia; niiden leimat luetaan
-SI-lukija-asemalla (kts. [Liite 6](liite_12._sportident-korttien_leimantarkastus.md)).
+SI-lukija-asemalla (kts. [Liite 6](liite_6._sportident-korttien_leimantarkastus.md)).
 
 #### A7.2 Laitteiston kytkentä
 

@@ -13,7 +13,7 @@ SIAC-kortti (SportIdent Air+) tukee kahta eri tiedonsiirtotapaa:
 - Ei vaadi fyysistä kontaktia.
 - SRR-dongle vastaanottaa nämä lähetykset (D3-viesti).
 - Käytetään **ajanottoon** kilpailun aikana.
-- Kts. [Liite 7](liite_11._srr-dongle_siac-korttien_ajanotto.md).
+- Kts. [Liite 7](liite_7._srr-dongle_siac-korttien_ajanotto.md).
 
 **Perusprotokolla (kontakti/induktio)**
 

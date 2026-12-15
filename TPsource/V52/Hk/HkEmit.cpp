@@ -2197,6 +2197,9 @@ INT tarkista(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1)
 		 if (tulkinta) {
 			for (h = 0; h < nohit; h++) {
 			   tulkinta[ohit[h]] = -(i+1);
+			   // Same counting as the existing code above in this file: start at i-1 and
+			   // control codes 10000-10001 (the relay version in VEmit.cpp uses i and
+			   // 10000-10002, as its own existing code does).
 			   for (m = i-1; m >= 0; m--)
 				  if (rt->rastikoodi[m] > 9999 && rt->rastikoodi[m] < 10002)
 					 tulkinta[ohit[h]]++;
