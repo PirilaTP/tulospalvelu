@@ -371,8 +371,9 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 		res.response.status = 204;
 		baseHeaders(res.response, &req);
 		if (originAllowed(*req.header("Origin"))) {
-			res.response.setHeader("Access-Control-Allow-Methods", "GET, HEAD");
-			res.response.setHeader("Access-Control-Allow-Headers", "Authorization, X-Api-Key, If-None-Match");
+			res.response.setHeader("Access-Control-Allow-Methods", "GET, HEAD, POST, DELETE");
+			res.response.setHeader("Access-Control-Allow-Headers",
+				"Authorization, X-Api-Key, If-None-Match, If-Match, Content-Type");
 			res.response.setHeader("Access-Control-Max-Age", "600");
 		}
 		logRequest(res, nowMs, 204, client + " OPTIONS " +
@@ -586,6 +587,17 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 					res.response.setHeader("Cache-Control", "no-store");
 					break;
 				}
+				case R_V1_COMPETITOR_DNS:
+				case R_V1_COMPETITOR_DNS_CLEAR:
+				case R_V1_COMPETITOR_OPEN:
+				case R_V1_TEAM_LEG_DNS:
+				case R_V1_TEAM_LEG_DNS_CLEAR:
+				case R_V1_TEAM_LEG_OPEN:
+					handleDns(res, req, r, m, a, client, nowMs, utcOffsetMin);
+					break;
+				case R_V1_DNS_BATCH:
+					handleDnsBatch(res, req, a, client, nowMs, utcOffsetMin);
+					break;
 				case R_V1_STATUS_CONNECTIONS: {
 					// Data transfer links (V-STA-4) and the link check of data
 					// entry (decision 151).
@@ -827,6 +839,219 @@ void RestService::writeEnvelope(JsonWriter &w, long long version, long long nowM
 		w.fieldNull("last_update_age_s");
 	}
 	w.endObject();
+}
+
+// ---------------------------------------------------------------------
+// Data entry (phase 5, batch 2).
+
+// Most entries in one POST /api/v1/dns (V-SYO-11).
+static const size_t DNS_BATCH_MAX = 500;
+
+// A path number: digits only, 1..max.
+static int pathNumber(const std::string *s, size_t maxDigits)
+{
+	if (!s || s->empty() || s->size() > maxDigits)
+		return 0;
+	int v = 0;
+	for (size_t i = 0; i < s->size(); i++) {
+		if ((*s)[i] < '0' || (*s)[i] > '9')
+			return 0;
+		v = v * 10 + ((*s)[i] - '0');
+	}
+	return v;
+}
+
+void RestService::auditFail(AuditEntry &e, const std::string &error, int status, int utcOffsetMin)
+{
+	e.status = status;
+	e.result = error;
+	e.changed = false;
+	audit_.add(e, utcOffsetMin);
+}
+
+bool RestService::entryGate(ServiceResult &res, const HttpRequest &req, const AuthResult &a,
+	EntryOp op, bool force, AuditEntry &audit, int utcOffsetMin)
+{
+	EntryRights rights;
+	rights.roles = a.roles;
+	rights.ops = a.entryOps;
+	rights.force = a.entryForce;
+	EntryCheck c = checkEntryRights(cfg_.entry, rights, op, force);
+	if (c.ok() && (!data_ || !data_->ready()))
+		c = EntryCheck::fail(503, "not_ready", "Competition data is not loaded yet.");
+	if (c.ok())
+		c = upstream().check;
+	if (c.ok())
+		return true;
+	sendError(res, &req, c.status, c.error, c.message);
+	if (c.status == 503)
+		res.response.setHeader("Retry-After", "5");
+	auditFail(audit, c.error, c.status, utcOffsetMin);
+	return false;
+}
+
+void RestService::handleDns(ServiceResult &res, const HttpRequest &req, const RouteDef &r,
+	const RouteMatch &m, const AuthResult &a, const std::string &client, long long nowMs,
+	int utcOffsetMin)
+{
+	bool relay = r.id == R_V1_TEAM_LEG_DNS || r.id == R_V1_TEAM_LEG_DNS_CLEAR ||
+		r.id == R_V1_TEAM_LEG_OPEN;
+	EntryRequest e;
+	e.op = ENTRY_DNS;
+	e.action = (r.id == R_V1_COMPETITOR_DNS || r.id == R_V1_TEAM_LEG_DNS) ? ENTRY_SET : ENTRY_CLEAR;
+	e.bib = pathNumber(m.param("bib"), 5);
+	e.leg = relay ? pathNumber(m.param("leg"), 3) : 0;
+
+	AuditEntry audit;
+	audit.timeMs = nowMs;
+	audit.clientId = a.clientId;
+	audit.client = client;
+	audit.operation = e.action == ENTRY_SET ? "dns" : "open";
+	audit.method = req.method;
+	audit.path = req.path;
+	audit.bib = e.bib;
+	audit.leg = e.leg;
+
+	EntryBody body;
+	EntryCheck c = parseEntryBody(req.body, 0, body);
+	audit.reason = body.reason;
+	const std::string *qf = req.param("force");
+	if (c.ok() && qf) {
+		if (*qf == "true")
+			body.force = true;
+		else if (*qf != "false")
+			c = EntryCheck::fail(400, "invalid_parameter", "force must be true or false.");
+	}
+	audit.force = body.force;
+	if (!c.ok()) {
+		sendError(res, &req, c.status, c.error, c.message);
+		auditFail(audit, c.error, c.status, utcOffsetMin);
+		return;
+	}
+	if (!entryGate(res, req, a, ENTRY_DNS, body.force, audit, utcOffsetMin))
+		return;
+	if (e.bib == 0 || (relay && e.leg == 0)) {
+		const char *code = e.bib == 0 ? (relay ? "team_not_found" : "competitor_not_found") : "leg_not_found";
+		sendError(res, &req, 404, code, e.bib == 0 ? "Unknown bib." : "Unknown leg.");
+		auditFail(audit, code, 404, utcOffsetMin);
+		return;
+	}
+	e.force = body.force;
+	const std::string *im = req.header("If-Match");
+	if (im) {
+		e.hasIfMatch = true;
+		e.ifMatch = *im;
+	}
+
+	EntryOutcome o = data_->enter(e);
+	audit.oldValue = o.oldValue;
+	audit.newValue = o.newValue;
+	audit.changed = o.changed;
+	audit.status = o.check.status;
+	audit.result = o.check.ok() ? std::string("ok") : o.check.error;
+	audit_.add(audit, utcOffsetMin);
+
+	if (!o.found || (!o.check.ok() && o.check.status != 409)) {
+		sendError(res, &req, o.check.status, o.check.error, o.check.message);
+		if (o.check.status == 503)
+			res.response.setHeader("Retry-After", "5");
+	}
+	else {
+		// The DNS contract's body (V-SYO-22); a 409 adds the error code
+		// (decision 149).
+		JsonWriter w;
+		w.beginObject().field("kilpno", e.bib).field("bib", e.bib);
+		if (relay)
+			w.field("leg", e.leg);
+		w.field("name", o.name).field("status", o.status).field("changed", o.changed)
+			.field("message", o.message);
+		if (!o.check.ok())
+			w.field("error", o.check.error);
+		w.endObject();
+		sendJson(res, req, w.str());
+		res.response.status = o.check.status;
+	}
+	res.response.setHeader("Cache-Control", "no-store");
+	if (!o.etag.empty())
+		res.response.setHeader("ETag", o.etag);
+	if (o.changed)
+		res.log.push_back("entry " + client + " " + audit.operation + " bib=" + itos(e.bib) +
+			(relay ? " leg=" + itos(e.leg) : std::string()) +
+			(a.clientId.empty() ? std::string() : " client=" + a.clientId) + " " + o.oldValue +
+			" -> " + o.newValue);
+}
+
+void RestService::handleDnsBatch(ServiceResult &res, const HttpRequest &req, const AuthResult &a,
+	const std::string &client, long long nowMs, int utcOffsetMin)
+{
+	AuditEntry audit;
+	audit.timeMs = nowMs;
+	audit.clientId = a.clientId;
+	audit.client = client;
+	audit.operation = "dns";
+	audit.method = req.method;
+	audit.path = req.path;
+
+	std::vector<DnsBatchItem> items;
+	EntryBody body;
+	EntryCheck c = parseDnsBatch(req.body, app_.relay, DNS_BATCH_MAX, items, body);
+	audit.reason = body.reason;
+	audit.force = body.force;
+	if (!c.ok()) {
+		sendError(res, &req, c.status, c.error, c.message);
+		auditFail(audit, c.error, c.status, utcOffsetMin);
+		return;
+	}
+	if (!entryGate(res, req, a, ENTRY_DNS, body.force, audit, utcOffsetMin))
+		return;
+
+	JsonWriter w;
+	w.beginObject().field("generated", isoTime(nowMs, utcOffsetMin))
+		.field("total", (long long)items.size());
+	int changed = 0, failed = 0;
+	w.key("results").beginArray();
+	for (size_t i = 0; i < items.size(); i++) {
+		EntryRequest e;
+		e.op = ENTRY_DNS;
+		e.action = ENTRY_SET;
+		e.bib = items[i].bib;
+		e.leg = items[i].leg;
+		e.force = body.force;
+		EntryOutcome o = data_->enter(e);
+		AuditEntry ai = audit;
+		ai.bib = e.bib;
+		ai.leg = e.leg;
+		ai.oldValue = o.oldValue;
+		ai.newValue = o.newValue;
+		ai.changed = o.changed;
+		ai.status = o.check.status;
+		ai.result = o.check.ok() ? std::string("ok") : o.check.error;
+		audit_.add(ai, utcOffsetMin);
+		if (o.changed)
+			changed++;
+		if (!o.check.ok())
+			failed++;
+
+		w.beginObject().field("bib", e.bib);
+		if (app_.relay)
+			w.field("leg", e.leg);
+		w.field("http_status", o.check.status).field("changed", o.changed);
+		if (o.found)
+			w.field("name", o.name).field("status", o.status);
+		else
+			w.fieldNull("name").fieldNull("status");
+		if (o.check.ok())
+			w.fieldNull("error");
+		else
+			w.field("error", o.check.error);
+		w.field("message", o.found ? o.message : o.check.message);
+		w.endObject();
+	}
+	w.endArray().field("changed", changed).field("failed", failed).endObject();
+	sendJson(res, req, w.str());
+	res.response.setHeader("Cache-Control", "no-store");
+	res.log.push_back("entry " + client + " dns batch=" + itos((long long)items.size()) +
+		" changed=" + itos(changed) + (a.clientId.empty() ? std::string() : " client=" + a.clientId));
 }
 
 void RestService::finishDocument(ServiceResult &res, const HttpRequest &req, const DocOutcome &o)

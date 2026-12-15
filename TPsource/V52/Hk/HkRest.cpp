@@ -601,6 +601,7 @@ public:
 		ctx.ownRecords = datf2.numrec;
 		return true;
 	}
+	EntryOutcome enter(const EntryRequest &r);
 	bool queryEvents(const EventQuery &q, EventQueryResult &out)
 	{
 		EventLog *log = hkEventLog;
@@ -618,6 +619,111 @@ public:
 	SnapshotRef model;   // between prepare() and done(); requests are serialised
 	int modelRow;
 };
+
+// ---------------------------------------------------------------------
+// Data entry (phase 5, batch 2; V-VKA-4, V-ARK-6).
+
+// ETag of a record from its stored form (kilptietue::pack, V-SYO-5): any
+// change from any source changes it. buf is allocated by the caller
+// outside the locks, kilpparam.kilprecsize bytes or more.
+std::string hkRecordEtag(kilptietue &k, std::string &buf)
+{
+	memset(&buf[0], 0, buf.size());
+	k.pack(&buf[0]);
+	return recordEtag(buf.substr(0, (size_t)kilpparam.kilprecsize));
+}
+
+// The facts of decideDns from competitor record d in the active stage.
+DnsFacts hkDnsFacts(kilptietue &k, int d)
+{
+	DnsFacts f;
+	f.status = (char)k.tark(k_pv);
+	f.finish = k.p_aika(0) != 0;
+	int srj = k.Sarja();
+	int nva = srj >= 0 && srj < sarjaluku ? Sarjat[srj].valuku[k_pv] : 0;
+	if (nva > VALUKU)
+		nva = VALUKU;
+	for (int i = 1; i <= nva && !f.splits; i++)
+		f.splits = k.p_aika(i) != 0;
+	// An actual start differs from the drawn one only with a start gate or
+	// a start punch (hiihtolahto, SI-2); without it tallenna copies the
+	// drawn time to va[0].
+	INT32 actual = k.pv[k_pv].va[0].vatulos;
+	f.started = pvparam[k_pv].hiihtolahto > 0 && actual != TMAALI0 && actual != k.pv[k_pv].tlahto;
+	f.cardRead = emitjarr[0] && emitjarr[0][d] >= 0;
+	return f;
+}
+
+// Lock -> GETREC -> state and If-Match -> set_tark -> tallenna (kielto -1:
+// no dialogs, the change is sent as a change of this computer).
+// The objects that allocate are made before the lock (V-SUO-1).
+EntryOutcome HkData::enter(const EntryRequest &r)
+{
+	EntryOutcome o;
+	if (r.op != ENTRY_DNS) {
+		o.check = EntryCheck::fail(501, "not_implemented", "This operation is not implemented yet.");
+		return o;
+	}
+	kilptietue k;
+	wchar_t nb[LSNIMI + LENIMI + 4];
+	std::string buf((size_t)kilpparam.kilprecsize + 64, '\0');
+
+	rest::CsGuard lk30(&tall_CriticalSection);
+	if (vaiheenvaihto) {
+		lk30.release();
+		o.check = EntryCheck::fail(503, "not_ready", "The stage is being changed.");
+		return o;
+	}
+	int d = 0, srj = -1;
+	if (r.bib >= minkilpno && r.bib <= maxkilpno)
+		d = getpos(r.bib);
+	if (d > 0 && d < nrec) {
+		rest::CsGuard lk31(&kilpdat_CriticalSection);
+		srj = hkSeurantaSarja(kilparr[d]);
+		lk31.release();
+	}
+	if (srj < 0) {
+		lk30.release();
+		o.check = EntryCheck::fail(404, "competitor_not_found", "Unknown competitor.");
+		return o;
+	}
+	k.GETREC(d);
+	o.found = true;
+	o.etag = hkRecordEtag(k, buf);
+	k.nimi(nb, LSNIMI + LENIMI + 2, false);
+	o.name = utf8FromWide(nb);
+	DnsFacts f = hkDnsFacts(k, d);
+	o.status = std::string(1, f.status);
+	o.oldValue = o.status;
+	o.newValue = o.status;
+	EntryCheck im = checkIfMatch(r.hasIfMatch ? &r.ifMatch : 0, o.etag, false);
+	if (!im.ok()) {
+		lk30.release();
+		o.check = im;
+		o.message = im.message;
+		return o;
+	}
+	DnsDecision dd = decideDns(r.action, f, r.force);
+	o.check = dd.check;
+	o.message = dd.message;
+	if (!dd.change) {
+		lk30.release();
+		return o;
+	}
+	k.set_tark((wchar_t)dd.newStatus, k_pv);
+	k.tallenna(d, 0, -1, 0, 0);
+	k.GETREC(d);
+	o.status = std::string(1, (char)k.tark(k_pv));
+	o.newValue = o.status;
+	o.etag = hkRecordEtag(k, buf);
+	lk30.release();
+	o.changed = o.newValue != o.oldValue;
+	if (o.newValue[0] != dd.newStatus) {
+		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
+		o.message = o.check.message;
+	}
+	return o;
+}
 
 // Class names, date and decimals of the events (passings, WebSocket).
 void HkData::eventContext(PassingsContext &c)

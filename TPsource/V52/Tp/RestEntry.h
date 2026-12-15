@@ -126,6 +126,90 @@ LinkVerdict judgeLinks(const std::vector<LinkSample> &links, const LinkContext &
 // "connections": [...] of GET /api/v1/status/connections (V-STA-4).
 void writeConnections(JsonWriter &w, const std::vector<LinkSample> &links);
 
+// Phase 5 batch 2: one entry on one record, done by the adapter under the
+// program's lock (V-VKA-4, V-ARK-6: lock -> GETREC -> change -> tallenna).
+enum EntryAction {
+	ENTRY_SET = 0,      // dns: mark not started
+	ENTRY_CLEAR = 1     // dns: back to open (DELETE .../dns, POST .../open)
+};
+
+struct EntryRequest {
+	EntryOp op;
+	EntryAction action;
+	int bib;
+	int leg;                 // relay leg, 1-based; 0 = individual
+	bool force;
+	bool hasIfMatch;
+	std::string ifMatch;     // the If-Match header when hasIfMatch
+	EntryRequest() : op(ENTRY_DNS), action(ENTRY_SET), bib(0), leg(0), force(false),
+		hasIfMatch(false) {}
+};
+
+struct EntryOutcome {
+	EntryCheck check;        // 200, or the error (a 409 keeps the record fields)
+	bool found;              // the record exists: name and status are set
+	std::string name;        // UTF-8
+	std::string status;      // status code after the request: "E", "-", ...
+	bool changed;
+	std::string oldValue;    // as written to the audit log
+	std::string newValue;
+	std::string message;     // for the answer (the DNS contract's message)
+	std::string etag;        // record ETag after the request; "" = none
+	EntryOutcome() : found(false), changed(false) {}
+};
+
+// What decides a DNS request (V-SYO-1, -2, -4, -22, -25; K27): the status
+// of the competitor or leg in the active stage and the signs that it has
+// started.
+struct DnsFacts {
+	char status;             // '-' open, 'E' not started, other: decided
+	bool finish;             // finish time or result
+	bool splits;             // a split time
+	bool started;            // an actual start time that differs from the drawn one
+	bool cardRead;           // the card has been read
+	DnsFacts() : status('-'), finish(false), splits(false), started(false), cardRead(false) {}
+};
+
+struct DnsDecision {
+	EntryCheck check;        // 200, or 409 state_conflict
+	bool change;             // set newStatus and save
+	char newStatus;
+	std::string message;     // Finnish, as in the DNS contract (decision 149)
+	DnsDecision() : change(false), newStatus('-') {}
+};
+
+// ENTRY_SET: 'E' already -> 200 unchanged; open (status '-' and no finish,
+// split, actual start or read card) -> 'E'; otherwise 409 state_conflict,
+// or 'E' with force. ENTRY_CLEAR: '-' already -> 200 unchanged; 'E' -> '-'
+// always (K27); any other status -> 409 (force does not reopen a decided
+// status).
+DnsDecision decideDns(EntryAction action, const DnsFacts &f, bool force);
+
+// Common fields of an entry body: {"reason": "...", "force": true}. An
+// empty body is allowed (the DNS app sends none). 400 invalid_body for
+// invalid JSON, a body that is not an object, a wrong type, an unknown
+// member or a reason over 200 bytes. extraMembers: other allowed member
+// names, NULL-terminated, or NULL.
+struct EntryBody {
+	std::string reason;
+	bool force;
+	EntryBody() : force(false) {}
+};
+EntryCheck parseEntryBody(const std::string &body, const char *const *extraMembers,
+	EntryBody &out);
+
+// POST /api/v1/dns (V-SYO-11): {"entries": [101, {"bib": 12, "leg": 2}],
+// "reason": "..."}. A number is a bib; a leg is required in a relay and
+// not allowed in an individual competition. 400 invalid_body for a wrong
+// form or a duplicate, 422 too_many_entries over maxEntries.
+struct DnsBatchItem {
+	int bib;
+	int leg;
+	DnsBatchItem() : bib(0), leg(0) {}
+};
+EntryCheck parseDnsBatch(const std::string &body, bool relay, size_t maxEntries,
+	std::vector<DnsBatchItem> &items, EntryBody &common);
+
 #pragma pack(pop)
 
 // ETag of a record for If-Match (V-SYO-5): derived from the stored bytes

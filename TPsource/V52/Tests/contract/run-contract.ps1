@@ -8,6 +8,9 @@
 #
 # 1. Tests/load/GenerateLoadData.java writes a small competition folder
 #    (%LOCALAPPDATA%\tulospalvelu-dev\contract\<domain>).
+#    The script adds data entry to its restapi.xml (phase 5): entry.enabled,
+#    entry.source = primary (no main computer to check), DNS only, and a key
+#    with the role entry and without force.
 # 2. HkKisaWin or ViestiWin (TPexe) opens it with RESTAPI=1 (port 8080).
 # 3. contract.py checks every operation directly on 127.0.0.1:8080.
 # 4. The proxy package (proxy/tools/paketoi.py) runs in Caddy on
@@ -40,6 +43,7 @@ $v52 = Resolve-Path (Join-Path $here '..\..')
 $repo = Resolve-Path (Join-Path $v52 '..\..')
 $opsKey = 'load-test-operations'   # written into restapi.xml by GenerateLoadData.java
 $safetyKey = 'load-test-safety'
+$entryKey = 'contract-test-entry'
 
 if (-not $JBang) {
 	$c = Get-Command jbang -ErrorAction SilentlyContinue
@@ -112,6 +116,13 @@ $data = Join-Path $DataRoot $Domain
 $rc = Invoke-Native $JBang @((Join-Path $v52 'Tests\load\GenerateLoadData.java'), '--domain', $Domain, '--variant', 'many',
 	'--count', $Count, '--out', $data)
 if ($rc -ne 0) { throw "GenerateLoadData failed" }
+$xmlPath = Join-Path $data 'restapi.xml'
+$sha = [Security.Cryptography.SHA256]::Create()
+$entryHash = (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($entryKey)) | ForEach-Object { $_.ToString('x2') }) -join '')
+$xml = [IO.File]::ReadAllText($xmlPath)
+$xml = $xml.Replace('</auth>', "  <key client_id=`"contract-entry`" description=`"Contract test data entry`" sha256=`"$entryHash`" roles=`"entry`"/>`n  </auth>")
+$xml = $xml.Replace('</restapi>', "  <entry enabled=`"yes`" source=`"primary`" operations=`"dns`"/>`n</restapi>")
+[IO.File]::WriteAllText($xmlPath, $xml, (New-Object Text.UTF8Encoding($false)))
 New-Item -ItemType Directory -Force (Join-Path $here 'results') | Out-Null
 
 $program = $null
@@ -145,7 +156,8 @@ try {
 	foreach ($p in $profiles) {
 		$report = Join-Path $here ("results\{0}-{1}-{2}.md" -f $Label, $Domain, $p.Name)
 		$r = Invoke-Native $Python @('-I', (Join-Path $here 'contract.py'), '--base', $p.Base, '--domain', $Domain,
-			'--safety-key', $safetyKey, '--ops-key', $opsKey, '--profile', $p.Name, '--report', $report)
+			'--safety-key', $safetyKey, '--ops-key', $opsKey, '--entry-key', $entryKey, '--profile', $p.Name,
+			'--report', $report)
 		Write-Host "report: $report"
 		if ($r -ne 0) { $rc = 1 }
 	}

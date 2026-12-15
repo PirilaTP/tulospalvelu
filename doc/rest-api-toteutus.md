@@ -33,7 +33,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
-| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5). |
+| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6). |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -3622,6 +3622,145 @@ Testit:
 - Ei vielä ajettu: yhteystilaa oikealla UDP- tai TCP-yhteydellä kahden koneen välillä.
   Hylätyn avaussanoman tapausta ei voi ajaa ydintestinä, koska `tark_alku` avaa silloin
   kyselyikkunan.
+
+### 13.6 Erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus
+
+Tehty 2026-12-15 (laji A, haaran `feature/rest-api-phase5` työkopio).
+
+**Yhteinen syöttöputki (erän 1 loppuosa).** Jokainen syöttöpyyntö kulkee palvelussa
+(`Tp/RestService.cpp`) samassa järjestyksessä:
+1. Reitti, avain ja rooli `entry` (401/403), kuten muissakin reiteissä.
+2. Runko: tyhjä tai JSON-olio, jossa `reason` (enintään 200 tavua) ja `force`, muuten 400
+   `invalid_body`. `force` voi tulla myös kyselyparametrina `force=true`.
+3. `entryGate`:
+   - oikeudet `checkEntryRights` (403 `entry_disabled`, `operation_not_allowed`,
+     `force_not_allowed`);
+   - tiedot ladattu (503 `not_ready`);
+   - yhteys pääkoneeseen `upstream()` (503 `stale_replica` tai `stage_mismatch`, ratkaisu 151).
+4. Sovittimen `enter` (`DataProvider`, uusi):
+   - `tall_CriticalSection` → `GETREC` → tilan ja `If-Match`in tarkistus lukon sisällä luetusta
+     tietueesta (V-VKA-4 b, c) → muutos → `tallenna(d, 0, -1, 0, 0)` (HK) tai
+     `Tallenna(d, 0, -1, 0, 0)` (viesti);
+   - tietue luetaan tallennuksen jälkeen uudelleen, ja vastaus kertoo tallennetun tilan;
+   - jos tila ei tallentunut, vastaus on 500 `not_saved`.
+5. Audit-rivi jokaisesta pyynnöstä, joka läpäisi roolitarkistuksen, myös hylätystä (V-SYO-8).
+6. Vastaus `Cache-Control: no-store` ja `ETag`, joka on tietueen ETag tallennuksen jälkeen.
+
+Tietueen ETag (V-SYO-5) lasketaan tallennusmuodosta:
+- HK: `kilptietue::pack`;
+- viesti: pakattu tietue `kilparr`issa.
+
+Muutos mistä tahansa lähteestä muuttaa siis ETagin.
+
+Tapahtumat (V-SYO-9) syntyvät ilman omaa koodia: `tallenna` kutsuu jo vaiheessa 2 lisättyä
+`restTallennus`-koukkua, joka julkaisee `status`-tapahtuman tilan muuttuessa.
+
+**Reitit:**
+
+| Reitti | Toiminto |
+|---|---|
+| `POST /api/v1/competitors/{bib}/dns` | HK: ei lähtenyt (`set_tark(L'E', k_pv)`) |
+| `DELETE /api/v1/competitors/{bib}/dns`, `POST /api/v1/competitors/{bib}/open` | HK: takaisin avoimeksi |
+| `POST /api/v1/teams/{bib}/legs/{leg}/dns` | viesti: osuuden juoksija ei lähtenyt (`SetTark(os, 'E')`) |
+| `DELETE /api/v1/teams/{bib}/legs/{leg}/dns`, `POST /api/v1/teams/{bib}/legs/{leg}/open` | viesti: takaisin avoimeksi |
+| `POST /api/v1/dns` | erätoiminto, HK ja viesti (V-SYO-11) |
+
+Toiminnon nimi on oikeuksissa `dns` kaikille reiteille. Audit-lokissa palautus näkyy toimintona
+`open`.
+
+**DNS-sovelluksen sopimus (V-SYO-22, K29).** Vastauksen runko on haaran sopimuksen mukainen:
+`kilpno`, `name`, `status`, `changed` ja `message` (suomeksi). Lisäksi rungossa on `bib`, ja
+viestissä `leg`. 409-vastauksessa on sama runko ja lisäksi `error: "state_conflict"`
+(ratkaisu 149). Muut virheet noudattavat V-SYO-24:ää.
+
+**Ero haaran toteutukseen (V-SYO-25).** Haara pitää kilpailijaa avoimena, kun tila on avoin
+eikä maaliaikaa tai sijaa ole. Rajapinta hylkää ei lähtenyt -merkinnän (409) lisäksi, jos
+kilpailijalla on:
+- väliaika;
+- toteutunut lähtöaika, joka poikkeaa arvotusta (vain lähtöportti- tai lähtöleimakilpailussa
+  `hiihtolahto`; muuten `tallenna` kopioi arvotun ajan toteutuneeksi, eikä eroa voi nähdä);
+- luettu kortti (emit-hakemisto).
+
+Viestin osuudelle lähtöaikaa ei tarkisteta, koska juoksija lähtee vaihdosta.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+153. **Avoimeksi palautuksen tila.**
+     - `E` palautetaan avoimeksi aina (K27).
+     - Jo avoin (`-`) antaa 200 ja `changed: false`, vaikka kilpailijalla olisi aikoja. Haara
+       vastaa tässä tapauksessa 409, jos kilpailijalla on tulos. Tila on kuitenkin jo avoin,
+       joten palautettavaa ei ole.
+     - Muut tilat (esim. `H`, `K`, `T`) antavat 409, eikä `force` ohita tätä: palautus ei ole
+       yleinen tilan nollaus.
+     - `force` ohittaa vain ei lähtenyt -merkinnän tarkistuksen (V-SYO-4), ja sekin vaatii avaimen
+       oikeuden `entry_force` ja asetuksen `entry.allow_force`.
+154. **Viestin osuus.**
+     - `{leg}` on joukkueen osuus (1-pohjainen, `yosuus + 1`), kuten lukureiteissä. Juoksija on
+       osuuden ensimmäinen juoksija `aosuus[yos] + 1`.
+     - Jos osuudella on useita rinnakkaisia juoksijoita (`nosuus > 1`), vastaus on 422
+       `parallel_leg`. Rinnakkaisjuoksijan valinta jää myöhemmäksi.
+     - Viestiin tehtiin myös palautusreitit `DELETE …/dns` ja `POST …/open`, vaikka V-SYO-1
+       mainitsee vain merkinnän. Muuten myöhästyneen juoksijan merkintää ei voisi perua
+       rajapinnan kautta.
+155. **Erätoiminto `POST /api/v1/dns`.**
+     - Runko: `{"entries": [101, {"bib": 12, "leg": 2}], "reason": "…", "force": false}`.
+       Numero on kilpailijanumero. Viestissä osuus on pakollinen, ja henkilökilpailussa se on
+       kielletty.
+     - Enintään 500 riviä (422 `too_many_entries`). Toistuva rivi antaa 400.
+     - Oikeudet, tiedot ja yhteys tarkistetaan kerran ennen ensimmäistä riviä. Jokainen rivi
+       tallennetaan ja kirjataan audit-lokiin erikseen.
+     - Vastaus on 200, ja rivikohtaisessa tuloksessa on `http_status`, `changed`, `name`,
+       `status`, `error` ja `message`. Lisäksi vastauksessa ovat yhteenvedot `changed` ja `failed`.
+156. **`If-Match` ja ETag DNS-reiteillä.**
+     - `If-Match` on DNS-reiteillä vapaaehtoinen. DNS-sovellus ei lähetä sitä, ja toiminto on
+       idempotentti, joten ristiriita näkyy tilana. Annettu `If-Match` tarkistetaan (412).
+     - Tietueen ETag saadaan tässä erässä syöttövastauksista. `GET /api/v1/competitors/{bib}`
+       antaa yhä lukumallin ETagin, joka on eri arvo.
+     - Erässä 3, jossa uusi lähtöaika vaatii `If-Match`in, tietueen ETag lisätään myös
+       lukuvastaukseen.
+157. **Viestit ja kieli.** `message` on suomeksi kuten haaran sopimuksessa, koska DNS-sovellus
+     näyttää sen lähdön toimitsijalle. `error` ja muiden virheiden `message` ovat englanniksi kuten
+     muualla rajapinnassa.
+
+Testit:
+- REST-testit: uusi `Tests/rest/RestDnsTest.cpp`:
+  - päätöslogiikka `decideDns`;
+  - rungon ja erän jäsennys;
+  - palvelun putki valesovittimella: sopimuksen runko, 409, 404, oikeudet ja niiden järjestys,
+    yhteystarkistus, `If-Match`, viestin reitit ja alueet, erätoiminto, audit-rivit ja CORS.
+- OpenAPI: 7 uutta operaatiota (`markCompetitorDns`, `clearCompetitorDns`, `reopenCompetitor`,
+  `markLegDns`, `clearLegDns`, `reopenLeg`, `markDnsBatch`), skeemat `EntryBody`, `DnsResult`,
+  `DnsBatchRequest` ja `DnsBatchResult`, uudet vastaukset `EntryForbidden`, `DnsConflict`,
+  `PreconditionFailed`, `EntryUnprocessable`, `EntryNotSaved` ja `EntryUnavailable`.
+- Sopimustesti (`Tests/contract`, uusi `--entry-key`):
+  - `run-contract.ps1` lisää testikilpailun `restapi.xml`:ään asetukset `entry.enabled`,
+    `entry.source = primary` ja syöttöavaimen;
+  - DNS merkitään ja palautetaan oikeassa ohjelmassa sen omalla tallennuspolulla, ja 409, 412,
+    400, 401, 403 ja 404 tarkistetaan;
+  - lopuksi jokainen kilpailija palautetaan alkutilaan.
+- CORS: esikyselyn sallitut metodit ovat nyt `GET, HEAD, POST, DELETE`, ja sallituissa
+  otsakkeissa ovat myös `If-Match` ja `Content-Type`.
+
+Tulokset:
+
+| Testi | Tulos |
+|---|---|
+| REST, g++ kolmella tavalla (tavallinen, ASan/UBSan, Windows-tyypit) | 293/293 |
+| REST, MSVC `RestTest` | 314/314, ei uusia varoituksia |
+| Kuvaukset (`kuvaukset.py tuota`, `tarkista`) | OK |
+| GUI-käännös (bcc32), HkKisaWin ja ViestiWin | onnistui, ei varoituksia REST-yksiköistä |
+| Sopimustesti HK, suoraan ja Caddyn kautta | 84 pyyntöä, 39 operaatiota, ei epäonnistumisia eikä varoituksia |
+| Sopimustesti viesti, suoraan ja Caddyn kautta | 97 pyyntöä, 46 operaatiota, ei epäonnistumisia eikä varoituksia |
+
+Sopimustestissä merkintä tallentui oikeassa ohjelmassa `tallenna`-polulla. Se palautui avoimeksi,
+ja välityspalvelimen kautta ajettu toinen kierros löysi saman kilpailijan uudelleen avoimena.
+
+Ei ajettu:
+- konsoliohjelmia, koska erä ei muuttanut niiden lähteitä;
+- syöttöä kahden koneen välillä (rajapintakone ja pääkone), joten sanoman perillemenoa
+  pääkoneelle ei ole vielä nähty;
+- `status`-tapahtuman näkymistä WebSocketissa syötön jälkeen. Tapahtuma tulee olemassa olevasta
+  koukusta, mutta sitä ei testattu erikseen.
 
 Sivuhuomio: epicin #97 vaiheen 4 tehtävälistassa Tilanne-ikkunan siirto lukumalliin (V-VM-11) on
 merkitty tehdyksi. Issuen #117 mukaan se kuitenkin jätettiin pois vaiheesta 4 (päätös 12.4/6).

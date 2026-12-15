@@ -30,6 +30,12 @@ is already running:
 python -I contract.py --base http://127.0.0.1:8080 --domain hk --safety-key K --ops-key K
 ```
 
+Data entry (phase 5) is checked only with `--entry-key K` (a key with the role `entry`). It changes
+the competition: DNS is marked and reopened through the program's own save path. The run returns
+every competitor it touched to its first state. `run-contract.ps1` writes `entry.enabled`,
+`entry.source = primary` and such a key into the test competition's `restapi.xml`. Do not use it
+against a real competition.
+
 ## Checks
 
 - The program serves the same `openapi.json` as `doc/api/gen/` (the validated one), and
@@ -39,5 +45,8 @@ python -I contract.py --base http://127.0.0.1:8080 --domain hk --safety-key K --
 - Errors: 401 without a key, 403 with the wrong role, 404 unknown class, 400 invalid parameter
   and operation of the other competition type, 304 with `If-None-Match`.
 - WebSocket: upgrade, `hello` and `subscribed` against `asyncapi.json`.
+- Data entry with `--entry-key`: DNS mark, repeat, reopen, 409 on a competitor with a time,
+  `If-Match` (412), invalid body (400), force without the right (403), no key (401), wrong role
+  (403), unknown bib (404), the batch operation and the audit entry.
 - Every operation of the competition type answers with success at least once; known gaps
   (`KNOWN_GAPS` in `contract.py`) are warnings.

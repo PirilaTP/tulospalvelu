@@ -19,7 +19,10 @@ description:
     class (404), an invalid parameter (400), an operation of the other
     competition type (400) and If-None-Match with the ETag (304);
   - the WebSocket: upgrade (101), hello, subscribe and its reply against
-    doc/api/gen/asyncapi.json.
+    doc/api/gen/asyncapi.json;
+  - data entry (phase 5) with --entry-key: DNS marked and reopened through
+    the program's own save path, the state conflicts, If-Match and the
+    rights; the run returns every competitor to its first state.
 Every operation must answer at least once with 2xx (101 for the
 WebSocket); a document the program could not make (503 pdf_unavailable) is
 reported and fails the run.
@@ -27,7 +30,8 @@ reported and fails the run.
 Needs the locked description tools (doc/api/tools/requirements.lock:
 jsonschema, referencing). Usage:
   python -I Tests/contract/contract.py --base http://127.0.0.1:8080 \\
-      --domain hk --safety-key K --ops-key K [--profile direct] [--report f.md]
+      --domain hk --safety-key K --ops-key K [--entry-key K] [--profile direct]
+      [--report f.md]
 Exit status 0 = every check passed, 1 = a check failed, 2 = usage or setup.
 """
 
@@ -73,12 +77,16 @@ class Response:
         return t.split(';')[0].strip().lower()
 
 
-def request(base, path, key=None, headers=None, timeout=60):
+def request(base, path, key=None, headers=None, timeout=60, method='GET', body=None):
     h = {'Accept': '*/*'}
     if key:
         h['Authorization'] = 'Bearer ' + key
+    data = None
+    if body is not None:
+        data = body if isinstance(body, bytes) else json.dumps(body).encode('utf-8')
+        h['Content-Type'] = 'application/json'
     h.update(headers or {})
-    req = urllib.request.Request(base + path, headers=h)
+    req = urllib.request.Request(base + path, data=data, headers=h, method=method)
     t = time.time()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -158,6 +166,7 @@ class Contract:
         self.domain = args.domain
         self.safety_key = args.safety_key
         self.ops_key = args.ops_key
+        self.entry_key = args.entry_key
         self.openapi = openapi
         self.asyncapi = asyncapi
         self.schemas = Schemas(openapi)
@@ -282,18 +291,22 @@ class Contract:
             return None             # anonymous roles of the test configuration
         if 'safety' in roles:
             return self.safety_key
+        if roles == ['entry']:
+            return self.entry_key
         return self.ops_key
 
     def applies(self, oid):
         path = self.ops[oid][1]
         relay_only = '/legs/' in path or path.startswith('/api/v1/teams') or path.endswith('/changeover')
-        individual_only = path == '/api/v1/competitors/{bib}'
+        individual_only = path.startswith('/api/v1/competitors/{bib}')
+        if (self.ops[oid][2].get('x-roles') or []) == ['entry'] and not self.entry_key:
+            return False            # data entry is checked only with --entry-key
         if self.domain == 'hk':
             return not relay_only
         return not individual_only
 
     def call(self, oid, params=None, query=None, key='default', headers=None, expect=None, note='',
-             retry=True):
+             retry=True, body=None):
         method, template, op = self.ops[oid]
         path = template
         for k, v in (params or {}).items():
@@ -304,7 +317,7 @@ class Contract:
             key = self.key_for(op)
         until = time.time() + DOC_RETRY_S
         while True:
-            res = request(self.base, path, key, headers)
+            res = request(self.base, path, key, headers, method=method.upper(), body=body)
             if not (retry and res.status == 503 and res.header('Retry-After') and time.time() < until):
                 break
             time.sleep(min(int(res.header('Retry-After') or 1), 5))
@@ -423,9 +436,98 @@ class Contract:
             else:
                 self.fail(oid, 'no ETag')
 
+        if self.entry_key:
+            self.entry(classes)
+
         for oid in self.ops:
             if self.applies(oid) and oid not in self.passed and oid not in KNOWN_GAPS:
                 self.fail(oid, 'never answered with success in this run')
+
+    # ------------------------------------------------------------ data entry
+    def entry(self, classes):
+        """DNS operations (phase 5 batch 2) through the program's own save
+        path. The configuration of run-contract.ps1 has entry.enabled,
+        entry.source = primary (no main computer to check) and an entry key
+        without force. Every change is undone at the end."""
+        hk = self.domain == 'hk'
+        mark, clear, reopen = (('markCompetitorDns', 'clearCompetitorDns', 'reopenCompetitor') if hk
+                               else ('markLegDns', 'clearLegDns', 'reopenLeg'))
+        leg = 1
+        open_leg = done_leg = 1
+
+        # Every competitor with a start time is a row at the point start; the
+        # finish rows give one with a time for the 409 case. The test data has
+        # few competitors per class, so several classes are looked at.
+        def target(bib):
+            return {'bib': bib} if hk else {'bib': bib, 'leg': leg}
+
+        open_bib = done_bib = None
+        tries = 0
+        for c in sorted(classes, key=lambda x: -(x.get('entries') or 0))[:30]:
+            if open_bib is not None and done_bib is not None:
+                break
+            name = c.get('name')
+            if not hk:
+                leg = c.get('legs') or 1
+            p = {'class': name} if hk else {'class': name, 'leg': leg}
+            oid = 'getClassStandings' if hk else 'getClassLegStandings'
+            if open_bib is None:
+                start = self.json(self.call(oid, p, {'point': 'start'}, expect=200,
+                                            note='point=start')).get('rows') or []
+                for r in start:
+                    if r.get('status_code') == '-' and r.get('last_passed') is None and tries < 20:
+                        tries += 1
+                        res = self.call(mark, target(r['bib']), expect=(200, 409), note='find an open one')
+                        if res.status == 200 and self.json(res).get('changed'):
+                            open_bib = r['bib']
+                            open_leg = leg
+                            break
+            if done_bib is None:
+                for r in self.json(self.call(oid, p, expect=200, note='finish')).get('rows') or []:
+                    if r.get('time_ms') is not None:
+                        done_bib = r['bib']
+                        done_leg = leg
+                        break
+        if open_bib is None:
+            self.fail(mark, 'no open competitor in the first 30 classes')
+            return
+        leg = open_leg
+        t = target(open_bib)
+        body = self.json(self.call(mark, t, expect=200, note='again'))
+        if body.get('changed') is not False or body.get('status') != 'E':
+            self.fail(mark, 'repeat should be changed false, status E: %r' % body)
+        etag = self.call(clear, t, expect=200).header('ETag')
+        if not etag:
+            self.fail(clear, 'no ETag')
+        self.call(mark, t, headers={'If-Match': '"rnot-the-etag"'}, expect=412, note='wrong If-Match')
+        self.call(mark, t, headers={'If-Match': etag or '*'}, body={'reason': 'contract test'}, expect=200,
+                  note='If-Match, reason')
+        self.call(reopen, t, expect=200)
+        self.call(reopen, t, expect=200, note='already open')
+        if done_bib is not None:
+            d = {'bib': done_bib} if hk else {'bib': done_bib, 'leg': done_leg}
+            res = self.call(mark, d, expect=409, note='has a time')
+            if self.json(res).get('error') != 'state_conflict':
+                self.fail(mark, '409 without error state_conflict')
+            self.call(clear, d, expect=(200, 409), note='not E')
+        else:
+            self.warn(mark, 'no competitor with a time for the 409 case')
+        self.call(mark, t, query={'force': 'true'}, expect=403, note='force without the right')
+        self.call(mark, t, body={'unknown': 1}, expect=400, note='invalid body')
+        self.call(mark, t, key=None, expect=401, note='no key')
+        self.call(mark, t, key=self.ops_key, expect=403, note='operations key')
+        self.call(mark, {'bib': 99999} if hk else {'bib': 99999, 'leg': leg}, expect=404, note='unknown bib')
+        entry = open_bib if hk else {'bib': open_bib, 'leg': leg}
+        unknown = 99999 if hk else {'bib': 99999, 'leg': leg}
+        res = self.json(self.call('markDnsBatch', body={'entries': [entry, unknown], 'reason': 'contract'},
+                                  expect=200))
+        if res.get('changed') != 1 or res.get('failed') != 1:
+            self.fail('markDnsBatch', 'expected 1 changed and 1 failed: %r' % res)
+        self.call('markDnsBatch', body={'entries': []}, expect=400, note='empty')
+        self.call(clear, t, expect=200, note='undo')
+        log = self.json(self.call('getAuditLog', query={'limit': 50}, expect=200, note='after entry'))
+        if not any(e.get('operation') == 'dns' and e.get('changed') for e in log.get('entries') or []):
+            self.fail('getAuditLog', 'no audit entry of the DNS marks')
 
     # ------------------------------------------------------------ WebSocket
     def websocket(self):
@@ -533,6 +635,7 @@ def main(argv):
     ap.add_argument('--domain', choices=('hk', 'relay'), required=True)
     ap.add_argument('--safety-key', required=True)
     ap.add_argument('--ops-key', required=True)
+    ap.add_argument('--entry-key', help='a key with the role entry; without it data entry is not checked')
     ap.add_argument('--profile', default='direct')
     ap.add_argument('--report')
     args = ap.parse_args(argv[1:])

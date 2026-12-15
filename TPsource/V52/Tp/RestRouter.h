@@ -74,6 +74,13 @@ enum RouteId {
 	R_V1_RESULTS_PDF,
 	R_V1_PING,                  // phase 5: key and link check (V-SYO-23)
 	R_V1_AUDIT,                 // audit log of data entry (V-SYO-8)
+	R_V1_COMPETITOR_DNS,        // batch 2: POST .../dns (V-SYO-1, V-SYO-22)
+	R_V1_COMPETITOR_DNS_CLEAR,  // DELETE .../dns (V-SYO-2)
+	R_V1_COMPETITOR_OPEN,       // POST .../open (V-SYO-2, V-SYO-22)
+	R_V1_TEAM_LEG_DNS,          // relay leg (V-SYO-1)
+	R_V1_TEAM_LEG_DNS_CLEAR,
+	R_V1_TEAM_LEG_OPEN,
+	R_V1_DNS_BATCH,             // POST /api/v1/dns (V-SYO-11)
 	R_ROUTE_COUNT
 };
 

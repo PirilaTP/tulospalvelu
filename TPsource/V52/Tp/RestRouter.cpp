@@ -71,7 +71,14 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_RESULTS_PDF,       "GET", "/api/v1/results.pdf",            "getResultsPdf",       ACCESS_ROLES, READ, DOMAIN_ANY },
 	// Phase 5: data entry (requirements chapter 7).
 	{ R_V1_PING,              "GET", "/api/v1/ping",                   "getPing",             ACCESS_KEY,   ROLES_ALL, DOMAIN_ANY },
-	{ R_V1_AUDIT,             "GET", "/api/v1/audit",                  "getAuditLog",         ACCESS_ROLES, ROLE_OPERATIONS, DOMAIN_ANY }
+	{ R_V1_AUDIT,             "GET", "/api/v1/audit",                  "getAuditLog",         ACCESS_ROLES, ROLE_OPERATIONS, DOMAIN_ANY },
+	{ R_V1_COMPETITOR_DNS,    "POST", "/api/v1/competitors/{bib}/dns", "markCompetitorDns",   ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
+	{ R_V1_COMPETITOR_DNS_CLEAR, "DELETE", "/api/v1/competitors/{bib}/dns", "clearCompetitorDns", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
+	{ R_V1_COMPETITOR_OPEN,   "POST", "/api/v1/competitors/{bib}/open", "reopenCompetitor",   ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
+	{ R_V1_TEAM_LEG_DNS,      "POST", "/api/v1/teams/{bib}/legs/{leg}/dns", "markLegDns",     ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
+	{ R_V1_TEAM_LEG_DNS_CLEAR, "DELETE", "/api/v1/teams/{bib}/legs/{leg}/dns", "clearLegDns", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
+	{ R_V1_TEAM_LEG_OPEN,     "POST", "/api/v1/teams/{bib}/legs/{leg}/open", "reopenLeg",     ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
+	{ R_V1_DNS_BATCH,         "POST", "/api/v1/dns",                   "markDnsBatch",        ACCESS_ROLES, ROLE_ENTRY, DOMAIN_ANY }
 };
 
 typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];

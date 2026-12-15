@@ -193,6 +193,17 @@ public:
 		(void)ctx;
 		return false;
 	}
+	// Data entry on one record (phase 5, V-VKA-4): the adapter takes the
+	// program's lock, reads the record, checks the state and If-Match,
+	// changes the field and saves with tallenna. The service has already
+	// checked the rights, the data and the link (entryGate).
+	virtual EntryOutcome enter(const EntryRequest &r)
+	{
+		(void)r;
+		EntryOutcome o;
+		o.check = EntryCheck::fail(503, "not_available", "Data entry is not available in this program.");
+		return o;
+	}
 };
 
 // State of one WebSocket connection, kept by the socket layer and changed
@@ -337,6 +348,19 @@ private:
 
 	// Adds a request line to the log; 4xx lines go through rejectLog_.
 	void logRequest(ServiceResult &res, long long nowMs, int status, const std::string &line);
+
+	// Data entry (phase 5). entryGate: the checks before any record is
+	// read - rights (V-SYO-10, V-SYO-12), data loaded (V-VKA-2) and the link
+	// to the main computer (V-SYO-7, decision 151). False: res holds the
+	// error and the audit entry has been written.
+	bool entryGate(ServiceResult &res, const HttpRequest &req, const AuthResult &a, EntryOp op,
+		bool force, AuditEntry &audit, int utcOffsetMin);
+	void handleDns(ServiceResult &res, const HttpRequest &req, const RouteDef &r,
+		const RouteMatch &m, const AuthResult &a, const std::string &client, long long nowMs,
+		int utcOffsetMin);
+	void handleDnsBatch(ServiceResult &res, const HttpRequest &req, const AuthResult &a,
+		const std::string &client, long long nowMs, int utcOffsetMin);
+	void auditFail(AuditEntry &e, const std::string &error, int status, int utcOffsetMin);
 
 	void wsRefreshContext(WsSession &s, long long nowMs, int utcOffsetMin);
 	void wsResume(WsSession &s, long long since, std::vector<std::string> &out);

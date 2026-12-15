@@ -640,6 +640,7 @@ public:
 		ctx.ownRecords = datf2.numrec;
 		return true;
 	}
+	EntryOutcome enter(const EntryRequest &r);
 	bool queryEvents(const EventQuery &q, EventQueryResult &out)
 	{
 		EventLog *log = vEventLog;
@@ -705,6 +706,118 @@ void findTeam(const std::string *b, int &d, int &srj, int &legs)
 		d = 0;
 	if (legs > MAXOSUUSLUKU)
 		legs = MAXOSUUSLUKU;
+}
+
+// ---------------------------------------------------------------------
+// Data entry (phase 5, batch 2; V-VKA-4, V-ARK-6).
+
+// The facts of decideDns from runner os (leg yos) of team record d. A
+// relay leg has no start of its own to compare: the runner starts at the
+// changeover.
+DnsFacts vDnsFacts(kilptietue &k, int d, int os, int yos)
+{
+	DnsFacts f;
+	f.status = k.ostiet[os].keskhyl;
+	f.finish = k.Maali(os, 0) != TMAALI0;
+	int nva = Sarjat[k.sarja].valuku[yos];
+	if (nva > VAIKALUKU)
+		nva = VAIKALUKU;
+	for (int va = 1; va <= nva && !f.splits; va++)
+		f.splits = k.Maali(os, va) != TMAALI0;
+	f.started = false;
+	f.cardRead = emitjarr[os] && emitjarr[os][d] >= 0;
+	return f;
+}
+
+// Lock -> GETREC -> state and If-Match -> SetTark -> Tallenna (kielto -1:
+// no dialogs, the change is sent as a change of this computer). The ETag
+// is taken from the packed record in kilparr (V-SYO-5). The objects that
+// allocate are made before the lock (V-SUO-1).
+EntryOutcome VData::enter(const EntryRequest &r)
+{
+	EntryOutcome o;
+	if (r.op != ENTRY_DNS) {
+		o.check = EntryCheck::fail(501, "not_implemented", "This operation is not implemented yet.");
+		return o;
+	}
+	kilptietue k;
+	wchar_t b[OSNIMIL + 8];
+	int size = kilpparam.kilprecsize;
+	std::string buf(size > 0 ? (size_t)size : 1, '\0');
+
+	rest::CsGuard lk30(&tall_CriticalSection);
+	int d = 0, srj = -1;
+	if (r.bib >= minkilpno && r.bib <= maxkilpno)
+		d = getpos(r.bib);
+	if (d > 0 && d < (int)datf2.numrec && size > 0) {
+		rest::CsGuard lk31(&kilpdat_CriticalSection);
+		GETREC(&k, d);
+		memcpy(&buf[0], kilparr + (size_t)d * (size_t)size, (size_t)size);
+		lk31.release();
+		srj = vSeurantaSarja(k);
+	}
+	if (srj < 0) {
+		lk30.release();
+		o.check = EntryCheck::fail(404, "team_not_found", "Unknown team.");
+		return o;
+	}
+	int legs = Sarjat[srj].ntosuus;
+	if (r.leg < 1 || r.leg > legs || r.leg > MAXOSUUSLUKU) {
+		lk30.release();
+		o.check = EntryCheck::fail(404, "leg_not_found", "Unknown leg.");
+		return o;
+	}
+	int yos = r.leg - 1;
+	if (Sarjat[srj].nosuus[yos] > 1) {
+		lk30.release();
+		o.check = EntryCheck::fail(422, "parallel_leg",
+			"The leg has several runners; enter it in the program.");
+		return o;
+	}
+	int os = Sarjat[srj].aosuus[yos] + 1;
+	if (os < 0 || os >= Sarjat[srj].osuusluku || os >= MAXOSUUSLUKU) {
+		lk30.release();
+		o.check = EntryCheck::fail(404, "leg_not_found", "Unknown leg.");
+		return o;
+	}
+	o.found = true;
+	o.etag = recordEtag(buf);
+	k.Nimi(b, OSNIMIL + 1, os);
+	o.name = utf8FromWide(b);
+	DnsFacts f = vDnsFacts(k, d, os, yos);
+	o.status = std::string(1, f.status);
+	o.oldValue = o.status;
+	o.newValue = o.status;
+	EntryCheck im = checkIfMatch(r.hasIfMatch ? &r.ifMatch : 0, o.etag, false);
+	if (!im.ok()) {
+		lk30.release();
+		o.check = im;
+		o.message = im.message;
+		return o;
+	}
+	DnsDecision dd = decideDns(r.action, f, r.force);
+	o.check = dd.check;
+	o.message = dd.message;
+	if (!dd.change) {
+		lk30.release();
+		return o;
+	}
+	k.SetTark(os, dd.newStatus);
+	k.Tallenna(d, 0, -1, 0, 0);
+	rest::CsGuard lk32(&kilpdat_CriticalSection);
+	GETREC(&k, d);
+	memcpy(&buf[0], kilparr + (size_t)d * (size_t)size, (size_t)size);
+	lk32.release();
+	lk30.release();
+	o.status = std::string(1, k.ostiet[os].keskhyl);
+	o.newValue = o.status;
+	o.etag = recordEtag(buf);
+	o.changed = o.newValue != o.oldValue;
+	if (o.newValue[0] != dd.newStatus) {
+		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
+		o.message = o.check.message;
+	}
+	return o;
 }
 
 // Class names, date and decimals of the events (passings, WebSocket).

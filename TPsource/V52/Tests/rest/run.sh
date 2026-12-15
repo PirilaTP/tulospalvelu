@@ -55,6 +55,7 @@ $CXX -std=c++11 -Wall -Wextra -pthread -o "$OUT" -I Tp -I Tests \
 	Tests/rest/RestDocJsonTest.cpp \
 	Tests/rest/RestLinksTest.cpp \
 	Tests/rest/RestEntryTest.cpp \
+	Tests/rest/RestDnsTest.cpp \
 	$UNITS
 
 exec "$OUT" "$@"

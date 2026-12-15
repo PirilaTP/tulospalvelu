@@ -1237,6 +1237,265 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/RateLimited' }
+  /api/v1/competitors/{bib}/dns:
+    post:
+      tags: [entry]
+      operationId: markCompetitorDns
+      summary: Mark a competitor not started (V-SYO-1, V-SYO-22). Individual competition only.
+      description: |
+        Marks the competitor not started (status E) in the active stage, through the program's own
+        save path (tallenna, V-SYO-6). Only an open competitor is marked: status open and no finish
+        time, split time, actual start (start gate or start punch) or read card (V-SYO-25). Already
+        E: 200 with changed false. Otherwise 409 state_conflict, or with force=true (key right
+        entry_force and entry.allow_force) marked anyway. The answer does not wait for the main
+        computer (K31). Contract of the DNS start app (K29): the body has kilpno, name, status,
+        changed and message (Finnish).
+      x-roles: [entry]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/EntryForce'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EntryBody' }
+      responses:
+        '200':
+          description: Done, or nothing to do (changed false).
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DnsResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/DnsConflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/EntryNotSaved' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+    delete:
+      tags: [entry]
+      operationId: clearCompetitorDns
+      summary: Return a competitor marked not started to open (V-SYO-2). Individual competition only.
+      description: |
+        Returns a competitor marked not started (E) to open, whoever marked it and whatever times
+        it has (K27). Already open: 200 with changed false. Any other status: 409 state_conflict;
+        force does not reopen a decided status. The same operation as POST .../open (V-SYO-2).
+      x-roles: [entry]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/EntryForce'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EntryBody' }
+      responses:
+        '200':
+          description: Done, or nothing to do (changed false).
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DnsResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/DnsConflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/EntryNotSaved' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+  /api/v1/competitors/{bib}/open:
+    post:
+      tags: [entry]
+      operationId: reopenCompetitor
+      summary: Return a competitor marked not started to open (V-SYO-2, V-SYO-22). Individual competition only.
+      description: |
+        Returns a competitor marked not started (E) to open, whoever marked it and whatever times
+        it has (K27). Already open: 200 with changed false. Any other status: 409 state_conflict;
+        force does not reopen a decided status. The same operation as POST .../open (V-SYO-2).
+      x-roles: [entry]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/EntryForce'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EntryBody' }
+      responses:
+        '200':
+          description: Done, or nothing to do (changed false).
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DnsResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/DnsConflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/EntryNotSaved' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+  /api/v1/teams/{bib}/legs/{leg}/dns:
+    post:
+      tags: [entry]
+      operationId: markLegDns
+      summary: Mark the runner of a relay leg not started (V-SYO-1). Relay only.
+      description: |
+        Marks the runner of the leg not started (status E) in the active stage, through the program's own
+        save path (tallenna, V-SYO-6). Only an open competitor is marked: status open and no finish
+        time, split time, or read card (a relay leg has no start of its own) (V-SYO-25). Already
+        E: 200 with changed false. Otherwise 409 state_conflict, or with force=true (key right
+        entry_force and entry.allow_force) marked anyway. The answer does not wait for the main
+        computer (K31). Contract of the DNS start app (K29): the body has kilpno, name, status,
+        changed and message (Finnish).
+        A leg with several runners is answered 422 parallel_leg.
+      x-roles: [entry]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/Leg'
+        - $ref: '#/components/parameters/EntryForce'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EntryBody' }
+      responses:
+        '200':
+          description: Done, or nothing to do (changed false).
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DnsResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/DnsConflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/EntryUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/EntryNotSaved' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+    delete:
+      tags: [entry]
+      operationId: clearLegDns
+      summary: Return the runner of a relay leg to open (V-SYO-2). Relay only.
+      description: |
+        Returns the runner of a leg marked not started (E) to open, whoever marked it and whatever times
+        it has (K27). Already open: 200 with changed false. Any other status: 409 state_conflict;
+        force does not reopen a decided status. The same operation as POST .../open (V-SYO-2).
+        A leg with several runners is answered 422 parallel_leg.
+      x-roles: [entry]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/Leg'
+        - $ref: '#/components/parameters/EntryForce'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EntryBody' }
+      responses:
+        '200':
+          description: Done, or nothing to do (changed false).
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DnsResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/DnsConflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/EntryUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/EntryNotSaved' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+  /api/v1/teams/{bib}/legs/{leg}/open:
+    post:
+      tags: [entry]
+      operationId: reopenLeg
+      summary: Return the runner of a relay leg to open (V-SYO-2). Relay only.
+      description: |
+        Returns the runner of a leg marked not started (E) to open, whoever marked it and whatever times
+        it has (K27). Already open: 200 with changed false. Any other status: 409 state_conflict;
+        force does not reopen a decided status. The same operation as POST .../open (V-SYO-2).
+        A leg with several runners is answered 422 parallel_leg.
+      x-roles: [entry]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/Leg'
+        - $ref: '#/components/parameters/EntryForce'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EntryBody' }
+      responses:
+        '200':
+          description: Done, or nothing to do (changed false).
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DnsResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/DnsConflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/EntryUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/EntryNotSaved' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+  /api/v1/dns:
+    post:
+      tags: [entry]
+      operationId: markDnsBatch
+      summary: Mark a list of competitors or relay runners not started (V-SYO-11).
+      description: |
+        The start's list of competitors who did not start. Each entry is decided and saved on its
+        own as in markCompetitorDns / markLegDns, and has its own result and audit entry; the
+        answer is 200 when the request itself was valid. The rights, the data and the link are
+        checked once before the first entry. At most 500 entries.
+      x-roles: [entry]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DnsBatchRequest' }
+      responses:
+        '200':
+          description: One result per entry, in the order of the request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DnsBatchResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '422': { $ref: '#/components/responses/EntryUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
 components:
   securitySchemes:
     bearer:
@@ -1248,6 +1507,22 @@ components:
       in: header
       name: X-Api-Key
   parameters:
+    EntryForce:
+      name: force
+      in: query
+      required: false
+      description: >-
+        true overrides the state check of the operation (V-SYO-4); needs the key's entry_force
+        and entry.allow_force, else 403 force_not_allowed. The body member force does the same.
+      schema: { type: boolean }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: >-
+        The record's ETag from an earlier entry answer (V-SYO-5); if the record has changed since,
+        412 precondition_failed. A weak tag never matches.
+      schema: { type: string }
     DocClub:
       name: club
       in: query
@@ -1511,6 +1786,9 @@ components:
       description: Part of the name, at least 2 characters; ASCII letters ignore case.
       schema: { type: string, minLength: 2 }
   headers:
+    RecordETag:
+      description: ETag of the stored record after the request (V-SYO-5); for If-Match.
+      schema: { type: string }
     ETag:
       description: Version of the read model and a hash of the request (V-VM-7); for If-None-Match.
       schema: { type: string }
@@ -1547,6 +1825,48 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
     Unavailable:
       description: Data not loaded yet (not_ready) or the document not in this build (not_available).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    EntryForbidden:
+      description: >-
+        The key's roles do not allow the operation (forbidden), data entry is switched off
+        (entry_disabled), the operation is not allowed by entry.operations or by the key's
+        entry_ops (operation_not_allowed), or force was asked without the right
+        (force_not_allowed).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    DnsConflict:
+      description: >-
+        The state does not allow the change (state_conflict). The body is the DNS app's body with
+        changed false, the current status and the reason in message, plus error (decision 149).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/DnsResult' }
+    PreconditionFailed:
+      description: The record has changed since the ETag in If-Match (precondition_failed).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    EntryUnprocessable:
+      description: >-
+        The request cannot be done through the API (parallel_leg: a relay leg with several
+        runners) or has too many entries (too_many_entries).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    EntryNotSaved:
+      description: The program did not store the change (not_saved); see the audit log.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    EntryUnavailable:
+      description: >-
+        Data not loaded yet or a stage change under way (not_ready), no live link that sends every
+        change to the main computer (stale_replica), the peer in another stage or with another
+        record count (stage_mismatch; decision 151), or data entry not available in this program
+        (not_available). See Retry-After.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -1914,6 +2234,77 @@ components:
         last_seq: { type: integer, description: Sequence number of the latest entry since the start; 0 = none. }
         file: { type: boolean, description: The entries are also written to entry.audit_file. }
         entries: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
+    EntryBody:
+      type: object
+      additionalProperties: false
+      description: Optional body of an entry; an empty body is allowed.
+      properties:
+        reason: { type: [string, 'null'], maxLength: 200, description: Written to the audit log. }
+        force: { type: [boolean, 'null'], description: As the query parameter force. }
+    DnsResult:
+      type: object
+      required: [kilpno, bib, name, status, changed, message]
+      description: >-
+        The DNS start app's contract (K29, V-SYO-22). leg only in a relay; error only with 409.
+      properties:
+        kilpno: { type: integer, description: "The bib (the contract's name)." }
+        bib: { type: integer }
+        leg: { type: integer, minimum: 1 }
+        name: { type: string }
+        status:
+          type: string
+          description: >-
+            Status code of the competitor or runner after the request: '-' open, E not started,
+            T checked, I to be rechecked, K did not finish, H disqualified, P absent and others of
+            the program.
+        changed: { type: boolean, description: This request changed the status. }
+        message: { type: string, description: Finnish text for the official at the start. }
+        error: { type: string, enum: [state_conflict] }
+    DnsBatchRequest:
+      type: object
+      additionalProperties: false
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          minItems: 1
+          maxItems: 500
+          description: >-
+            Bibs, or objects with bib and leg. A relay entry needs a leg; an individual one must
+            not have it. No duplicates.
+          items:
+            oneOf:
+              - { type: integer, minimum: 1 }
+              - type: object
+                additionalProperties: false
+                required: [bib]
+                properties:
+                  bib: { type: integer, minimum: 1 }
+                  leg: { type: integer, minimum: 1 }
+        reason: { type: [string, 'null'], maxLength: 200 }
+        force: { type: [boolean, 'null'] }
+    DnsBatchResult:
+      type: object
+      required: [generated, total, results, changed, failed]
+      properties:
+        generated: { type: string, format: date-time }
+        total: { type: integer }
+        results:
+          type: array
+          items:
+            type: object
+            required: [bib, http_status, changed, name, status, error, message]
+            properties:
+              bib: { type: integer }
+              leg: { type: integer, description: Relay only. }
+              http_status: { type: integer, description: The status a single request would have had. }
+              changed: { type: boolean }
+              name: { type: [string, 'null'], description: null when the record was not found. }
+              status: { type: [string, 'null'] }
+              error: { type: [string, 'null'] }
+              message: { type: string }
+        changed: { type: integer, description: Entries this request changed. }
+        failed: { type: integer, description: Entries answered with an error. }
     StandingsPoint:
       type: object
       required: [point, index, name]
