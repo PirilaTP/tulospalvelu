@@ -162,6 +162,30 @@ int siLukuSeuraava(SILukuTp *t, const unsigned char *buf, int l, int *skip);
 int siAutosendAlku(const unsigned char *pre, int prelen, unsigned char *buf, int *dle);
 
 // ---------------------------------------------------------------------------
+// Frame check of the EXT protocol (STX, ETX and CRC). A response of the station is
+// STX CMD LEN <LEN bytes> CRC_H CRC_L ETX, the CRC covers CMD, LEN and the data. lue_SI
+// collects all bytes of an EXT card read into one buffer and checks the frames
+// with these functions before the card data is interpreted.
+
+// CRC-16 of the SportIdent protocol (polynomial 0x8005, programmer's manual).
+// s = the bytes from CMD to the last data byte, n = their number.
+unsigned int siCrc16(const unsigned char *s, int n);
+
+// Walks the consecutive frames in b[0..n). Return value:
+//   SIKEHYS_OK      every frame is complete and valid
+//   SIKEHYS_KESKEN  the last frame is incomplete; *puuttuu = bytes still missing
+//   SIKEHYS_STX     a frame does not start with STX (0x02)
+//   SIKEHYS_ETX     a frame does not end with ETX (0x03)
+//   SIKEHYS_CRC     the CRC of a frame does not match
+// The first error in the buffer is returned, also before an incomplete last frame.
+#define SIKEHYS_OK     0
+#define SIKEHYS_KESKEN 1
+#define SIKEHYS_STX    2
+#define SIKEHYS_ETX    3
+#define SIKEHYS_CRC    4
+int siTarkistaKehykset(const unsigned char *b, int n, int *puuttuu);
+
+// ---------------------------------------------------------------------------
 // Result of tulkSI as punches of emittp (tall_emit of HkIV.cpp/VIv.cpp).
 
 // Fills ctrlcode[0..maxn)/ctrltime[0..maxn) (maxn = MAXNLEIMA) from the punches

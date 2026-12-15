@@ -602,3 +602,79 @@ int siMaaliToistoAlkuun(const unsigned char *ctrlcode, int n, int lk, int l)
 		l--;
 	return l;
 	}
+
+// ===========================================================================
+// Frame check of the EXT protocol (see SITulkinta.h).
+
+unsigned int siCrc16(const unsigned char *s, int n)
+	{
+	unsigned long crc, val;
+	int i, j, m;
+	unsigned char w[2];
+
+	if (n < 1)
+		return 0;
+	if (n == 1)
+		return s[0];
+	crc = ((unsigned long) s[0] << 8) | s[1];
+	// The rest is taken two bytes at a time; an odd rest is padded with one zero
+	// byte and an even rest with two, as in the manual's example.
+	m = n - 2;
+	if (m > 0) {
+		m += (m % 2) ? 1 : 2;
+		for (i = 0; i < m; i += 2) {
+			w[0] = (2 + i < n) ? s[2+i] : 0;
+			w[1] = (3 + i < n) ? s[3+i] : 0;
+			val = ((unsigned long) w[0] << 8) | w[1];
+			for (j = 0; j < 16; j++) {
+				if (crc & 0x8000UL) {
+					crc <<= 1;
+					if (val & 0x8000UL)
+						crc++;
+					crc ^= 0x8005UL;
+					}
+				else {
+					crc <<= 1;
+					if (val & 0x8000UL)
+						crc++;
+					}
+				val <<= 1;
+				crc &= 0xFFFFUL;
+				val &= 0xFFFFUL;
+				}
+			}
+		}
+	return (unsigned int) (crc & 0xFFFFUL);
+	}
+
+int siTarkistaKehykset(const unsigned char *b, int n, int *puuttuu)
+	{
+	int p = 0, kok;
+
+	*puuttuu = 0;
+	if (n < 1) {
+		*puuttuu = 6;
+		return SIKEHYS_KESKEN;
+		}
+	while (p < n) {
+		if (b[p] != 0x02)
+			return SIKEHYS_STX;
+		if (n - p < 3) {
+			*puuttuu = 3 - (n - p);
+			return SIKEHYS_KESKEN;
+			}
+		// STX, CMD, LEN, LEN data bytes, CRC (2), ETX
+		kok = 6 + b[p+2];
+		if (n - p < kok) {
+			*puuttuu = kok - (n - p);
+			return SIKEHYS_KESKEN;
+			}
+		if (b[p+kok-1] != 0x03)
+			return SIKEHYS_ETX;
+		if (siCrc16(b + p + 1, kok - 4) !=
+			(((unsigned int) b[p+kok-3] << 8) | b[p+kok-2]))
+			return SIKEHYS_CRC;
+		p += kok;
+		}
+	return SIKEHYS_OK;
+	}

@@ -111,8 +111,11 @@ muuten ensimmäinen leima. Leimojen perään lisätään maalirivi (koodi 240) j
 ```
 
 `siEtsiSanoma` palauttaa `SISAN_KESKEN` (odota), `SISAN_OHITA` (pudota yksi tavu ja yritä
-uudelleen, näin virheellinen sanoma ei jumita lukijaa) tai `SISAN_OK`. CRC-tarkistusta ei
-tehdä (ks. tunnetut rajoitukset).
+uudelleen, näin virheellinen sanoma ei jumita lukijaa) tai `SISAN_OK`. D3-sanoman CRC:tä ei
+tarkisteta (ks. tunnetut rajoitukset). EXT-protokollan korttiluvussa (`lue_SI`) kehykset
+tarkistetaan `siTarkistaKehykset`-funktiolla (STX, ETX, CRC, `siCrc16`): luenta kerää
+kaikki tavut puskuriin `SIraw`, odottaa viimeisen kehyksen CRC:n ja ETX:n ja hylkää
+virheellisen luvun ennen `tulkSI`-kutsua.
 
 D3-sanoman data on `CN1 CN0 SI3 SI2 SI1 SI0 TD TH TL TSS [MEM...]`. `siPuraD3` purkaa
 kentät ja `decodeD3SiidSI5` päättelee kortin numeron:

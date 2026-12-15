@@ -5,12 +5,20 @@ ei ole korjattu; ne on kirjattu tähän, jotta ne eivät huku.
 
 ## SI-kortin luenta (SRR/SportIdent-asema, `Tp/SITulkinta.cpp`)
 
-- Sanoman alkua (STX) ja tarkistussummaa (CRC) ei tarkisteta kortin tietoja luettaessa.
-  `Tp/TpLaitteet.cpp`:n CRC-funktio on Lajunen/FEIG-protokollalle, ei SI-sanomille.
-- Jos kortti vedetään pois kesken luennan tai seuraava kortti asetetaan heti, luenta voi
-  mennä sekaisin ja virheellinen sanoma voidaan hyväksyä.
-- **Tekemättä:** lisää STX- ja CRC-tarkistus ja testaa tilanne oikealla asemalla
-  (kortti pois kesken luennan, kaksi korttia peräkkäin).
+- **EXT-protokolla (SI5-EXT, SI6-EXT, SI8/SI9/SI10/SI11, pCard, tCard):** `lue_SI` kerää
+  kortin luvun kaikki tavut ja tarkistaa jokaisen kehyksen `STX CMD LEN data CRC ETX`
+  (`siTarkistaKehykset`, `siCrc16`, `Tp/SITulkinta.cpp`) ennen kuin tiedot tulkitaan.
+  Virheellinen luku (STX, ETX tai CRC väärin, tai kehys jää kesken aikarajaan mennessä)
+  hylätään: tulosta ei tallenneta eikä asema piippaa, joten kortti on luettava uudelleen.
+  Syy kirjataan lokiin (`LOKI`) rivillä "SI luenta hylatty (kehys)" ja raakatavut riville
+  "SI raaka". CRC-funktio on tarkistettu 12 pcap-lokista varmennettua pyyntökehystä vastaan
+  (yksikkötesti), mutta tarkistusta ei ole kokeiltu oikealla asemalla.
+- **Ei tarkisteta:** vanha protokolla (SI5/SI6, DLE-koodattu, SI5:n automaattilähetys) ja
+  SRR-donglen D3-leimasanomat (`lue_SRRsanomat`): D3:ssa sanoman loppu (ETX) tarkistetaan,
+  CRC:tä ei. `Tp/TpLaitteet.cpp`:n oma CRC-funktio on Lajunen/FEIG-protokollalle, ei
+  SI-sanomille.
+- **Tekemättä:** kokeile tarkistus oikealla asemalla (kortti pois kesken luennan, kaksi
+  korttia peräkkäin, kaikki korttityypit) ja harkitse CRC-tarkistusta D3-sanomille.
 
 ## Saman kortin uusi luku (rekisterin havainto H-168, aiemmin olemassa)
 

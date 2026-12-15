@@ -1399,3 +1399,135 @@ TEST_CASE("siViallinenEmit200: koodi 200 viallinen vain muussa kuin SportIdent-k
 	CHECK_FALSE(siViallinenEmit200(201L, L'E'));
 	CHECK_FALSE(siViallinenEmit200(10000200L, L'I')); // shifted SI5 200
 }
+
+// ---------------------------------------------------------------------------
+// Frame check of the EXT protocol: CRC-16, STX, ETX, LEN.
+
+// One response frame of the EF/E1 kind: STX CMD LEN(0x83) 00 0A blocknum data[128]
+// CRC_H CRC_L ETX. Returns the length (137).
+static int ekstKehys(unsigned char *out, unsigned char cmd, int blk, int fill)
+{
+	int i, n = 0;
+	unsigned int crc;
+
+	out[n++] = 0x02; out[n++] = cmd; out[n++] = 0x83;
+	out[n++] = 0x00; out[n++] = 0x0A; out[n++] = (unsigned char) blk;
+	for (i = 0; i < 128; i++)
+		out[n++] = (unsigned char) (fill + i);
+	crc = siCrc16(out + 1, n - 1);
+	out[n++] = (unsigned char) (crc >> 8);
+	out[n++] = (unsigned char) (crc & 0xFF);
+	out[n++] = 0x03;
+	return n;
+}
+
+TEST_CASE("siCrc16: pyyntokehysten CRC:t vastaavat oikeaa asemaa")
+{
+	// The request CRCs below were verified against real pcap logs (see the
+	// request frames in lue_SI, Tp/TpLaitteet.cpp).
+	const unsigned char b1[]  = {0xB1, 0x00};
+	const unsigned char ef0[] = {0xEF, 0x01, 0x00};
+	const unsigned char ef1[] = {0xEF, 0x01, 0x01};
+	const unsigned char ef4[] = {0xEF, 0x01, 0x04};
+	const unsigned char ef5[] = {0xEF, 0x01, 0x05};
+	const unsigned char ef6[] = {0xEF, 0x01, 0x06};
+	const unsigned char ef7[] = {0xEF, 0x01, 0x07};
+	const unsigned char e10[] = {0xE1, 0x01, 0x00};
+	const unsigned char e11[] = {0xE1, 0x01, 0x01};
+	const unsigned char e16[] = {0xE1, 0x01, 0x06};
+	const unsigned char e17[] = {0xE1, 0x01, 0x07};
+	const unsigned char bp[]  = {0xF9, 0x01, 0x01};
+
+	CHECK(siCrc16(b1, 2)  == 0xB100u);
+	CHECK(siCrc16(ef0, 3) == 0xE209u);
+	CHECK(siCrc16(ef1, 3) == 0xE309u);
+	CHECK(siCrc16(ef4, 3) == 0xE609u);
+	CHECK(siCrc16(ef5, 3) == 0xE709u);
+	CHECK(siCrc16(ef6, 3) == 0xE409u);
+	CHECK(siCrc16(ef7, 3) == 0xE509u);
+	CHECK(siCrc16(e10, 3) == 0x460Au);
+	CHECK(siCrc16(e11, 3) == 0x470Au);
+	CHECK(siCrc16(e16, 3) == 0x400Au);
+	CHECK(siCrc16(e17, 3) == 0x410Au);
+	CHECK(siCrc16(bp, 3)  == 0x170Au);
+	CHECK(siCrc16(bp, 0)  == 0u);
+}
+
+TEST_CASE("siTarkistaKehykset: oikeat kehykset hyvaksytaan")
+{
+	// real request frames: STX CMD LEN data CRC ETX
+	const unsigned char r1[] = {0x02, 0xB1, 0x00, 0xB1, 0x00, 0x03};
+	const unsigned char r2[] = {0x02, 0xEF, 0x01, 0x00, 0xE2, 0x09, 0x03};
+	unsigned char two[13];
+	unsigned char buf[300];
+	int n, puute = -1;
+
+	CHECK(siTarkistaKehykset(r1, 6, &puute) == SIKEHYS_OK);
+	CHECK(siTarkistaKehykset(r2, 7, &puute) == SIKEHYS_OK);
+	memcpy(two, r1, 6);
+	memcpy(two + 6, r2, 7);
+	CHECK(siTarkistaKehykset(two, 13, &puute) == SIKEHYS_OK);
+	// two response frames of a block read in a row
+	n = ekstKehys(buf, 0xEF, 0, 0x10);
+	n += ekstKehys(buf + n, 0xEF, 1, 0x40);
+	CHECK(n == 274);
+	CHECK(siTarkistaKehykset(buf, n, &puute) == SIKEHYS_OK);
+	CHECK(puute == 0);
+}
+
+TEST_CASE("siTarkistaKehykset: kesken jaanyt kehys ilmoittaa puuttuvat tavut")
+{
+	unsigned char buf[300];
+	int n, puute = -1;
+
+	n = ekstKehys(buf, 0xEF, 0, 0);
+	// CRC and ETX not yet received
+	CHECK(siTarkistaKehykset(buf, n - 3, &puute) == SIKEHYS_KESKEN);
+	CHECK(puute == 3);
+	CHECK(siTarkistaKehykset(buf, n - 1, &puute) == SIKEHYS_KESKEN);
+	CHECK(puute == 1);
+	// only the start of the header
+	CHECK(siTarkistaKehykset(buf, 2, &puute) == SIKEHYS_KESKEN);
+	CHECK(puute == 1);
+	CHECK(siTarkistaKehykset(buf, 0, &puute) == SIKEHYS_KESKEN);
+	CHECK(puute > 0);
+	// a complete first frame and the start of the second
+	n += ekstKehys(buf + n, 0xEF, 1, 0);
+	CHECK(siTarkistaKehykset(buf, n - 10, &puute) == SIKEHYS_KESKEN);
+	CHECK(puute == 10);
+}
+
+TEST_CASE("siTarkistaKehykset: virheellinen kehys hylataan")
+{
+	unsigned char buf[300], k[300];
+	int n, n1, puute = -1;
+
+	n = ekstKehys(buf, 0xEF, 0, 0x20);
+
+	// a data byte changed -> CRC error
+	memcpy(k, buf, n);
+	k[50] ^= 0x01;
+	CHECK(siTarkistaKehykset(k, n, &puute) == SIKEHYS_CRC);
+	// the CRC changed
+	memcpy(k, buf, n);
+	k[n-2] ^= 0x80;
+	CHECK(siTarkistaKehykset(k, n, &puute) == SIKEHYS_CRC);
+	// the ETX replaced
+	memcpy(k, buf, n);
+	k[n-1] = 0x00;
+	CHECK(siTarkistaKehykset(k, n, &puute) == SIKEHYS_ETX);
+	// the STX replaced
+	memcpy(k, buf, n);
+	k[0] = 0x00;
+	CHECK(siTarkistaKehykset(k, n, &puute) == SIKEHYS_STX);
+	// a stray byte before the second frame -> the second frame starts wrong
+	n1 = ekstKehys(k, 0xEF, 0, 0x20);
+	k[n1] = 0x15;
+	n = n1 + 1 + ekstKehys(k + n1 + 1, 0xEF, 1, 0x20);
+	CHECK(siTarkistaKehykset(k, n, &puute) == SIKEHYS_STX);
+	// the first error is returned before the incomplete last frame
+	n1 = ekstKehys(k, 0xEF, 0, 0x20);
+	k[10] ^= 0x04;
+	ekstKehys(k + n1, 0xEF, 1, 0x20);
+	CHECK(siTarkistaKehykset(k, n1 + 20, &puute) == SIKEHYS_CRC);
+}

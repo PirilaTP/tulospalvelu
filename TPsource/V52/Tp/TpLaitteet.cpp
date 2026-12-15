@@ -1738,6 +1738,11 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 	char SIack = ACK;
 	// 128 (block 0) + up to 4 punch blocks x 128 = 640 bytes max for SI10/11.
 	char SIbuf[640], *SIbp;
+	// SIraw: every byte of an EXT card read (headers, data, CRCs, ETXs), so that the
+	// frames can be checked with siTarkistaKehykset before the card data is used.
+	// 5 frames of 137 bytes (SI10/11) fit in it.
+	unsigned char SIraw[768];
+	int SIrawn = 0, SIkv = SIKEHYS_OK, SIpuute = 0;
 	// SItype encodes card family: 5=SI5, 6=SI6, 7=SI9, 8=SI10/11, 9=SI8, 10=pCard,
 	// 11=tCard, 12=SI6 via EXT protocol (distinct from legacy SI6, type 6).
 	// luku (SILukuTp, SITulkinta.h): length to collect, blocks read and the punch
@@ -1847,6 +1852,7 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 		*nmsg = 0;
 		vastaus->bytes[0] = 0;
 		SIbp = SIbuf;
+		SIrawn = 0;
 		if (SIautosend) {
 			// The data is already on its way: no flush and no request. SI5tp expects
 			// a three-byte header before the card data (as in a requested
@@ -1882,6 +1888,8 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 			if (!read_ch_x(cn, &chin, &nq)) {
 				bytecount = (bytecount + 1) % bytecountmax;
 				if (SIext) {
+					if (SIrawn < (int) sizeof(SIraw))
+						SIraw[SIrawn++] = (unsigned char) chin;
 					// EXT mode: discard header bytes, then store data bytes verbatim.
 					if (SIskip > 0)
 						--SIskip;
@@ -1934,6 +1942,33 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 				}
 			if (l == luku.datalen) {
 				SIResultTp SIresult;
+				if (SIext) {
+					// The CRC and ETX of the last frame have not been read yet. Collect
+					// them (at most until the timeout below) and check STX, ETX and CRC
+					// of every frame. A read that fails the check is dropped: no result,
+					// no beep, so the card has to be read again.
+					while ((SIkv = siTarkistaKehykset(SIraw, SIrawn, &SIpuute)) == SIKEHYS_KESKEN &&
+						SIrawn < (int) sizeof(SIraw) &&
+						(biostime(0,0) + DAYTICKS - SIt) % DAYTICKS <= 90) {
+						nq = 0;
+						if (!read_ch_x(cn, &chin, &nq)) {
+							bytecount = (bytecount + 1) % bytecountmax;
+							SIraw[SIrawn++] = (unsigned char) chin;
+							}
+						if (!nq)
+							utsleep(1);
+						}
+					if (SIkv != SIKEHYS_OK) {
+						if (loki) {
+							char line[100];
+							sprintf(line, "SI luenta hylatty (kehys): koodi %d (1=kesken 2=STX 3=ETX 4=CRC), SItype %d",
+								SIkv, SItype);
+							kirjloki(line);
+							SIlokiHex("SI raaka", (char *) SIraw, SIrawn);
+							}
+						break;
+						}
+					}
 				SIlokiHex("SI data", SIbuf, l);
 				if (!tulkSI(SIbuf, &SIresult, SIt, SItype, luku.datalen, t0)) {
 					SIlokiTulos(SItype, &SIresult);
