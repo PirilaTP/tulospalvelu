@@ -214,6 +214,7 @@ tai vanha, aiemmin leimattu kortti.
 |---|---|---|
 | Korttia ei lueta | Väärä COM-portti tai väärä parametri | Tarkista portti Laitehallinnasta ja että lukija on annettu parametrilla `SPORTIDENT=` (ei `LUKIJA=`) |
 | Korttia ei lueta, vanha RS-232-asema | Asema odottaa vanhaa alustusta | Lisää portin perään `:R`, esim. `SPORTIDENT=1:R` |
+| Ilmoitus "SportIdent-kortin luku hylättiin: asemalta saatu sanoma on virheellinen (...)" (SI-asema, ei SRR-dongle) | Aseman sanoma ei läpäissyt tarkistusta: sanoman alku, loppu tai tarkistussumma on väärin tai sanoma jäi kesken, esimerkiksi kortti vedettiin pois kesken luennan | Odota, että ilmoitus sulkeutuu (noin 4 s), ja aseta kortti asemaan uudelleen. Asema ei piippaa hylätyn luvun jälkeen eikä tulosta tallenneta. Jos ilmoitus toistuu, tarkista johto ja portti ja lisää parametri `LOKI` (raakatavut kirjataan lokiin) |
 | Kortin numero näkyy mutta leimoja ei | Ratatiedot puuttuvat | Tarkista `RADAT1.XML` kilpailuhakemistossa |
 | Rasteja puuttuu tai väärässä järjestyksessä | Rastikoodit väärin | Tarkista rastien SI-asemanumerot ratakaavakkeelta |
 | Leimantarkastus ei käynnisty | `AIKALUKIJA`-parametri estää | Poista `AIKALUKIJAx=VAINz` kyseiseltä lukijalta |

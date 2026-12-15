@@ -48,3 +48,11 @@ ei ole korjattu; ne on kirjattu tähän, jotta ne eivät huku.
 - **Verkkokatko:** virheilmoitus näytetään kerran katkon alussa ja kerran sen päättyessä. Jokainen
   epäonnistunut haku kirjataan lokiin (`LOKI`).
 - **HTTP-tila:** vain tilakoodi 200 tulkitaan leimoiksi; muusta näytetään virheilmoitus.
+- **Uudelleenkäytetty kortti:** Center-leimat haetaan kortin todellisella numerolla
+  (`bdg2kno(badge)`), kuten tavallisessa korttiluvussa, mutta ilman kysymystä. Jos sama
+  kortti on rekisteröity toiselle kilpailijalle siirretyllä koodilla (`BADGEASKEL`, esim.
+  toinen osuus tai toinen vaihe), Center ei tiedä siitä: leimat kohdistuvat ensimmäiselle
+  haltijalle, ja jos hänellä on jo aika samassa pisteessä, leimaa ei tallenneta ja
+  ohjelma ilmoittaa siitä. Tavallisessa korttiluvussa operaattori valitsee, kenelle kortti
+  luetaan (S/T/O). Tarkistettu HK-koodista (`siParsePunch`, `tall_emit`); releen
+  koodi on sen peilikuva.
