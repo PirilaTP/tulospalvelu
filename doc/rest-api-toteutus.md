@@ -3584,7 +3584,7 @@ Muutokset:
 - OpenAPI: uusi tagi `entry`, skeemat `Ping`, `AuditEntry` ja `AuditLog`, ja `Connection`
   täydennettiin.
 
-Ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 151. **Yhteyden tuoreus ilman elonmerkkiä.**
      - V-VKA-4 (a) hylkää syötön, jos pääkoneelta ei ole tullut sanomaa `entry.max_stale_s`
