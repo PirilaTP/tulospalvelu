@@ -3,6 +3,7 @@
 Muutoshistoria pääkehityshaaraan (main) tehdyistä committeista, uusin ensin.
 
 | Pvm | # | Muutos |
+| 2026-12-15 | #45 | SportIdent-korttien luku HkKisaWinissä, ViestiWinissä ja konsoliohjelmissa: SRR-dongle (Air+-radioleimaus, SIAC) ja SI-asemat (SI5, SI6, SI8, SI9, SI10/SI11, pCard, tCard; vanha ja EXT-protokolla), SportIdent Center -kysely (SIGPRS), kortin numeron siirtoaskel 10 000 000 (badgelaji I), toistuvien leimojen ja 12 tunnin kierron käsittely, varoitus jos lukija on määritelty mutta kilpailun tunnistin ei ole SportIdent; käyttöohjeet liitteet 11 ja 12 (HkKisaWin, ViestiWin); yksikkötestit ja CI-työ unit-tests-gcc; TpLaitteet.cpp saa UTF-8 BOMin (merkkijonojen vuoksi, ks. doc/arkkitehtuuri/merkistot.md) |
 | 2026-11-20 | #88 | emiTag-aseman koodi asetetaan automaattisesti käynnistyksessä (cfg SETECUCODE, SETECUCODEy) ja samalla asemalle asetetaan tietokoneen kellonaika; tulos pääikkunan viestikentässä |
 | 2026-10-02 | #82 | Osanottajat: valinnaiset Ennätys- ja Tavoite-sarakkeet (Kentät-valikko), vaihekohtaiset, oletuksena piilossa; muokattavissa F9-tilassa; lajittelu ennätyksen tai tavoitteen mukaan (puuttuvat viimeisiksi) |
 | 2026-10-12 | — | HkKisaWin: emit-väliaikatuloste: Rata-sarake näytetään vain, jos sarjan kilpailijat kiertävät eri ratoja (aiemmin aina, kun sarjan nimi ei ollut radan nimi). Muutos koskee myös vanhaa (ei-responsiivista) html- ja tekstitulostetta |
