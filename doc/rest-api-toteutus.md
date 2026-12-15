@@ -33,7 +33,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
-| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8). |
+| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9). |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -4021,4 +4021,112 @@ Ei ajettu:
   korttihakemiston päivitys on testattu vain yksikkötesteissä ja koodia lukemalla;
 - monivaiheista henkilökilpailua (ratkaisu 165);
 - `competitor_update`-tapahtumaa oikeassa ohjelmassa;
+- syöttöä kahden koneen välillä.
+
+### 13.9 Erä 5: ammunnan sakot
+
+Tehty 2026-12-15 (laji A, haaran `feature/rest-api-phase5` työkopio).
+
+**Reitit** (rooli `entry`, toiminto `penalties`):
+
+| Reitti | Kilpailu | Toiminto |
+|---|---|---|
+| `GET /api/v1/competitors/{bib}/penalties` | henkilökilpailu | ammunnat ja tietueen ETag (`no-store`) |
+| `PUT /api/v1/competitors/{bib}/penalties` | henkilökilpailu | koko taulukko, `{"shootings": [1, 0, 2, null]}` |
+| `PUT /api/v1/competitors/{bib}/penalties/{n}` | henkilökilpailu | yksi ammunta, `{"misses": 2}` tai `null` |
+| `GET`, `PUT …/teams/{bib}/legs/{leg}/penalties`, `PUT …/penalties/{n}` | viesti | samat osuudelle |
+
+Vastauksessa on `shootings`, `total` (merkittyjen ohilaukausten summa) ja `max_misses`. `PUT`-vastauksessa
+on lisäksi `changed` ja `previous_shootings`. Koko taulukon `PUT` vaatii `If-Match`-otsakkeen (428
+ilman sitä), yksittäinen ammunta ei (V-SYO-18). Annettu `If-Match` tarkistetaan aina (412).
+Audit-rivin arvo on ohjelman oma muoto, esim. `102-`.
+
+**Mitä muuttuu.**
+- HK (`Hk/HkRest.cpp`, `hkEnterPenalties`): `tall_asakot` tallentaa ammunnat aktiiviseen vaiheeseen
+  ja siirtää tulosta ja väliaikoja sakkoajan muutoksen verran, kuten ammuntapaikan sanoma
+  (`Hk/HkSak.cpp`, `tall_sak`). Sitten `tallenna(d, 0, -1, 0, 0)`.
+- Viesti (`Juk/VRest.cpp`, `vEnterPenalties`): ammunnat kirjoitetaan `ostiet[os].ampsakot`-kenttään
+  ja tallennetaan `Tallenna`-funktiolla. Sakkoaikaa ei tallenneta, vaan ohjelma laskee sen
+  ohilaukauksista (`SakkoAika`, `amptsak` × `ASakkoLkm`). Sakkokierrosten laskuri
+  `ampsakot[LSAKOT]` säilyy.
+- `penalty`-tapahtumassa on nyt kentät `shootings`, `shooting` (muuttunut ammunta tai `null`, jos
+  muuttui useampi), `misses` ja `penalty_total`. Kentät tulevat sekä ohjelman että rajapinnan
+  muutoksista, ja ne näkyvät `passings`-vastauksessa ja WebSocketissa.
+- Tapahtumarakenne kasvoi 200 tavusta 208 tavuun (`shootings[8]`, `shooting`). 5000 tapahtuman
+  puskuri vie noin 1,04 MB.
+- HK:ssa maaliin tulleen kilpailijan sakon muutos siirtää tallennettuja aikoja. Adapterin
+  aikavertailu tuottaa niistä `correction`-tapahtumat, ja koodillisesta väliaikapisteestä myös
+  `punch`-tapahtuman, kuten muissakin ajan korjauksissa (luettu koodista, ei ajettu oikeassa
+  ohjelmassa).
+
+**Tarkistukset** tässä järjestyksessä (`decidePenalties`, `Tp/RestEntry.cpp`), kaikki 422:
+
+| Tilanne | Virhe |
+|---|---|
+| kilpailussa, sarjassa tai osuudella ei ole ammuntoja | `penalties_not_used` |
+| muu sakkolaji kuin ampumahiihto (HK: `asakkolaji` ≠ 1, `maxasakko` > 9 tai sotilasmoniottelu) | `unsupported_penalty_type` |
+| ammunnan numero ei ole 1…ammuntojen määrä, taulukon pituus on väärä tai ohilaukauksia on liikaa | `invalid_penalty` |
+| sama arvo uudelleen | 200, `changed: false` |
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+171. **ETag luetaan sakkojen resurssista.** `GET …/penalties` antaa tietueen ETagin, kuten
+     lähtöajan resurssi (ratkaisu 158). Jos ammuntoja ei ole, myös `GET` vastaa 422.
+172. **Tilaa ei tarkisteta.**
+     - Sakot voi kirjata kaikissa tiloissa ja myös ennen maaliintuloa. Ammuntapaikan sanomakaan
+       ei tarkista tilaa (`tall_sak`).
+     - `force` hyväksytään yhtenäisyyden vuoksi, mutta sillä ei ole vaikutusta.
+173. **Tuetut sakot.**
+     - HK: `asakkolaji` 1 ja `maxasakko` ≤ 9. `maxasakko` on oletuksena 5 ampumahiihdossa ja 9999
+       muissa lajeissa (`Hk/HkInit.cpp:3359-3360`), joten käytännössä tuki koskee
+       ampumahiihtoa.
+     - Viesti: jokainen osuus, jolla on ammuntoja (`paikat`). Ohilaukauksia voi olla 0–9, koska
+       viestissä ei ole `maxasakko`-asetusta ja ammunta tallennetaan yhtenä numeromerkkinä.
+     - Rungossa sallitaan 0–99 ja `null`. Yli 9 tai yli rajan menevä luku on 422
+       `invalid_penalty`, ei 400, koska raja tulee kilpailusta.
+174. **Tapahtuman muoto.** `shooting` ja `misses` ovat `null`, kun muuttui useampi ammunta tai vain
+     muu sakko (`sakko`). Rakenteen kasvu 8 tavulla on pienempi muutos kuin taulukon haku
+     tapahtumaa kirjoitettaessa.
+175. **`correction` viestissä.** V-SYO-16 pyytää `correction`-tapahtuman, kun tulos muuttuu.
+     Viestissä tallennetut ajat eivät muutu, joten sitä ei synny. Uusi tulos näkyy
+     `penalty`-tapahtumasta (`penalty_total`) ja lukumalleista.
+176. **Testiaineisto.** `GenerateLoadData.java` sai valinnan `--shootings N`: HK:n kilpailusta tulee
+     ampumahiihto, ja sarjoille tai osuuksille tulee N ammuntaa. `run-contract.ps1` käyttää arvoa 4.
+     Kuormitustestit eivät käytä valintaa.
+
+Testit:
+- REST-testit: uusi `Tests/rest/RestPenaltyTest.cpp`:
+  - rungot ja päätöslogiikka `decidePenalties`;
+  - palvelun putki valesovittimella: `GET` ja ETag, 428, 412, yksittäinen ammunta ilman
+    `If-Match`-otsaketta, toisto, tyhjennys, audit- ja lokirivit, 422-virheet, 400, 401, 403,
+    404, 405 ja toisen kilpailutyypin reitit;
+  - viestin osuus;
+  - `penalty`-tapahtuman kentät.
+- OpenAPI: kuusi operaatiota, parametri `Shooting`, skeemat `PenaltiesBody`, `MissesBody`,
+  `Penalties` ja `PenaltiesResult`, vastaus `PenaltyUnprocessable`, ja `Passing`-skeemaan uudet
+  kentät. AsyncAPI: `Event`-skeemaan uudet kentät.
+- Sopimustesti: `run-contract.ps1` sallii toiminnot `dns,start_time,badge,penalties`. Testi lukee
+  ammunnat ETagin kanssa, tarkistaa 428, 422 (pituus ja numero) ja 403, muuttaa ensimmäistä
+  ammuntaa ja palauttaa koko taulukon.
+
+Tulokset:
+
+| Testi | Tulos |
+|---|---|
+| REST, g++ kolmella tavalla (tavallinen, ASan/UBSan, Windows-tyypit) | 312/312 |
+| REST, MSVC `RestTest` | 333/333, ei uusia varoituksia |
+| Kuvaukset (`kuvaukset.py tuota`, `tarkista`) | OK |
+| GUI-käännös (bcc32), HkKisaWin ja ViestiWin | onnistui, ei varoituksia |
+| Sopimustesti HK, suoraan / Caddyn kautta | 109 / 111 pyyntöä, 45 operaatiota, ei epäonnistumisia; suoraan 1 varoitus (kortti, ratkaisu 168) |
+| Sopimustesti viesti, suoraan / Caddyn kautta | 113 / 115 pyyntöä, 50 operaatiota, ei epäonnistumisia; suoraan 1 varoitus (kortti) |
+
+Sopimustestissä sakon kirjaus ja palautus tallentuivat oikeassa ohjelmassa molemmissa lajeissa.
+Testikilpailun HK-osa oli nyt ampumahiihto, ja muut sopimustestin tarkistukset menivät silti läpi.
+
+Ei ajettu:
+- konsoliohjelmia, koska erä ei muuttanut niiden lähteitä;
+- sakon muutosta maaliin tulleelle kilpailijalle oikeassa ohjelmassa: testin kilpailija on avoin,
+  joten tuloksen siirtoa (`tall_asakot`) ja `correction`-tapahtumia ei nähty;
+- `penalty`-tapahtumaa WebSocketissa oikeassa ohjelmassa;
+- ammuntapaikan ikkunaa (`UnitASakot`) rajapinnan muutoksen jälkeen;
 - syöttöä kahden koneen välillä.

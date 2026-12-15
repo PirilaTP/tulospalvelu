@@ -202,6 +202,21 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 		fillCompetitor(e, n, d, now);
 		e.type = EVENT_PENALTY;
 		e.point = EVENT_POINT_FINISH;
+		// The shootings and the one that changed (phase 5 batch 5).
+		int ns = Sarjat[srj].lsak[k_pv], changed = 0, which = 0;
+		if (ns > LSAKKO)
+			ns = LSAKKO;
+		if (ns > (int)sizeof(e.shootings) - 1)
+			ns = (int)sizeof(e.shootings) - 1;
+		for (int i = 0; i < ns; i++) {
+			wchar_t a = o.pv[k_pv].asakot[i], b = n.pv[k_pv].asakot[i];
+			e.shootings[i] = b >= L'0' && b <= L'9' ? (char)b : '-';
+			if (a != b) {
+				changed++;
+				which = i + 1;
+			}
+		}
+		e.shooting = (char)(changed == 1 ? which : 0);
 		log.publish(e);
 	}
 }
@@ -880,13 +895,79 @@ void hkEnterBadge(const EntryRequest &r, kilptietue &k, int d, std::string &buf,
 		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
 }
 
+// Shooting penalties of record k in the active stage (batch 5). Under
+// tall_CriticalSection.
+static PenaltyFacts hkPenaltyFacts(kilptietue &k)
+{
+	PenaltyFacts f;
+	int srj = k.Sarja();
+	int laji = pvparam[k_pv].asakkolaji;
+	if (laji == 0)
+		f.support = PENALTIES_NOT_USED;
+	else if (laji != 1 || kilpparam.maxasakko > 9 || kilpparam.kilplaji == L'P')
+		f.support = PENALTIES_UNSUPPORTED;
+	f.maxMisses = kilpparam.maxasakko < 0 ? 0 : kilpparam.maxasakko;
+	f.count = srj >= 0 && srj < sarjaluku ? Sarjat[srj].lsak[k_pv] : 0;
+	if (f.count > LSAKKO)
+		f.count = LSAKKO;
+	if (f.count < 0)
+		f.count = 0;
+	for (int i = 0; i < f.count; i++) {
+		wchar_t c = k.pv[k_pv].asakot[i];
+		f.current += c >= L'0' && c <= L'9' ? (char)c : '-';
+	}
+	return f;
+}
+
+// GET and PUT .../penalties[/{n}] on record k under tall_CriticalSection
+// (V-SYO-16..18). tall_asakot stores the table and moves the result and
+// the split times by the change of the penalty time, as the shooting
+// range message does (Hk/HkSak.cpp, tall_sak); tallenna sends it on.
+void hkEnterPenalties(const EntryRequest &r, kilptietue &k, int d, std::string &buf, EntryOutcome &o)
+{
+	PenaltyFacts f = hkPenaltyFacts(k);
+	EntryPenalties &p = o.penalties;
+	p.support = f.support;
+	p.maxMisses = f.maxMisses;
+	p.previous = f.current;
+	p.shootings = f.current;
+	if (r.action == ENTRY_READ) {
+		if (f.support != PENALTIES_OK || f.count <= 0)
+			o.check = decidePenalties(f, 0, std::string()).check;
+		return;
+	}
+	EntryCheck im = checkIfMatch(r.hasIfMatch ? &r.ifMatch : 0, o.etag, r.shooting == 0);
+	if (!im.ok()) {
+		o.check = im;
+		return;
+	}
+	PenaltyDecision pd = decidePenalties(f, r.shooting, r.shootings);
+	o.check = pd.check;
+	if (!pd.change)
+		return;
+	wchar_t ws[LSAKKO + 1];
+	int n = 0;
+	for (; n < f.count && n < (int)pd.shootings.size(); n++)
+		ws[n] = (wchar_t)(unsigned char)pd.shootings[n];
+	ws[n] = 0;
+	k.tall_asakot(ws);
+	k.tallenna(d, 0, -1, 0, 0);
+	k.GETREC(d);
+	o.etag = hkRecordEtag(k, buf);
+	o.status = std::string(1, (char)k.tark(k_pv));
+	p.shootings = hkPenaltyFacts(k).current;
+	o.changed = p.shootings != p.previous;
+	if (p.shootings != pd.shootings)
+		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
+}
+
 // Lock -> GETREC -> state and If-Match -> set_tark -> tallenna (kielto -1:
 // no dialogs, the change is sent as a change of this computer).
 // The objects that allocate are made before the lock (V-SUO-1).
 EntryOutcome HkData::enter(const EntryRequest &r)
 {
 	EntryOutcome o;
-	if (r.op != ENTRY_DNS && r.op != ENTRY_START_TIME && r.op != ENTRY_BADGE) {
+	if (r.op != ENTRY_DNS && r.op != ENTRY_START_TIME && r.op != ENTRY_BADGE && r.op != ENTRY_PENALTIES) {
 		o.check = EntryCheck::fail(501, "not_implemented", "This operation is not implemented yet.");
 		return o;
 	}
@@ -927,6 +1008,12 @@ EntryOutcome HkData::enter(const EntryRequest &r)
 	if (r.op == ENTRY_BADGE) {
 		o.status = std::string(1, (char)k.tark(k_pv));
 		hkEnterBadge(r, k, d, buf, o);
+		lk30.release();
+		return o;
+	}
+	if (r.op == ENTRY_PENALTIES) {
+		o.status = std::string(1, (char)k.tark(k_pv));
+		hkEnterPenalties(r, k, d, buf, o);
 		lk30.release();
 		return o;
 	}

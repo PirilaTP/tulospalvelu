@@ -370,6 +370,9 @@ private:
 	void handleBadge(ServiceResult &res, const HttpRequest &req, const RouteDef &r,
 		const RouteMatch &m, const AuthResult &a, const std::string &client, long long nowMs,
 		int utcOffsetMin);
+	void handlePenalties(ServiceResult &res, const HttpRequest &req, const RouteDef &r,
+		const RouteMatch &m, const AuthResult &a, const std::string &client, long long nowMs,
+		int utcOffsetMin);
 	// Writes the start time overrides of the adapter to the audit log.
 	void auditStartOverrides(int utcOffsetMin);
 	void auditFail(AuditEntry &e, const std::string &error, int status, int utcOffsetMin);

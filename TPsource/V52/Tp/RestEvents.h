@@ -99,6 +99,10 @@ struct Event {
 	char origin;                // EVENT_ORIGIN_* bits; start_change only (V-SYO-3b)
 	int badge;                  // card number at the time of the event; 0 = none
 	                            // (V-MAL-5; shown to the safety role only)
+	char shootings[8];          // penalty only: '0'..'9' or '-' per shooting,
+	                            // NUL terminated (V-SYO-16)
+	char shooting;              // penalty only: the shooting that changed, 1..;
+	                            // 0 = none or several
 };
 
 

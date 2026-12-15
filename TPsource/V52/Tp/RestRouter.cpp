@@ -82,7 +82,13 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_COMPETITOR_START,  "GET", "/api/v1/competitors/{bib}/start-time", "getStartTime",  ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
 	{ R_V1_COMPETITOR_START_SET, "PUT", "/api/v1/competitors/{bib}/start-time", "setStartTime", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
 	{ R_V1_COMPETITOR_BADGE,  "PUT", "/api/v1/competitors/{bib}/badge", "setCompetitorBadge",  ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
-	{ R_V1_TEAM_LEG_BADGE,    "PUT", "/api/v1/teams/{bib}/legs/{leg}/badge", "setLegBadge",   ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY }
+	{ R_V1_TEAM_LEG_BADGE,    "PUT", "/api/v1/teams/{bib}/legs/{leg}/badge", "setLegBadge",   ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
+	{ R_V1_COMPETITOR_PENALTIES,     "GET", "/api/v1/competitors/{bib}/penalties", "getPenalties", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
+	{ R_V1_COMPETITOR_PENALTIES_SET, "PUT", "/api/v1/competitors/{bib}/penalties", "setPenalties", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
+	{ R_V1_COMPETITOR_PENALTY,       "PUT", "/api/v1/competitors/{bib}/penalties/{n}", "setShootingPenalty", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
+	{ R_V1_TEAM_LEG_PENALTIES,       "GET", "/api/v1/teams/{bib}/legs/{leg}/penalties", "getLegPenalties", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
+	{ R_V1_TEAM_LEG_PENALTIES_SET,   "PUT", "/api/v1/teams/{bib}/legs/{leg}/penalties", "setLegPenalties", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
+	{ R_V1_TEAM_LEG_PENALTY,         "PUT", "/api/v1/teams/{bib}/legs/{leg}/penalties/{n}", "setLegShootingPenalty", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY }
 };
 
 typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];

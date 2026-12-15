@@ -190,6 +190,21 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 			fillTeam(e, n, d, os, now);
 			e.type = EVENT_PENALTY;
 			e.point = EVENT_POINT_FINISH;
+			// The shootings and the one that changed (phase 5 batch 5).
+			int ns = Sarjat[srj].paikat[os], changed = 0, which = 0;
+			if (ns > LSAKOT)
+				ns = LSAKOT;
+			if (ns > (int)sizeof(e.shootings) - 1)
+				ns = (int)sizeof(e.shootings) - 1;
+			for (int i = 0; i < ns; i++) {
+				char a = ro.ampsakot[i], b = rn.ampsakot[i];
+				e.shootings[i] = b >= '0' && b <= '9' ? b : '-';
+				if (a != b) {
+					changed++;
+					which = i + 1;
+				}
+			}
+			e.shooting = (char)(changed == 1 ? which : 0);
 			log.publish(e);
 		}
 	}
@@ -842,10 +857,73 @@ static void vEnterBadge(const EntryRequest &r, kilptietue &k, int d, int os, std
 		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
 }
 
+// Shooting penalties of leg os (batch 5): Sarjat[].paikat[os] shootings,
+// '0'..'9' or '-' each in ampsakot. ampsakot[LSAKOT] is the counter of
+// the penalty loop window (UnitSakkoKierr) and is not touched.
+static PenaltyFacts vPenaltyFacts(kilptietue &k, int os)
+{
+	PenaltyFacts f;
+	f.maxMisses = 9;
+	f.count = Sarjat[k.sarja].paikat[os];
+	if (f.count > LSAKOT)
+		f.count = LSAKOT;
+	if (f.count <= 0) {
+		f.count = 0;
+		f.support = PENALTIES_NOT_USED;
+	}
+	for (int i = 0; i < f.count; i++) {
+		char c = k.ostiet[os].ampsakot[i];
+		f.current += c >= '0' && c <= '9' ? c : '-';
+	}
+	return f;
+}
+
+// GET and PUT .../legs/{leg}/penalties[/{n}] under tall_CriticalSection
+// (V-SYO-16..18). The penalty time is not stored: the program counts it
+// from the misses (kilptietue::SakkoAika, amptsak x ASakkoLkm).
+static void vEnterPenalties(const EntryRequest &r, kilptietue &k, int d, int os, std::string &buf,
+	EntryOutcome &o)
+{
+	PenaltyFacts f = vPenaltyFacts(k, os);
+	EntryPenalties &p = o.penalties;
+	p.support = f.support;
+	p.maxMisses = f.maxMisses;
+	p.previous = f.current;
+	p.shootings = f.current;
+	if (r.action == ENTRY_READ) {
+		if (f.support != PENALTIES_OK)
+			o.check = decidePenalties(f, 0, std::string()).check;
+		return;
+	}
+	EntryCheck im = checkIfMatch(r.hasIfMatch ? &r.ifMatch : 0, o.etag, r.shooting == 0);
+	if (!im.ok()) {
+		o.check = im;
+		return;
+	}
+	PenaltyDecision pd = decidePenalties(f, r.shooting, r.shootings);
+	o.check = pd.check;
+	if (!pd.change)
+		return;
+	for (int i = 0; i < f.count && i < (int)pd.shootings.size(); i++)
+		k.ostiet[os].ampsakot[i] = pd.shootings[i];
+	k.Tallenna(d, 0, -1, 0, 0);
+	int size = kilpparam.kilprecsize;
+	rest::CsGuard lk36(&kilpdat_CriticalSection);
+	GETREC(&k, d);
+	memcpy(&buf[0], kilparr + (size_t)d * (size_t)size, (size_t)size);
+	lk36.release();
+	o.etag = recordEtag(buf);
+	o.status = std::string(1, k.ostiet[os].keskhyl);
+	p.shootings = vPenaltyFacts(k, os).current;
+	o.changed = p.shootings != p.previous;
+	if (p.shootings != pd.shootings)
+		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
+}
+
 EntryOutcome VData::enter(const EntryRequest &r)
 {
 	EntryOutcome o;
-	if (r.op != ENTRY_DNS && r.op != ENTRY_BADGE) {
+	if (r.op != ENTRY_DNS && r.op != ENTRY_BADGE && r.op != ENTRY_PENALTIES) {
 		o.check = EntryCheck::fail(501, "not_implemented", "This operation is not implemented yet.");
 		return o;
 	}
@@ -896,6 +974,12 @@ EntryOutcome VData::enter(const EntryRequest &r)
 	if (r.op == ENTRY_BADGE) {
 		o.status = std::string(1, k.ostiet[os].keskhyl);
 		vEnterBadge(r, k, d, os, buf, work, o);
+		lk30.release();
+		return o;
+	}
+	if (r.op == ENTRY_PENALTIES) {
+		o.status = std::string(1, k.ostiet[os].keskhyl);
+		vEnterPenalties(r, k, d, os, buf, o);
 		lk30.release();
 		return o;
 	}

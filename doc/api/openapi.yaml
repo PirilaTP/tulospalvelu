@@ -1471,6 +1471,105 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/EntryNotSaved' }
         '503': { $ref: '#/components/responses/EntryUnavailable' }
+  /api/v1/competitors/{bib}/penalties:
+    get:
+      tags: [entry]
+      operationId: getPenalties
+      summary: Shooting penalties of the competitor and the record's ETag for a change (V-SYO-16, V-SYO-5). Individual competition only.
+      description: |
+        Reads the misses of each shooting and gives the ETag of the stored record for If-Match of
+        PUT. Needs the rights of the penalties operation; no link check and no audit entry. Not
+        cached (no-store). 422 penalties_not_used or unsupported_penalty_type as for PUT.
+      x-roles: [entry]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+      responses:
+        '200':
+          description: OK.
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Penalties' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/PenaltyUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+    put:
+      tags: [entry]
+      operationId: setPenalties
+      summary: Set all shooting penalties of the competitor (V-SYO-16, -17, -18). Individual competition only.
+      description: |
+        Sets the misses of every shooting of the active stage (tall_asakot; Sarjat[].lsak shootings, 0..maxasakko misses each). The program moves the result and the split times by the change of the penalty time, as for a message from the shooting range.
+        The array has one item per shooting; null = not recorded yet. Needs the record's ETag
+        in If-Match (428 without it). A change gives a penalty event.
+      x-roles: [entry]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/EntryForce'
+        - $ref: '#/components/parameters/IfMatchRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PenaltiesBody' }
+      responses:
+        '200':
+          description: Done, or nothing to do (changed false).
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PenaltiesResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/PenaltyUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/EntryNotSaved' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /api/v1/competitors/{bib}/penalties/{n}:
+    put:
+      tags: [entry]
+      operationId: setShootingPenalty
+      summary: Set the misses of one shooting of the competitor (V-SYO-16, -17, -18). Individual competition only.
+      description: |
+        Sets the misses of shooting n; the other shootings stay. If-Match is optional (V-SYO-18):
+        when given, a changed record gives 412. A change gives a penalty event.
+      x-roles: [entry]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/Shooting'
+        - $ref: '#/components/parameters/EntryForce'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MissesBody' }
+      responses:
+        '200':
+          description: Done, or nothing to do (changed false).
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PenaltiesResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/PenaltyUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/EntryNotSaved' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
   /api/v1/teams/{bib}/legs/{leg}/dns:
     post:
       tags: [entry]
@@ -1632,6 +1731,108 @@ paths:
         '409': { $ref: '#/components/responses/BadgeConflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '422': { $ref: '#/components/responses/EntryUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/EntryNotSaved' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+  /api/v1/teams/{bib}/legs/{leg}/penalties:
+    get:
+      tags: [entry]
+      operationId: getLegPenalties
+      summary: Shooting penalties of the runner of the leg and the record's ETag for a change (V-SYO-16, V-SYO-5). Relay only.
+      description: |
+        Reads the misses of each shooting and gives the ETag of the stored record for If-Match of
+        PUT. Needs the rights of the penalties operation; no link check and no audit entry. Not
+        cached (no-store). 422 penalties_not_used or unsupported_penalty_type as for PUT.
+      x-roles: [entry]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/Leg'
+      responses:
+        '200':
+          description: OK.
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Penalties' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/PenaltyUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+    put:
+      tags: [entry]
+      operationId: setLegPenalties
+      summary: Set all shooting penalties of the runner of the leg (V-SYO-16, -17, -18). Relay only.
+      description: |
+        Sets the misses of every shooting of the leg (ostiet[os].ampsakot; Sarjat[].paikat shootings, 0..9 misses each). The penalty time is counted by the program from the misses (amptsak x ASakkoLkm); the counter of the penalty loop window stays.
+        The array has one item per shooting; null = not recorded yet. Needs the record's ETag
+        in If-Match (428 without it). A change gives a penalty event.
+      x-roles: [entry]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/Leg'
+        - $ref: '#/components/parameters/EntryForce'
+        - $ref: '#/components/parameters/IfMatchRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PenaltiesBody' }
+      responses:
+        '200':
+          description: Done, or nothing to do (changed false).
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PenaltiesResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/PenaltyUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/EntryNotSaved' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /api/v1/teams/{bib}/legs/{leg}/penalties/{n}:
+    put:
+      tags: [entry]
+      operationId: setLegShootingPenalty
+      summary: Set the misses of one shooting of the runner of the leg (V-SYO-16, -17, -18). Relay only.
+      description: |
+        Sets the misses of shooting n; the other shootings stay. If-Match is optional (V-SYO-18):
+        when given, a changed record gives 412. A change gives a penalty event.
+      x-roles: [entry]
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/Leg'
+        - $ref: '#/components/parameters/Shooting'
+        - $ref: '#/components/parameters/EntryForce'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MissesBody' }
+      responses:
+        '200':
+          description: Done, or nothing to do (changed false).
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PenaltiesResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/PenaltyUnprocessable' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/EntryNotSaved' }
         '503': { $ref: '#/components/responses/EntryUnavailable' }
@@ -1861,6 +2062,12 @@ components:
       required: true
       description: Leg number, 1-based (V-API-11).
       schema: { type: integer, minimum: 1 }
+    Shooting:
+      name: n
+      in: path
+      required: true
+      description: Shooting number, 1-based.
+      schema: { type: integer, minimum: 1 }
     MinLevel:
       name: min_level
       in: query
@@ -2051,6 +2258,16 @@ components:
         runners; not_interval_start: a start time outside an interval start;
         second_card_not_used: slot 1 when the competition uses one card) or has too many
         entries (too_many_entries).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    PenaltyUnprocessable:
+      description: >-
+        No shooting penalties in the competition or the class or leg (penalties_not_used), another
+        penalty type than biathlon (unsupported_penalty_type: asakkolaji other than 1, maxasakko
+        over 9, military pentathlon), a shooting number outside 1..count, a table of another
+        length or misses over the maximum (invalid_penalty), or a relay leg with several runners
+        (parallel_leg).
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -2540,6 +2757,48 @@ components:
         message: { type: string }
         holder: { type: integer, description: 'card_in_use: bib of the competitor or team that has the card.' }
         holder_leg: { type: integer, minimum: 1, description: 'card_in_use in a relay: the leg that has the card.' }
+    PenaltiesBody:
+      type: object
+      additionalProperties: false
+      required: [shootings]
+      properties:
+        shootings:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items: { type: [integer, 'null'], minimum: 0, maximum: 99 }
+          description: Misses per shooting; null = not recorded yet. One item per shooting of the class or leg.
+          examples: [[1, 0, 2, null]]
+        reason: { type: [string, 'null'], maxLength: 200, description: Written to the audit log. }
+        force: { type: [boolean, 'null'], description: As the query parameter force. }
+    MissesBody:
+      type: object
+      additionalProperties: false
+      required: [misses]
+      properties:
+        misses: { type: [integer, 'null'], minimum: 0, maximum: 99, description: 'Misses; null = not recorded yet.' }
+        reason: { type: [string, 'null'], maxLength: 200, description: Written to the audit log. }
+        force: { type: [boolean, 'null'], description: As the query parameter force. }
+    Penalties:
+      type: object
+      required: [bib, name, status, shootings, total, max_misses]
+      description: leg only in a relay.
+      properties:
+        bib: { type: integer }
+        leg: { type: integer, minimum: 1 }
+        name: { type: string }
+        status: { type: string, description: "Status code: '-' open, E not started, ..." }
+        shootings: { type: array, items: { type: [integer, 'null'] }, description: Misses per shooting; null = not recorded. }
+        total: { type: integer, description: Sum of the recorded misses. }
+        max_misses: { type: integer, description: Most misses of one shooting. }
+    PenaltiesResult:
+      allOf:
+        - $ref: '#/components/schemas/Penalties'
+        - type: object
+          required: [changed, previous_shootings]
+          properties:
+            changed: { type: boolean }
+            previous_shootings: { type: array, items: { type: [integer, 'null'] } }
     DnsBatchRequest:
       type: object
       additionalProperties: false
@@ -2689,6 +2948,10 @@ components:
         source: { type: string, enum: [api, program], description: 'start_change only: where the change came from (V-SYO-3b).' }
         previous_source: { type: ['null', string], enum: [api, null], description: 'start_change only: api when it replaced a start set through the API (V-SYO-3b).' }
         card: { type: [integer, 'null'], description: 'Card number; WebSocket messages to the safety role only (V-WS-6, V-MAL-5).' }
+        shootings: { type: array, items: { type: [integer, 'null'] }, description: 'penalty only: misses per shooting after the change (V-SYO-16).' }
+        shooting: { type: [integer, 'null'], description: 'penalty only: the shooting that changed; null when several or none.' }
+        misses: { type: [integer, 'null'], description: 'penalty only: misses of that shooting.' }
+        penalty_total: { type: integer, description: 'penalty only: sum of the recorded misses.' }
     Passings:
       allOf:
         - $ref: '#/components/schemas/Envelope'

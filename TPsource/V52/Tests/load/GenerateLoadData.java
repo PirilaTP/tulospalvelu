@@ -23,6 +23,9 @@
  *   --udp-port 15901        add a receive-only UDP workstation connection on
  *                           this port for ResultStream.java (0 = none)
  *   --no-api                no RESTAPI line (baseline of the result stream)
+ *   --shootings 0           shootings per class (hk: a biathlon competition)
+ *                           or per leg (relay); 0 = none. For the entry
+ *                           tests of the contract test (phase 5 batch 5).
  *
  * The race is "half way": about 60 % have finished, 25 % are on the course
  * with some splits, 10 % have not started, 3 % did not finish and 2 % are
@@ -62,7 +65,7 @@ public class GenerateLoadData {
             "Toivonen", "Virtanen", "Väisänen", "Öhman"};
 
     String domain = "hk", variant = "many";
-    int count = 3000, splits = 10, udpPort = 0;
+    int count = 3000, splits = 10, udpPort = 0, shootings = 0;
     long seed = 1;
     boolean api = true;
     Path out;
@@ -80,6 +83,7 @@ public class GenerateLoadData {
                 case "--seed" -> { g.seed = Long.parseLong(v); i++; }
                 case "--udp-port" -> { g.udpPort = Integer.parseInt(v); i++; }
                 case "--no-api" -> g.api = false;
+                case "--shootings" -> { g.shootings = Integer.parseInt(v); i++; }
                 case "--out" -> { g.out = Path.of(v); i++; }
                 default -> throw new IllegalArgumentException("unknown argument " + args[i]);
             }
@@ -187,7 +191,9 @@ public class GenerateLoadData {
                 .append("<FileFormat>\r\n<Races>1</Races>\r\n<Intermediaries>").append(splits)
                 .append("</Intermediaries>\r\n</FileFormat>\r\n</Software>\r\n<EventData>\r\n<EventCode>LOAD</EventCode>\r\n")
                 .append("<Title>Kuormitustesti ").append(classes == 1 ? "1 sarja" : classes + " sarjaa")
-                .append("</Title>\r\n<RaceCount>1</RaceCount>\r\n<ClassCount>").append(classes)
+                .append("</Title>\r\n")
+                .append(shootings > 0 ? "<Sport>\r\n<Discipline>Biathlon</Discipline>\r\n</Sport>\r\n" : "")
+                .append("<RaceCount>1</RaceCount>\r\n<ClassCount>").append(classes)
                 .append("</ClassCount>\r\n</EventData>\r\n<Races>\r\n<Race RaceNo=\"1\">\r\n<Date>2026-12-01</Date>\r\n")
                 .append("</Race>\r\n</Races>\r\n<Classes>\r\n");
         int perClass = (count + classes - 1) / classes;
@@ -197,7 +203,9 @@ public class GenerateLoadData {
                     .append("</ClassId>\r\n<FirstRace>1</FirstRace>\r\n<LastRace>1</LastRace>\r\n<Races>\r\n")
                     .append("<Race RaceNo=\"1\">\r\n<Distance>\r\n<Value>10 km</Value>\r\n</Distance>\r\n")
                     .append("<FirstStart>").append(clock(START_CLOCK)).append("</FirstStart>\r\n<StartInterval>")
-                    .append(interval).append("</StartInterval>\r\n<Intermediaries>\r\n");
+                    .append(interval).append("</StartInterval>\r\n")
+                    .append(shootings > 0 ? "<PenaltyCount>" + shootings + "</PenaltyCount>\r\n" : "")
+                    .append("<Intermediaries>\r\n");
             for (int s = 0; s < splits; s++)
                 x.append("<Intermediary Order=\"").append(s + 1).append("\">\r\n<Distance>").append(s + 1)
                         .append(" km</Distance>\r\n<Id>").append(code(s)).append("</Id>\r\n<Public>Yes</Public>\r\n</Intermediary>\r\n");
@@ -266,7 +274,9 @@ public class GenerateLoadData {
                     .append("</ClassId>\r\n<StartTime>").append(clock(START_CLOCK)).append("</StartTime>\r\n<LegCount>")
                     .append(LEGS).append("</LegCount>\r\n<Legs>\r\n");
             for (int l = 0; l < LEGS; l++) {
-                x.append("<Leg LegNo=\"").append(l + 1).append("\">\r\n<Intermediaries>\r\n");
+                x.append("<Leg LegNo=\"").append(l + 1).append("\">\r\n")
+                        .append(shootings > 0 ? "<PenaltyCount>" + shootings + "</PenaltyCount>\r\n" : "")
+                        .append("<Intermediaries>\r\n");
                 for (int s = 0; s < splits; s++)
                     x.append("<Intermediary Order=\"").append(s + 1).append("\">\r\n<Distance>").append(s + 1)
                             .append("</Distance>\r\n<Id>").append(code(s)).append("</Id>\r\n<Public>Yes</Public>\r\n</Intermediary>\r\n");

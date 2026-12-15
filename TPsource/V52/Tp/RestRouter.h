@@ -85,6 +85,12 @@ enum RouteId {
 	R_V1_COMPETITOR_START_SET,  // PUT .../start-time (V-SYO-3, -3a, -4)
 	R_V1_COMPETITOR_BADGE,      // batch 4: PUT .../badge (V-SYO-13..15)
 	R_V1_TEAM_LEG_BADGE,        // relay leg
+	R_V1_COMPETITOR_PENALTIES,      // batch 5: GET .../penalties (V-SYO-16..18)
+	R_V1_COMPETITOR_PENALTIES_SET,  // PUT .../penalties
+	R_V1_COMPETITOR_PENALTY,        // PUT .../penalties/{n}
+	R_V1_TEAM_LEG_PENALTIES,        // relay leg
+	R_V1_TEAM_LEG_PENALTIES_SET,
+	R_V1_TEAM_LEG_PENALTY,
 	R_ROUTE_COUNT
 };
 

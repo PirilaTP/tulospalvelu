@@ -5,6 +5,7 @@
 #include "RestPassings.h"
 
 #include <stdlib.h>
+#include "RestEntry.h"
 #include "RestModel.h"
 #include "RestService.h"
 #include "RestStandings.h"
@@ -197,6 +198,27 @@ void writeEventFields(JsonWriter &w, const Event &e, const PassingsContext &c)
 			w.field("previous_source", "api");
 		else
 			w.fieldNull("previous_source");
+	}
+	if (e.type == EVENT_PENALTY) {
+		// The shootings after the change (phase 5 batch 5, V-SYO-16).
+		size_t len = 0;
+		while (len < sizeof(e.shootings) && e.shootings[len])
+			len++;
+		std::string s(e.shootings, len);
+		w.key("shootings");
+		writePenaltyArray(w, s);
+		size_t i = (size_t)e.shooting;
+		if (i >= 1 && i <= s.size()) {
+			w.field("shooting", (int)i);
+			if (s[i - 1] >= '0' && s[i - 1] <= '9')
+				w.field("misses", s[i - 1] - '0');
+			else
+				w.fieldNull("misses");
+		} else {
+			w.fieldNull("shooting");
+			w.fieldNull("misses");
+		}
+		w.field("penalty_total", penaltyTotal(s));
 	}
 	if (c.showCard) {
 		if (e.badge > 0)

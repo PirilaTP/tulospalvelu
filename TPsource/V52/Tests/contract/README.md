@@ -31,12 +31,13 @@ python -I contract.py --base http://127.0.0.1:8080 --domain hk --safety-key K --
 ```
 
 Data entry (phase 5) is checked only with `--entry-key K` (a key with the role `entry`). It changes
-the competition: DNS is marked and reopened, a start time is moved by 10 s and back, and a card
-is changed and back, through the program's own save path. The run returns every competitor it
-touched to its first state; a competitor without a card keeps the test card (the API cannot
-remove a card). `run-contract.ps1` writes `entry.enabled`, `entry.source = primary`,
-`entry.operations = dns,start_time,badge` and such a key into the test competition's `restapi.xml`. Do not use it
-against a real competition.
+the competition: DNS is marked and reopened, a start time is moved by 10 s and back, a card is
+changed and back, and a shooting penalty is set and back, through the program's own save path.
+The run returns every competitor it touched to its first state; a competitor without a card
+keeps the test card (the API cannot remove a card). `run-contract.ps1` generates the test
+competition with 4 shootings per class or leg (HK: a biathlon competition) and writes
+`entry.enabled`, `entry.source = primary`, `entry.operations = dns,start_time,badge,penalties`
+and such a key into its `restapi.xml`. Do not use it against a real competition.
 
 ## Checks
 
@@ -56,5 +57,9 @@ against a real competition.
   (`changed` false), 412 with a wrong `If-Match`, 409 `card_in_use` naming the holder when the
   card is set on another competitor or leg, 400, 403 (role, force), back to the old card, and
   the audit entry; 409 `readout_exists` is a warning (the competitor's card has been read).
+  Penalties: `GET .../penalties` with the record's ETag, 428 without `If-Match` on the whole
+  table, 422 for a wrong length or shooting number, 403 wrong role, one shooting changed without
+  `If-Match`, the table restored, and the audit entry. Without shootings only the 422 answers
+  are checked (a warning).
 - Every operation of the competition type answers with success at least once; known gaps
   (`KNOWN_GAPS` in `contract.py`) are warnings.

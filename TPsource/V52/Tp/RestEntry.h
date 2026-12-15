@@ -147,8 +147,22 @@ struct EntryRequest {
 	long long card;          // badge: the new card number
 	int slot;                // badge: 0 = first card, 1 = second card
 	int rental;              // badge: 1 rental, 0 own card, -1 keep as it is
+	int shooting;            // penalties: 0 = the whole table, 1.. = one shooting
+	std::string shootings;   // penalties ENTRY_SET: '0'..'9' or '-' per shooting;
+	                         // one character with shooting > 0
 	EntryRequest() : op(ENTRY_DNS), action(ENTRY_SET), bib(0), leg(0), force(false),
-		hasIfMatch(false), startMs(-1), card(0), slot(0), rental(-1) {}
+		hasIfMatch(false), startMs(-1), card(0), slot(0), rental(-1), shooting(0) {}
+};
+
+// Shooting penalties of a competitor or a relay leg (batch 5).
+// Shootings in the program's form: one character per shooting, '0'..'9'
+// misses or '-' not yet recorded.
+struct EntryPenalties {
+	int support;             // PENALTIES_*
+	int maxMisses;
+	std::string shootings;   // after the request
+	std::string previous;    // before the request
+	EntryPenalties() : support(0), maxMisses(9) {}
 };
 
 // Card of a competitor or a relay runner after a badge request (batch 4).
@@ -190,6 +204,7 @@ struct EntryOutcome {
 	std::string etag;        // record ETag after the request; "" = none
 	EntryStart start;        // start_time only
 	EntryBadge badge;        // badge only
+	EntryPenalties penalties; // penalties only
 	EntryOutcome() : found(false), changed(false) {}
 };
 
@@ -337,6 +352,51 @@ struct BadgeDecision {
 //   read data stays with the competitor (readoutKept, V-SYO-15).
 // rental: 1, 0 or -1 (keep).
 BadgeDecision decideBadge(const BadgeFacts &f, long long card, int rental, bool force);
+
+// Batch 5: shooting penalties (V-SYO-16, -17, -18).
+
+enum PenaltySupport {
+	PENALTIES_OK = 0,
+	PENALTIES_NOT_USED = 1,      // no shooting penalties in the competition or class
+	PENALTIES_UNSUPPORTED = 2    // another penalty type than biathlon (asakkolaji > 1, ...)
+};
+
+// PUT .../penalties: {"shootings": [1, 0, 2, null]}; null = not recorded.
+// Each item an integer 0..99 or null, at most 16 items; the count and the
+// range are checked against the competition by decidePenalties (422).
+// shootings gets '0'..'9', '-', or '?' for a number over 9. 400
+// invalid_body otherwise.
+EntryCheck parsePenaltiesBody(const std::string &body, EntryBody &common, std::string &shootings);
+
+// PUT .../penalties/{n}: {"misses": 2} or {"misses": null}.
+EntryCheck parseMissesBody(const std::string &body, EntryBody &common, std::string &shooting);
+
+struct PenaltyFacts {
+	int support;             // PENALTIES_*
+	int count;               // shootings of the class or leg
+	int maxMisses;           // per shooting
+	std::string current;     // count characters
+	PenaltyFacts() : support(PENALTIES_OK), count(0), maxMisses(9) {}
+};
+
+struct PenaltyDecision {
+	EntryCheck check;        // 200 or 422
+	bool change;
+	std::string shootings;   // the new table, count characters
+	PenaltyDecision() : change(false) {}
+};
+
+// In this order: 422 penalties_not_used, 422 unsupported_penalty_type;
+// 422 invalid_penalty for a shooting number outside 1..count, a table of
+// another length than count, or misses over maxMisses; the same values
+// again: 200 without a change. shooting 0 = the whole table.
+PenaltyDecision decidePenalties(const PenaltyFacts &f, int shooting, const std::string &values);
+
+// '1', '0', '2', '-' -> [1, 0, 2, null] into the writer.
+void writePenaltyArray(JsonWriter &w, const std::string &shootings);
+
+// Sum of the recorded misses.
+int penaltyTotal(const std::string &shootings);
 
 // A start time set through the API that later changed from another source
 // (V-SYO-3b): the adapter queues it on the save path and the service

@@ -723,6 +723,34 @@
               "null"
             ],
             "description": "Card number; only for the safety role (V-WS-6, V-MAL-5)."
+          },
+          "shootings": {
+            "type": "array",
+            "items": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "description": "penalty only: misses per shooting after the change (V-SYO-16)."
+          },
+          "shooting": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "penalty only: the shooting that changed; null when several or none."
+          },
+          "misses": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "penalty only: misses of that shooting."
+          },
+          "penalty_total": {
+            "type": "integer",
+            "description": "penalty only: sum of the recorded misses."
           }
         }
       }

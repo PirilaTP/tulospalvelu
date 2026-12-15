@@ -133,6 +133,7 @@
     <ClCompile Include="..\..\Tests\rest\RestDnsTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestStartTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestBadgeTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestPenaltyTest.cpp" />
     <ClCompile Include="..\..\Tp\RestHash.cpp" />
     <ClCompile Include="..\..\Tp\RestJson.cpp" />
     <ClCompile Include="..\..\Tp\RestHttp.cpp" />

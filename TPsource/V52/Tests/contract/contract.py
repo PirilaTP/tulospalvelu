@@ -534,6 +534,7 @@ class Contract:
         if done_bib is not None:
             other = {'bib': done_bib} if hk else {'bib': done_bib, 'leg': done_leg}
         self.badge(t, other)
+        self.penalties(t)
 
     def start_time(self, bib):
         """New start time (phase 5 batch 3) on an open competitor: read the
@@ -644,6 +645,53 @@ class Contract:
         log = self.json(self.call('getAuditLog', query={'limit': 20}, expect=200, note='after badge'))
         if not any(e.get('operation') == 'badge' and e.get('changed') for e in log.get('entries') or []):
             self.fail('getAuditLog', 'no audit entry of the card change')
+
+    def penalties(self, t):
+        """Shooting penalties (phase 5 batch 5) on the open competitor or leg
+        t: read with the ETag, one shooting and the whole table, undone. In a
+        competition without shootings only the 422 answers are checked."""
+        hk = self.domain == 'hk'
+        g, s, one = (('getPenalties', 'setPenalties', 'setShootingPenalty') if hk
+                     else ('getLegPenalties', 'setLegPenalties', 'setLegShootingPenalty'))
+        res = self.call(g, t, expect=(200, 422))
+        if res.status == 422:
+            err = self.json(res).get('error')
+            if err not in ('penalties_not_used', 'unsupported_penalty_type'):
+                self.fail(g, 'unexpected 422 %r' % err)
+            n = dict(t, n=1)
+            res = self.call(one, n, body={'misses': 1}, expect=422, note=err)
+            if self.json(res).get('error') != err:
+                self.fail(one, 'expected %s' % err)
+            self.warn(s, 'the test competition has no shooting penalties (%s): no change was tried' % err)
+            return
+        cur = self.json(res)
+        etag = res.header('ETag')
+        if not etag:
+            self.fail(g, 'no ETag')
+        old = cur.get('shootings') or []
+        if not old:
+            self.fail(g, 'no shootings')
+            return
+        self.call(s, t, body={'shootings': old}, expect=428, note='no If-Match')
+        self.call(s, t, body={'shootings': old + [0]}, headers={'If-Match': etag or '*'}, expect=422,
+                  note='too many shootings')
+        n = dict(t, n=len(old) + 1)
+        self.call(one, n, body={'misses': 1}, expect=422, note='shooting number')
+        n = dict(t, n=1)
+        self.call(one, n, body={'misses': 1}, key=self.ops_key, expect=403, note='operations key')
+        new = 1 if old[0] != 1 else 0
+        res = self.call(one, n, body={'misses': new, 'reason': 'contract test'}, expect=200, note='one shooting')
+        b = self.json(res)
+        if (b.get('shootings') or [None])[0] != new or b.get('changed') is not True:
+            self.fail(one, 'unexpected answer %r' % b)
+        etag2 = res.header('ETag')
+        res = self.call(s, t, body={'shootings': old, 'reason': 'contract test undo'},
+                        headers={'If-Match': etag2 or '*'}, expect=200, note='undo')
+        if self.json(res).get('shootings') != old:
+            self.fail(s, 'undo did not restore %r' % old)
+        log = self.json(self.call('getAuditLog', query={'limit': 20}, expect=200, note='after penalties'))
+        if not any(e.get('operation') == 'penalties' and e.get('changed') for e in log.get('entries') or []):
+            self.fail('getAuditLog', 'no audit entry of the penalties')
 
     # ------------------------------------------------------------ WebSocket
     def websocket(self):

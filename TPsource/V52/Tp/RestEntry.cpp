@@ -604,6 +604,135 @@ BadgeDecision decideBadge(const BadgeFacts &f, long long card, int rental, bool 
 	return d;
 }
 
+// ---------------------------------------------------------------------
+// Batch 5: shooting penalties.
+
+// One item of a penalty body: an integer 0..99 or null.
+static bool penaltyChar(const JsonRef &v, char &out)
+{
+	if (v.isNull()) {
+		out = '-';
+		return true;
+	}
+	long long n = 0;
+	if (!v.isNumber() || !v.asInteger(n) || n < 0 || n > 99)
+		return false;
+	out = n <= 9 ? (char)('0' + n) : '?';
+	return true;
+}
+
+EntryCheck parsePenaltiesBody(const std::string &body, EntryBody &common, std::string &shootings)
+{
+	common = EntryBody();
+	shootings.clear();
+	JsonDocument doc;
+	if (blank(body) || !doc.parse(body))
+		return EntryCheck::fail(400, "invalid_body",
+			"The body must be a JSON object with shootings, e.g. {\"shootings\": [1, 0, null]}.");
+	static const char *const extra[] = { "shootings", 0 };
+	JsonRef root = doc.root();
+	EntryCheck c = commonMembers(root, extra, common);
+	if (!c.ok())
+		return c;
+	JsonRef v = root.member("shootings");
+	if (!v.isArray() || v.size() < 1 || v.size() > 16)
+		return EntryCheck::fail(400, "invalid_body", "shootings must be an array of 1..16 items.");
+	for (size_t i = 0; i < v.size(); i++) {
+		char ch = 0;
+		if (!penaltyChar(v.at(i), ch))
+			return EntryCheck::fail(400, "invalid_body",
+				"Each shooting must be the number of misses 0..99 or null.");
+		shootings += ch;
+	}
+	return EntryCheck();
+}
+
+EntryCheck parseMissesBody(const std::string &body, EntryBody &common, std::string &shooting)
+{
+	common = EntryBody();
+	shooting.clear();
+	JsonDocument doc;
+	if (blank(body) || !doc.parse(body))
+		return EntryCheck::fail(400, "invalid_body",
+			"The body must be a JSON object with misses, e.g. {\"misses\": 2}.");
+	static const char *const extra[] = { "misses", 0 };
+	JsonRef root = doc.root();
+	EntryCheck c = commonMembers(root, extra, common);
+	if (!c.ok())
+		return c;
+	JsonRef v = root.member("misses");
+	char ch = 0;
+	if (!v.exists() || !penaltyChar(v, ch))
+		return EntryCheck::fail(400, "invalid_body", "misses must be the number of misses 0..99 or null.");
+	shooting = std::string(1, ch);
+	return EntryCheck();
+}
+
+PenaltyDecision decidePenalties(const PenaltyFacts &f, int shooting, const std::string &values)
+{
+	PenaltyDecision d;
+	if (f.support == PENALTIES_NOT_USED || (f.support == PENALTIES_OK && f.count <= 0)) {
+		d.check = EntryCheck::fail(422, "penalties_not_used",
+			"There are no shooting penalties in this competition or class.");
+		return d;
+	}
+	if (f.support != PENALTIES_OK) {
+		d.check = EntryCheck::fail(422, "unsupported_penalty_type",
+			"Only biathlon shooting penalties can be entered through the API.");
+		return d;
+	}
+	std::string cur = f.current;
+	cur.resize((size_t)f.count, '-');
+	std::string next = cur;
+	if (shooting > 0) {
+		if (shooting > f.count || values.size() != 1) {
+			d.check = EntryCheck::fail(422, "invalid_penalty",
+				"The shooting number must be 1.." + num(f.count) + ".");
+			return d;
+		}
+		next[(size_t)shooting - 1] = values[0];
+	}
+	else {
+		if ((int)values.size() != f.count) {
+			d.check = EntryCheck::fail(422, "invalid_penalty",
+				"The class has " + num(f.count) + " shootings.");
+			return d;
+		}
+		next = values;
+	}
+	for (size_t i = 0; i < next.size(); i++)
+		if (next[i] != '-' && (next[i] < '0' || next[i] - '0' > f.maxMisses)) {
+			d.check = EntryCheck::fail(422, "invalid_penalty",
+				"The misses of a shooting must be 0.." + num(f.maxMisses) + ".");
+			return d;
+		}
+	d.shootings = next;
+	d.change = next != cur;
+	return d;
+}
+
+void writePenaltyArray(JsonWriter &w, const std::string &shootings)
+{
+	w.beginArray();
+	for (size_t i = 0; i < shootings.size(); i++) {
+		char c = shootings[i];
+		if (c >= '0' && c <= '9')
+			w.value(c - '0');
+		else
+			w.null();
+	}
+	w.endArray();
+}
+
+int penaltyTotal(const std::string &shootings)
+{
+	int n = 0;
+	for (size_t i = 0; i < shootings.size(); i++)
+		if (shootings[i] >= '0' && shootings[i] <= '9')
+			n += shootings[i] - '0';
+	return n;
+}
+
 StartSources::StartSources() : next_(0), pendingCount_(0), dropped_(0)
 {
 	for (size_t i = 0; i < CAPACITY; i++) {

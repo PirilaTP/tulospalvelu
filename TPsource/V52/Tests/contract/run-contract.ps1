@@ -114,14 +114,14 @@ function Wait-Url($url, $seconds) {
 # 1. Data
 $data = Join-Path $DataRoot $Domain
 $rc = Invoke-Native $JBang @((Join-Path $v52 'Tests\load\GenerateLoadData.java'), '--domain', $Domain, '--variant', 'many',
-	'--count', $Count, '--out', $data)
+	'--count', $Count, '--shootings', 4, '--out', $data)
 if ($rc -ne 0) { throw "GenerateLoadData failed" }
 $xmlPath = Join-Path $data 'restapi.xml'
 $sha = [Security.Cryptography.SHA256]::Create()
 $entryHash = (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($entryKey)) | ForEach-Object { $_.ToString('x2') }) -join '')
 $xml = [IO.File]::ReadAllText($xmlPath)
 $xml = $xml.Replace('</auth>', "  <key client_id=`"contract-entry`" description=`"Contract test data entry`" sha256=`"$entryHash`" roles=`"entry`"/>`n  </auth>")
-$xml = $xml.Replace('</restapi>', "  <entry enabled=`"yes`" source=`"primary`" operations=`"dns,start_time,badge`"/>`n</restapi>")
+$xml = $xml.Replace('</restapi>', "  <entry enabled=`"yes`" source=`"primary`" operations=`"dns,start_time,badge,penalties`"/>`n</restapi>")
 [IO.File]::WriteAllText($xmlPath, $xml, (New-Object Text.UTF8Encoding($false)))
 New-Item -ItemType Directory -Force (Join-Path $here 'results') | Out-Null
 

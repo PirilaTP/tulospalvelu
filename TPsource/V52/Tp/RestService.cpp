@@ -609,6 +609,14 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 				case R_V1_TEAM_LEG_BADGE:
 					handleBadge(res, req, r, m, a, client, nowMs, utcOffsetMin);
 					break;
+				case R_V1_COMPETITOR_PENALTIES:
+				case R_V1_COMPETITOR_PENALTIES_SET:
+				case R_V1_COMPETITOR_PENALTY:
+				case R_V1_TEAM_LEG_PENALTIES:
+				case R_V1_TEAM_LEG_PENALTIES_SET:
+				case R_V1_TEAM_LEG_PENALTY:
+					handlePenalties(res, req, r, m, a, client, nowMs, utcOffsetMin);
+					break;
 				case R_V1_STATUS_CONNECTIONS: {
 					// Data transfer links (V-STA-4) and the link check of data
 					// entry (decision 151).
@@ -1256,6 +1264,159 @@ void RestService::handleBadge(ServiceResult &res, const HttpRequest &req, const 
 			(relay ? " leg=" + itos(e.leg) : std::string()) +
 			(a.clientId.empty() ? std::string() : " client=" + a.clientId) + " " +
 			(o.oldValue.empty() ? std::string("-") : o.oldValue) + " -> " + o.newValue);
+}
+
+// Body of GET and PUT .../penalties (batch 5).
+static std::string penaltiesBody(const EntryRequest &e, bool relay, const EntryOutcome &o, bool put)
+{
+	JsonWriter w;
+	w.beginObject().field("bib", e.bib);
+	if (relay)
+		w.field("leg", e.leg);
+	w.field("name", o.name).field("status", o.status);
+	w.key("shootings");
+	writePenaltyArray(w, o.penalties.shootings);
+	w.field("total", penaltyTotal(o.penalties.shootings))
+		.field("max_misses", o.penalties.maxMisses);
+	if (put) {
+		w.field("changed", o.changed);
+		w.key("previous_shootings");
+		writePenaltyArray(w, o.penalties.previous);
+	}
+	w.endObject();
+	return w.str();
+}
+
+void RestService::handlePenalties(ServiceResult &res, const HttpRequest &req, const RouteDef &r,
+	const RouteMatch &m, const AuthResult &a, const std::string &client, long long nowMs,
+	int utcOffsetMin)
+{
+	bool relay = r.id == R_V1_TEAM_LEG_PENALTIES || r.id == R_V1_TEAM_LEG_PENALTIES_SET ||
+		r.id == R_V1_TEAM_LEG_PENALTY;
+	bool get = r.id == R_V1_COMPETITOR_PENALTIES || r.id == R_V1_TEAM_LEG_PENALTIES;
+	bool one = r.id == R_V1_COMPETITOR_PENALTY || r.id == R_V1_TEAM_LEG_PENALTY;
+	EntryRequest e;
+	e.op = ENTRY_PENALTIES;
+	e.action = get ? ENTRY_READ : ENTRY_SET;
+	e.bib = pathNumber(m.param("bib"), 5);
+	e.leg = relay ? pathNumber(m.param("leg"), 3) : 0;
+	const char *notFound = relay ? "team_not_found" : "competitor_not_found";
+
+	if (get) {
+		// A read for the ETag of the record, as GET .../start-time.
+		EntryRights rights;
+		rights.roles = a.roles;
+		rights.ops = a.entryOps;
+		rights.force = a.entryForce;
+		EntryCheck c = checkEntryRights(cfg_.entry, rights, ENTRY_PENALTIES, false);
+		if (c.ok() && (!data_ || !data_->ready()))
+			c = EntryCheck::fail(503, "not_ready", "Competition data is not loaded yet.");
+		if (c.ok() && e.bib == 0)
+			c = EntryCheck::fail(404, notFound, "Unknown bib.");
+		if (c.ok() && relay && e.leg == 0)
+			c = EntryCheck::fail(404, "leg_not_found", "Unknown leg.");
+		EntryOutcome o;
+		if (c.ok()) {
+			o = data_->enter(e);
+			c = o.check;
+		}
+		if (c.ok())
+			sendJson(res, req, penaltiesBody(e, relay, o, false));
+		else {
+			sendError(res, &req, c.status, c.error, c.message);
+			if (c.status == 503)
+				res.response.setHeader("Retry-After", "5");
+		}
+		res.response.setHeader("Cache-Control", "no-store");
+		if (!o.etag.empty())
+			res.response.setHeader("ETag", o.etag);
+		return;
+	}
+
+	AuditEntry audit;
+	audit.timeMs = nowMs;
+	audit.clientId = a.clientId;
+	audit.client = client;
+	audit.operation = "penalties";
+	audit.method = req.method;
+	audit.path = req.path;
+	audit.bib = e.bib;
+	audit.leg = e.leg;
+
+	EntryBody body;
+	EntryCheck c = one ? parseMissesBody(req.body, body, e.shootings) :
+		parsePenaltiesBody(req.body, body, e.shootings);
+	audit.reason = body.reason;
+	const std::string *qf = req.param("force");
+	if (c.ok() && qf) {
+		if (*qf == "true")
+			body.force = true;
+		else if (*qf != "false")
+			c = EntryCheck::fail(400, "invalid_parameter", "force must be true or false.");
+	}
+	audit.force = body.force;
+	if (!c.ok()) {
+		sendError(res, &req, c.status, c.error, c.message);
+		auditFail(audit, c.error, c.status, utcOffsetMin);
+		return;
+	}
+	if (!entryGate(res, req, a, ENTRY_PENALTIES, body.force, audit, utcOffsetMin))
+		return;
+	if (e.bib == 0 || (relay && e.leg == 0)) {
+		const char *code = e.bib == 0 ? notFound : "leg_not_found";
+		sendError(res, &req, 404, code, e.bib == 0 ? "Unknown bib." : "Unknown leg.");
+		auditFail(audit, code, 404, utcOffsetMin);
+		return;
+	}
+	if (one) {
+		e.shooting = pathNumber(m.param("n"), 2);
+		if (e.shooting == 0) {
+			c = EntryCheck::fail(422, "invalid_penalty", "The shooting number must be 1 or more.");
+			sendError(res, &req, c.status, c.error, c.message);
+			auditFail(audit, c.error, c.status, utcOffsetMin);
+			return;
+		}
+	}
+	// V-SYO-18: the whole table needs the record's ETag (GET .../penalties);
+	// one shooting does not.
+	const std::string *im = req.header("If-Match");
+	if (!im && !one) {
+		c = checkIfMatch(0, std::string(), true);
+		sendError(res, &req, c.status, c.error, c.message);
+		auditFail(audit, c.error, c.status, utcOffsetMin);
+		return;
+	}
+	e.force = body.force;
+	if (im) {
+		e.hasIfMatch = true;
+		e.ifMatch = *im;
+	}
+
+	EntryOutcome o = data_->enter(e);
+	if (o.found) {
+		audit.oldValue = o.penalties.previous;
+		audit.newValue = o.penalties.shootings;
+	}
+	audit.changed = o.changed;
+	audit.status = o.check.status;
+	audit.result = o.check.ok() ? std::string("ok") : o.check.error;
+	audit_.add(audit, utcOffsetMin);
+
+	if (o.check.ok())
+		sendJson(res, req, penaltiesBody(e, relay, o, true));
+	else {
+		sendError(res, &req, o.check.status, o.check.error, o.check.message);
+		if (o.check.status == 503)
+			res.response.setHeader("Retry-After", "5");
+	}
+	res.response.setHeader("Cache-Control", "no-store");
+	if (!o.etag.empty())
+		res.response.setHeader("ETag", o.etag);
+	if (o.changed)
+		res.log.push_back("entry " + client + " penalties bib=" + itos(e.bib) +
+			(relay ? " leg=" + itos(e.leg) : std::string()) +
+			(a.clientId.empty() ? std::string() : " client=" + a.clientId) + " " +
+			o.penalties.previous + " -> " + o.penalties.shootings);
 }
 
 void RestService::auditStartOverrides(int utcOffsetMin)
