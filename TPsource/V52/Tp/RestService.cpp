@@ -617,6 +617,9 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 				case R_V1_TEAM_LEG_PENALTY:
 					handlePenalties(res, req, r, m, a, client, nowMs, utcOffsetMin);
 					break;
+				case R_V1_TEAM_LEG_RUNNER:
+					handleRunner(res, req, m, a, client, nowMs, utcOffsetMin);
+					break;
 				case R_V1_STATUS_CONNECTIONS: {
 					// Data transfer links (V-STA-4) and the link check of data
 					// entry (decision 151).
@@ -1417,6 +1420,122 @@ void RestService::handlePenalties(ServiceResult &res, const HttpRequest &req, co
 			(relay ? " leg=" + itos(e.leg) : std::string()) +
 			(a.clientId.empty() ? std::string() : " client=" + a.clientId) + " " +
 			o.penalties.previous + " -> " + o.penalties.shootings);
+}
+
+// "Last|First;club;license": audit value of a runner (batch 6).
+static std::string runnerValue(const RunnerInfo &r)
+{
+	return r.lastName + "|" + r.firstName + ";" + r.club + ";" + (r.license ? itos(r.license) : std::string());
+}
+
+static void runnerFields(JsonWriter &w, const RunnerInfo &r)
+{
+	w.field("first_name", r.firstName).field("last_name", r.lastName);
+	if (r.club.empty())
+		w.fieldNull("club");
+	else
+		w.field("club", r.club);
+	if (r.license)
+		w.field("license", r.license);
+	else
+		w.fieldNull("license");
+}
+
+void RestService::handleRunner(ServiceResult &res, const HttpRequest &req, const RouteMatch &m,
+	const AuthResult &a, const std::string &client, long long nowMs, int utcOffsetMin)
+{
+	EntryRequest e;
+	e.op = ENTRY_RUNNER;
+	e.action = ENTRY_SET;
+	e.bib = pathNumber(m.param("bib"), 5);
+	e.leg = pathNumber(m.param("leg"), 3);
+
+	AuditEntry audit;
+	audit.timeMs = nowMs;
+	audit.clientId = a.clientId;
+	audit.client = client;
+	audit.operation = "runner";
+	audit.method = req.method;
+	audit.path = req.path;
+	audit.bib = e.bib;
+	audit.leg = e.leg;
+
+	EntryBody body;
+	EntryCheck c = parseRunnerBody(req.body, body, e);
+	audit.reason = body.reason;
+	const std::string *qf = req.param("force");
+	if (c.ok() && qf) {
+		if (*qf == "true")
+			body.force = true;
+		else if (*qf != "false")
+			c = EntryCheck::fail(400, "invalid_parameter", "force must be true or false.");
+	}
+	audit.force = body.force;
+	if (!c.ok()) {
+		sendError(res, &req, c.status, c.error, c.message);
+		auditFail(audit, c.error, c.status, utcOffsetMin);
+		return;
+	}
+	if (!entryGate(res, req, a, ENTRY_RUNNER, body.force, audit, utcOffsetMin))
+		return;
+	if (e.bib == 0 || e.leg == 0) {
+		const char *code = e.bib == 0 ? "team_not_found" : "leg_not_found";
+		sendError(res, &req, 404, code, e.bib == 0 ? "Unknown bib." : "Unknown leg.");
+		auditFail(audit, code, 404, utcOffsetMin);
+		return;
+	}
+	// The club is checked here; the name needs the record and the
+	// program's encoding (adapter).
+	if (e.hasClub) {
+		c = runnerClub(e.club, 30);
+		if (!c.ok()) {
+			sendError(res, &req, c.status, c.error, c.message);
+			auditFail(audit, c.error, c.status, utcOffsetMin);
+			return;
+		}
+	}
+	e.force = body.force;
+	// If-Match is optional (decision 177).
+	const std::string *im = req.header("If-Match");
+	if (im) {
+		e.hasIfMatch = true;
+		e.ifMatch = *im;
+	}
+
+	EntryOutcome o = data_->enter(e);
+	if (o.found) {
+		audit.oldValue = runnerValue(o.runner.before);
+		audit.newValue = runnerValue(o.check.ok() ? o.runner.after : o.runner.before);
+	}
+	audit.changed = o.changed;
+	audit.status = o.check.status;
+	audit.result = o.check.ok() ? std::string("ok") : o.check.error;
+	audit_.add(audit, utcOffsetMin);
+
+	if (o.check.ok()) {
+		JsonWriter w;
+		w.beginObject().field("bib", e.bib).field("leg", e.leg).field("name", o.name)
+			.field("status", o.status);
+		runnerFields(w, o.runner.after);
+		w.field("changed", o.changed);
+		w.key("previous").beginObject();
+		runnerFields(w, o.runner.before);
+		w.endObject();
+		w.endObject();
+		sendJson(res, req, w.str());
+	}
+	else {
+		sendError(res, &req, o.check.status, o.check.error, o.check.message);
+		if (o.check.status == 503)
+			res.response.setHeader("Retry-After", "5");
+	}
+	res.response.setHeader("Cache-Control", "no-store");
+	if (!o.etag.empty())
+		res.response.setHeader("ETag", o.etag);
+	if (o.changed)
+		res.log.push_back("entry " + client + " runner bib=" + itos(e.bib) + " leg=" + itos(e.leg) +
+			(a.clientId.empty() ? std::string() : " client=" + a.clientId) + " " +
+			runnerValue(o.runner.before) + " -> " + runnerValue(o.runner.after));
 }
 
 void RestService::auditStartOverrides(int utcOffsetMin)

@@ -33,7 +33,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
-| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9). |
+| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9); erä 6: viestin juoksijatiedot (13.10). |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -4129,4 +4129,114 @@ Ei ajettu:
   joten tuloksen siirtoa (`tall_asakot`) ja `correction`-tapahtumia ei nähty;
 - `penalty`-tapahtumaa WebSocketissa oikeassa ohjelmassa;
 - ammuntapaikan ikkunaa (`UnitASakot`) rajapinnan muutoksen jälkeen;
+- syöttöä kahden koneen välillä.
+
+### 13.10 Erä 6: viestin juoksijatiedot
+
+Tehty 2026-12-16 (laji A, haaran `feature/rest-api-phase5` työkopio).
+
+**Reitti** (vain viesti, rooli `entry`, toiminto `runner`):
+`PUT /api/v1/teams/{bib}/legs/{leg}/runner`, runko
+`{"first_name": "Matti", "last_name": "Virtanen", "license": 123456, "club": "KyS", "reason": "…"}`.
+
+- Vähintään yksi kentistä `first_name`, `last_name`, `license` ja `club` on annettava (muuten
+  400). Puuttuva tai `null`-kenttä säilyy.
+- `last_name` ei saa olla tyhjä. `club: ""` tyhjentää seuran, ja `license: 0` poistaa
+  lisenssinumeron.
+- Vastauksessa ovat uudet tiedot, `changed` ja `previous`. Audit-rivin arvo on muotoa
+  `Suku|Etu;seura;lisenssi`.
+- Reitti kulkee erän 2 syöttöputken läpi, ja tallennus tehdään `Tallenna`-funktiolla. Osuuden
+  tila ei estä muutosta (V-SYO-21). Henkilökilpailussa reittiä ei ole (400
+  `leg_not_applicable`).
+
+**Mitä muuttuu** (`Juk/VRest.cpp`, `vEnterRunner`):
+- Nimi kirjoitetaan `ostiet[os].nimi`-kenttään samassa muodossa kuin `osrec::setNimi`
+  kirjoittaa sen: `Suku|Etu`, 40 tavua, merkistönä cp1252 tai UTF-8, jos `kilpparam.chars` on
+  `'8'`.
+- Seura kirjoitetaan `osseura`-kenttään UTF-8-muodossa (30 tavua), kuten käyttöliittymä
+  (`UnitJoukkueet.cpp`, `WcsToMbs`). Lisenssinumero kirjoitetaan `lisno`-kenttään.
+- Nimen osa, jota pyyntö ei anna, säilyttää tallennetut tavunsa sellaisenaan.
+- `competitor_update`-tapahtuma syntyy nyt myös pelkästä lisenssinumeron muutoksesta.
+  `restTallennus` merkitsee osuuden muuttuneeksi (`osrec::vert0` vertaa kenttiä `nimi`,
+  `osseura` ja `lisno`), ja lukumalli rakentaa rivin uudelleen. Tunnisteet ja taustalinkki
+  (V-KLP-2/3/4) luetaan pyynnön aikana mallin rivistä, joten erillistä välimuistia, joka pitäisi
+  mitätöidä, ei ole.
+
+**Tarkistukset** (`runnerName`, `runnerClub`, `Tp/RestEntry.cpp`), kaikki 422:
+
+| Tilanne | Virhe |
+|---|---|
+| nimessä `|`, ohjausmerkki tai merkki, jota merkistö ei voi esittää | `unsupported_characters` |
+| nimi ei mahdu kenttään niin kuin `setNimi` sen tallentaa | `too_long` |
+| seurassa ohjausmerkki | `unsupported_characters` |
+| seura on yli 30 tavua | `too_long` |
+
+Mitään ei katkaista eikä muunneta hiljaa (V-SYO-20).
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+177. **`If-Match` on valinnainen**, kuten kortin vaihdossa (ratkaisu 164): kentät asetetaan
+     sellaisinaan, eikä tietueen ETagia saa juoksijan `GET`-reitiltä. Annettu `If-Match`
+     tarkistetaan (412).
+178. **Nimi kirjoitetaan suoraan `setNimi`n muodossa.**
+     - `osrec::setNimi` muuntaa merkit C-kirjaston lokaalin kautta (`wctomb`), joten tulos
+       riippuu koneen asetuksista. Lisäksi se katkaisee liian pitkän sukunimen ja jättää
+       etunimen pois ilmoittamatta.
+     - UTF-8-tilassa sen katkaisusilmukka ei tunnista ylivuotoa, koska `WcsToMbs` palauttaa
+       `strlen`-arvon eikä koskaan negatiivista lukua.
+     - Rajapinta tarkistaa ensin, että nimi mahtuu kenttään sellaisenaan, ja kirjoittaa sitten
+       saman tavumuodon itse.
+     - Pituusrajat seuraavat `setNimi`n toimintaa. cp1252-tilassa pelkkä sukunimi voi olla 40
+       merkkiä; jos etunimi annetaan, sukunimi voi olla enintään 38 merkkiä ja koko nimi 40
+       merkkiä. UTF-8-tilassa vastaavat rajat ovat 39 ja 39 tavua.
+179. **cp1252-tilassa hylätään seitsemän merkkiä:** ‚ „ † Ž ” ™ š (tavut 0x82, 0x84, 0x86, 0x8E,
+     0x94, 0x99 ja 0x9A).
+     - `osrec::Nimi` lukee nimen `oemtowcs`-funktiolla, ja sen `oemtoansi` muuntaa nämä tavut
+       kirjaimiksi Ä, ä, å, Ä, ö, Ö ja Ü, kun `char` on etumerkitön. GUI-käännöksessä bcc32:lla on
+       valinta `-K`, joten `char` on siellä etumerkitön.
+     - Ilman hylkäystä tallennettu nimi näkyisi ohjelmassa eri nimenä.
+     - Sama koskee käyttöliittymän kautta syötettyjä nimiä. Tämä on koodin lukemiseen perustuva
+       havainto, eikä sitä ole kirjattu rekisteriin.
+180. **Seuran tarkistus palvelussa.** Seuran raja (30 tavua, UTF-8) ei riipu tietueesta, joten se
+     tarkistetaan ennen sovitinta, kuten rungon muoto.
+181. **Tyhjät arvot.** Tyhjä etunimi on sallittu, ja silloin nimi tallennetaan ilman `|`-merkkiä.
+     Tyhjä sukunimi on 400.
+
+Testit:
+- REST-testit: uusi `Tests/rest/RestRunnerTest.cpp`:
+  - runko;
+  - cp1252-muunnos ja hylättävät merkit;
+  - nimen ja seuran pituusrajat kummassakin merkistössä;
+  - palvelun putki valesovittimella: muutos, pelkkä seura, toisto, valinnainen `If-Match`,
+    audit- ja lokirivit, 422-virheet, 400, 401, 403, 404, 405 ja henkilökilpailun reitti.
+- OpenAPI: operaatio `setLegRunner`, skeemat `RunnerBody`, `Runner` ja `RunnerResult` sekä vastaus
+  `RunnerUnprocessable`.
+- Sopimustesti: `run-contract.ps1` sallii toiminnot `dns,start_time,badge,penalties,runner`. Testi
+  tarkistaa viestissä 400, kaksi 422-vastausta, 403 ja 412, vaihtaa osuuden juoksijan nimen
+  (ä-kirjaimen kanssa), seuran ja lisenssin, toistaa muutoksen ja palauttaa vanhat tiedot.
+
+Tulokset:
+
+| Testi | Tulos |
+|---|---|
+| REST, g++ kolmella tavalla (tavallinen, ASan/UBSan, Windows-tyypit) | 316/316 |
+| REST, MSVC `RestTest` | 337/337, ei uusia varoituksia |
+| Kuvaukset (`kuvaukset.py tuota`, `tarkista`) | OK |
+| GUI-käännös (bcc32), HkKisaWin ja ViestiWin | onnistui, ei varoituksia |
+| Sopimustesti HK, suoraan / Caddyn kautta | 109 / 111 pyyntöä, 45 operaatiota, ei epäonnistumisia; suoraan 1 varoitus (kortti) |
+| Sopimustesti viesti, suoraan / Caddyn kautta | 122 / 124 pyyntöä, 51 operaatiota; ks. alla; suoraan 1 varoitus (kortti) |
+
+Viestin sopimustesti ajettiin kolme kertaa. Ensimmäisellä kerralla suora ajo antoi yhden
+epäonnistumisen: lukupuolen `If-None-Match`-tarkistus (`getClassLegStandings`) sai 200, vaikka
+odotti 304:ää, ja vastauksessa oli `data_version` 0. Tarkistus ajetaan ennen syöttöjä, ja
+toinen ja kolmas ajo menivät läpi ilman epäonnistumisia. Todennäköinen syy on, että lukumalli
+valmistui ohjelman käynnistyksen aikana kahden pyynnön välissä. Syytä ei selvitetty tarkemmin,
+eikä se liity tähän erään. Juoksijan muutos ja palautus tallentuivat oikeassa ohjelmassa
+kaikissa kolmessa ajossa.
+
+Ei ajettu:
+- konsoliohjelmia, koska erä ei muuttanut niiden lähteitä;
+- UTF-8-nimimuotoa (`kilpparam.chars` = `'8'`) oikeassa ohjelmassa: testikilpailu käyttää
+  cp1252-muotoa, joten UTF-8-rajat on testattu vain yksikkötesteissä;
+- `competitor_update`-tapahtumaa oikeassa ohjelmassa;
 - syöttöä kahden koneen välillä.

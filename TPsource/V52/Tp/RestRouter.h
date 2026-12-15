@@ -91,6 +91,7 @@ enum RouteId {
 	R_V1_TEAM_LEG_PENALTIES,        // relay leg
 	R_V1_TEAM_LEG_PENALTIES_SET,
 	R_V1_TEAM_LEG_PENALTY,
+	R_V1_TEAM_LEG_RUNNER,           // batch 6: PUT .../runner (V-SYO-19..21)
 	R_ROUTE_COUNT
 };
 

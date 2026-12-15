@@ -128,7 +128,7 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 		if (ro == rn)
 			continue;
 		int yos = Sarjat[srj].yosuus[os];
-		if (strcmp(ro.nimi, rn.nimi) || strcmp(ro.osseura, rn.osseura) ||
+		if (strcmp(ro.nimi, rn.nimi) || strcmp(ro.osseura, rn.osseura) || ro.lisno != rn.lisno ||
 			ro.badge[0] != rn.badge[0] || ro.badge[1] != rn.badge[1]) {
 			fillTeam(e, n, d, os, now);
 			e.type = EVENT_COMPETITOR_UPDATE;
@@ -920,10 +920,79 @@ static void vEnterPenalties(const EntryRequest &r, kilptietue &k, int d, int os,
 		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
 }
 
+// Runner of leg os as the program shows it (batch 6).
+static RunnerInfo vRunnerInfo(osrec &r)
+{
+	RunnerInfo i;
+	wchar_t b[OSNIMIL + 2];
+	i.lastName = utf8FromWide(r.SukuNimi(b, OSNIMIL, ' '));
+	i.firstName = utf8FromWide(r.EtuNimi(b, OSNIMIL, ' '));
+	size_t n = 0;
+	while (n < sizeof(r.osseura) && r.osseura[n])
+		n++;
+	i.club = std::string(r.osseura, n);   // UTF-8 (osrec::OsSeura)
+	i.license = r.lisno > 0 ? r.lisno : 0;
+	return i;
+}
+
+// PUT /api/v1/teams/{bib}/legs/{leg}/runner under tall_CriticalSection
+// (V-SYO-19..21). The name is written in the form of osrec::setNimi
+// ("Last|First", cp1252 or UTF-8 by kilpparam.chars) after runnerName has
+// checked that it fits as such; a part the request does not give keeps
+// its stored bytes. Any status is allowed (V-SYO-21).
+static void vEnterRunner(const EntryRequest &r, kilptietue &k, int d, int os, std::string &buf,
+	EntryOutcome &o)
+{
+	osrec &p = k.ostiet[os];
+	o.runner.before = vRunnerInfo(p);
+	o.runner.after = o.runner.before;
+	EntryCheck im = checkIfMatch(r.hasIfMatch ? &r.ifMatch : 0, o.etag, false);
+	if (!im.ok()) {
+		o.check = im;
+		return;
+	}
+	char raw[OSNIMIL + 1];
+	memcpy(raw, p.nimi, OSNIMIL);
+	raw[OSNIMIL] = 0;
+	char *bar = strchr(raw, '|');
+	std::string rawLast = bar ? std::string(raw, (size_t)(bar - raw)) : std::string(raw);
+	std::string rawFirst = bar ? std::string(bar + 1) : std::string();
+	std::string stored;
+	EntryCheck nc = runnerName(r.hasLastName ? r.lastName : rawLast, !r.hasLastName,
+		r.hasFirstName ? r.firstName : rawFirst, !r.hasFirstName, kilpparam.chars == '8', OSNIMIL, stored);
+	if (!nc.ok()) {
+		o.check = nc;
+		return;
+	}
+	std::string club = r.hasClub ? r.club : o.runner.before.club;
+	INT32 lisno = r.hasLicense ? (INT32)r.license : p.lisno;
+	bool same = stored == std::string(raw) && club == o.runner.before.club && lisno == p.lisno;
+	if (same)
+		return;
+	memset(p.nimi, 0, sizeof(p.nimi));
+	memcpy(p.nimi, stored.data(), stored.size());
+	memset(p.osseura, 0, sizeof(p.osseura));
+	memcpy(p.osseura, club.data(), club.size() < sizeof(p.osseura) - 1 ? club.size() : sizeof(p.osseura) - 1);
+	p.lisno = lisno;
+	k.Tallenna(d, 0, -1, 0, 0);
+	int size = kilpparam.kilprecsize;
+	rest::CsGuard lk37(&kilpdat_CriticalSection);
+	GETREC(&k, d);
+	memcpy(&buf[0], kilparr + (size_t)d * (size_t)size, (size_t)size);
+	lk37.release();
+	o.etag = recordEtag(buf);
+	o.status = std::string(1, k.ostiet[os].keskhyl);
+	o.runner.after = vRunnerInfo(k.ostiet[os]);
+	o.changed = true;
+	if (strncmp(k.ostiet[os].nimi, stored.c_str(), OSNIMIL) || k.ostiet[os].lisno != lisno ||
+		o.runner.after.club != club)
+		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
+}
+
 EntryOutcome VData::enter(const EntryRequest &r)
 {
 	EntryOutcome o;
-	if (r.op != ENTRY_DNS && r.op != ENTRY_BADGE && r.op != ENTRY_PENALTIES) {
+	if (r.op != ENTRY_DNS && r.op != ENTRY_BADGE && r.op != ENTRY_PENALTIES && r.op != ENTRY_RUNNER) {
 		o.check = EntryCheck::fail(501, "not_implemented", "This operation is not implemented yet.");
 		return o;
 	}
@@ -980,6 +1049,16 @@ EntryOutcome VData::enter(const EntryRequest &r)
 	if (r.op == ENTRY_PENALTIES) {
 		o.status = std::string(1, k.ostiet[os].keskhyl);
 		vEnterPenalties(r, k, d, os, buf, o);
+		lk30.release();
+		return o;
+	}
+	if (r.op == ENTRY_RUNNER) {
+		o.status = std::string(1, k.ostiet[os].keskhyl);
+		vEnterRunner(r, k, d, os, buf, o);
+		if (o.changed) {
+			k.Nimi(b, OSNIMIL + 1, os);
+			o.name = utf8FromWide(b);
+		}
 		lk30.release();
 		return o;
 	}

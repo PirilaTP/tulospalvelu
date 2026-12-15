@@ -535,6 +535,8 @@ class Contract:
             other = {'bib': done_bib} if hk else {'bib': done_bib, 'leg': done_leg}
         self.badge(t, other)
         self.penalties(t)
+        if not hk:
+            self.runner(t)
 
     def start_time(self, bib):
         """New start time (phase 5 batch 3) on an open competitor: read the
@@ -692,6 +694,41 @@ class Contract:
         log = self.json(self.call('getAuditLog', query={'limit': 20}, expect=200, note='after penalties'))
         if not any(e.get('operation') == 'penalties' and e.get('changed') for e in log.get('entries') or []):
             self.fail('getAuditLog', 'no audit entry of the penalties')
+
+    def runner(self, t):
+        """Runner of a relay leg (phase 5 batch 6): a new name with a
+        Finnish letter, club and license, the checks of the name, and back."""
+        s = 'setLegRunner'
+        self.call(s, t, body={}, expect=400, note='empty body')
+        self.call(s, t, body={'last_name': 'x' * 45}, expect=422, note='too long')
+        self.call(s, t, body={'first_name': 'A|B'}, expect=422, note='unsupported character')
+        self.call(s, t, body={'club': 'x'}, key=self.ops_key, expect=403, note='operations key')
+        new = {'first_name': 'Testi', 'last_name': 'J\u00e4rvinen', 'club': 'Testiseura', 'license': 987654}
+        res = self.call(s, t, body=dict(new, reason='contract test'), expect=200, note='change')
+        b = self.json(res)
+        old = b.get('previous') or {}
+        for k, v in new.items():
+            if b.get(k) != v:
+                self.fail(s, '%s: expected %r, got %r' % (k, v, b.get(k)))
+        if b.get('changed') is not True:
+            self.fail(s, 'changed should be true: %r' % b)
+        again = self.json(self.call(s, t, body=new, expect=200, note='again'))
+        if again.get('changed') is not False:
+            self.fail(s, 'the same values again should be changed false')
+        self.call(s, t, body={'club': 'x'}, headers={'If-Match': '"rnot-the-etag"'}, expect=412,
+                  note='wrong If-Match')
+        undo = {'first_name': old.get('first_name') or '', 'club': old.get('club') or '',
+                'license': old.get('license') or 0, 'reason': 'contract test undo'}
+        if old.get('last_name'):
+            undo['last_name'] = old['last_name']
+        res = self.call(s, t, body=undo, expect=200, note='undo')
+        b = self.json(res)
+        for k in ('first_name', 'last_name', 'club', 'license'):
+            if b.get(k) != old.get(k):
+                self.fail(s, 'undo: %s is %r, was %r' % (k, b.get(k), old.get(k)))
+        log = self.json(self.call('getAuditLog', query={'limit': 20}, expect=200, note='after runner'))
+        if not any(e.get('operation') == 'runner' and e.get('changed') for e in log.get('entries') or []):
+            self.fail('getAuditLog', 'no audit entry of the runner change')
 
     # ------------------------------------------------------------ WebSocket
     def websocket(self):

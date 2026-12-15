@@ -150,8 +150,24 @@ struct EntryRequest {
 	int shooting;            // penalties: 0 = the whole table, 1.. = one shooting
 	std::string shootings;   // penalties ENTRY_SET: '0'..'9' or '-' per shooting;
 	                         // one character with shooting > 0
+	// runner: the fields given; a missing one is kept (V-SYO-19)
+	bool hasFirstName, hasLastName, hasClub, hasLicense;
+	std::string firstName, lastName, club;  // UTF-8
+	long long license;       // 0 = none
 	EntryRequest() : op(ENTRY_DNS), action(ENTRY_SET), bib(0), leg(0), force(false),
-		hasIfMatch(false), startMs(-1), card(0), slot(0), rental(-1), shooting(0) {}
+		hasIfMatch(false), startMs(-1), card(0), slot(0), rental(-1), shooting(0),
+		hasFirstName(false), hasLastName(false), hasClub(false), hasLicense(false), license(0) {}
+};
+
+// Runner of a relay leg before and after a runner request (batch 6).
+struct RunnerInfo {
+	std::string firstName, lastName, club;  // UTF-8, as the program shows them
+	long long license;       // 0 = none
+	RunnerInfo() : license(0) {}
+};
+
+struct EntryRunner {
+	RunnerInfo before, after;
 };
 
 // Shooting penalties of a competitor or a relay leg (batch 5).
@@ -205,6 +221,7 @@ struct EntryOutcome {
 	EntryStart start;        // start_time only
 	EntryBadge badge;        // badge only
 	EntryPenalties penalties; // penalties only
+	EntryRunner runner;      // runner only
 	EntryOutcome() : found(false), changed(false) {}
 };
 
@@ -397,6 +414,33 @@ void writePenaltyArray(JsonWriter &w, const std::string &shootings);
 
 // Sum of the recorded misses.
 int penaltyTotal(const std::string &shootings);
+
+// Batch 6: runner of a relay leg (V-SYO-19, -20, -21).
+
+// PUT .../runner: {"first_name": "Matti", "last_name": "Meikalainen",
+// "license": 123456, "club": "KyS"}. At least one of the four; a missing
+// or null field is kept. last_name not empty; license 0..2147483647 (0 =
+// none); club "" clears it. Fills the has* fields of r. 400 invalid_body
+// otherwise.
+EntryCheck parseRunnerBody(const std::string &body, EntryBody &common, EntryRequest &r);
+
+// UTF-8 -> cp1252 bytes. False for a character outside cp1252, a control
+// character, or one of the bytes 0x82 0x84 0x86 0x8E 0x94 0x99 0x9A that
+// the program reads back as another letter (oemtoansi, when char is
+// unsigned as in the bcc32 build).
+bool runnerCp1252(const std::string &utf8, std::string &out);
+
+// The stored name "Last|First" (osrec::setNimi) in the program's
+// encoding: cp1252, or UTF-8 when utf8 (kilpparam.chars '8'). 422
+// unsupported_characters for '|', a control character or a character the
+// encoding cannot hold; 422 too_long when it does not fit nameBytes
+// (OSNIMIL) the way setNimi stores it, or the club (UTF-8) clubBytes
+// (OSSEURAL). Nothing is cut or converted silently (V-SYO-20).
+// lastRaw / firstRaw: that part is already in the stored form (the part
+// of the record that the request does not change) and is taken as is.
+EntryCheck runnerName(const std::string &last, bool lastRaw, const std::string &first, bool firstRaw,
+	bool utf8, int nameBytes, std::string &stored);
+EntryCheck runnerClub(const std::string &club, int clubBytes);
 
 // A start time set through the API that later changed from another source
 // (V-SYO-3b): the adapter queues it on the save path and the service

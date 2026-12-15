@@ -3871,6 +3871,87 @@
         }
       }
     },
+    "/api/v1/teams/{bib}/legs/{leg}/runner": {
+      "put": {
+        "tags": [
+          "entry"
+        ],
+        "operationId": "setLegRunner",
+        "summary": "Change the name, license or club of the runner of a relay leg (V-SYO-19, -20, -21). Relay only.",
+        "description": "Changes the runner of one leg in place: first and last name, license number and the\nrunner's club. A field that is not given (or is null) is kept; club \"\" clears the club,\nlicense 0 clears the license. Moving runners between legs or teams and the names of an\nindividual competition are not part of the API (V-SYO-21). Allowed in any status of the\nleg.\n\nThe name is stored as the program stores it (\"Last|First\", 40 bytes; cp1252, or UTF-8 when\nthe competition stores names in UTF-8) and the club in UTF-8 (30 bytes). A name or club\nthat does not fit is answered 422 too_long, a character that cannot be stored (also '|'\nin a name and control characters) 422 unsupported_characters; nothing is cut or converted\n(V-SYO-20). If-Match is optional: when given, a changed record gives 412 (decision 177).\nA change gives a competitor_update event.\n",
+        "x-roles": [
+          "entry"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Bib"
+          },
+          {
+            "$ref": "#/components/parameters/Leg"
+          },
+          {
+            "$ref": "#/components/parameters/EntryForce"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunnerBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done, or nothing to do (changed false).",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/RecordETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunnerResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/EntryForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/RunnerUnprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/EntryNotSaved"
+          },
+          "503": {
+            "$ref": "#/components/responses/EntryUnavailable"
+          }
+        }
+      }
+    },
     "/api/v1/dns": {
       "post": {
         "tags": [
@@ -4575,6 +4656,16 @@
       },
       "PenaltyUnprocessable": {
         "description": "No shooting penalties in the competition or the class or leg (penalties_not_used), another penalty type than biathlon (unsupported_penalty_type: asakkolaji other than 1, maxasakko over 9, military pentathlon), a shooting number outside 1..count, a table of another length or misses over the maximum (invalid_penalty), or a relay leg with several runners (parallel_leg).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "RunnerUnprocessable": {
+        "description": "The name or the club does not fit the program's field (too_long), has a character the program cannot store (unsupported_characters), or the leg has several runners (parallel_leg).",
         "content": {
           "application/json": {
             "schema": {
@@ -6310,6 +6401,151 @@
             }
           }
         ]
+      },
+      "RunnerBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "description": "At least one of first_name, last_name, license and club; a missing or null field is kept.",
+        "properties": {
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "license": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 2147483647,
+            "description": "0 clears the license."
+          },
+          "club": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"\" clears the club."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Written to the audit log."
+          },
+          "force": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "As the query parameter force."
+          }
+        },
+        "examples": [
+          {
+            "first_name": "Matti",
+            "last_name": "Virtanen",
+            "license": 123456,
+            "club": "KyS",
+            "reason": "runner_change"
+          }
+        ]
+      },
+      "Runner": {
+        "type": "object",
+        "required": [
+          "first_name",
+          "last_name",
+          "club",
+          "license"
+        ],
+        "properties": {
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "club": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "license": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "RunnerResult": {
+        "type": "object",
+        "required": [
+          "bib",
+          "leg",
+          "name",
+          "status",
+          "first_name",
+          "last_name",
+          "club",
+          "license",
+          "changed",
+          "previous"
+        ],
+        "properties": {
+          "bib": {
+            "type": "integer"
+          },
+          "leg": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "The name as the program shows it."
+          },
+          "status": {
+            "type": "string"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "club": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "license": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/Runner"
+          }
+        }
       },
       "DnsBatchRequest": {
         "type": "object",

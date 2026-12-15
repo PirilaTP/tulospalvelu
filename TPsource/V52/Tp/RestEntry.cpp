@@ -733,6 +733,149 @@ int penaltyTotal(const std::string &shootings)
 	return n;
 }
 
+// ---------------------------------------------------------------------
+// Batch 6: runner of a relay leg.
+
+EntryCheck parseRunnerBody(const std::string &body, EntryBody &common, EntryRequest &r)
+{
+	common = EntryBody();
+	r.hasFirstName = r.hasLastName = r.hasClub = r.hasLicense = false;
+	JsonDocument doc;
+	if (blank(body) || !doc.parse(body))
+		return EntryCheck::fail(400, "invalid_body",
+			"The body must be a JSON object, e.g. {\"first_name\": \"Matti\", \"last_name\": \"Virtanen\"}.");
+	static const char *const extra[] = { "first_name", "last_name", "license", "club", 0 };
+	JsonRef root = doc.root();
+	EntryCheck c = commonMembers(root, extra, common);
+	if (!c.ok())
+		return c;
+	static const char *const texts[] = { "first_name", "last_name", "club" };
+	std::string *dst[] = { &r.firstName, &r.lastName, &r.club };
+	bool *has[] = { &r.hasFirstName, &r.hasLastName, &r.hasClub };
+	for (int i = 0; i < 3; i++) {
+		JsonRef v = root.member(texts[i]);
+		if (!v.exists() || v.isNull())
+			continue;
+		if (!v.isString())
+			return EntryCheck::fail(400, "invalid_body", std::string(texts[i]) + " must be a string.");
+		*dst[i] = v.asString();
+		*has[i] = true;
+	}
+	if (r.hasLastName && r.lastName.empty())
+		return EntryCheck::fail(400, "invalid_body", "last_name must not be empty.");
+	JsonRef v = root.member("license");
+	if (v.exists() && !v.isNull()) {
+		long long n = 0;
+		if (!v.isNumber() || !v.asInteger(n) || n < 0 || n > 2147483647LL)
+			return EntryCheck::fail(400, "invalid_body", "license must be a number 0..2147483647.");
+		r.license = n;
+		r.hasLicense = true;
+	}
+	if (!r.hasFirstName && !r.hasLastName && !r.hasClub && !r.hasLicense)
+		return EntryCheck::fail(400, "invalid_body",
+			"Give at least one of first_name, last_name, license and club.");
+	return EntryCheck();
+}
+
+// Next code point of UTF-8 text from i; -1 for an invalid sequence.
+static long nextCodePoint(const std::string &s, size_t &i)
+{
+	unsigned char c = (unsigned char)s[i++];
+	if (c < 0x80)
+		return c;
+	int n = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : -1;
+	if (n < 0 || c > 0xF4)
+		return -1;
+	long cp = c & (0x3F >> n);
+	for (int k = 0; k < n; k++) {
+		if (i >= s.size() || ((unsigned char)s[i] & 0xC0) != 0x80)
+			return -1;
+		cp = (cp << 6) | ((unsigned char)s[i++] & 0x3F);
+	}
+	return cp;
+}
+
+static bool controlChar(long cp)
+{
+	return cp < 0x20 || (cp >= 0x7F && cp < 0xA0);
+}
+
+bool runnerCp1252(const std::string &utf8, std::string &out)
+{
+	// cp1252 0x80..0x9F; 0 = undefined or refused (see RestEntry.h).
+	static const unsigned short high[32] = {
+		0x20AC, 0, 0, 0x0192, 0, 0x2026, 0, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0, 0, 0,
+		0, 0x2018, 0x2019, 0x201C, 0, 0x2022, 0x2013, 0x2014, 0x02DC, 0, 0, 0x203A, 0x0153, 0, 0x017E,
+		0x0178 };
+	out.clear();
+	for (size_t i = 0; i < utf8.size();) {
+		long cp = nextCodePoint(utf8, i);
+		if (cp < 0)
+			return false;
+		if (cp >= 0x20 && cp < 0x7F) {
+			out += (char)cp;
+			continue;
+		}
+		if (cp >= 0xA0 && cp <= 0xFF) {
+			out += (char)(unsigned char)cp;
+			continue;
+		}
+		int b = -1;
+		for (int k = 0; k < 32 && b < 0; k++)
+			if (high[k] && high[k] == cp)
+				b = 0x80 + k;
+		if (b < 0)
+			return false;
+		out += (char)(unsigned char)b;
+	}
+	return true;
+}
+
+// Control characters and '|' are refused in every encoding; the UTF-8
+// text from the JSON reader is valid.
+static bool plainText(const std::string &s, bool allowBar)
+{
+	for (size_t i = 0; i < s.size();) {
+		long cp = nextCodePoint(s, i);
+		if (cp < 0 || controlChar(cp) || (!allowBar && cp == '|'))
+			return false;
+	}
+	return true;
+}
+
+EntryCheck runnerName(const std::string &last, bool lastRaw, const std::string &first, bool firstRaw,
+	bool utf8, int nameBytes, std::string &stored)
+{
+	stored.clear();
+	std::string l = last, f = first;
+	if ((!lastRaw && (!plainText(last, false) || (!utf8 && !runnerCp1252(last, l)))) ||
+		(!firstRaw && (!plainText(first, false) || (!utf8 && !runnerCp1252(first, f)))))
+		return EntryCheck::fail(422, "unsupported_characters",
+			"The name has a character the program cannot store.");
+	// osrec::setNimi: the last name, then '|' and the first name if they
+	// fit. In UTF-8 each part also needs room for its terminator.
+	int ls = (int)l.size(), le = (int)f.size();
+	bool fits = f.empty() ? ls <= nameBytes - (utf8 ? 1 : 0) :
+		ls <= nameBytes - 2 && ls + 1 + le <= nameBytes - (utf8 ? 1 : 0);
+	if (!fits)
+		return EntryCheck::fail(422, "too_long",
+			"The name is too long: last and first name together at most " +
+			num(nameBytes - (utf8 ? 2 : 1)) + (utf8 ? " bytes." : " characters."));
+	stored = f.empty() ? l : l + "|" + f;
+	return EntryCheck();
+}
+
+EntryCheck runnerClub(const std::string &club, int clubBytes)
+{
+	if (!plainText(club, true))
+		return EntryCheck::fail(422, "unsupported_characters",
+			"The club has a character the program cannot store.");
+	if ((int)club.size() > clubBytes)
+		return EntryCheck::fail(422, "too_long",
+			"The club is too long: at most " + num(clubBytes) + " bytes.");
+	return EntryCheck();
+}
+
 StartSources::StartSources() : next_(0), pendingCount_(0), dropped_(0)
 {
 	for (size_t i = 0; i < CAPACITY; i++) {
