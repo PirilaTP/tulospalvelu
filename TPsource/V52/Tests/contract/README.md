@@ -31,10 +31,11 @@ python -I contract.py --base http://127.0.0.1:8080 --domain hk --safety-key K --
 ```
 
 Data entry (phase 5) is checked only with `--entry-key K` (a key with the role `entry`). It changes
-the competition: DNS is marked and reopened, and a start time is moved by 10 s and back, through
-the program's own save path. The run returns every competitor it touched to its first state.
-`run-contract.ps1` writes `entry.enabled`, `entry.source = primary`, `entry.operations =
-dns,start_time` and such a key into the test competition's `restapi.xml`. Do not use it
+the competition: DNS is marked and reopened, a start time is moved by 10 s and back, and a card
+is changed and back, through the program's own save path. The run returns every competitor it
+touched to its first state; a competitor without a card keeps the test card (the API cannot
+remove a card). `run-contract.ps1` writes `entry.enabled`, `entry.source = primary`,
+`entry.operations = dns,start_time,badge` and such a key into the test competition's `restapi.xml`. Do not use it
 against a real competition.
 
 ## Checks
@@ -51,6 +52,9 @@ against a real competition.
   (403), unknown bib (404), the batch operation and the audit entry. Start time (individual
   competition): `GET .../start-time` with the record's ETag, 428 without `If-Match`, 412 with a
   wrong or old one, 400 invalid time, 403 wrong role, a change and its undo (422 instead if the
-  class is not an interval start), and the audit entry.
+  class is not an interval start), and the audit entry. Card: a new card and the same again
+  (`changed` false), 412 with a wrong `If-Match`, 409 `card_in_use` naming the holder when the
+  card is set on another competitor or leg, 400, 403 (role, force), back to the old card, and
+  the audit entry; 409 `readout_exists` is a warning (the competitor's card has been read).
 - Every operation of the competition type answers with success at least once; known gaps
   (`KNOWN_GAPS` in `contract.py`) are warnings.

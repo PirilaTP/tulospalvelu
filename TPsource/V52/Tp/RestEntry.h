@@ -144,8 +144,25 @@ struct EntryRequest {
 	bool hasIfMatch;
 	std::string ifMatch;     // the If-Match header when hasIfMatch
 	long long startMs;       // start_time ENTRY_SET: the new start, ms of the day
+	long long card;          // badge: the new card number
+	int slot;                // badge: 0 = first card, 1 = second card
+	int rental;              // badge: 1 rental, 0 own card, -1 keep as it is
 	EntryRequest() : op(ENTRY_DNS), action(ENTRY_SET), bib(0), leg(0), force(false),
-		hasIfMatch(false), startMs(-1) {}
+		hasIfMatch(false), startMs(-1), card(0), slot(0), rental(-1) {}
+};
+
+// Card of a competitor or a relay runner after a badge request (batch 4).
+struct EntryBadge {
+	long long card;          // card in the slot after the request; 0 = none
+	bool rental;
+	long long previousCard;  // before the request; 0 = none
+	bool previousRental;
+	bool readoutKept;        // force over readout_exists: the read data stays (V-SYO-15)
+	int holder;              // 409 card_in_use: bib of the holder
+	int holderLeg;           // and its leg in a relay; 0 = individual
+	std::vector<int> stages; // individual: changed stages, 1-based
+	EntryBadge() : card(0), rental(false), previousCard(0), previousRental(false),
+		readoutKept(false), holder(0), holderLeg(0) {}
 };
 
 // Start time of a competitor in the active stage (batch 3, GET and PUT
@@ -172,6 +189,7 @@ struct EntryOutcome {
 	std::string message;     // for the answer (the DNS contract's message)
 	std::string etag;        // record ETag after the request; "" = none
 	EntryStart start;        // start_time only
+	EntryBadge badge;        // badge only
 	EntryOutcome() : found(false), changed(false) {}
 };
 
@@ -282,6 +300,43 @@ std::string formatClockTime(long long msOfDay);
 // 400 invalid_body without a valid start (null is not allowed: the API
 // does not clear a start time).
 EntryCheck parseStartBody(const std::string &body, EntryBody &common, long long &startMs);
+
+// Batch 4: card change (V-SYO-13, -14, -15).
+//
+// PUT .../badge: {"card": 2045678, "slot": 0, "rental": false, "reason":
+// "...", "force": false}. card 1..2147483647 as the program stores and
+// shows it; slot 0 or 1 (default 0); rental optional (missing = keep).
+// 400 invalid_body otherwise.
+EntryCheck parseBadgeBody(const std::string &body, EntryBody &common, long long &card, int &slot,
+	int &rental);
+
+struct BadgeFacts {
+	bool slotAllowed;        // slot 1 needs two cards in the competition (kaksibadge)
+	long long current;       // card now in the slot; 0 = none
+	bool currentRental;
+	int holder;              // another competitor or team, or this team on another
+	int holderLeg;           // leg, that has the card; holder 0 = nobody
+	bool readout;            // a card has been read for this competitor or runner
+	BadgeFacts() : slotAllowed(true), current(0), currentRental(false), holder(0), holderLeg(0),
+		readout(false) {}
+};
+
+struct BadgeDecision {
+	EntryCheck check;        // 200, 409 or 422
+	bool change;
+	bool readoutKept;
+	BadgeDecision() : change(false), readoutKept(false) {}
+};
+
+// In this order:
+// - slot 1 without two cards: 422 second_card_not_used;
+// - the card is held by someone else: 409 card_in_use (force does not
+//   help: free the card from its holder first, V-SYO-14);
+// - the same card and rental again: 200 without a change;
+// - a card has been read: 409 readout_exists, unless force; with force the
+//   read data stays with the competitor (readoutKept, V-SYO-15).
+// rental: 1, 0 or -1 (keep).
+BadgeDecision decideBadge(const BadgeFacts &f, long long card, int rental, bool force);
 
 // A start time set through the API that later changed from another source
 // (V-SYO-3b): the adapter queues it on the save path and the service

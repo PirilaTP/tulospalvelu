@@ -733,14 +733,123 @@ DnsFacts vDnsFacts(kilptietue &k, int d, int os, int yos)
 // no dialogs, the change is sent as a change of this computer). The ETag
 // is taken from the packed record in kilparr (V-SYO-5). The objects that
 // allocate are made before the lock (V-SUO-1).
+// "2045678", "2045678 L" (rental) or "" (no card): audit values.
+static std::string vCardText(long long card, bool rental)
+{
+	if (!card)
+		return std::string();
+	char tmp[24];
+	sprintf(tmp, "%ld", (long)card);
+	return std::string(tmp) + (rental ? " L" : "");
+}
+
+// Team and leg (1-based) that has card c, other than leg os of team own
+// (holder 0 = none). With emitfl the program's card index (bdg2kno) gives
+// the team; without it the index is not kept and the records are read.
+// Under tall_CriticalSection; x is a work record of the caller.
+static int vCardHolder(long long c, int own, int os, kilptietue &x, int &holderLeg)
+{
+	holderLeg = 0;
+	int slots = kilpparam.kaksibadge ? 2 : 1;
+	int from = 1, to = (int)datf2.numrec;
+	if (emitfl) {
+		int toinen = -1;
+		int h = bdg2kno((INT32)c, &toinen);
+		if (!h)
+			return 0;
+		from = h >= minkilpno && h <= maxkilpno ? getpos(h) : 0;
+		if (from <= 0)
+			return 0;
+		to = from + 1;
+	}
+	for (int d = from; d < to; d++) {
+		rest::CsGuard lk34(&kilpdat_CriticalSection);
+		GETREC(&x, d);
+		lk34.release();
+		int srj = vSeurantaSarja(x);
+		if (srj < 0)
+			continue;
+		for (int i = 0; i < Sarjat[srj].osuusluku && i < MAXOSUUSLUKU; i++) {
+			if (x.kilpno == own && i == os)
+				continue;
+			for (int s = 0; s < slots; s++)
+				if (x.ostiet[i].badge[s] == c) {
+					holderLeg = Sarjat[srj].yosuus[i] + 1;
+					return x.kilpno;
+				}
+		}
+	}
+	return 0;
+}
+
+// PUT /api/v1/teams/{bib}/legs/{leg}/badge on record k under
+// tall_CriticalSection (V-SYO-13..15). Kilptietue::Tallenna updates the
+// card index (rembadge/addbadge) like a change in the program.
+static void vEnterBadge(const EntryRequest &r, kilptietue &k, int d, int os, std::string &buf,
+	kilptietue &work, EntryOutcome &o)
+{
+	int slot = r.slot;
+	osrec &p = k.ostiet[os];
+	EntryBadge &b = o.badge;
+	b.previousCard = p.badge[slot];
+	b.previousRental = p.laina[slot] == 'L';
+	b.card = b.previousCard;
+	b.rental = b.previousRental;
+	o.oldValue = vCardText(b.previousCard, b.previousRental);
+	o.newValue = o.oldValue;
+	EntryCheck im = checkIfMatch(r.hasIfMatch ? &r.ifMatch : 0, o.etag, false);
+	if (!im.ok()) {
+		o.check = im;
+		return;
+	}
+	BadgeFacts f;
+	f.slotAllowed = slot == 0 || kilpparam.kaksibadge != 0;
+	f.current = b.previousCard;
+	f.currentRental = b.previousRental;
+	if (f.slotAllowed && r.card != f.current) {
+		if (kilpparam.kaksibadge && p.badge[1 - slot] == r.card) {
+			f.holder = k.kilpno;
+			f.holderLeg = Sarjat[k.sarja].yosuus[os] + 1;
+		}
+		else
+			f.holder = vCardHolder(r.card, k.kilpno, os, work, f.holderLeg);
+	}
+	f.readout = emitjarr[os] && emitjarr[os][d] >= 0;
+	BadgeDecision bd = decideBadge(f, r.card, r.rental, r.force);
+	o.check = bd.check;
+	if (!bd.change) {
+		b.holder = f.holder;
+		b.holderLeg = f.holderLeg;
+		return;
+	}
+	bool rental = r.rental < 0 ? b.previousRental : r.rental == 1;
+	p.badge[slot] = (INT32)r.card;
+	k.setLaina(os, rental, slot);
+	k.Tallenna(d, 0, -1, 0, 0);
+	int size = kilpparam.kilprecsize;
+	rest::CsGuard lk35(&kilpdat_CriticalSection);
+	GETREC(&k, d);
+	memcpy(&buf[0], kilparr + (size_t)d * (size_t)size, (size_t)size);
+	lk35.release();
+	o.etag = recordEtag(buf);
+	o.status = std::string(1, k.ostiet[os].keskhyl);
+	b.card = k.ostiet[os].badge[slot];
+	b.rental = k.ostiet[os].laina[slot] == 'L';
+	b.readoutKept = bd.readoutKept;
+	o.newValue = vCardText(b.card, b.rental);
+	o.changed = o.newValue != o.oldValue;
+	if (b.card != r.card || b.rental != rental)
+		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
+}
+
 EntryOutcome VData::enter(const EntryRequest &r)
 {
 	EntryOutcome o;
-	if (r.op != ENTRY_DNS) {
+	if (r.op != ENTRY_DNS && r.op != ENTRY_BADGE) {
 		o.check = EntryCheck::fail(501, "not_implemented", "This operation is not implemented yet.");
 		return o;
 	}
-	kilptietue k;
+	kilptietue k, work;
 	wchar_t b[OSNIMIL + 8];
 	int size = kilpparam.kilprecsize;
 	std::string buf(size > 0 ? (size_t)size : 1, '\0');
@@ -784,6 +893,12 @@ EntryOutcome VData::enter(const EntryRequest &r)
 	o.etag = recordEtag(buf);
 	k.Nimi(b, OSNIMIL + 1, os);
 	o.name = utf8FromWide(b);
+	if (r.op == ENTRY_BADGE) {
+		o.status = std::string(1, k.ostiet[os].keskhyl);
+		vEnterBadge(r, k, d, os, buf, work, o);
+		lk30.release();
+		return o;
+	}
 	DnsFacts f = vDnsFacts(k, d, os, yos);
 	o.status = std::string(1, f.status);
 	o.oldValue = o.status;

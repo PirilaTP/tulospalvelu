@@ -33,7 +33,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
-| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7). |
+| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8). |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -3888,3 +3888,137 @@ Ei ajettu:
 
 Sivuhuomio: epicin #97 vaiheen 4 tehtävälistassa Tilanne-ikkunan siirto lukumalliin (V-VM-11) on
 merkitty tehdyksi. Issuen #117 mukaan se kuitenkin jätettiin pois vaiheesta 4 (päätös 12.4/6).
+
+### 13.8 Erä 4: kortin vaihto
+
+Tehty 2026-12-15 (laji A, haaran `feature/rest-api-phase5` työkopio).
+
+**Reitit** (rooli `entry`, toiminto `badge`):
+
+| Reitti | Kilpailu | Toiminto |
+|---|---|---|
+| `PUT /api/v1/competitors/{bib}/badge` | henkilökilpailu | kilpailijan kortti |
+| `PUT /api/v1/teams/{bib}/legs/{leg}/badge` | viesti | osuuden juoksijan kortti |
+
+Runko on `{"card": 2045678, "slot": 0, "rental": false, "reason": "…", "force": false}`:
+- `card` on pakollinen, 1–2147483647.
+- `slot` on 0 tai 1, oletus 0.
+- `rental` on valinnainen. Jos se puuttuu, vuokrakorttimerkintä säilyy.
+
+Pyyntö kulkee erän 2 syöttöputken läpi: oikeudet ja yhteystila, lukko → `GETREC` → tarkistukset
+→ muutos → `tallenna(d, 0, -1, 0, 0)` (viestissä `Tallenna`) → audit-rivi. Vastauksessa on
+`slot`, `card`, `rental`, `previous_card`, `changed` ja `readout_kept`. Henkilökilpailussa siinä
+on lisäksi muutetut vaiheet (`stages`). Audit-rivin arvo on muotoa `2045678` tai `2045678 L`
+(vuokrakortti).
+
+**Mitä muuttuu.**
+- HK (`Hk/HkRest.cpp`, `hkEnterBadge`):
+  - `pv[i].badge[slot]` ja `pv[i].laina[slot]` asetetaan ensimmäisestä vaiheesta, jolla ei ole
+    tulosta eikä päätettyä tilaa, viimeiseen vaiheeseen asti.
+  - Haku alkaa aktiivisesta vaiheesta. Jos kaikki vaiheet on päätetty, muutetaan viimeinen.
+- Viesti (`Juk/VRest.cpp`, `vEnterBadge`):
+  - `ostiet[os].badge[slot]` ja `setLaina`.
+  - Rinnakkaisosuus antaa 422 `parallel_leg`, kuten erässä 2.
+- Kummassakin ohjelman oma tallennus päivittää korttihakemiston (`bdg_kno`, `emitjarr`) kuten
+  käyttöliittymän muutoksessa.
+- Aktiivisen vaiheen kortin muutoksesta syntyy `competitor_update`-tapahtuma. Tapahtuman ehto
+  oli jo olemassa, eikä sitä muutettu.
+
+**Tarkistukset** tässä järjestyksessä (`decideBadge`, `Tp/RestEntry.cpp`):
+
+| Tilanne | Vastaus | `force` |
+|---|---|---|
+| `slot` 1, vaikka kilpailussa on yksi kortti (`kaksibadge`) | 422 `second_card_not_used` | ei ohita |
+| kortti on toisella kilpailijalla, toisella joukkueella tai osuudella, tai saman kilpailijan toisessa paikassa (V-SYO-14) | 409 `card_in_use`, mukana `holder` (viestissä myös `holder_leg`) | ei ohita |
+| sama kortti ja vuokramerkintä uudelleen | 200, `changed: false` | – |
+| kortti on jo luettu (V-SYO-15) | 409 `readout_exists` | ohittaa; luetut tiedot säilyvät, `readout_kept: true` |
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+164. **`If-Match` on valinnainen.**
+     - Kortilla ei ole `GET`-reittiä, josta tietueen ETagin saisi. Lisäksi vaihto asettaa arvon
+       eikä muuta sitä edellisen arvon perusteella.
+     - Siksi `If-Match` toimii kuten DNS:ssä: jos se annetaan ja tietue on muuttunut, vastaus on
+       412. Ilman sitä viimeisin vaihto jää voimaan.
+     - Vastauksessa on aina tietueen ETag.
+165. **Vaiheet (HK).**
+     - Muutos alkaa ensimmäisestä päättämättömästä vaiheesta, jonka numero on vähintään
+       aktiivinen vaihe. Konsoliohjelma kopioi aina aktiivisesta vaiheesta eteenpäin
+       (`HkConsole/HkKilp.cpp:970-973`). Rajapinta ohittaa jo päätetyt vaiheet, kuten V-SYO-13
+       vaatii.
+     - Korttihakemisto ja tapahtuma koskevat vain aktiivista vaihetta. Jos aktiivinen vaihe on
+       jo päätetty, muutos kohdistuu vain myöhempiin vaiheisiin, eikä `competitor_update`-
+       tapahtumaa synny. Vaiheen vaihdossa ohjelma rakentaa hakemiston uudelleen uuden vaiheen
+       korteista (`teejarj(true)`, `Hk/HkIx.cpp:1935`).
+     - Luetun kortin tarkistus koskee aktiivista vaihetta, ja se tehdään vain, kun muutos
+       kohdistuu myös siihen.
+166. **Haltijan tarkistus.**
+     - Saman kortin asettaminen kilpailijan toiseen paikkaan tai saman joukkueen toiselle
+       osuudelle hylätään (`card_in_use`, haltijana kilpailija itse).
+     - Ohjelma hyväksyy viestissä saman kortin kahdella osuudella pelkällä varoituksella
+       (`Juk/vdat.cpp`, ”Sama Emit-koodi kahdella osuudella”). Rajapinta on tässä tiukempi, koska
+       V-SYO-14 kieltää kortin, joka on jo toisella juoksijalla.
+     - Kilpailijan oma kortti aiemmasta vaiheesta saa olla uutena korttina.
+     - Toisen kilpailijan kortti katsotaan aktiivisesta vaiheesta. Myöhempien vaiheiden kortteja
+       ei tarkisteta.
+167. **Ilman emit-käsittelyä** (`emitfl` = 0).
+     - Ohjelma ei silloin pidä korttihakemistoa, joten rajapinta etsii haltijan käymällä
+       tietueet läpi `tall`-lukon alla.
+     - HK lukee muistissa olevat tietueet. Viesti purkaa jokaisen tietueen (`GETREC`), mikä vie
+       arviolta muutaman millisekunnin. Tätä ei ole mitattu.
+168. **Kortin numero.**
+     - `card` on sama tallennettu numero, jonka ohjelma näyttää ja jonka turvallisuuden
+       päätepisteet palauttavat.
+     - V-MAL-5:n muunnos (`BadgeAskel`, `BadgeTeksti`) on SportIdent-haarassa, jota ei ole
+       yhdistetty tähän haaraan. Muunnos lisätään, kun haarat yhdistetään.
+     - Korttia ei voi poistaa rajapinnan kautta (`card` ≥ 1).
+169. **Vuokrakortti.**
+     - Puuttuva `rental` säilyttää nykyisen merkinnän.
+     - HK tallentaa merkinnän muodossa `L`/0 (kuten `Hk/HkEmit.cpp`), viesti muodossa `L`/välilyönti
+       (`osrec::setLaina`).
+     - Pelkkä vuokramerkinnän muutos ei tuota tapahtumaa, koska tapahtuma ei sisällä merkintää.
+170. **Luettu kortti.**
+     - HK: mikä tahansa kilpailijalle aktiivisessa vaiheessa luettu kortti (`emitjarr[0]` tai
+       `[1]`).
+     - Viesti: osuudelle luettu kortti (`emitjarr[os]`).
+     - Pakotettu vaihto toimii kuten käyttöliittymä: luetut tiedot jäävät kilpailijalle.
+
+Testit:
+- REST-testit: uusi `Tests/rest/RestBadgeTest.cpp`:
+  - runko;
+  - päätöslogiikka `decideBadge`;
+  - palvelun putki valesovittimella: valinnainen `If-Match` ja 412, toisto, audit-rivi ja
+    lokirivi, `card_in_use` haltijoineen, `readout_exists` ja `force` (403 ilman oikeutta),
+    422, 400, 401, 403, 404, 405, toisen kilpailutyypin reitti ja `entry_disabled`;
+  - viestin osuus, myös saman joukkueen toinen osuus haltijana.
+- OpenAPI: operaatiot `setCompetitorBadge` ja `setLegBadge`, skeemat `BadgeBody`, `BadgeResult`
+  ja `BadgeConflict`, vastaus `BadgeConflict`. `EntryUnprocessable`-vastaukseen lisättiin
+  `second_card_not_used`.
+- Sopimustesti: `run-contract.ps1` sallii toiminnot `dns,start_time,badge`. Testi vaihtaa
+  avoimen kilpailijan tai osuuden kortin, toistaa sen, tarkistaa 412, 400 ja 403 sekä
+  `card_in_use`-vastauksen, kun kortti asetetaan toiselle, ja palauttaa vanhan kortin.
+
+Tulokset:
+
+| Testi | Tulos |
+|---|---|
+| REST, g++ kolmella tavalla (tavallinen, ASan/UBSan, Windows-tyypit) | 306/306 |
+| REST, MSVC `RestTest` | 327/327, ei uusia varoituksia |
+| Kuvaukset (`kuvaukset.py tuota`, `tarkista`) | OK |
+| GUI-käännös (bcc32), HkKisaWin ja ViestiWin | onnistui, ei varoituksia |
+| Sopimustesti HK, suoraan / Caddyn kautta | 101 / 103 pyyntöä, 42 operaatiota, ei epäonnistumisia; suoraan 1 varoitus |
+| Sopimustesti viesti, suoraan / Caddyn kautta | 105 / 107 pyyntöä, 47 operaatiota, ei epäonnistumisia; suoraan 1 varoitus |
+
+Varoitus syntyi, koska testikilpailun kilpailijoilla ei ole kortteja. Ensimmäinen ajo jätti
+kilpailijalle testikortin, koska tyhjää korttia ei voi palauttaa (ratkaisu 168). Caddyn kautta
+tehty ajo vaihtoi tämän kortin ja palautti sen. Kumpikin ajo vahvisti `card_in_use`-vastauksen
+haltijoineen oikeassa ohjelmassa.
+
+Ei ajettu:
+- konsoliohjelmia, koska erä ei muuttanut niiden lähteitä;
+- kortinvaihtoa emit-käsittelyn ollessa päällä eikä luettua korttia oikeassa ohjelmassa:
+  testikilpailussa ei lueta kortteja, joten `readout_exists`, `readout_kept` ja
+  korttihakemiston päivitys on testattu vain yksikkötesteissä ja koodia lukemalla;
+- monivaiheista henkilökilpailua (ratkaisu 165);
+- `competitor_update`-tapahtumaa oikeassa ohjelmassa;
+- syöttöä kahden koneen välillä.

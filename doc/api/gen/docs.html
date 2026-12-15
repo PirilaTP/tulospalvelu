@@ -87,9 +87,11 @@
 <tr><td class="m">POST</td><td class="m">/api/v1/competitors/{bib}/open</td><td>entry</td><td>Return a competitor marked not started to open (V-SYO-2, V-SYO-22). Individual competition only.</td></tr>
 <tr><td class="m">GET</td><td class="m">/api/v1/competitors/{bib}/start-time</td><td>entry</td><td>Start time of a competitor and the record&#x27;s ETag for a change (V-SYO-3, V-SYO-5). Individual competition only.</td></tr>
 <tr><td class="m">PUT</td><td class="m">/api/v1/competitors/{bib}/start-time</td><td>entry</td><td>Set a new start time (V-SYO-3, -3a, -3b, -4). Individual competition only.</td></tr>
+<tr><td class="m">PUT</td><td class="m">/api/v1/competitors/{bib}/badge</td><td>entry</td><td>Set the card of a competitor (V-SYO-13, -14, -15). Individual competition only.</td></tr>
 <tr><td class="m">POST</td><td class="m">/api/v1/teams/{bib}/legs/{leg}/dns</td><td>entry</td><td>Mark the runner of a relay leg not started (V-SYO-1). Relay only.</td></tr>
 <tr><td class="m">DELETE</td><td class="m">/api/v1/teams/{bib}/legs/{leg}/dns</td><td>entry</td><td>Return the runner of a relay leg to open (V-SYO-2). Relay only.</td></tr>
 <tr><td class="m">POST</td><td class="m">/api/v1/teams/{bib}/legs/{leg}/open</td><td>entry</td><td>Return the runner of a relay leg to open (V-SYO-2). Relay only.</td></tr>
+<tr><td class="m">PUT</td><td class="m">/api/v1/teams/{bib}/legs/{leg}/badge</td><td>entry</td><td>Set the card of the runner of a relay leg (V-SYO-13, -14, -15). Relay only.</td></tr>
 <tr><td class="m">POST</td><td class="m">/api/v1/dns</td><td>entry</td><td>Mark a list of competitors or relay runners not started (V-SYO-11).</td></tr>
 </table>
 <h2>WebSocket messages</h2>

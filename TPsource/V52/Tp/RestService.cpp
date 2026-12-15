@@ -605,6 +605,10 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 				case R_V1_COMPETITOR_START_SET:
 					handleStartTime(res, req, r, m, a, client, nowMs, utcOffsetMin);
 					break;
+				case R_V1_COMPETITOR_BADGE:
+				case R_V1_TEAM_LEG_BADGE:
+					handleBadge(res, req, r, m, a, client, nowMs, utcOffsetMin);
+					break;
 				case R_V1_STATUS_CONNECTIONS: {
 					// Data transfer links (V-STA-4) and the link check of data
 					// entry (decision 151).
@@ -1124,6 +1128,132 @@ void RestService::handleStartTime(ServiceResult &res, const HttpRequest &req, co
 		res.response.setHeader("ETag", o.etag);
 	if (o.changed)
 		res.log.push_back("entry " + client + " start_time bib=" + itos(e.bib) +
+			(a.clientId.empty() ? std::string() : " client=" + a.clientId) + " " +
+			(o.oldValue.empty() ? std::string("-") : o.oldValue) + " -> " + o.newValue);
+}
+
+// "2045678", "2045678 L" (rental) or "" (no card): old and new value of
+// the audit log.
+static std::string cardValue(long long card, bool rental)
+{
+	if (!card)
+		return std::string();
+	return itos((long)card) + (rental ? " L" : "");
+}
+
+void RestService::handleBadge(ServiceResult &res, const HttpRequest &req, const RouteDef &r,
+	const RouteMatch &m, const AuthResult &a, const std::string &client, long long nowMs,
+	int utcOffsetMin)
+{
+	bool relay = r.id == R_V1_TEAM_LEG_BADGE;
+	EntryRequest e;
+	e.op = ENTRY_BADGE;
+	e.action = ENTRY_SET;
+	e.bib = pathNumber(m.param("bib"), 5);
+	e.leg = relay ? pathNumber(m.param("leg"), 3) : 0;
+
+	AuditEntry audit;
+	audit.timeMs = nowMs;
+	audit.clientId = a.clientId;
+	audit.client = client;
+	audit.operation = "badge";
+	audit.method = req.method;
+	audit.path = req.path;
+	audit.bib = e.bib;
+	audit.leg = e.leg;
+
+	EntryBody body;
+	EntryCheck c = parseBadgeBody(req.body, body, e.card, e.slot, e.rental);
+	audit.reason = body.reason;
+	if (c.ok())
+		audit.newValue = cardValue(e.card, e.rental == 1);
+	const std::string *qf = req.param("force");
+	if (c.ok() && qf) {
+		if (*qf == "true")
+			body.force = true;
+		else if (*qf != "false")
+			c = EntryCheck::fail(400, "invalid_parameter", "force must be true or false.");
+	}
+	audit.force = body.force;
+	if (!c.ok()) {
+		sendError(res, &req, c.status, c.error, c.message);
+		auditFail(audit, c.error, c.status, utcOffsetMin);
+		return;
+	}
+	if (!entryGate(res, req, a, ENTRY_BADGE, body.force, audit, utcOffsetMin))
+		return;
+	if (e.bib == 0 || (relay && e.leg == 0)) {
+		const char *code = e.bib == 0 ? (relay ? "team_not_found" : "competitor_not_found") : "leg_not_found";
+		sendError(res, &req, 404, code, e.bib == 0 ? "Unknown bib." : "Unknown leg.");
+		auditFail(audit, code, 404, utcOffsetMin);
+		return;
+	}
+	e.force = body.force;
+	// If-Match is optional (decision 164): the card is set, not changed
+	// relative to its value, and there is no GET of the card.
+	const std::string *im = req.header("If-Match");
+	if (im) {
+		e.hasIfMatch = true;
+		e.ifMatch = *im;
+	}
+
+	EntryOutcome o = data_->enter(e);
+	if (o.found) {
+		audit.oldValue = o.oldValue;
+		audit.newValue = o.newValue;
+	}
+	audit.changed = o.changed;
+	audit.status = o.check.status;
+	audit.result = o.check.ok() ? std::string("ok") : o.check.error;
+	audit_.add(audit, utcOffsetMin);
+
+	if (o.check.ok()) {
+		JsonWriter w;
+		w.beginObject().field("bib", e.bib);
+		if (relay)
+			w.field("leg", e.leg);
+		w.field("name", o.name).field("slot", e.slot);
+		if (o.badge.card)
+			w.field("card", o.badge.card);
+		else
+			w.fieldNull("card");
+		w.field("rental", o.badge.rental);
+		if (o.badge.previousCard)
+			w.field("previous_card", o.badge.previousCard);
+		else
+			w.fieldNull("previous_card");
+		w.field("changed", o.changed).field("readout_kept", o.badge.readoutKept);
+		if (!relay) {
+			w.key("stages").beginArray();
+			for (size_t i = 0; i < o.badge.stages.size(); i++)
+				w.value(o.badge.stages[i]);
+			w.endArray();
+		}
+		w.endObject();
+		sendJson(res, req, w.str());
+	}
+	else if (o.check.error == "card_in_use") {
+		// V-SYO-14: the answer names the holder of the card.
+		JsonWriter w;
+		w.beginObject().field("error", o.check.error).field("message", o.check.message)
+			.field("holder", o.badge.holder);
+		if (o.badge.holderLeg)
+			w.field("holder_leg", o.badge.holderLeg);
+		w.endObject();
+		sendJson(res, req, w.str());
+		res.response.status = 409;
+	}
+	else {
+		sendError(res, &req, o.check.status, o.check.error, o.check.message);
+		if (o.check.status == 503)
+			res.response.setHeader("Retry-After", "5");
+	}
+	res.response.setHeader("Cache-Control", "no-store");
+	if (!o.etag.empty())
+		res.response.setHeader("ETag", o.etag);
+	if (o.changed)
+		res.log.push_back("entry " + client + " badge bib=" + itos(e.bib) +
+			(relay ? " leg=" + itos(e.leg) : std::string()) +
 			(a.clientId.empty() ? std::string() : " client=" + a.clientId) + " " +
 			(o.oldValue.empty() ? std::string("-") : o.oldValue) + " -> " + o.newValue);
 }

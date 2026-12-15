@@ -539,6 +539,71 @@ EntryCheck parseStartBody(const std::string &body, EntryBody &common, long long 
 	return EntryCheck();
 }
 
+// ---------------------------------------------------------------------
+// Batch 4: card change.
+
+EntryCheck parseBadgeBody(const std::string &body, EntryBody &common, long long &card, int &slot,
+	int &rental)
+{
+	common = EntryBody();
+	card = 0;
+	slot = 0;
+	rental = -1;
+	JsonDocument doc;
+	if (blank(body) || !doc.parse(body))
+		return EntryCheck::fail(400, "invalid_body",
+			"The body must be a JSON object with card, e.g. {\"card\": 2045678}.");
+	static const char *const extra[] = { "card", "slot", "rental", 0 };
+	JsonRef root = doc.root();
+	EntryCheck c = commonMembers(root, extra, common);
+	if (!c.ok())
+		return c;
+	JsonRef v = root.member("card");
+	long long n = 0;
+	if (!v.isNumber() || !v.asInteger(n) || n < 1 || n > 2147483647LL)
+		return EntryCheck::fail(400, "invalid_body", "card must be a card number 1..2147483647.");
+	card = n;
+	v = root.member("slot");
+	if (v.exists() && !v.isNull()) {
+		if (!v.isNumber() || !v.asInteger(n) || n < 0 || n > 1)
+			return EntryCheck::fail(400, "invalid_body", "slot must be 0 or 1.");
+		slot = (int)n;
+	}
+	v = root.member("rental");
+	if (v.exists() && !v.isNull()) {
+		if (!v.isBool())
+			return EntryCheck::fail(400, "invalid_body", "rental must be true or false.");
+		rental = v.asBool() ? 1 : 0;
+	}
+	return EntryCheck();
+}
+
+BadgeDecision decideBadge(const BadgeFacts &f, long long card, int rental, bool force)
+{
+	BadgeDecision d;
+	if (!f.slotAllowed) {
+		d.check = EntryCheck::fail(422, "second_card_not_used",
+			"The competition does not use a second card.");
+		return d;
+	}
+	if (f.holder) {
+		d.check = EntryCheck::fail(409, "card_in_use", f.holderLeg ?
+			"The card is in use on team " + num(f.holder) + ", leg " + num(f.holderLeg) + "." :
+			"The card is in use by competitor " + num(f.holder) + ".");
+		return d;
+	}
+	if (card == f.current && (rental < 0 || (rental == 1) == f.currentRental))
+		return d;
+	if (f.readout && !force) {
+		d.check = EntryCheck::fail(409, "readout_exists",
+			"A card has already been read for this competitor.");
+		return d;
+	}
+	d.change = true;
+	d.readoutKept = f.readout;
+	return d;
+}
+
 StartSources::StartSources() : next_(0), pendingCount_(0), dropped_(0)
 {
 	for (size_t i = 0; i < CAPACITY; i++) {

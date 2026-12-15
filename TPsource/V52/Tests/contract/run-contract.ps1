@@ -121,7 +121,7 @@ $sha = [Security.Cryptography.SHA256]::Create()
 $entryHash = (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($entryKey)) | ForEach-Object { $_.ToString('x2') }) -join '')
 $xml = [IO.File]::ReadAllText($xmlPath)
 $xml = $xml.Replace('</auth>', "  <key client_id=`"contract-entry`" description=`"Contract test data entry`" sha256=`"$entryHash`" roles=`"entry`"/>`n  </auth>")
-$xml = $xml.Replace('</restapi>', "  <entry enabled=`"yes`" source=`"primary`" operations=`"dns,start_time`"/>`n</restapi>")
+$xml = $xml.Replace('</restapi>', "  <entry enabled=`"yes`" source=`"primary`" operations=`"dns,start_time,badge`"/>`n</restapi>")
 [IO.File]::WriteAllText($xmlPath, $xml, (New-Object Text.UTF8Encoding($false)))
 New-Item -ItemType Directory -Force (Join-Path $here 'results') | Out-Null
 

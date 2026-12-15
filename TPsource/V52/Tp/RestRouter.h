@@ -83,6 +83,8 @@ enum RouteId {
 	R_V1_DNS_BATCH,             // POST /api/v1/dns (V-SYO-11)
 	R_V1_COMPETITOR_START,      // batch 3: GET .../start-time (record ETag)
 	R_V1_COMPETITOR_START_SET,  // PUT .../start-time (V-SYO-3, -3a, -4)
+	R_V1_COMPETITOR_BADGE,      // batch 4: PUT .../badge (V-SYO-13..15)
+	R_V1_TEAM_LEG_BADGE,        // relay leg
 	R_ROUTE_COUNT
 };
 

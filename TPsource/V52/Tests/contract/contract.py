@@ -530,6 +530,10 @@ class Contract:
             self.fail('getAuditLog', 'no audit entry of the DNS marks')
         if hk:
             self.start_time(open_bib)
+        other = None
+        if done_bib is not None:
+            other = {'bib': done_bib} if hk else {'bib': done_bib, 'leg': done_leg}
+        self.badge(t, other)
 
     def start_time(self, bib):
         """New start time (phase 5 batch 3) on an open competitor: read the
@@ -587,6 +591,59 @@ class Contract:
         log = self.json(self.call('getAuditLog', query={'limit': 20}, expect=200, note='after start time'))
         if not any(e.get('operation') == 'start_time' and e.get('changed') for e in log.get('entries') or []):
             self.fail('getAuditLog', 'no audit entry of the start time change')
+
+    def badge(self, t, other):
+        """Card change (phase 5 batch 4) on the open competitor or leg t: a
+        new card, the same again, If-Match, the card on another competitor
+        (other) and back to the old card."""
+        s = 'setCompetitorBadge' if self.domain == 'hk' else 'setLegBadge'
+        card = 2000000000 + t['bib'] * 10 + t.get('leg', 0)
+        self.call(s, t, body={'card': 0}, expect=400, note='card 0')
+        self.call(s, t, body={'card': card}, key=self.ops_key, expect=403, note='operations key')
+        self.call(s, t, body={'card': card, 'force': True}, expect=403, note='force without the right')
+        res = self.call(s, t, body={'card': card, 'reason': 'contract test'}, expect=(200, 409), note='change')
+        body = self.json(res)
+        if res.status == 200 and body.get('changed') is False:
+            # The test card of an earlier run (the API cannot remove a card).
+            card += 5
+            res = self.call(s, t, body={'card': card, 'reason': 'contract test'}, expect=200, note='change')
+            body = self.json(res)
+        if res.status == 409:
+            if body.get('error') != 'readout_exists':
+                self.fail(s, 'unexpected 409 %r' % body)
+            self.warn(s, 'a card has been read for %r: no change was tried' % t)
+            return
+        old = body.get('previous_card')
+        if body.get('card') != card or body.get('changed') is not True or body.get('slot') != 0:
+            self.fail(s, 'unexpected answer %r' % body)
+        etag = res.header('ETag')
+        if not etag:
+            self.fail(s, 'no ETag')
+        if res.header('Cache-Control') != 'no-store':
+            self.fail(s, 'Cache-Control %r' % res.header('Cache-Control'))
+        again = self.json(self.call(s, t, body={'card': card}, headers={'If-Match': etag or '*'}, expect=200,
+                                    note='same card, If-Match'))
+        if again.get('changed') is not False:
+            self.fail(s, 'the same card again should be changed false: %r' % again)
+        self.call(s, t, body={'card': card + 1}, headers={'If-Match': '"rnot-the-etag"'}, expect=412,
+                  note='wrong If-Match')
+        if other is not None and other != t:
+            res = self.call(s, other, body={'card': card}, expect=409, note='card in use')
+            b = self.json(res)
+            if b.get('error') != 'card_in_use' or b.get('holder') != t['bib'] or \
+                    (self.domain != 'hk' and b.get('holder_leg') != t['leg']):
+                self.fail(s, 'card_in_use should name %r: %r' % (t, b))
+        else:
+            self.warn(s, 'no other competitor for the card_in_use case')
+        if old:
+            res = self.call(s, t, body={'card': old, 'reason': 'contract test undo'}, expect=200, note='undo')
+            if self.json(res).get('card') != old:
+                self.fail(s, 'undo did not restore card %s' % old)
+        else:
+            self.warn(s, '%r had no card: the test card %d stays' % (t, card))
+        log = self.json(self.call('getAuditLog', query={'limit': 20}, expect=200, note='after badge'))
+        if not any(e.get('operation') == 'badge' and e.get('changed') for e in log.get('entries') or []):
+            self.fail('getAuditLog', 'no audit entry of the card change')
 
     # ------------------------------------------------------------ WebSocket
     def websocket(self):

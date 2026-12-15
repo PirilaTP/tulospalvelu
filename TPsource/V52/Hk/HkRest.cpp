@@ -773,13 +773,120 @@ void hkEnterStart(const EntryRequest &r, kilptietue &k, int d, std::string &buf,
 		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
 }
 
+// Another competitor than own that has card c in the active stage
+// (0 = none). With emitfl the program's card index (bdg2kno) knows it;
+// without emitfl the index is not kept and the records are scanned. Under
+// tall_CriticalSection.
+static int hkCardHolder(long long c, int own)
+{
+	if (emitfl) {
+		int h = bdg2kno((INT32)c);
+		return h == own ? 0 : h;
+	}
+	int h = 0;
+	int slots = kilpparam.kaksibadge ? 2 : 1;
+	rest::CsGuard lk33(&kilpdat_CriticalSection);
+	for (int d = 1; d < nrec && !h; d++) {
+		kilptietue &x = kilparr[d];
+		if (x.id() == own || hkSeurantaSarja(x) < 0)
+			continue;
+		for (int s = 0; s < slots && !h; s++)
+			if (x.Badge(k_pv, s) == c)
+				h = x.id();
+	}
+	lk33.release();
+	return h;
+}
+
+// "2045678", "2045678 L" (rental) or "" (no card): audit values.
+static std::string hkCardText(long long card, bool rental)
+{
+	if (!card)
+		return std::string();
+	char tmp[24];
+	sprintf(tmp, "%ld", (long)card);
+	return std::string(tmp) + (rental ? " L" : "");
+}
+
+// PUT .../badge on record k under tall_CriticalSection (V-SYO-13..15).
+// The card is set from the first stage, at or after the active one, that
+// has no result and no decided status, to the last stage
+// (HkConsole/HkKilp.cpp:970-973 copies from the active stage on); with all
+// stages decided, the last one.
+// The program keeps the card index only for the active stage: tallenna
+// updates it (addbadge/rembadge) when the active stage changes.
+void hkEnterBadge(const EntryRequest &r, kilptietue &k, int d, std::string &buf, EntryOutcome &o)
+{
+	int slot = r.slot;
+	int last = kilpparam.n_pv_akt - 1;
+	if (last < k_pv)
+		last = k_pv;
+	int first = k_pv;
+	while (first < last && (k.tulos_pv(first) != 0 || k.tark(first) != L'-'))
+		first++;
+	kilppvtp &p = k.pv[first];
+	EntryBadge &b = o.badge;
+	b.previousCard = p.badge[slot];
+	b.previousRental = p.laina[slot] == L'L';
+	b.card = b.previousCard;
+	b.rental = b.previousRental;
+	o.oldValue = hkCardText(b.previousCard, b.previousRental);
+	o.newValue = o.oldValue;
+	EntryCheck im = checkIfMatch(r.hasIfMatch ? &r.ifMatch : 0, o.etag, false);
+	if (!im.ok()) {
+		o.check = im;
+		return;
+	}
+	BadgeFacts f;
+	f.slotAllowed = slot == 0 || kilpparam.kaksibadge != 0;
+	f.current = b.previousCard;
+	f.currentRental = b.previousRental;
+	if (f.slotAllowed && r.card != f.current) {
+		// The same card in both slots of the active stage is refused, the
+		// holder being the competitor itself. The card of an earlier stage
+		// may be used again.
+		if (first == k_pv && kilpparam.kaksibadge && k.pv[k_pv].badge[1 - slot] == r.card)
+			f.holder = k.id();
+		else
+			f.holder = hkCardHolder(r.card, k.id());
+	}
+	// A readout belongs to the active stage: it matters only when the
+	// change includes the active stage.
+	f.readout = first == k_pv && ((emitjarr[0] && emitjarr[0][d] >= 0) ||
+		(emitjarr[1] && emitjarr[1][d] >= 0));
+	BadgeDecision bd = decideBadge(f, r.card, r.rental, r.force);
+	o.check = bd.check;
+	if (!bd.change) {
+		b.holder = f.holder;
+		return;
+	}
+	bool rental = r.rental < 0 ? b.previousRental : r.rental == 1;
+	for (int i = first; i <= last; i++) {
+		k.pv[i].badge[slot] = (INT32)r.card;
+		k.pv[i].laina[slot] = rental ? L'L' : 0;
+	}
+	k.tallenna(d, 0, -1, 0, 0);
+	k.GETREC(d);
+	o.etag = hkRecordEtag(k, buf);
+	o.status = std::string(1, (char)k.tark(k_pv));
+	b.card = k.pv[first].badge[slot];
+	b.rental = k.pv[first].laina[slot] == L'L';
+	b.readoutKept = bd.readoutKept;
+	for (int i = first; i <= last; i++)
+		b.stages.push_back(i + 1);
+	o.newValue = hkCardText(b.card, b.rental);
+	o.changed = o.newValue != o.oldValue;
+	if (b.card != r.card || b.rental != rental)
+		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
+}
+
 // Lock -> GETREC -> state and If-Match -> set_tark -> tallenna (kielto -1:
 // no dialogs, the change is sent as a change of this computer).
 // The objects that allocate are made before the lock (V-SUO-1).
 EntryOutcome HkData::enter(const EntryRequest &r)
 {
 	EntryOutcome o;
-	if (r.op != ENTRY_DNS && r.op != ENTRY_START_TIME) {
+	if (r.op != ENTRY_DNS && r.op != ENTRY_START_TIME && r.op != ENTRY_BADGE) {
 		o.check = EntryCheck::fail(501, "not_implemented", "This operation is not implemented yet.");
 		return o;
 	}
@@ -814,6 +921,12 @@ EntryOutcome HkData::enter(const EntryRequest &r)
 	if (r.op == ENTRY_START_TIME) {
 		o.status = std::string(1, (char)k.tark(k_pv));
 		hkEnterStart(r, k, d, buf, o);
+		lk30.release();
+		return o;
+	}
+	if (r.op == ENTRY_BADGE) {
+		o.status = std::string(1, (char)k.tark(k_pv));
+		hkEnterBadge(r, k, d, buf, o);
 		lk30.release();
 		return o;
 	}

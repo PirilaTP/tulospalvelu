@@ -3015,6 +3015,87 @@
         }
       }
     },
+    "/api/v1/competitors/{bib}/badge": {
+      "put": {
+        "tags": [
+          "entry"
+        ],
+        "operationId": "setCompetitorBadge",
+        "summary": "Set the card of a competitor (V-SYO-13, -14, -15). Individual competition only.",
+        "description": "Sets the card in slot 0 (or slot 1 when the competition uses two cards) from the first\nstage of the day that has no result and no decided status on, to the last stage; when all\nstages are decided, the last one. The answer lists the changed stages. The program keeps\nthe card index of the active stage (bdg_kno, emitjarr) up to date as for a change in the\nprogram. card is the number the program shows and stores.\n\nConflicts (409): the card is held by another competitor, or is in the other slot of the\nsame competitor (card_in_use; the answer names the holder; force does not help: free the\ncard from its holder first); a card has already been read for the competitor in the active\nstage (readout_exists; force changes the card, the read data stays with the competitor and\nreadout_kept is true). The same card again: 200 with changed false. If-Match is optional:\nwhen given, a changed record gives 412 (decision 164).\n\nA change of the card in the active stage gives a competitor_update event.\n",
+        "x-roles": [
+          "entry"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Bib"
+          },
+          {
+            "$ref": "#/components/parameters/EntryForce"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done, or nothing to do (changed false).",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/RecordETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgeResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/EntryForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/BadgeConflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/EntryUnprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/EntryNotSaved"
+          },
+          "503": {
+            "$ref": "#/components/responses/EntryUnavailable"
+          }
+        }
+      }
+    },
     "/api/v1/teams/{bib}/legs/{leg}/dns": {
       "post": {
         "tags": [
@@ -3246,6 +3327,90 @@
           },
           "409": {
             "$ref": "#/components/responses/DnsConflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/EntryUnprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/EntryNotSaved"
+          },
+          "503": {
+            "$ref": "#/components/responses/EntryUnavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{bib}/legs/{leg}/badge": {
+      "put": {
+        "tags": [
+          "entry"
+        ],
+        "operationId": "setLegBadge",
+        "summary": "Set the card of the runner of a relay leg (V-SYO-13, -14, -15). Relay only.",
+        "description": "Sets the card of the runner of the leg (slot 0, or slot 1 when the competition uses two\ncards). The program keeps its card index up to date as for a change in the program. A\nleg with several runners is answered 422 parallel_leg.\n\nConflicts (409): the card is on another team or on another leg of the same team\n(card_in_use; the answer names the team and the leg; force does not help); a card has\nalready been read for the leg (readout_exists; force changes the card, the read data\nstays and readout_kept is true). If-Match is optional (decision 164). The change gives a\ncompetitor_update event.\n",
+        "x-roles": [
+          "entry"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Bib"
+          },
+          {
+            "$ref": "#/components/parameters/Leg"
+          },
+          {
+            "$ref": "#/components/parameters/EntryForce"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done, or nothing to do (changed false).",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/RecordETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgeResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/EntryForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/BadgeConflict"
           },
           "412": {
             "$ref": "#/components/responses/PreconditionFailed"
@@ -3937,8 +4102,18 @@
           }
         }
       },
+      "BadgeConflict": {
+        "description": "The card is held by another competitor, team or leg (card_in_use; holder and, in a relay, holder_leg name it; force does not help), or a card has already been read (readout_exists; force overrides).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/BadgeConflict"
+            }
+          }
+        }
+      },
       "EntryUnprocessable": {
-        "description": "The request cannot be done through the API (parallel_leg: a relay leg with several runners; not_interval_start: a start time outside an interval start) or has too many entries (too_many_entries).",
+        "description": "The request cannot be done through the API (parallel_leg: a relay leg with several runners; not_interval_start: a start time outside an interval start; second_card_not_used: slot 1 when the competition uses one card) or has too many entries (too_many_entries).",
         "content": {
           "application/json": {
             "schema": {
@@ -5381,6 +5556,146 @@
             }
           }
         ]
+      },
+      "BadgeBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "card"
+        ],
+        "properties": {
+          "card": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Card number as the program shows and stores it.",
+            "examples": [
+              2045678
+            ]
+          },
+          "slot": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "0 first card (default), 1 second card."
+          },
+          "rental": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Rental card; missing keeps the current mark."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Written to the audit log."
+          },
+          "force": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "As the query parameter force."
+          }
+        }
+      },
+      "BadgeResult": {
+        "type": "object",
+        "required": [
+          "bib",
+          "name",
+          "slot",
+          "card",
+          "rental",
+          "previous_card",
+          "changed",
+          "readout_kept"
+        ],
+        "description": "leg only in a relay; stages only in an individual competition.",
+        "properties": {
+          "bib": {
+            "type": "integer"
+          },
+          "leg": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "card": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The card in the slot after the request."
+          },
+          "rental": {
+            "type": "boolean"
+          },
+          "previous_card": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The card before the request."
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "readout_kept": {
+            "type": "boolean",
+            "description": "A card had been read; with force the read data stays with the competitor (V-SYO-15)."
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Stages (1-based) whose card was set; empty when nothing changed."
+          }
+        }
+      },
+      "BadgeConflict": {
+        "type": "object",
+        "required": [
+          "error",
+          "message"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "card_in_use",
+              "readout_exists"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "holder": {
+            "type": "integer",
+            "description": "card_in_use: bib of the competitor or team that has the card."
+          },
+          "holder_leg": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "card_in_use in a relay: the leg that has the card."
+          }
+        }
       },
       "DnsBatchRequest": {
         "type": "object",

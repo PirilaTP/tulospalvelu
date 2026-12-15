@@ -80,7 +80,9 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_TEAM_LEG_OPEN,     "POST", "/api/v1/teams/{bib}/legs/{leg}/open", "reopenLeg",     ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
 	{ R_V1_DNS_BATCH,         "POST", "/api/v1/dns",                   "markDnsBatch",        ACCESS_ROLES, ROLE_ENTRY, DOMAIN_ANY },
 	{ R_V1_COMPETITOR_START,  "GET", "/api/v1/competitors/{bib}/start-time", "getStartTime",  ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
-	{ R_V1_COMPETITOR_START_SET, "PUT", "/api/v1/competitors/{bib}/start-time", "setStartTime", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY }
+	{ R_V1_COMPETITOR_START_SET, "PUT", "/api/v1/competitors/{bib}/start-time", "setStartTime", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
+	{ R_V1_COMPETITOR_BADGE,  "PUT", "/api/v1/competitors/{bib}/badge", "setCompetitorBadge",  ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
+	{ R_V1_TEAM_LEG_BADGE,    "PUT", "/api/v1/teams/{bib}/legs/{leg}/badge", "setLegBadge",   ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY }
 };
 
 typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];
