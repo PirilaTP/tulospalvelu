@@ -14,13 +14,13 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-// SportIdent-kortin (SI5/SI6/SI9/SI8/pCard/tCard/SI10/SI11) tavupuskurin
-// tulkinta badge-, aika- ja rastileimatiedoiksi. Tama kaannosyksikko on
-// tarkoituksella riippumaton globaaleista muuttujista, tietokannasta ja
-// Windowsista/VCL:sta, jotta se voidaan kaantaa yksikkotesteihin
-// (ks. Tests/TulkSITest.cpp). Kutsuja Tp/TpLaitteet.cpp:n lue_SI():ssa
-// poimii t0:n globaalista ja kopioi tuloksen san_type-tyyppiin (ks. sielta
-// tulkSI-kutsun ymparilla oleva sovituskoodi).
+// Interpretation of the byte buffer of a SportIdent card (SI5/SI6/SI9/SI8/pCard/tCard/SI10/SI11)
+// into badge, time and control punch data. This compilation unit is
+// deliberately independent of global variables, the database and
+// Windows/VCL, so that it can be compiled into the unit tests
+// (see Tests/TulkSITest.cpp). The caller in lue_SI() of Tp/TpLaitteet.cpp
+// picks t0 from the global and copies the result into the san_type type (see the
+// adaptation code around the tulkSI call there).
 
 #ifndef SITULKINTA_DEFINED
 #define SITULKINTA_DEFINED
@@ -28,16 +28,16 @@
 #include <stddef.h>
 #include <tptype.h>
 
-// Sama kenttajoukko kuin san_type-unionin r21data (ks. HkDef.h/VDef.h,
-// #ifdef SPORTIDENT), mutta itsenaisena struktina, jotta tama tiedosto ei
-// tarvitse HkDef.h:ta/VDef.h:ta (jotka vetaisivat mukaan windows.h:n).
+// The same set of fields as r21data of the san_type union (see HkDef.h/VDef.h,
+// #ifdef SPORTIDENT), but as an independent struct, so that this file does not
+// need HkDef.h/VDef.h (which would pull in windows.h).
 //
-// Asettelu on lukittu pack(4):lla: tputil.h asettaa klassisella Borland-
-// kaantajalla (bcc32) "#pragma option -a1" (1 tavun tasaus) kaikille sen
-// jalkeen maaritellyille rakenteille. TpLaitteet.cpp (kutsuja) sisallyttaa
-// tputil.h:n, SITulkinta.cpp ei - ilman lukitusta ct[] oli kutsujalla
-// tavussa 86 ja tulkSI:lla tavussa 88, jolloin kaikki leima-ajat luettiin
-// 2 tavua vinossa (SI5: ajat 0, SI6+: roska-ajat; badge ja koodit oikein).
+// The layout is fixed with pack(4): with the classic Borland compiler (bcc32)
+// tputil.h sets "#pragma option -a1" (1-byte alignment) for all structures
+// defined after it. TpLaitteet.cpp (the caller) includes
+// tputil.h, SITulkinta.cpp does not - without the fixing ct[] was at byte 86
+// in the caller and at byte 88 in tulkSI, so all punch times were read
+// 2 bytes off (SI5: times 0, SI6+: garbage times; badge and codes right).
 #pragma pack(push, 4)
 typedef struct {
 	INT32 badge;
@@ -50,66 +50,66 @@ typedef struct {
 } SIResultTp;
 #pragma pack(pop)
 
-// Kaannosaikainen tarkistus: jokainen tata otsikkoa kayttava kaannosyksikko
-// nakee saman asettelun (taulukon koko -1 = kaannosvirhe).
+// Compile-time check: every compilation unit that uses this header
+// sees the same layout (array size -1 = compile error).
 typedef char SIResultTp_asettelu_ct[offsetof(SIResultTp, ct) == 88 ? 1 : -1];
 typedef char SIResultTp_asettelu_koko[sizeof(SIResultTp) == 352 ? 1 : -1];
 
-// Tulkitsee yhden SportIdent-kortin tavupuskurin buf (kaytetty pituus buflen)
-// tyyppia SItype (5=SI5, 6=SI6, 7=SI9, 8=SI10/11, 9=SI8, 10=pCard, 11=tCard)
-// ja tayttaa result-rakenteen. SIt on lukuhetken BIOS-kelloaika (biostime()),
-// t0 kilpailun nollahetki tunteina; molempia tarvitaan lukija-kentan
-// laskentaan (ks. t_time_l). Palauttaa aina 0 (ei viela kaytossa olevaa
-// virhesignalointia).
+// Interprets the byte buffer buf of one SportIdent card (used length buflen)
+// of type SItype (5=SI5, 6=SI6, 7=SI9, 8=SI10/11, 9=SI8, 10=pCard, 11=tCard)
+// and fills the result structure. SIt is the BIOS clock time of the read (biostime()),
+// t0 the zero moment of the competition in hours; both are needed to calculate the
+// lukija field (see t_time_l). Always returns 0 (no error signalling in
+// use yet).
 int tulkSI(char *buf, SIResultTp *result, INT32 SIt, int SItype, int buflen, int t0);
 
 // ---------------------------------------------------------------------------
-// Kortin numeron uudelleenkayton askel (BADGEASKEL, ks. BadgeAskel()
-// TpLaitteet.cpp:ssa): luetun kortin numero siirretaan kilpailutiedoissa
-// muotoon numero + n * askel, jotta sama kortti voidaan kayttaa uudelleen.
-// Emit-numerot ovat alle 1 000 000, joten Emitilla askel on 1 000 000.
-// SportIdent-numerot ulottuvat lahes 10 miljoonaan (SI9 1 M, SI8 2 M,
-// pCard 4 M, tCard 6 M, SI10 7 M, SIAC 8 M, SI11 9 M), joten 1 000 000:n
-// askeleella siirretty numero voisi olla toisen oikean kortin numero
-// (esim. SI5 229401 -> 1229401 = SI9-kortti). SportIdent-kilpailussa
-// (badgelaji 'I') askel on siksi 10 000 000.
+// Step for re-using card numbers (BADGEASKEL, see BadgeAskel()
+// in TpLaitteet.cpp): a read card number is shifted in the competition data
+// to the form number + n * step, so that the same card can be used again.
+// Emit numbers are below 1 000 000, so the step for Emit is 1 000 000.
+// SportIdent numbers reach almost 10 million (SI9 1 M, SI8 2 M,
+// pCard 4 M, tCard 6 M, SI10 7 M, SIAC 8 M, SI11 9 M), so a number shifted by
+// the step 1 000 000 could be the number of another real card
+// (e.g. SI5 229401 -> 1229401 = an SI9 card). In a SportIdent competition
+// (badge type 'I') the step is therefore 10 000 000.
 long siBadgeAskel(wchar_t badgelaji);
 
-// Listalle tulostettava kortin numero, kun kentan leveys on len merkkia
-// (0 = ei rajaa). putfld katkaisee liian pitkan tekstin lopusta, jolloin
-// siirretty koodi (esim. 10229401 7 merkin kenttaan -> "1022940") nayttaisi
-// toisen kortin numerolta. Jos numero ei mahdu, palautetaan kortin oma
-// numero ilman siirtoja (badge % askel); muuten numero sellaisenaan.
+// Card number to print in a list when the field width is len characters
+// (0 = no limit). putfld cuts too long a text at the end, so a
+// shifted code (e.g. 10229401 into a 7-character field -> "1022940") would look like
+// the number of another card. If the number does not fit, the card's own
+// number without shifts is returned (badge % step); otherwise the number as it is.
 long siNaytettavaBadge(long badge, long askel, int len);
 
-// Montako kertaa kortin numeroa badge voi siirtaa askeleella askel niin,
-// etta badge + n * askel pysyy alle 2 000 000 000:n. VIx.cpp ja HkIx.cpp
-// merkitsevat indeksin toistot arvolla 2 000 000 000, ja INT32 ylivuotaa
-// 2 147 483 647:n jalkeen. SportIdent-askeleella (10 000 000) raja tulee
-// vastaan vain hyvin monen osuuden viestissa (MAXOSUUSLUKU=250): kortin
-// 9 999 999 koodia voi siirtaa 199 kertaa.
+// How many times the card number badge can be shifted by the step askel so
+// that badge + n * askel stays below 2 000 000 000. VIx.cpp and HkIx.cpp
+// mark the repeats of the index with the value 2 000 000 000, and INT32 overflows
+// after 2 147 483 647. With the SportIdent step (10 000 000) the limit is
+// reached only in a relay with very many legs (MAXOSUUSLUKU=250): the code
+// 9 999 999 of a card can be shifted 199 times.
 long siMaxSiirrot(long badge, long askel);
 
-// Emit-kortti, joka on menettanyt koodinsa, nayttaa koodia 200 ("viallinen
-// kortti"). SportIdent-kilpailussa (badgelaji 'I') 200 on oikean SI5-kortin
-// numero, joten sita ei kasitella viallisena.
+// An Emit card that has lost its code shows the code 200 ("faulty
+// card"). In a SportIdent competition (badge type 'I') 200 is the number of a real SI5 card,
+// so it is not treated as faulty.
 bool siViallinenEmit200(long badge, wchar_t badgelaji);
 
 // ---------------------------------------------------------------------------
-// SI-aseman lukusekvenssi (Tp/TpLaitteet.cpp:n lue_SI). Puhtaat paatokset
-// erotettu tanne yksikkotesteja varten; lue_SI hoitaa sarjaportin.
+// The read sequence of an SI station (lue_SI in Tp/TpLaitteet.cpp). The pure decisions
+// are separated here for unit tests; lue_SI handles the serial port.
 
-// Aseman ilmoitus lue_SI:n puskurin alussa (STX-tahdistuksen jalkeen,
-// n = luettujen tavujen maara). Paluuarvo:
-//   SIILM_ODOTA   liian vahan tavuja viela (lue_SI kasvattaa od-laskuria)
-//   SIILM_EI      ei kasiteltava sanoma - hylataan
-//   SIILM_SI5     vanha SI5-ilmoitus 02 46 49 03 -> pyynto SI5pyynto
-//   SIILM_SI5EXT  EXT E5 (SI5)           -> pyynto B1
-//   SIILM_SI9     EXT E8 (SI8/9/10/11, pCard, tCard) -> lohko 0
-//   SIILM_SI6EXT  EXT E6 (SI6)           -> lohko 0
-//   SIILM_SI6     vanha SI6-ilmoitus (tunnus 102, ETX tavussa 8)
-//   SIILM_SI5AUTO vanhan protokollan SI5 auto-send (02 31 <data>)
-//   SIILM_D3      online-rastiaseman leimaussanoma (02 D3 ...)
+// The station's notification at the start of the lue_SI buffer (after the STX synchronisation,
+// n = number of bytes read). Return value:
+//   SIILM_ODOTA   too few bytes yet (lue_SI increments the od counter)
+//   SIILM_EI      no message to handle - discarded
+//   SIILM_SI5     old SI5 notification 02 46 49 03 -> request SI5pyynto
+//   SIILM_SI5EXT  EXT E5 (SI5)           -> request B1
+//   SIILM_SI9     EXT E8 (SI8/9/10/11, pCard, tCard) -> block 0
+//   SIILM_SI6EXT  EXT E6 (SI6)           -> block 0
+//   SIILM_SI6     old SI6 notification (id 102, ETX at byte 8)
+//   SIILM_SI5AUTO SI5 auto-send of the old protocol (02 31 <data>)
+//   SIILM_D3      punch message of an online control station (02 D3 ...)
 #define SIILM_ODOTA   0
 #define SIILM_EI      1
 #define SIILM_SI5     2
@@ -121,9 +121,9 @@ bool siViallinenEmit200(long badge, wchar_t badgelaji);
 #define SIILM_D3      8
 int siTunnistaIlmoitus(const unsigned char *b, int n);
 
-// Kortin lukutila: SItype (5..12, SI9-perheella tarkentuu lohkon 0
-// jalkeen), luetut lisalohkot, SI10/11:n tarvitsemat leimalohkot ja
-// kerattava kokonaispituus (tavua SIbuf:iin ennen tulkSI:ta).
+// Read state of a card: SItype (5..12, for the SI9 family it is refined after
+// block 0), the additional blocks read, the punch blocks needed by SI10/11 and
+// the total length to collect (bytes into SIbuf before tulkSI).
 typedef struct {
 	int SItype;
 	int nblock;
@@ -131,65 +131,65 @@ typedef struct {
 	int datalen;
 } SILukuTp;
 
-// Seuraava lohkopyynto (siLukuSeuraava): SIPYY_EI = ei pyyntoa.
+// Next block request (siLukuSeuraava): SIPYY_EI = no request.
 #define SIPYY_EI       0
-#define SIPYY_SI9_B1   1   // EF lohko 1 (SI9/SI8/pCard/tCard)
-#define SIPYY_SI11_B4  2   // EF lohko 4 (SI10/11 ensimmainen leimalohko)
+#define SIPYY_SI9_B1   1   // EF block 1 (SI9/SI8/pCard/tCard)
+#define SIPYY_SI11_B4  2   // EF block 4 (SI10/11 first punch block)
 #define SIPYY_SI11_B5  3
 #define SIPYY_SI11_B6  4
 #define SIPYY_SI11_B7  5
-#define SIPYY_SI6X_B1  6   // E1 lohko 1 (SI6-EXT)
+#define SIPYY_SI6X_B1  6   // E1 block 1 (SI6-EXT)
 #define SIPYY_SI6X_B6  7
 #define SIPYY_SI6X_B7  8
 
-// Aloittaa kortin luvun: datalen tyypin mukaan (SI5 133, SI6 402, SI9-
-// perhe 256, SI6-EXT 512) ja *skip = vastauksen alusta ohitettavat
-// otsikkotavut (SI9/SI6-EXT 6, muu EXT 2, vanha protokolla 0).
+// Starts reading a card: datalen by type (SI5 133, SI6 402, SI9
+// family 256, SI6-EXT 512) and *skip = header bytes to skip from the start of the
+// response (SI9/SI6-EXT 6, other EXT 2, old protocol 0).
 void siLukuAloita(SILukuTp *t, int SItype, int SIext, int *skip);
 
-// Kutsutaan, kun SIbuf:iin on kertynyt l tavua. Kun lohko on taynna,
-// paattaa seuraavan pyynnon: SI9-perheella korttityyppi SIID:sta
-// (lohko 0, tavut 25..27) ja SI10/11:lla leimamaara (tavu 22) ->
-// tarvittavat leimalohkot. Asettaa *skip = 9 aina kun pyynto lahtee
-// (edellisen vastauksen CRC+ETX 3 tavua + seuraavan otsikko 6 tavua).
-// Palauttaa SIPYY_*-arvon.
+// Called when l bytes have accumulated in SIbuf. When a block is full,
+// decides the next request: for the SI9 family the card type from the SIID
+// (block 0, bytes 25..27) and for SI10/11 the punch count (byte 22) ->
+// the punch blocks needed. Sets *skip = 9 whenever a request is sent
+// (CRC+ETX 3 bytes of the previous response + the header of the next, 6 bytes).
+// Returns a SIPYY_* value.
 int siLukuSeuraava(SILukuTp *t, const unsigned char *buf, int l, int *skip);
 
-// SI5 auto-send (SIILM_SI5AUTO): rakentaa SIbuf:n alun jo luetuista
-// tavuista pre[0..prelen) (02 31 <data...>): kolmen tavun SI5tp-otsikko
-// (02 02 31) ja data pre[2]:sta DLE-koodaus purettuna. *dle kantaa
-// DLE-tilan lukusilmukkaan. Palauttaa buf:iin kirjoitettujen tavujen maaran.
+// SI5 auto-send (SIILM_SI5AUTO): builds the start of SIbuf from the bytes
+// already read, pre[0..prelen) (02 31 <data...>): the three-byte SI5tp header
+// (02 02 31) and the data from pre[2] with the DLE encoding decoded. *dle carries
+// the DLE state to the read loop. Returns the number of bytes written to buf.
 int siAutosendAlku(const unsigned char *pre, int prelen, unsigned char *buf, int *dle);
 
 // ---------------------------------------------------------------------------
-// tulkSI:n tulos emittp:n leimoiksi (HkIV.cpp/VIv.cpp:n tall_emit).
+// Result of tulkSI as punches of emittp (tall_emit of HkIV.cpp/VIv.cpp).
 
-// Tayttaa ctrlcode[0..maxn)/ctrltime[0..maxn) (maxn = MAXNLEIMA) kortin
-// leimoista: ajat suhteessa nollahetkeen (lahtoleima; sen puuttuessa
-// nollaus-/tarkastusleima, jos se on enintaan 12 h ennen ensimmaista
-// leimaa; muuten ensimmainen leima). Kaksi viimeista paikkaa jaa maali-
-// (240) ja lukijariville (250), jotka lisataan leimojen peraan. r->start/
-// check/finish arvo 61166 (0xEEEE) tai TMAALI0 = ei aikaa. t0 = kilpailun
-// nollahetki tunteina (r->lukija on t_time_l-asteikolla).
-// *lukuaika = lukuhetki - nollahetki sekunteina (12 h -varoitusta varten),
-// tai -1 jos lukijarivia ei lisatty tai nollahetkea ei ole.
+// Fills ctrlcode[0..maxn)/ctrltime[0..maxn) (maxn = MAXNLEIMA) from the punches
+// of the card: times relative to the zero moment (the start punch; if missing
+// the reset/check punch, if it is at most 12 h before the first
+// punch; otherwise the first punch). The last two places are left for the finish
+// (240) and the reader row (250), which are added after the punches. A value
+// 61166 (0xEEEE) or TMAALI0 of r->start/check/finish = no time. t0 = the zero
+// moment of the competition in hours (r->lukija is on the t_time_l scale).
+// *lukuaika = read moment - zero moment in seconds (for the 12 h warning),
+// or -1 if no reader row was added or there is no zero moment.
 void siEmitLeimat(const SIResultTp *r, int t0, unsigned char *ctrlcode,
 	UINT16 *ctrltime, int maxn, long *lukuaika);
 
 // ---------------------------------------------------------------------------
-// Toistuvat leimat (HkEmit.cpp/VEmit.cpp:n tarkista ja e_maaliaika).
-// ctrlcode on emittp:n rengaspuskuri (n = MAXNLEIMA paikkaa).
+// Repeated punches (tarkista and e_maaliaika of HkEmit.cpp/VEmit.cpp).
+// ctrlcode is the ring buffer of emittp (n = MAXNLEIMA places).
 
-// tarkista: j = radan rastiin sovitettu leima. Kulkee taaksepain saman
-// koodin aiemmat perakkaiset leimat (ei lukijan lukija eika lukija+1
-// ohi) ja palauttaa niista ensimmaisen indeksin. Ohitetut (myohemmat)
-// indeksit kirjoitetaan ohitetut[]:iin, maara *nohit, jotta kutsuja voi
-// merkita ne ylimaaraisiksi.
+// tarkista: j = the punch matched to a control of the course. Walks backwards
+// over earlier consecutive punches of the same code (not past the reader row of the reader
+// nor reader+1) and returns the index of the first of them. The skipped (later)
+// indexes are written to ohitetut[], the count to *nohit, so that the caller can
+// mark them extra.
 int siToistoAlkuun(const unsigned char *ctrlcode, int n, int j, int lukija,
 	int *ohitetut, int *nohit);
 
-// e_maaliaika: l = maalileiman sijainti lk:sta. Palauttaa perakkaisista
-// saman koodin maalileimoista ensimmaisen sijainnin (ei alle 1:n).
+// e_maaliaika: l = position of the finish punch counted from lk. Returns the position of the
+// first of consecutive finish punches of the same code (not below 1).
 int siMaaliToistoAlkuun(const unsigned char *ctrlcode, int n, int lk, int l);
 
 #endif

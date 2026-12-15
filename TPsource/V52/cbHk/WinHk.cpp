@@ -188,7 +188,7 @@ __fastcall TFormMain::TFormMain(TComponent* Owner)
 {
 	Application->HelpFile = ExtractFilePath(Application->ExeName)+UnicodeString(L"HkKisa.chm");
 	InitDir = GetCurrentDir();
-	SIsanastoKaynnista();   // Emit -> Sportident -tekstit SportIdent-kilpailussa (cbTpApu.cpp)
+	SIsanastoKaynnista();   //   // Emit -> Sportident texts in a SportIdent competition (cbTpApu.cpp)
 #ifdef DEMO
 	Caption = L"HkKisaWin - DEMO versio - max 30 kilpailijaa";
 #endif

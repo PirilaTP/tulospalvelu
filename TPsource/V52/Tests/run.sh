@@ -1,9 +1,9 @@
 #!/bin/sh
-# Kaantaa ja ajaa yksikkotestit g++:lla. Aja hakemistosta TPsource/V52:
+# Builds and runs the unit tests with g++. Run from the directory TPsource/V52:
 #   ./Tests/run.sh
 #
-# Tama on kehityssilmukan nopea polku; Windowsilla kaytetaan VS/Tests/TpTest.sln.
-# Tiedostolistan pitaa vastata VS/Tests/TpTest.vcxproj:ia.
+# This is the fast path of the development loop; on Windows use VS/Tests/TpTest.sln.
+# The file list must match VS/Tests/TpTest.vcxproj.
 set -e
 
 OUT=${OUT:-./TpTest}

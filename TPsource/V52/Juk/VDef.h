@@ -69,18 +69,18 @@
 #define MAXEMVALAH 45
 #define MAXKILPNO 9999
 
-// Kortin numeron uudelleenkayton askel: 1 000 000 Emit-kilpailussa,
-// 10 000 000 SportIdent-kilpailussa (tunnistinlaji 'I'), ks. BadgeAskel()
-// Tp/TpLaitteet.cpp:ssa ja siBadgeAskel() Tp/SITulkinta.cpp:ssa.
+// Step for re-using card numbers: 1 000 000 in an Emit competition,
+// 10 000 000 in a SportIdent competition (badge type 'I'), see BadgeAskel()
+// in Tp/TpLaitteet.cpp and siBadgeAskel() in Tp/SITulkinta.cpp.
 INT32 BadgeAskel(void);
 #define BADGEASKEL BadgeAskel()
-// Kortin numero listan kenttaan, jonka leveys on len (0 = ei rajaa): jos
-// siirretty koodi ei mahdu, kortin oma numero (ks. siNaytettavaBadge).
+// Card number for a list field of width len (0 = no limit): if the shifted
+// code does not fit, the card's own number (see siNaytettavaBadge).
 wchar_t *BadgeTeksti(wchar_t *st, INT32 badge, int len);
-// Viallinen Emit-kortti (koodi 200), ei SportIdent-kilpailussa (ks. siViallinenEmit200).
+// Faulty Emit card (code 200), not in a SportIdent competition (see siViallinenEmit200).
 bool ViallinenEmit200(INT32 badge);
-// Montako kertaa koodia badge voi siirtaa askeleella askel ylittamatta
-// indeksin toistomerkkia / INT32-rajaa (ks. siMaxSiirrot).
+// How many times the code badge can be shifted by the step askel without exceeding
+// the repeat mark of the index / the INT32 limit (see siMaxSiirrot).
 int BadgeMaxSiirrot(INT32 badge, INT32 askel);
 
 #if defined(MAALI) && defined(EMIT) && !defined(EILEIMAT)

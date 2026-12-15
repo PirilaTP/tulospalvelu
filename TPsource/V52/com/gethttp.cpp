@@ -24,9 +24,9 @@
 #include <process.h>
 // #include <tputil.h>
 
-// *katkaistu (jos annettu) asetetaan 1:ksi, jos vastaus ei mahtunut
-// puskuriin buf ja luku lopetettiin kesken - *dwTot on silloin < buflen,
-// joten kutsuja ei voi paatella katkaisua pelkasta pituudesta.
+// *katkaistu (if given) is set to 1 if the response did not fit into
+// the buffer buf and the reading was stopped half way - *dwTot is then < buflen,
+// so the caller cannot infer the truncation from the length alone.
 int getwebPage(HINTERNET hSession, LPCWSTR host, int port, LPCWSTR page, int secure, char *buf, int buflen, FILE *outfile, int *dwTot, int *katkaistu, int *tila)
 {
 	DWORD dwSize = 0;

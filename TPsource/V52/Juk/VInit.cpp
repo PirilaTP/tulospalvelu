@@ -1783,10 +1783,10 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 				}
 			continue;
 			}
-		 // SRRKORTTIAIKA: SRR-donglen Air+-leimauksissa tallennetaan
-		 // oletuksena tietokoneen kello (ei kortin/aseman omaa, mahd. synkronoimatonta
-		 // kelloa) - ks. siritaika() Tp/TpLaitteet.cpp:ssa. Tama parametri palauttaa
-		 // vanhan toiminnan (kortin/aseman oma aika).
+		 // SRRKORTTIAIKA: for Air+ punches of the SRR dongle the computer's clock is
+		 // stored by default (not the card's/station's own, possibly unsynchronised
+		 // clock) - see siritaika() in Tp/TpLaitteet.cpp. This parameter restores
+		 // the old behaviour (the card's/station's own time).
 		 if( !wmemcmp(fldn, L"SRRKORTTIAIKA",13)) {
 			srrkorttiaika = 1;
 			continue;
@@ -1838,7 +1838,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 				ny = NREGNLY-1;
 			regnly[ny] = LID_SPORTIDENT;
             port_regnly[ny] = 1;
-            usb_regnly[ny] = 1;         // oletus USB-asema (BSM8); SPORTIDENT=portti:R = vanha RS-232
+            usb_regnly[ny] = 1;         // default USB station (BSM8); SPORTIDENT=port:R = old RS-232
             if (ajanottofl == -1)
                ajanottofl = 0;
 			emitfl = 1;
@@ -1851,8 +1851,8 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
             if ((p = wcstok(fldn, L"=", &ctx)) != NULL) {
                if ((p = wcstok(NULL,L":,-/", &ctx)) != NULL) {
                   port_regnly[ny] = _wtoi(p);
-                  // SPORTIDENT=portti:R - vanha RS-232-asema (4800 bps,
-                  // "remote mode" -alustus, ks. start_regnly)
+                  // SPORTIDENT=port:R - old RS-232 station (4800 bps,
+                  // "remote mode" initialisation, see start_regnly)
                   if ((p = wcstok(NULL,L":,-/", &ctx)) != NULL &&
                      (*p == L'R' || *p == L'r'))
                      usb_regnly[ny] = 0;
@@ -2875,7 +2875,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 
 	if ((kilpparam.badgelaji > L' ' || vaajat) && emitfl == 0)
 		emitfl = -1;
-	// SportIdent-lukija, mutta tunnistin ei SportIdent -> varoitus (TpLaitteet.cpp)
+	// SportIdent reader but the badge type is not SportIdent -> warning (TpLaitteet.cpp)
 	SITunnistinVaroitus();
 
 	if (sisaanluenta > 1)

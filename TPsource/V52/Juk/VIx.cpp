@@ -1314,10 +1314,10 @@ int teejarj(void)
       vidspmsg(20,5,7,0,"Tarkastetaan Emit-koodien toistuminen");
       for (i = 1; i < nr; i++) {
          if (bdg_kno[0][i].badge == bdg) {
-			// Merkki suuremmaksi kuin mikaan koodi (kuten HkIx.cpp:ssa), jotta
-			// toistot lajittuvat loppuun ja poistetaan. 9999999 jai siirrettyjen
-			// SportIdent-koodien (esim. 10229401, BADGEASKEL) alle, jolloin ne
-			// poistettiin toistojen sijasta.
+			// Make the character greater than any code (as in HkIx.cpp) so that
+			// repeats sort to the end and are removed. 9999999 stayed below shifted
+			// SportIdent codes (e.g. 10229401, BADGEASKEL), so those
+			// were removed instead of the repeats.
             bdg_kno[0][i].badge = 2000000000L;
 			sprintf(prs, "Kilpailijoilla %d ja %d sama Emit-koodi %d",
                bdg_kno[0][i-1].kilpno, bdg_kno[0][i].kilpno, bdg);

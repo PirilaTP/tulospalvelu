@@ -28,15 +28,15 @@
 #define MAXKILPNO 9999
 #define RRSAKKO 600
 
-// Kortin numeron uudelleenkayton askel: 1 000 000 Emit-kilpailussa,
-// 10 000 000 SportIdent-kilpailussa (tunnistinlaji 'I'), ks. BadgeAskel()
-// Tp/TpLaitteet.cpp:ssa ja siBadgeAskel() Tp/SITulkinta.cpp:ssa.
+// Step for re-using card numbers: 1 000 000 in an Emit competition,
+// 10 000 000 in a SportIdent competition (badge type 'I'), see BadgeAskel()
+// in Tp/TpLaitteet.cpp and siBadgeAskel() in Tp/SITulkinta.cpp.
 INT32 BadgeAskel(void);
 #define BADGEASKEL BadgeAskel()
-// Kortin numero listan kenttaan, jonka leveys on len (0 = ei rajaa): jos
-// siirretty koodi ei mahdu, kortin oma numero (ks. siNaytettavaBadge).
+// Card number for a list field of width len (0 = no limit): if the shifted
+// code does not fit, the card's own number (see siNaytettavaBadge).
 wchar_t *BadgeTeksti(wchar_t *st, INT32 badge, int len);
-// Viallinen Emit-kortti (koodi 200), ei SportIdent-kilpailussa (ks. siViallinenEmit200).
+// Faulty Emit card (code 200), not in a SportIdent competition (see siViallinenEmit200).
 bool ViallinenEmit200(INT32 badge);
 
 #ifdef MAKI
@@ -1202,13 +1202,13 @@ public:
 	int haeXmlRadat(ratatp *rt, int nrata);
 };
 
-// emittp.package SportIdent-lukijan (LID_SPORTIDENT) tallentamille korteille:
-// EMITPKG_SPORTIDENT + r_no (vrt. 20000000 + r_no LUKIJA-lukijalla).
-// package kulkee EMIT-tiedostossa ja verkkosanomissa, joten leimatietojen
-// lahde tunnistetaan ilman uutta kenttaa - emittp:n koko (tiedoston
-// tietuepituus, class_len[EMITT]) pysyy ennallaan. SportIdentilla ei ole
-// fyysista nollauslaitetta, joten HkEmit.cpp:n tarkista() ohittaa sille
-// kellon nollautumistarkistuksen (nollattu-lippu).
+// emittp.package of cards stored from a SportIdent reader (LID_SPORTIDENT):
+// EMITPKG_SPORTIDENT + r_no (cf. 20000000 + r_no with a LUKIJA reader).
+// package travels in the EMIT file and in network messages, so the source of
+// the punch data is known without a new field - the size of emittp (the record
+// length of the file, class_len[EMITT]) stays the same. SportIdent has no
+// physical reset device, so tarkista() in HkEmit.cpp skips the clock reset
+// check (the nollattu flag) for it.
 #define EMITPKG_SPORTIDENT 30000000L
 #define ON_SPORTIDENT_EM(em) ((em)->package >= (UINT32) EMITPKG_SPORTIDENT && \
 	(em)->package < (UINT32) EMITPKG_SPORTIDENT + 1000000L)

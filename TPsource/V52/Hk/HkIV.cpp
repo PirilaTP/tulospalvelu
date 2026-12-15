@@ -599,9 +599,9 @@ static bool pakotalaika_hyvaksy(INT32 stored, INT32 t, INT32 tlahto)
 		|| abs((long)NORMKELLO(t - stored)) <= (long)pakotalaikaraja * SEK;
 	}
 
-// GETREC -> muutos -> tallenna samassa tall_CriticalSection-lukossa: muuten rinnakkainen
-// tallennus (tiedonsiirto, kayttoliittyma) voi hukkua, kun vanha kopio kirjoitetaan paalle.
-// CRITICAL_SECTION on rekursiivinen, joten tallenna():n oma lukko sopii.
+// GETREC -> change -> tallenna in the same tall_CriticalSection lock: otherwise a parallel
+// save (data transfer, user interface) can be lost when the old copy is written over it.
+// CRITICAL_SECTION is recursive, so the own lock of tallenna() is fine.
 struct SiTallLukko {
 	SiTallLukko() { EnterCriticalSection(&tall_CriticalSection); }
 	~SiTallLukko() { LeaveCriticalSection(&tall_CriticalSection); }
@@ -666,8 +666,8 @@ void tall_etulos(INT32 badge, INT32 t, INT32 tms, INT r_no, int Jono)
 		t += aikajono[jono]->aikakorjaus;
 		t_tunn = t;
 		if (tunnjono >= 0)
-			t_tunn = tunn_hae_aika(t, kno);   // ottaa ajat-lukon: ennen tall-lukkoa
-		SiTallLukko tallLukko;   // lukko ennen GETREC, ks. SiTallLukko
+			t_tunn = tunn_hae_aika(t, kno);   // takes the ajat lock: before the tall lock
+		SiTallLukko tallLukko;   // lock before GETREC, see SiTallLukko
 		kilp.GETREC(d);
 		entkilp = kilp;
 		tt = itm.t;
@@ -969,11 +969,11 @@ static bool samatleimat(emittp *em1, emittp *em2, int regnlaji)
 }
 
 #ifdef SPORTIDENT
-// SportIdent: varoitus, jos kortti luetaan yli 12 h nollauksen (tai sen
-// puuttuessa ensimmaisen leiman) jalkeen. Tavallisesti syyna on vaarin
-// asetettu leimasinten kello tai vanha, aiemmin leimattu kortti. Yli 65535 s
-// (18 h 12 min) ei mahdu emittp:n 16-bittiseen ctrltime-kenttaan: lukijarivi
-// ja siita laskettu maaliaika ja tulos menevat silloin vaarin (luku kiertaa).
+// SportIdent: warning if a card is read more than 12 h after the reset (or, if
+// there is none, after the first punch). The usual cause is a wrongly
+// set clock of the control units or an old, earlier punched card. Over 65535 s
+// (18 h 12 min) does not fit into the 16-bit ctrltime field of emittp: the reader row
+// and the finish time and result calculated from it will then be wrong (the value wraps).
 static void siLukuaikaVaroitus(INT32 badge, INT32 lukuaika)
 	{
 	wchar_t msg[300];
@@ -995,8 +995,8 @@ static void siLukuaikaVaroitus(INT32 badge, INT32 lukuaika)
 #endif
 
 #ifdef SPORTIDENT
-// SportIdent: varoitus, jos kortilla on enemman leimoja kuin emittp:hen
-// mahtuu (MAXNLEIMA - 2, ks. tall_emit); ylimaaraiset leimat jaavat pois.
+// SportIdent: warning if the card has more punches than fit into emittp
+// (MAXNLEIMA - 2, see tall_emit); the extra punches are left out.
 static void siYlimLeimat(INT32 badge, const char *cc, int mahtuu)
 	{
 	wchar_t msg[200];
@@ -1158,12 +1158,12 @@ INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
 #ifdef SPORTIDENT
    if (regnly[r_no] == LID_SPORTIDENT) {
       em.badge = vastaus->r21data.badge;
-		em.package = EMITPKG_SPORTIDENT + r_no;   // SportIdent - ks. HkDef.h:ON_SPORTIDENT_EM
+		em.package = EMITPKG_SPORTIDENT + r_no;   // SportIdent - see HkDef.h: ON_SPORTIDENT_EM
 		em.time = vastaus->r21data.lukija;
-		// Leimat emittp:hen: siEmitLeimat (SITulkinta.cpp, yksikkotestattu)
-		// - nollahetki (lahto, sen puuttuessa nollaus/tarkastus tai
-		// ensimmainen leima), ajat suhteessa siihen, kaksi viimeista paikkaa
-		// varattuna maali- (240) ja lukijariville (250).
+		// Punches into emittp: siEmitLeimat (SITulkinta.cpp, unit tested)
+		// - the zero moment (start, or if missing the reset/check or the
+		// first punch), times relative to it, the last two places
+		// reserved for the finish (240) and the reader row (250).
 		{
 		SIResultTp sir;
 		long lukuaika;
@@ -3664,17 +3664,17 @@ void etHaku(void)
 // a second poll cannot start in between; cleared by the thread when it ends.
 static volatile LONG siInHaku;
 
-// Kuten tall_etulos: olemassa olevaa maali- tai valiaikaa ei korvata, ellei
-// uusi aika ole uusinaika-rajan sisalla vanhasta. Nain myohassa saapuva
-// GPRS-leima ei korvaa esim. maalikameran tai kasin korjattua aikaa, ja
-// toistetuista leimoista ensimmainen jaa voimaan. Lahtoaikaa ei tarkisteta:
-// lahtoaikakentassa on myos arvottu lahtoaika, joten "jo asetettu" -ehto
-// estaisi kaikki lahtoleimat valiaikalahdossa.
+// Like tall_etulos: an existing finish or split time is not replaced unless
+// the new time is within the newest-time limit of the old one. Thus a late
+// GPRS punch does not replace e.g. a finish camera time or a manually corrected time, and
+// of repeated punches the first one stays in force. The start time is not checked:
+// the start time field also holds a drawn start time, so an "already set" condition
+// would block all start punches in a interval start.
 static bool siSaaTallentaa(INT32 ed, INT32 tm, int kno, INT32 badge, int piste)
 {
 	char msg[140];
 
-	if (siAikaSaaTallentaa(ed, tm, uusinaika))   // SICenterJson.cpp, yksikkotestattu
+	if (siAikaSaaTallentaa(ed, tm, uusinaika))   // SICenterJson.cpp, unit tested
 		return true;
 	if (loki) {
 		sprintf(msg, "SIGPRS: kilpailijalla %d on jo aika pisteessa %d - leimaa (badge %ld) ei tallennettu",
@@ -3809,8 +3809,8 @@ static void siParsePunch(SIPunchTp *pu)
 	kilp.tallenna(d, 0, 0, 0, 0);
 }
 
-// Kuluvan vuorokauden alku (paikallista aikaa) millisekunteina epokista -
-// samaa asteikkoa kuin Center API:n "time"/after (ks. SITIME).
+// Start of the current day (local time) in milliseconds from the epoch -
+// the same scale as "time"/after of the Center API (see SITIME).
 static __int64 siTanaanAlku(void)
 {
 	SYSTEMTIME st;
@@ -3823,7 +3823,7 @@ static __int64 siTanaanAlku(void)
 		return 0;
 	u.LowPart = ft.dwLowDateTime;
 	u.HighPart = ft.dwHighDateTime;
-	// FILETIME: 100 ns jaksoja 1.1.1601 alkaen
+	// FILETIME: 100 ns periods since 1.1.1601
 	return (__int64) ((u.QuadPart - 116444736000000000ULL) / 10000ULL);
 }
 
@@ -3871,9 +3871,9 @@ static void siVahaku(LPVOID lpCn)
 				}
 			}
 		}
-	// Ilman SITIME-parametria after=0 palauttaisi modeemin koko historian,
-	// joka ei yleensa mahdu puskuriin - haetaan oletuksena kuluvan
-	// vuorokauden leimat.
+	// Without the SITIME parameter after=0 would return the whole history of the modem,
+	// which usually does not fit into the buffer - by default the punches of
+	// the current day are fetched.
 	if (siParam.afterId <= 0 && siParam.sitime <= 0)
 		siParam.sitime = siTanaanAlku();
 	// First poll (or every poll until we have a real punch id) uses the
@@ -3891,8 +3891,8 @@ static void siVahaku(LPVOID lpCn)
 	else if (tila != 200)
 		swprintf(msg, L"SIGPRS: palvelin vastasi HTTP %d - leimoja ei haettu", tila);
 	else if (katkaistu)
-		// Katkaistua JSONia ei yriteta tulkita: kursori ei etenisi ja sama
-		// virhe toistuisi joka haulla.
+		// Truncated JSON is not parsed: the cursor would not advance and the same
+		// error would repeat at every poll.
 		swprintf(msg, L"SIGPRS: vastaus ei mahdu puskuriin (%d tavua) - aseta SITIME= my\xf6hemm\xe4ksi",
 			siParam.buflen);
 	else if (siParam.haettu > 0 && siParam.haettu < siParam.buflen) {
@@ -3967,9 +3967,9 @@ void siCenterHaku(void)
 	if (!taustaon || vaiheenvaihto || (!siParam.sigprs[0] && !siParam.siuser[0]) || siInHaku)
 		return;
 	t = biostime(0, 0L);
-	// edhaku = edellisen haun kaynnistyshetki. Erotus lasketaan modulo
-	// DAYTICKS, jotta keskiyon kohdalla nollautuva biostime ei pysayta
-	// hakuja (t + vali ylittaisi vuorokauden eika t saavuttaisi sita).
+	// edhaku = start time of the previous poll. The difference is calculated modulo
+	// DAYTICKS so that biostime, which resets at midnight, does not stop
+	// the polls (t + interval would exceed the day and t would never reach it).
 	if (edhaku >= 0 &&
 		(t - edhaku + DAYTICKS) % DAYTICKS < (siParam.sihakuvali * 182L) / 10L)   // seconds -> biostime ticks (18.2 Hz)
 		return;

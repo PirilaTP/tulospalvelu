@@ -282,18 +282,18 @@ int select3(int nButton, wchar_t *Teksti, wchar_t *Otsikko,
 
 
 //---------------------------------------------------------------------------
-// SportIdent-sanasto: kun kilpailussa on kaytossa SportIdent
-// (IsSportidentInUse()), kayttoliittyman "Emit"-sanat naytetaan
-// "Sportident"-sanoina. Tallennettuja avaimia (asetusparametrit, XML-tagit,
-// tiedostonimet, ohjeen avainsanat) ei muuteta - vain naytettavat tekstit.
+// SportIdent vocabulary: when SportIdent is in use in the competition
+// (IsSportidentInUse()), the "Emit" words of the user interface are shown
+// as "Sportident". Stored keys (setting parameters, XML tags,
+// file names, help keywords) are not changed - only the displayed texts.
 //
-// Muutetaan: "Emit" -> "Sportident", "Emit-" -> "Sportident-",
-//   yhdyssana "Emitluenta" -> "Sportident-luenta",
-//   "Emit&yhteenveto" -> "Sportident-&yhteenveto", pienella kirjaimella samoin.
-// Ei muuteta (Emit-laitteisto ja -palvelut, tallennetut avaimet):
-//   "emiTag...", "EMIT..." (isoin), "EmitSQL" (iso kirjain perassa),
-//   "Emitin" (Emit-yhtion palvelin), "Emit RTR2" (laitemalli),
-//   "Emitkello"/"Emit-kello", tiedostonimet ("emitrek.lst").
+// Changed: "Emit" -> "Sportident", "Emit-" -> "Sportident-",
+//   the compound word "Emitluenta" -> "Sportident-luenta",
+//   "Emit&yhteenveto" -> "Sportident-&yhteenveto", the same in lower case.
+// Not changed (Emit hardware and services, stored keys):
+//   "emiTag...", "EMIT..." (upper case), "EmitSQL" (a capital letter follows),
+//   "Emitin" (the server of the Emit company), "Emit RTR2" (device model),
+//   "Emitkello"/"Emit-kello", file names ("emitrek.lst").
 
 static bool siIso(wchar_t c)
 {
@@ -326,7 +326,7 @@ UnicodeString SIsana(const UnicodeString &teksti)
 	if (teksti.Pos(L"mit") == 0 || !IsSportidentInUse())
 		return teksti;
 	s = teksti.c_str();
-	for (i = 0; i + 6 <= s.size(); i++)         // emiTag-laitteen tekstit ennallaan
+	for (i = 0; i + 6 <= s.size(); i++)         // texts of the emiTag device are left unchanged
 		if (siAlkaa(s, i, L"emitag"))
 			return teksti;
 	for (i = 0; i < s.size(); i++) {
@@ -364,9 +364,9 @@ UnicodeString SIsana(const UnicodeString &teksti)
 	return UnicodeString(t.c_str());
 }
 
-// Lomakkeen komponentit, joita ei muuteta: tunnistinlajin valinta (siina
-// on seka Emit-kortti etta SportIdent), laitemallien listat seka emiTag-
-// ja Emit-laitteiden ohjausikkuna (UnitEmiTag, vain Emit-laitteille).
+// Form components that are not changed: the choice of badge type (it has
+// both Emit card and SportIdent), the device model lists and the control
+// window of emiTag and Emit devices (UnitEmiTag, only for Emit devices).
 static const wchar_t *SIohitettavat[] = {
 	L"CBTunnistin", L"CBLaite1", L"FormEmiTag", L"emiTagluennanohjaus1",
 	L"Emitlaitteidenyhteydetjaohjaus1", L"emiTagohjaus1", NULL};
@@ -399,7 +399,7 @@ static void siKomponentti(TComponent *c)
 	if (TRadioGroup *rg = dynamic_cast<TRadioGroup *>(c))
 		siLista(rg->Items);                    // ItemIndex sailyy
 	else if (TComboBox *cb = dynamic_cast<TComboBox *>(c)) {
-		int valittu = cb->ItemIndex;           // Strings[i]:n vaihto nollaisi valinnan
+		int valittu = cb->ItemIndex;           // replacing Strings[i] would reset the selection
 		siLista(cb->Items);
 		if (cb->ItemIndex != valittu)
 			cb->ItemIndex = valittu;
@@ -408,19 +408,19 @@ static void siKomponentti(TComponent *c)
 		siKomponentti(c->Components[i]);
 }
 
-// Vaihtaa lomakkeen (ja sen omistamien komponenttien, myos valikoiden)
-// kuvatekstit, vihjeet ja luettelovalinnat. Idempotentti: "Sportident"
-// ei sisalla sanaa "emit", joten toistuva kutsu ei muuta mitaan.
+// Changes the captions, hints and list choices of a form (and of the components
+// it owns, also menus). Idempotent: "Sportident" does not contain the
+// word "emit", so a repeated call changes nothing.
 void SIsanatLomakkeelle(TComponent *lomake)
 {
 	if (lomake && !lomake->ComponentState.Contains(csDestroying) && IsSportidentInUse())
 		siKomponentti(lomake);
 }
 
-// Screen->OnActiveFormChange: aina kun lomake aktivoituu, sen tekstit ja
-// paaikkunan tekstit (valikko) paivitetaan. Paaikkuna luodaan ennen kuin
-// asetukset (esim. SPORTIDENT1=) on luettu, joten se paivitetaan tassa
-// myohemmin eika jo luonnissa.
+// Screen->OnActiveFormChange: whenever a form is activated, its texts and
+// the texts of the main window (menu) are updated. The main window is created before
+// the settings (e.g. SPORTIDENT1=) have been read, so it is updated here
+// later and not already when it is created.
 class TSIsanasto : public TObject
 {
 public:

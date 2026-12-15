@@ -237,8 +237,8 @@ int haeSeurVapaaBadge(int entbadge)
 			bdg += BADGEASKEL;
 			} while (haebdg(bdg) >= 0);
 		}
-	// Enintaan 9 askelta (Emit: 9 999 999, SportIdent-kilpailu: 99 999 999,
-	// ks. BADGEASKEL), muuten vapaa arvo pienten lukujen alueelta (EMITALKU).
+	// At most 9 steps (Emit: 9 999 999, SportIdent competition: 99 999 999,
+	// see BADGEASKEL), otherwise a free value from the range of small numbers (EMITALKU).
 	if (bdg <= 30000 || bdg > 10L * BADGEASKEL - 1) {
 		for (; haebdg(seurVapaaBadge) >= 0; seurVapaaBadge++) ;
 		bdg = seurVapaaBadge++;

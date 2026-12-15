@@ -427,7 +427,7 @@ void ajanotto(void);
    INT  ohitaleimat;
    INT  ohitatoisto;
 	INT  siritreuna = 1;
-	INT  srrkorttiaika = 0;         // 0 = tallenna tietokoneen aika (oletus), 1 = kortin/aseman oma aika
+	INT  srrkorttiaika = 0;         // 0 = store the computer's time (default), 1 = the card's/station's own time
 	bool siritloki = false;
 	bool siritsync = false;
 	int sirithead, sirittail;

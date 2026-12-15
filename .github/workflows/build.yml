@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  # Nopea palaute: kaantaa vain testattavat, riippuvuuksista irrotetut
-  # kaannosyksikot g++:lla. Hajoaa heti, jos niihin lisataan Windows- tai
-  # globaaliriippuvuus, eli pitaa testattavuuden ylla.
+  # Fast feedback: compiles only the testable compilation units, detached from
+  # their dependencies, with g++. It breaks at once if a Windows or global
+  # dependency is added to them, which keeps them testable.
   unit-tests-gcc:
     runs-on: ubuntu-latest
 
@@ -21,7 +21,7 @@ jobs:
         working-directory: TPsource/V52
         run: ./Tests/run.sh
 
-  # Samat testit silla kaantajalla ja wchar_t-leveydella, jolla ohjelma ajetaan.
+  # The same tests with the compiler and wchar_t width that the program runs with.
   unit-tests-msvc:
     runs-on: windows-latest
 

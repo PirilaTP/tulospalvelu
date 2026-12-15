@@ -286,7 +286,7 @@ int haeVapaaKoodi(int badge)
 			return(badge);
 		askel = BADGEASKEL;
 		}
-	int maxi = BadgeMaxSiirrot(badge, askel);   // ei ylivuotoa monen osuuden viestissa
+	int maxi = BadgeMaxSiirrot(badge, askel);   // no overflow in a relay with many legs
 
 	for (int i = 1; i < kilpparam.osuusluku && i <= maxi; i++) {
 		if (bdg2kno(badge+i*askel, 0) <= 0)

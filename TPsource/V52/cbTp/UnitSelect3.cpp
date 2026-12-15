@@ -66,12 +66,12 @@ void __fastcall TFormSelect3::Kysy(int nButton, wchar_t *Teksti, wchar_t *Otsikk
 	selResult = 0;
 	KestoAika = Kesto;
 	Caption = Otsikko;
-	// TMemo vaatii rivinvaihdoksi CR LF, pelkka LF nakyisi rivin jatkona
+	// TMemo needs CR LF for a line break; a bare LF would show as a continuation of the line
 	UnicodeString txt = StringReplace(Teksti, L"\r\n", L"\n", TReplaceFlags() << rfReplaceAll);
 	txt = StringReplace(txt, L"\n", L"\r\n", TReplaceFlags() << rfReplaceAll);
 	Sanoma->Text = txt;
-	// Kasvatetaan tekstikenttaa ja ikkunaa niin, etta koko sanoma mahtuu nakyviin.
-	// Jos sanoma ei mahdu naytolle, kenttaan tulee vierityspalkki.
+	// Grow the text field and the window so that the whole message fits in view.
+	// If the message does not fit on the screen, the field gets a scroll bar.
 	{
 		TRect r(0, 0, Sanoma->ClientWidth - 8, 0);
 		Canvas->Font->Assign(Sanoma->Font);

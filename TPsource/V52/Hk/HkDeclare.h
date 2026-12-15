@@ -159,7 +159,7 @@ void uusintaTCP(int cn);
 void yhteysasetukset(void);
 void uusintalahetys(void);
 void yhteydet(void);
-// katkaistu (valinnainen): 1, jos vastaus ei mahtunut puskuriin buf
+// katkaistu (optional): 1 if the response did not fit into the buffer buf
 extern int httphaku(wchar_t *host, int port, wchar_t *page, int secure, char *buf, int buflen, int *haettu, int *katkaistu = NULL, int *tila = NULL);
 void lahetasulku(char *tn, INT kielto);
 void lahetaeralahto(int era, INT kielto);

@@ -2116,9 +2116,9 @@ void __fastcall TFormEmit::BtnHaeSeurClick(TObject *Sender)
 			case 2:
 				i = _wtoi(EdtHakuArvo->Text.c_str());
 				k = haebdg(i);
-				// Seuraava koodi indeksista (kuten ViestiWinissa). Ent. i+1 ja kiintea
-				// ylaraja 999999, jolloin SportIdent-kortteja (SI9:sta alkaen yli
-				// 1 000 000) ja siirrettyja koodeja (BADGEASKEL) ei selattu.
+				// Next code from the index (as in ViestiWin). Formerly i+1 and a fixed
+				// upper limit 999999, so SportIdent cards (over
+				// 1 000 000 from SI9 on) and shifted codes (BADGEASKEL) were not browsed.
 				if (k >= 0 && k < nbadge-1) {
 					i = bdg_kno[k+1].badge;
 					}
@@ -2186,7 +2186,7 @@ void __fastcall TFormEmit::BtnHaeEdClick(TObject *Sender)
 					JatkaHakua = 0;
 				break;
 			case 2:
-				// Edellinen koodi indeksista (kuten ViestiWinissa), ks. BtnHaeSeurClick
+				// Previous code from the index (as in ViestiWin), see BtnHaeSeurClick
 				i = _wtoi(EdtHakuArvo->Text.c_str());
 				if (i > 1) {
 					k = haebdg(i);

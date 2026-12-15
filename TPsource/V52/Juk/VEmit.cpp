@@ -1101,7 +1101,7 @@ int haeVapaaKoodi(int badge)
 			return(badge);
 		askel = BADGEASKEL;
 		}
-	int maxi = BadgeMaxSiirrot(badge, askel);   // ei ylivuotoa monen osuuden viestissa
+	int maxi = BadgeMaxSiirrot(badge, askel);   // no overflow in a relay with many legs
 
 	for (int i = 1; i < kilpparam.n_os_akt && i <= maxi; i++) {
 		if (bdg2kno(badge+i*askel, 0) <= 0)
@@ -1338,10 +1338,10 @@ INT32 e_maaliaika(emittp *em, kilptietue *kilp, INT os)
 			break;
 		 }
 	  if (ok) {
-		 // SportIdent: perakkaisista maalirastin leimoista kaytetaan
-		 // ensimmaista (ks. tarkista). Ilman SportIdentia ennallaan.
-		 // siMaaliToistoAlkuun: SITulkinta.cpp, yksikkotestattu. Toistoissa
-		 // koodi on sama, joten radan tarkistus tehdaan kerran.
+		 // SportIdent: of consecutive punches of the finish control the first is used
+		 // (see tarkista). Unchanged without SportIdent.
+		 // siMaaliToistoAlkuun: SITulkinta.cpp, unit tested. In repeats the
+		 // code is the same, so the course check is done once.
 		 if (ON_SPORTIDENT_EM(em) && (rt->rastiluku < 2 ||
 			oikeakoodi(rt, rt->rastiluku-2, em->ctrlcode[(lk+l)%50], 0) != 1))
 			l = siMaaliToistoAlkuun(em->ctrlcode, 50, lk, l);
@@ -2179,16 +2179,16 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
       // löytyy radan viimeiseltä ilmoitetulta rastilta eli kun lukija
       // sisältyy rataan
 
-	  // SportIdent: jos radan rasti (myos maalirasti) on leimattu useasti
-	  // perakkain, rastin leimaksi tulkitaan ensimmainen niista ja myohemmat
-	  // merkitaan ylimaaraisiksi (tulkinta negatiivinen). Ei yhdisteta, jos
-	  // edellinenkin radan rasti hyvaksyy saman koodin (sama rasti kahdesti
-	  // perakkain radalla) - silloin aiempi leima kuuluu sille.
-	  // Ilman SportIdentia (EMIT) toiminta ennallaan.
+	  // SportIdent: if a control of the course (also the finish control) is punched
+	  // several times in a row, the first of them is taken as the punch of the control and
+	  // the later ones are marked extra (negative interpretation). Not merged if
+	  // the previous control of the course accepts the same code (the same control twice
+	  // in a row on the course) - then the earlier punch belongs to that control.
+	  // Unchanged for Emit cards.
 	  if (!vapaajarj && i < rt->rastiluku && ON_SPORTIDENT_EM(em) &&
 		 (i == 0 || oikeakoodi(rt, i-1, em->ctrlcode[j], 0) != 1)) {
-		 // Toistojen alkuun: siToistoAlkuun (SITulkinta.cpp, yksikkotestattu).
-		 // Ohitetut (myohemmat) leimat merkitaan ylimaaraisiksi kuten ennen.
+		 // Back to the start of the repeats: siToistoAlkuun (SITulkinta.cpp, unit tested).
+		 // The skipped (later) punches are marked extra as before.
 		 int ohit[50], nohit, h;
 		 j = siToistoAlkuun(em->ctrlcode, 50, j, lukija, ohit, &nohit);
 		 k = (j+49)%50;

@@ -71,7 +71,7 @@ static tagListTp HrpTags[] = {
 	{HRP_Toimitsija, L"Toimitsija"}
 	};
 static int nHrpTags = sizeof(HrpTags)/sizeof(HrpTags[0]);
-#define LUONNE_EI_LUETTU 2   // LuonneStr[LUONNE_EI_LUETTU]: kortti ei luettu (Emit tai SportIdent)
+#define LUONNE_EI_LUETTU 2   //   // LuonneStr[LUONNE_EI_LUETTU]: card not read (Emit or SportIdent)
 static wchar_t *LuonneStr[] = {L"Aiheeton / Without basis", L"Keskeytt‰nyt / DNF",
 	L"Emit-korttia ei ole luettu / Emit card not read",	L"Leima puuttuu / Missing code",
 	L"V‰‰r‰ leima / Wrong code", L"Leimausj‰rjestys / Wrong order", L"Muu / Other"};

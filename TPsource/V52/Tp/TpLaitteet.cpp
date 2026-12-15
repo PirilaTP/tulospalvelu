@@ -2711,7 +2711,7 @@ INT start_regnly(INT r_no)
 			   if (usb_regnly[r_no])
 				   bd = 9;          //  38400 (BSM8 USB)
 			   else
-				   bd = 6;          //  4800 (old RS-232 station, SPORTIDENT=portti:R)
+				   bd = 6;          //  4800 (old RS-232 station, SPORTIDENT=port:R)
 			   r_msg_len[r_no] = 10;
 			   break;
 		   case LID_ARES:

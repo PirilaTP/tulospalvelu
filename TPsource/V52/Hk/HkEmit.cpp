@@ -2163,8 +2163,8 @@ INT tarkista(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1)
 				}
 			do {
 				j = (j+MAXNLEIMA-1)%MAXNLEIMA;
-				// SportIdentilla (ON_SPORTIDENT_EM(em)) ei ole fyysista nollauslaitetta,
-				// joten kellon nollautumista ei voi tapahtua eika sita tulkita.
+				// SportIdent (ON_SPORTIDENT_EM(em)) has no physical reset device,
+				// so the clock cannot be reset and a reset is not interpreted.
 				if (!ON_SPORTIDENT_EM(em) && i > 0 && i < rt->rastiluku-1 && !em->ctrltime[j])
 				nollattu = 1;
 				} while (!em->ctrlcode[j] && j != (lukija+1)%MAXNLEIMA);
@@ -2181,16 +2181,16 @@ INT tarkista(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1)
 	  // löytyy radan viimeiseltä ilmoitetulta rastilta eli kun lukija
       // sisältyy rataan
 
-	  // SportIdent: jos radan rasti (myos maalirasti) on leimattu useasti
-	  // perakkain, rastin leimaksi tulkitaan ensimmainen niista ja myohemmat
-	  // merkitaan ylimaaraisiksi (tulkinta negatiivinen). Ei yhdisteta, jos
-	  // edellinenkin radan rasti hyvaksyy saman koodin (sama rasti kahdesti
-	  // perakkain radalla) - silloin aiempi leima kuuluu sille.
-	  // EMIT-korteilla toiminta ennallaan.
+	  // SportIdent: if a control of the course (also the finish control) is punched
+	  // several times in a row, the first of them is taken as the punch of the control and
+	  // the later ones are marked extra (negative interpretation). Not merged if
+	  // the previous control of the course accepts the same code (the same control twice
+	  // in a row on the course) - then the earlier punch belongs to that control.
+	  // Unchanged for EMIT cards.
 	  if (ON_SPORTIDENT_EM(em) && !vapaajarj && i < rt->rastiluku &&
 		 (i == 0 || oikeakoodi(rt, i-1, em->ctrlcode[j], 0) != 1)) {
-		 // Toistojen alkuun: siToistoAlkuun (SITulkinta.cpp, yksikkotestattu).
-		 // Ohitetut (myohemmat) leimat merkitaan ylimaaraisiksi kuten ennen.
+		 // Back to the start of the repeats: siToistoAlkuun (SITulkinta.cpp, unit tested).
+		 // The skipped (later) punches are marked extra as before.
 		 int ohit[MAXNLEIMA], nohit, h;
 		 j = siToistoAlkuun((unsigned char *) em->ctrlcode, MAXNLEIMA, j, lukija, ohit, &nohit);
 		 k = (j+MAXNLEIMA-1)%MAXNLEIMA;
@@ -2253,8 +2253,8 @@ INT tarkista(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1)
    
       do {
          j = (j+MAXNLEIMA-1)%MAXNLEIMA;
-		 // SportIdentilla (ON_SPORTIDENT_EM(em)) ei ole fyysista nollauslaitetta,
-		 // joten kellon nollautumista ei voi tapahtua eika sita tulkita.
+		 // SportIdent (ON_SPORTIDENT_EM(em)) has no physical reset device,
+		 // so the clock cannot be reset and a reset is not interpreted.
 		 if (!ON_SPORTIDENT_EM(em) && i > 0 && (j != lukija && !em->ctrltime[j] && i < rt->rastiluku-1 &&
 			(i > 1 || (em->ctrlcode[j] && rt->ennakko >= 0))) &&
 				(!vapaajarj || !oikeat[1]))
@@ -3608,7 +3608,7 @@ void lisaaika(kilptietue *kilp, int d)
 static void emituudelleen(void)
    {
    INT  eptr, d, emitptr0;
-   wchar_t ch, line[80];   // ent. 16: "Alkuperainen koodi ..., koodi nyt ..." on ~45 merkkia
+   wchar_t ch, line[80];   // was 16: "Original code ..., code now ..." is about 45 characters
    emittp em;
    kilptietue kilp;
 
@@ -3684,10 +3684,10 @@ INT32 e_maaliaika(emittp *em, kilptietue *kilp, INT32 *tlahto)
                break;
             }
          if (l >= rt->rastiluku-2) {
-			// SportIdent: perakkaisista maalirastin leimoista kaytetaan
-			// ensimmaista (ks. tarkista). EMIT-korteilla ennallaan.
-			// siMaaliToistoAlkuun: SITulkinta.cpp, yksikkotestattu. Toistoissa
-			// koodi on sama, joten radan tarkistus tehdaan kerran.
+			// SportIdent: of consecutive punches of the finish control the first is used
+			// (see tarkista). Unchanged for EMIT cards.
+			// siMaaliToistoAlkuun: SITulkinta.cpp, unit tested. In repeats the
+			// code is the same, so the course check is done once.
 			if (ON_SPORTIDENT_EM(em) && (rt->rastiluku < 2 ||
 				oikeakoodi(rt, rt->rastiluku-2, em->ctrlcode[(lk+l)%MAXNLEIMA], 0) != 1))
 			   l = siMaaliToistoAlkuun((unsigned char *) em->ctrlcode, MAXNLEIMA, lk, l);
