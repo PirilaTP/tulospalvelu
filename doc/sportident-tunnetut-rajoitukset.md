@@ -12,6 +12,19 @@ ei ole korjattu; ne on kirjattu tähän, jotta ne eivät huku.
 - **Tekemättä:** lisää STX- ja CRC-tarkistus ja testaa tilanne oikealla asemalla
   (kortti pois kesken luennan, kaksi korttia peräkkäin).
 
+## Saman kortin uusi luku (rekisterin havainto H-168, aiemmin olemassa)
+
+- Kaksoiskappaleiden suodatus (`samatleimat`, `Hk/HkIV.cpp`, `Juk/VIv.cpp`) vertaa
+  leimausaikaa itseensä, joten aika ei vaikuta tulokseen. Jos sama kortti luetaan uudelleen
+  samalla lukijalla samoilla rastikoodeilla eikä välissä ole luettu toista korttia, luku
+  hylätään hiljaa kaksoiskappaleena ja kuitataan lukijalle.
+- Vika on rekisterissä (`doc/arkkitehtuuri/rekisteri/havainnot.md`, H-168, prioriteetti P4,
+  tila `avoin`), eikä se ole tämän haaran aiheuttama. SportIdent-lukija tekee siitä
+  kuitenkin helposti osuvan: lainakortin uusi lähtö samalle radalle tai kortin lukeminen
+  uudelleen tarkistusta varten ei tuota uutta tietuetta.
+- **Tekemättä:** korjaus kuuluu H-168:n korjauskokonaisuuteen (KK-C10-2). Kunnes se on
+  tehty, käyttäjän on tiedettävä tämä; uudelleenluku toisen kortin jälkeen toimii.
+
 ## SI Center -haku (SIGPRS, `Hk/HkIV.cpp` `siVahaku`, `Juk/VIv.cpp`)
 
 - **Tuntemattomat kortit:** jaetulla modeemilla tai pelkällä `SIUSER`-haulla jokaisesta kilpailuun kuulumattomasta
