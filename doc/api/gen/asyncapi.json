@@ -698,6 +698,25 @@
           "cleared": {
             "type": "boolean"
           },
+          "source": {
+            "type": "string",
+            "enum": [
+              "api",
+              "program"
+            ],
+            "description": "start_change only: where the change came from (V-SYO-3b)."
+          },
+          "previous_source": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "enum": [
+              "api",
+              null
+            ],
+            "description": "start_change only: api when it replaced a start set through the API (V-SYO-3b)."
+          },
           "card": {
             "type": [
               "integer",

@@ -33,7 +33,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
-| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6). |
+| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7). |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -3761,6 +3761,127 @@ Ei ajettu:
   pääkoneelle ei ole vielä nähty;
 - `status`-tapahtuman näkymistä WebSocketissa syötön jälkeen. Tapahtuma tulee olemassa olevasta
   koukusta, mutta sitä ei testattu erikseen.
+
+### 13.7 Erä 3: uusi lähtöaika
+
+Tehty 2026-12-15 (laji A, haaran `feature/rest-api-phase5` työkopio).
+
+**Reitit** (vain henkilökilpailu, rooli `entry`, toiminto `start_time`):
+
+| Reitti | Toiminto |
+|---|---|
+| `GET /api/v1/competitors/{bib}/start-time` | arvottu ja toteutunut lähtöaika aktiivisessa vaiheessa sekä tietueen ETag (`no-store`) |
+| `PUT /api/v1/competitors/{bib}/start-time` | uusi lähtöaika, runko `{"start": "13:42:30", "reason": "…", "force": false}` |
+
+`PUT` kulkee erän 2 syöttöputken läpi (oikeudet, tiedot, yhteys, lukko → `GETREC` → tarkistukset
+→ muutos → `tallenna(d, 0, -1, 0, 0)` → audit-rivi). `If-Match` on pakollinen (V-SYO-5): ilman sitä
+vastaus on 428 `precondition_required`, ja vanhalla ETagilla 412. `GET` tarkistaa vain oikeudet ja
+sen, että tiedot on ladattu. Siitä ei kirjoiteta audit-riviä.
+
+**Mitä muuttuu** (`Hk/HkRest.cpp`, `hkEnterStart`; päätöslogiikka `decideStart`,
+`Tp/RestEntry.cpp`):
+- Arvottu lähtöaika `tlahto` vaihtuu aina (`tall_lajat_pv`).
+- Toteutunut lähtöaika `va[0]` vaihtuu kuten kilpailijatietojen ikkunassa
+  (`cbHk/UnitKilpailijatiedot.cpp`): ilman lähtöporttia aina, lähtöportilla (`hiihtolahto`)
+  vain, jos se oli sama kuin arvottu, tai `force`-pyynnöllä (K23).
+- Maali- ja väliajat on tallennettu lähdöstä laskettuina. Kun toteutunut lähtö siirtyy, niitä
+  siirretään saman verran, jolloin niiden kellonajat säilyvät.
+
+**Tarkistukset** tässä järjestyksessä:
+
+| Tilanne | Vastaus | `force` |
+|---|---|---|
+| sarjalla ei ole lähtöväliä tai se on takaa-ajo (V-SYO-3a, K14) | 422 `not_interval_start` | ei ohita |
+| tila on muu kuin avoin `-` (myös `E`) | 409 `state_conflict` | ei ohita |
+| lähtöportin tai lähtöleiman aika poikkeaa arvotusta (V-SYO-4) | 409 `actual_start_exists` | ohittaa, molemmat ajat vaihtuvat (K23) |
+| sama aika uudelleen | 200, `changed: false` | – |
+| väli- tai maaliaika ei olisi uuden lähdön jälkeen (V-SYO-4) | 409 `time_conflict` | ei ohita |
+
+**Lähtöajan lähde (V-SYO-3b).**
+- `start_change`-tapahtumassa on nyt kentät `source` (`api` tai `program`) ja `previous_source`
+  (`api` tai `null`). Sama näkyy `passings`-vastauksessa ja WebSocketissa.
+- Sovitin muistaa rajapinnan kautta asetetut lähtöajat (`StartSources`, enintään 2048 tietuetta).
+  Rajapinnan tallennus tunnistetaan tallennuskoukussa säikeen tunnisteesta.
+- Jos tällainen lähtöaika muuttuu myöhemmin muuta kautta (esim. lähtöleima tai käyttöliittymä),
+  tapahtumassa on `previous_source: "api"`, ja audit-lokiin tulee rivi, jossa `client` on
+  `program` ja `result` on `overridden`.
+- Koukku ajetaan ohjelman lukkojen alla, joten se ei kirjoita audit-lokiin itse. Rivi jää jonoon
+  (enintään 256), ja palvelu kirjoittaa sen seuraavan rajapintapyynnön alussa.
+- Tapahtuman ehto muuttui hieman: lähtöporttikilpailussa myös pelkän arvotun ajan muutos tuottaa
+  nyt `start_change`-tapahtuman, kun toteutunutta lähtöä ei vielä ole. Aiemmin tapahtuma syntyi
+  vain toteutuneen lähdön muuttuessa, joten lähtöportilla rajapinnan syöttö ei olisi näkynyt
+  tapahtumavirrassa (V-SYO-9).
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+158. **Tietueen ETag luetaan lähtöajan resurssista.**
+     - Ratkaisu 156 aikoi lisätä tietueen ETagin `GET /api/v1/competitors/{bib}`-vastaukseen.
+       Sen ETag kuitenkin kuvaa lukumallia, johon kuuluvat myös sijat, ja `304`-vastaukset
+       nojaavat siihen. Tietueen ETag ei muutu, kun vain sijat muuttuvat.
+     - Siksi tietueen ETag tulee uudesta `GET …/start-time`-reitistä. Siellä `GET` ja `PUT`
+       käsittelevät samaa resurssia, kuten HTTP:n `If-Match` olettaa.
+159. **Maali- ja väliajat säilyttävät kellonaikansa.**
+     - Kilpailijatietojen ikkuna siirtää lähtöajan muuttuessa vain maaliaikaa. Rajapinta siirtää
+       myös väliajat, koska ne on tallennettu samalla tavalla lähdöstä laskettuina.
+     - Ilman siirtoa väliaikojen kellonajat muuttuisivat.
+160. **Ristiriidat.**
+     - Ristiriidaksi lasketaan vain aika, joka ei olisi uuden lähdön jälkeen (V-SYO-4:n
+       sanamuoto). Muut ajat eivät estä muutosta, vaan ne siirretään (ratkaisu 159).
+     - Ei lähtenyt -merkintä (`E`) ja muut päätetyt tilat antavat 409, eikä `force` ohita sitä:
+       kilpailija palautetaan ensin avoimeksi.
+     - `force` ohittaa vain toteutuneen lähtöajan tarkistuksen.
+161. **Viesti.**
+     - Reittiä ei ole viestissä: vastaus on 400 `individual_only`, ei 422.
+     - V-SYO-3a:n mukaan viestissä päätepistettä ei ole. Viestin osuuden lähtö tulee vaihdosta.
+162. **Aikamuoto.**
+     - `start` on paikallinen kellonaika `hh:mm:ss`, jossa saa olla enintään kolme desimaalia.
+     - Aika tallennetaan sellaisenaan, eikä sitä pyöristetä kilpailun tarkkuuteen.
+     - Lähtöaikaa ei voi tyhjentää rajapinnan kautta (`null` antaa 400).
+163. **Ohitetun ajan audit-rivi.**
+     - Rivi kirjoitetaan seuraavan rajapintapyynnön alussa, ei heti, koska tallennuskoukku ei saa
+       ottaa palvelun lukkoa (lukkojärjestys palvelu → `tall`).
+     - Rivin aika on muutoksen aika. Jos jonoon kertyy yli 256 riviä ennen seuraavaa pyyntöä,
+       ylimääräiset jäävät kirjaamatta. Sovitin laskee niiden määrän (`StartSources::dropped`),
+       mutta määrää ei vielä näytetä rajapinnassa.
+
+Testit:
+- REST-testit: uusi `Tests/rest/RestStartTest.cpp`:
+  - päätöslogiikka `decideStart`, myös keskiyön ylitys;
+  - aikamuoto ja runko;
+  - `StartSources`: muistaminen, unohtaminen, täyttyminen ja jono;
+  - palvelun putki valesovittimella: `GET` ja ETag, 428, 412, 400, 403, 404, 405, 409, 422,
+    `force`, viestin 400 ja audit-rivit, myös ohitetun ajan rivi;
+  - tapahtuman kentät `source` ja `previous_source`.
+- OpenAPI: operaatiot `getStartTime` ja `setStartTime`, skeemat `StartTimeBody`, `StartTime` ja
+  `StartTimeResult`, vastaukset `StartConflict` ja `PreconditionRequired`, parametri
+  `IfMatchRequired`. Tapahtumaskeemoihin (`Passing`, AsyncAPI `Event`) on lisätty `source` ja
+  `previous_source`.
+- CORS: esikyselyn sallituissa metodeissa on nyt myös `PUT`.
+- Sopimustesti: `run-contract.ps1` sallii toiminnot `dns,start_time`. Testi lukee ETagin,
+  tarkistaa 428, 412, 400 ja 403, siirtää avoimen kilpailijan lähtöaikaa 10 sekuntia oikeassa
+  ohjelmassa ja palauttaa sen.
+
+Tulokset:
+
+| Testi | Tulos |
+|---|---|
+| REST, g++ kolmella tavalla (tavallinen, ASan/UBSan, Windows-tyypit) | 301/301 |
+| REST, MSVC `RestTest` | 322/322, ei uusia varoituksia |
+| Kuvaukset (`kuvaukset.py tuota`, `tarkista`) | OK |
+| GUI-käännös (bcc32), HkKisaWin ja ViestiWin | onnistui, ei varoituksia |
+| Sopimustesti HK, suoraan ja Caddyn kautta | 93 pyyntöä, 41 operaatiota, ei epäonnistumisia eikä varoituksia |
+| Sopimustesti viesti, suoraan ja Caddyn kautta | 97 pyyntöä, 46 operaatiota, ei epäonnistumisia eikä varoituksia |
+
+Sopimustestin HK-ajossa lähtöajan muutos ja sen peruminen tallentuivat oikeassa ohjelmassa.
+Varoituksia ei tullut, joten testikilpailun sarja oli väliaikalähtö ja muutos todella tehtiin.
+
+Ei ajettu:
+- konsoliohjelmia, koska erä ei muuttanut niiden lähteitä;
+- lähtöporttikilpailua ja lähtöleimaa oikeassa ohjelmassa: testikilpailussa ei ole
+  lähtöporttia, joten `actual_start_exists`, `force` ja `previous_source` on testattu vain
+  yksikkötesteissä;
+- `start_change`-tapahtuman kenttiä WebSocketissa oikeassa ohjelmassa;
+- syöttöä kahden koneen välillä.
 
 Sivuhuomio: epicin #97 vaiheen 4 tehtävälistassa Tilanne-ikkunan siirto lukumalliin (V-VM-11) on
 merkitty tehdyksi. Issuen #117 mukaan se kuitenkin jätettiin pois vaiheesta 4 (päätös 12.4/6).

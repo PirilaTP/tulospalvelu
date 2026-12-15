@@ -52,6 +52,15 @@ namespace {
 ChangeTracker *volatile hkChanges = 0;
 EventLog *volatile hkEventLog = 0;
 
+// Phase 5 batch 3 (V-SYO-3b): the start times set through the API, and
+// the save that HkData::enter is doing now. The save path calls
+// restTallennus in the saving thread, so the thread id tells an API save
+// from a save of the program that runs at the same time in another thread
+// (some saves of the program take no tall_CriticalSection, H-010).
+StartSources *volatile hkStartSources = 0;
+volatile DWORD hkApiSaveThread = 0;
+volatile int hkApiSaveRecord = 0;
+
 // Stored clock time (TMAALI0 = none) as ms of the day, -1 = none.
 long long clockOfDay(long t)
 {
@@ -90,6 +99,15 @@ int occurrenceOf(int srj, int piste)
 	return n > 127 ? 0 : n;
 }
 
+// The start that counts in the active stage: the actual start (a start
+// gate or punch), else the drawn one. With a start gate the drawn start
+// alone is also a start time, before the competitor has started.
+long startOf(kilptietue &k)
+{
+	long t = k.p_aika(-1);
+	return t == TMAALI0 ? (long)k.pv[k_pv].tlahto : t;
+}
+
 // Events of one save, from the stored record o and the new record n
 // (V-VM-17, V-PST-5). Runs under kilpdat_CriticalSection: only compares
 // fields of the two records, no look-ups.
@@ -111,7 +129,7 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 	if (!sameClass || srj < 0 || srj >= sarjaluku)
 		return;
 
-	long os = o.p_aika(-1), ns = n.p_aika(-1);
+	long os = startOf(o), ns = startOf(n);
 	TimeChange c = classifyTime(os == TMAALI0 ? NO_TIME : os, ns == TMAALI0 ? NO_TIME : ns);
 	if (c != TIME_SAME) {
 		fillCompetitor(e, n, d, now);
@@ -119,6 +137,23 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 		e.point = EVENT_POINT_START;
 		e.clockMs = clockOfDay(ns);
 		e.cleared = c == TIME_CLEARED;
+		// Where the start came from (phase 5 batch 3, V-SYO-3b).
+		StartSources *ss = hkStartSources;
+		if (ss) {
+			if (hkApiSaveThread == GetCurrentThreadId() && hkApiSaveRecord == d) {
+				e.origin |= EVENT_ORIGIN_API;
+				ss->noteApi(d, k_pv, ns);
+			}
+			else if (ss->takeApi(d, k_pv, os)) {
+				e.origin |= EVENT_ORIGIN_PREVIOUS_API;
+				StartOverride ov;
+				ov.atMs = now;
+				ov.bib = n.id();
+				ov.apiMs = clockOfDay(os);
+				ov.newMs = clockOfDay(ns);
+				ss->addOverride(ov);
+			}
+		}
 		log.publish(e);
 	}
 
@@ -654,13 +689,97 @@ DnsFacts hkDnsFacts(kilptietue &k, int d)
 	return f;
 }
 
+// Start time of competitor d for the answer (batch 3). Under
+// tall_CriticalSection.
+EntryStart hkStartInfo(kilptietue &k, int d)
+{
+	EntryStart s;
+	int srj = k.Sarja();
+	s.interval = srj >= 0 && srj < sarjaluku && Sarjat[srj].lahtovali[k_pv] != 0 &&
+		Sarjat[srj].luonne[k_pv] != 2;
+	s.gate = pvparam[k_pv].hiihtolahto > 0;
+	s.drawnMs = clockOfDay(k.pv[k_pv].tlahto);
+	s.actualMs = clockOfDay(k.pv[k_pv].va[0].vatulos);
+	StartSources *ss = hkStartSources;
+	s.api = ss && ss->isApi(d, k_pv, startOf(k));
+	return s;
+}
+
+// PUT .../start-time on record k (read by GETREC) under
+// tall_CriticalSection (V-SYO-3, -3a, -4). Finish and split times are
+// stored from the start: they are shifted so that their clock times stay,
+// as TFormKilpailijatiedot does for the finish time.
+void hkEnterStart(const EntryRequest &r, kilptietue &k, int d, std::string &buf, EntryOutcome &o)
+{
+	EntryStart before = hkStartInfo(k, d);
+	o.start = before;
+	o.start.previousMs = before.drawnMs;
+	o.oldValue = formatClockTime(before.drawnMs);
+	o.newValue = o.oldValue;
+	if (r.action == ENTRY_READ)
+		return;
+	EntryCheck im = checkIfMatch(r.hasIfMatch ? &r.ifMatch : 0, o.etag, true);
+	if (!im.ok()) {
+		o.check = im;
+		return;
+	}
+	kilppvtp &p = k.pv[k_pv];
+	StartFacts f;
+	f.status = (char)k.tark(k_pv);
+	f.interval = before.interval;
+	f.gate = before.gate;
+	f.hasDrawn = p.tlahto != TMAALI0;
+	f.drawn = p.tlahto;
+	f.hasActual = p.va[0].vatulos != TMAALI0;
+	f.actual = p.va[0].vatulos;
+	int srj = k.Sarja();
+	int nva = srj >= 0 && srj < sarjaluku ? Sarjat[srj].valuku[k_pv] : 0;
+	if (nva < 0)
+		nva = 0;
+	if (nva > VALUKU)
+		nva = VALUKU;
+	// va[1] is the finish, va[2..nva+1] the splits; 0 = no time.
+	for (int i = 1; i <= nva + 1; i++) {
+		long t = p.va[i].vatulos;
+		if (t != 0 && (!f.hasTimes || t < f.minTime)) {
+			f.hasTimes = true;
+			f.minTime = t;
+		}
+	}
+	long ns = NORMKELLO((long)(r.startMs - (long long)t0 * TUNTI));
+	StartDecision sd = decideStart(f, ns, r.force, 24L * TUNTI);
+	o.check = sd.check;
+	if (!sd.change)
+		return;
+	k.tall_lajat_pv(ns, k_pv, sd.setActual);
+	if (sd.shift) {
+		for (int i = 1; i <= nva + 1; i++)
+			if (p.va[i].vatulos != 0)
+				p.va[i].vatulos -= sd.shift;
+	}
+	hkApiSaveRecord = d;
+	hkApiSaveThread = GetCurrentThreadId();
+	k.tallenna(d, 0, -1, 0, 0);
+	hkApiSaveThread = 0;
+	hkApiSaveRecord = 0;
+	k.GETREC(d);
+	o.etag = hkRecordEtag(k, buf);
+	o.status = std::string(1, (char)k.tark(k_pv));
+	o.start = hkStartInfo(k, d);
+	o.start.previousMs = before.drawnMs;
+	o.newValue = formatClockTime(o.start.drawnMs);
+	o.changed = o.start.drawnMs != before.drawnMs || o.start.actualMs != before.actualMs;
+	if (k.pv[k_pv].tlahto != ns)
+		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
+}
+
 // Lock -> GETREC -> state and If-Match -> set_tark -> tallenna (kielto -1:
 // no dialogs, the change is sent as a change of this computer).
 // The objects that allocate are made before the lock (V-SUO-1).
 EntryOutcome HkData::enter(const EntryRequest &r)
 {
 	EntryOutcome o;
-	if (r.op != ENTRY_DNS) {
+	if (r.op != ENTRY_DNS && r.op != ENTRY_START_TIME) {
 		o.check = EntryCheck::fail(501, "not_implemented", "This operation is not implemented yet.");
 		return o;
 	}
@@ -692,6 +811,12 @@ EntryOutcome HkData::enter(const EntryRequest &r)
 	o.etag = hkRecordEtag(k, buf);
 	k.nimi(nb, LSNIMI + LENIMI + 2, false);
 	o.name = utf8FromWide(nb);
+	if (r.op == ENTRY_START_TIME) {
+		o.status = std::string(1, (char)k.tark(k_pv));
+		hkEnterStart(r, k, d, buf, o);
+		lk30.release();
+		return o;
+	}
 	DnsFacts f = hkDnsFacts(k, d);
 	o.status = std::string(1, f.status);
 	o.oldValue = o.status;
@@ -1579,6 +1704,8 @@ void hkRestStart(void)
 		ChangeTracker *ch = new ChangeTracker(MAXSARJALUKU, 1, maxrec + 1);
 		ch->markAllDirty();   // initial load (V-VM-15, batch 3)
 		hkEventLog = new EventLog((size_t)restApiEventsBufferSize());
+		if (!hkStartSources)
+			hkStartSources = new StartSources;
 		CacheConfig cc = restApiCacheConfig();
 		StoreConfig sc;
 		sc.minIntervalMs = cc.rebuildMinIntervalMs;
@@ -1637,6 +1764,8 @@ void hkRestStageChanged(void)
 	ch->markAllDirty();
 	if (log)
 		log->reset();
+	if (hkStartSources)
+		hkStartSources->reset();
 	restApiClearDocuments();   // result lists of the old stage
 }
 

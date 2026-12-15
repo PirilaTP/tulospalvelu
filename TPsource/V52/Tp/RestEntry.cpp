@@ -410,4 +410,241 @@ EntryCheck checkIfMatch(const std::string *ifMatch, const std::string &etag, boo
 		"The record has changed; read it again and retry.");
 }
 
+// ---------------------------------------------------------------------
+// Batch 3: new start time.
+
+StartDecision decideStart(const StartFacts &f, long long newStart, bool force, long long dayMs)
+{
+	StartDecision d;
+	if (!f.interval) {
+		d.check = EntryCheck::fail(422, "not_interval_start",
+			"A start time can be set only in an interval start.");
+		return d;
+	}
+	if (f.status != '-') {
+		d.check = EntryCheck::fail(409, "state_conflict",
+			std::string("The competitor's status is ") + f.status + "; reopen the competitor first.");
+		return d;
+	}
+	bool differs = f.gate && f.hasActual && (!f.hasDrawn || f.actual != f.drawn);
+	if (differs && !force) {
+		d.check = EntryCheck::fail(409, "actual_start_exists",
+			"The competitor has an actual start time that differs from the drawn one.");
+		return d;
+	}
+	d.setActual = !f.gate || (f.hasActual && (!differs || force));
+	bool same = f.hasDrawn && f.drawn == newStart &&
+		(!d.setActual || (f.hasActual && f.actual == newStart));
+	if (same) {
+		d.setActual = false;
+		return d;
+	}
+	// The times are stored from the start that counts: the actual start
+	// with a gate, else the drawn one.
+	bool hasOld = f.gate ? f.hasActual : f.hasDrawn;
+	long long old = f.gate ? f.actual : f.drawn;
+	if (d.setActual && hasOld) {
+		d.shift = newStart - old;
+		if (dayMs > 0) {
+			while (d.shift > dayMs / 2)
+				d.shift -= dayMs;
+			while (d.shift <= -dayMs / 2)
+				d.shift += dayMs;
+		}
+	}
+	if (f.hasTimes && f.minTime - d.shift <= 0) {
+		d.check = EntryCheck::fail(409, "time_conflict",
+			"The competitor has a split or finish time before the new start time.");
+		d.setActual = false;
+		d.shift = 0;
+		return d;
+	}
+	d.change = true;
+	return d;
+}
+
+static bool digits(const std::string &s, size_t pos, size_t n, int &out)
+{
+	if (pos + n > s.size())
+		return false;
+	out = 0;
+	for (size_t i = pos; i < pos + n; i++) {
+		if (s[i] < '0' || s[i] > '9')
+			return false;
+		out = out * 10 + (s[i] - '0');
+	}
+	return true;
+}
+
+bool parseClockTime(const std::string &s, long long &msOfDay)
+{
+	size_t c = s.find(':');
+	if (c != 1 && c != 2)
+		return false;
+	int h, m, sec;
+	if (!digits(s, 0, c, h) || !digits(s, c + 1, 2, m) || s.size() < c + 6 || s[c + 3] != ':' ||
+		!digits(s, c + 4, 2, sec))
+		return false;
+	size_t p = c + 6;
+	int frac = 0;
+	if (p < s.size()) {
+		size_t n = s.size() - p - 1;
+		if (s[p] != '.' || n < 1 || n > 3 || !digits(s, p + 1, n, frac))
+			return false;
+		for (size_t i = n; i < 3; i++)
+			frac *= 10;
+	}
+	if (h > 23 || m > 59 || sec > 59)
+		return false;
+	msOfDay = ((long long)h * 3600 + m * 60 + sec) * 1000 + frac;
+	return true;
+}
+
+std::string formatClockTime(long long msOfDay)
+{
+	if (msOfDay < 0)
+		return std::string();
+	long long s = msOfDay / 1000;
+	int ms = (int)(msOfDay % 1000);
+	char buf[32];
+	sprintf(buf, "%02d:%02d:%02d", (int)(s / 3600 % 24), (int)(s / 60 % 60), (int)(s % 60));
+	std::string out(buf);
+	if (ms) {
+		sprintf(buf, ".%03d", ms);
+		std::string f(buf);
+		while (f[f.size() - 1] == '0')
+			f.erase(f.size() - 1);
+		out += f;
+	}
+	return out;
+}
+
+EntryCheck parseStartBody(const std::string &body, EntryBody &common, long long &startMs)
+{
+	common = EntryBody();
+	startMs = -1;
+	JsonDocument doc;
+	if (blank(body) || !doc.parse(body))
+		return EntryCheck::fail(400, "invalid_body",
+			"The body must be a JSON object with start, e.g. {\"start\": \"13:42:30\"}.");
+	static const char *const extra[] = { "start", 0 };
+	JsonRef root = doc.root();
+	EntryCheck c = commonMembers(root, extra, common);
+	if (!c.ok())
+		return c;
+	JsonRef st = root.member("start");
+	if (!st.isString() || !parseClockTime(st.asString(), startMs))
+		return EntryCheck::fail(400, "invalid_body",
+			"start must be a time of day hh:mm:ss, with at most 3 decimals.");
+	return EntryCheck();
+}
+
+StartSources::StartSources() : next_(0), pendingCount_(0), dropped_(0)
+{
+	for (size_t i = 0; i < CAPACITY; i++) {
+		notes_[i].record = 0;
+		notes_[i].stage = 0;
+		notes_[i].start = 0;
+	}
+}
+
+int StartSources::find(int record, int stage) const
+{
+	for (size_t i = 0; i < CAPACITY; i++)
+		if (notes_[i].record == record && notes_[i].stage == stage)
+			return (int)i;
+	return -1;
+}
+
+void StartSources::noteApi(int record, int stage, long long start)
+{
+	if (record <= 0)
+		return;
+	SpinGuard g(lock_);
+	int i = find(record, stage);
+	if (i < 0)
+		i = find(0, 0);
+	if (i < 0) {
+		i = (int)next_;
+		next_ = (next_ + 1) % CAPACITY;
+	}
+	notes_[i].record = record;
+	notes_[i].stage = stage;
+	notes_[i].start = start;
+}
+
+bool StartSources::isApi(int record, int stage, long long start) const
+{
+	if (record <= 0)
+		return false;
+	SpinGuard g(lock_);
+	int i = find(record, stage);
+	return i >= 0 && notes_[i].start == start;
+}
+
+bool StartSources::takeApi(int record, int stage, long long oldStart)
+{
+	if (record <= 0)
+		return false;
+	SpinGuard g(lock_);
+	int i = find(record, stage);
+	if (i < 0)
+		return false;
+	bool was = notes_[i].start == oldStart;
+	notes_[i].record = 0;
+	notes_[i].stage = 0;
+	return was;
+}
+
+void StartSources::addOverride(const StartOverride &o)
+{
+	SpinGuard g(lock_);
+	if (pendingCount_ >= PENDING) {
+		dropped_++;
+		return;
+	}
+	pending_[pendingCount_++] = o;
+}
+
+void StartSources::drain(std::vector<StartOverride> &out)
+{
+	StartOverride local[PENDING];
+	size_t n;
+	{
+		SpinGuard g(lock_);
+		n = pendingCount_;
+		for (size_t i = 0; i < n; i++)
+			local[i] = pending_[i];
+		pendingCount_ = 0;
+	}
+	for (size_t i = 0; i < n; i++)
+		out.push_back(local[i]);
+}
+
+void StartSources::reset()
+{
+	SpinGuard g(lock_);
+	for (size_t i = 0; i < CAPACITY; i++) {
+		notes_[i].record = 0;
+		notes_[i].stage = 0;
+	}
+	next_ = 0;
+}
+
+size_t StartSources::size() const
+{
+	SpinGuard g(lock_);
+	size_t n = 0;
+	for (size_t i = 0; i < CAPACITY; i++)
+		if (notes_[i].record)
+			n++;
+	return n;
+}
+
+long long StartSources::dropped() const
+{
+	SpinGuard g(lock_);
+	return dropped_;
+}
+
 } // namespace rest

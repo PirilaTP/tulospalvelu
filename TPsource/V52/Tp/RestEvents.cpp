@@ -12,6 +12,7 @@ namespace rest {
 typedef char RestEventSizeCheck[sizeof(Event) == 200 ? 1 : -1];
 typedef char RestEventNameOffsetCheck[offsetof(Event, name) == 74 ? 1 : -1];
 typedef char RestEventCountryOffsetCheck[offsetof(Event, country) == 186 ? 1 : -1];
+typedef char RestEventOriginOffsetCheck[offsetof(Event, origin) == 191 ? 1 : -1];
 
 static const char *const TYPE_NAMES[EVENT_TYPE_COUNT] = {
 	"passing", "status", "correction", "start_change", "punch", "penalty", "competitor_update"

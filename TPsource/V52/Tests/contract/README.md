@@ -31,9 +31,10 @@ python -I contract.py --base http://127.0.0.1:8080 --domain hk --safety-key K --
 ```
 
 Data entry (phase 5) is checked only with `--entry-key K` (a key with the role `entry`). It changes
-the competition: DNS is marked and reopened through the program's own save path. The run returns
-every competitor it touched to its first state. `run-contract.ps1` writes `entry.enabled`,
-`entry.source = primary` and such a key into the test competition's `restapi.xml`. Do not use it
+the competition: DNS is marked and reopened, and a start time is moved by 10 s and back, through
+the program's own save path. The run returns every competitor it touched to its first state.
+`run-contract.ps1` writes `entry.enabled`, `entry.source = primary`, `entry.operations =
+dns,start_time` and such a key into the test competition's `restapi.xml`. Do not use it
 against a real competition.
 
 ## Checks
@@ -47,6 +48,9 @@ against a real competition.
 - WebSocket: upgrade, `hello` and `subscribed` against `asyncapi.json`.
 - Data entry with `--entry-key`: DNS mark, repeat, reopen, 409 on a competitor with a time,
   `If-Match` (412), invalid body (400), force without the right (403), no key (401), wrong role
-  (403), unknown bib (404), the batch operation and the audit entry.
+  (403), unknown bib (404), the batch operation and the audit entry. Start time (individual
+  competition): `GET .../start-time` with the record's ETag, 428 without `If-Match`, 412 with a
+  wrong or old one, 400 invalid time, 403 wrong role, a change and its undo (422 instead if the
+  class is not an interval start), and the audit entry.
 - Every operation of the competition type answers with success at least once; known gaps
   (`KNOWN_GAPS` in `contract.py`) are warnings.

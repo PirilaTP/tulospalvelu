@@ -204,6 +204,10 @@ public:
 		o.check = EntryCheck::fail(503, "not_available", "Data entry is not available in this program.");
 		return o;
 	}
+	// Start times set through the API that another source has since
+	// replaced (V-SYO-3b): appended to out and forgotten. The service
+	// writes them to the audit log.
+	virtual void startOverrides(std::vector<StartOverride> &out) { (void)out; }
 };
 
 // State of one WebSocket connection, kept by the socket layer and changed
@@ -360,6 +364,11 @@ private:
 		int utcOffsetMin);
 	void handleDnsBatch(ServiceResult &res, const HttpRequest &req, const AuthResult &a,
 		const std::string &client, long long nowMs, int utcOffsetMin);
+	void handleStartTime(ServiceResult &res, const HttpRequest &req, const RouteDef &r,
+		const RouteMatch &m, const AuthResult &a, const std::string &client, long long nowMs,
+		int utcOffsetMin);
+	// Writes the start time overrides of the adapter to the audit log.
+	void auditStartOverrides(int utcOffsetMin);
 	void auditFail(AuditEntry &e, const std::string &error, int status, int utcOffsetMin);
 
 	void wsRefreshContext(WsSession &s, long long nowMs, int utcOffsetMin);

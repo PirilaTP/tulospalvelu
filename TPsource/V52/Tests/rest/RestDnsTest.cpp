@@ -500,6 +500,6 @@ TEST_CASE("DNS: CORS preflight allows the entry methods (V-SEC-3)")
 	ServiceResult r = call(s, request("OPTIONS", "/api/v1/competitors/101/dns", 0, "",
 		"Origin: https://dns.example"));
 	CHECK(r.response.status == 204);
-	CHECK(*hdr(r.response, "Access-Control-Allow-Methods") == "GET, HEAD, POST, DELETE");
+	CHECK(*hdr(r.response, "Access-Control-Allow-Methods") == "GET, HEAD, POST, PUT, DELETE");
 	CHECK(hdr(r.response, "Access-Control-Allow-Headers")->find("If-Match") != std::string::npos);
 }

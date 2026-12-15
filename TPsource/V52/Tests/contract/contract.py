@@ -528,6 +528,65 @@ class Contract:
         log = self.json(self.call('getAuditLog', query={'limit': 50}, expect=200, note='after entry'))
         if not any(e.get('operation') == 'dns' and e.get('changed') for e in log.get('entries') or []):
             self.fail('getAuditLog', 'no audit entry of the DNS marks')
+        if hk:
+            self.start_time(open_bib)
+
+    def start_time(self, bib):
+        """New start time (phase 5 batch 3) on an open competitor: read the
+        record's ETag, the If-Match rules, and in an interval start a change
+        of 10 s that is undone."""
+        g, s = 'getStartTime', 'setStartTime'
+        t = {'bib': bib}
+        res = self.call(g, t, expect=200)
+        cur = self.json(res)
+        etag = res.header('ETag')
+        if not etag:
+            self.fail(g, 'no ETag')
+            return
+        if res.header('Cache-Control') != 'no-store':
+            self.fail(g, 'Cache-Control %r' % res.header('Cache-Control'))
+        start = cur.get('start')
+        new = start or '12:00:00'
+        if start:
+            h, m, sec = start.split('.')[0].split(':')
+            n = (int(h) * 3600 + int(m) * 60 + int(sec) + 10) % 86400
+            new = '%02d:%02d:%02d' % (n // 3600, n // 60 % 60, n % 60)
+        self.call(s, t, body={'start': new}, expect=428, note='no If-Match')
+        self.call(s, t, body={'start': new}, headers={'If-Match': '"rnot-the-etag"'}, expect=412,
+                  note='wrong If-Match')
+        self.call(s, t, body={'start': '25:00:00'}, headers={'If-Match': etag}, expect=400, note='invalid time')
+        self.call(s, t, body={'start': new}, headers={'If-Match': etag}, key=self.ops_key, expect=403,
+                  note='operations key')
+        if not cur.get('interval_start'):
+            res = self.call(s, t, body={'start': new}, headers={'If-Match': etag}, expect=422,
+                            note='not an interval start')
+            if self.json(res).get('error') != 'not_interval_start':
+                self.fail(s, '422 without error not_interval_start')
+            self.warn(s, 'the class of bib %s is not an interval start: no change was tried' % bib)
+            return
+        if not start:
+            self.warn(s, 'bib %s has no start time: no change was tried (it could not be undone)' % bib)
+            return
+        if cur.get('start_gate') and cur.get('actual_start') not in (None, start):
+            self.warn(s, 'bib %s has an actual start: no change was tried' % bib)
+            return
+        res = self.call(s, t, body={'start': new, 'reason': 'contract test'}, headers={'If-Match': etag},
+                        expect=200, note='change')
+        body = self.json(res)
+        if body.get('start') != new or body.get('changed') is not True or body.get('source') != 'api' or \
+                body.get('previous_start') != start:
+            self.fail(s, 'unexpected answer %r' % body)
+        etag2 = res.header('ETag')
+        if not etag2 or etag2 == etag:
+            self.fail(s, 'the ETag did not change')
+        self.call(s, t, body={'start': start}, headers={'If-Match': etag}, expect=412, note='old ETag')
+        res = self.call(s, t, body={'start': start, 'reason': 'contract test undo'},
+                        headers={'If-Match': etag2 or '*'}, expect=200, note='undo')
+        if self.json(res).get('start') != start:
+            self.fail(s, 'undo did not restore %s' % start)
+        log = self.json(self.call('getAuditLog', query={'limit': 20}, expect=200, note='after start time'))
+        if not any(e.get('operation') == 'start_time' and e.get('changed') for e in log.get('entries') or []):
+            self.fail('getAuditLog', 'no audit entry of the start time change')
 
     # ------------------------------------------------------------ WebSocket
     def websocket(self):

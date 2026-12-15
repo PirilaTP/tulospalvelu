@@ -19,6 +19,7 @@
 
 #include <string>
 #include <vector>
+#include "RestAtomic.h"
 #include "RestAuth.h"
 #include "RestConfig.h"
 
@@ -130,7 +131,8 @@ void writeConnections(JsonWriter &w, const std::vector<LinkSample> &links);
 // program's lock (V-VKA-4, V-ARK-6: lock -> GETREC -> change -> tallenna).
 enum EntryAction {
 	ENTRY_SET = 0,      // dns: mark not started
-	ENTRY_CLEAR = 1     // dns: back to open (DELETE .../dns, POST .../open)
+	ENTRY_CLEAR = 1,    // dns: back to open (DELETE .../dns, POST .../open)
+	ENTRY_READ = 2      // start_time: read only (GET .../start-time)
 };
 
 struct EntryRequest {
@@ -141,8 +143,22 @@ struct EntryRequest {
 	bool force;
 	bool hasIfMatch;
 	std::string ifMatch;     // the If-Match header when hasIfMatch
+	long long startMs;       // start_time ENTRY_SET: the new start, ms of the day
 	EntryRequest() : op(ENTRY_DNS), action(ENTRY_SET), bib(0), leg(0), force(false),
-		hasIfMatch(false) {}
+		hasIfMatch(false), startMs(-1) {}
+};
+
+// Start time of a competitor in the active stage (batch 3, GET and PUT
+// .../start-time). Times are ms of the day; -1 = none.
+struct EntryStart {
+	bool interval;           // interval start in this stage (V-SYO-3a)
+	bool gate;               // start gate or start punch (hiihtolahto)
+	long long drawnMs;       // drawn start (tlahto)
+	long long actualMs;      // actual start (va[0]); -1 = none
+	long long previousMs;    // PUT: the drawn start before the request
+	bool api;                // the drawn start was set through the API (V-SYO-3b)
+	EntryStart() : interval(false), gate(false), drawnMs(-1), actualMs(-1), previousMs(-1),
+		api(false) {}
 };
 
 struct EntryOutcome {
@@ -155,6 +171,7 @@ struct EntryOutcome {
 	std::string newValue;
 	std::string message;     // for the answer (the DNS contract's message)
 	std::string etag;        // record ETag after the request; "" = none
+	EntryStart start;        // start_time only
 	EntryOutcome() : found(false), changed(false) {}
 };
 
@@ -209,6 +226,114 @@ struct DnsBatchItem {
 };
 EntryCheck parseDnsBatch(const std::string &body, bool relay, size_t maxEntries,
 	std::vector<DnsBatchItem> &items, EntryBody &common);
+
+// Batch 3: new start time (V-SYO-3, -3a, -3b, -4).
+//
+// What decides a start time request, in the units of the record (times
+// relative to the program's base time; the adapter converts). Finish and
+// split times are stored from the start, so a new start shifts them; the
+// request keeps their clock times, as the program's competitor dialog
+// does for the finish time.
+struct StartFacts {
+	char status;             // '-' open, other: decided or not started
+	bool interval;           // interval start in this stage (V-SYO-3a)
+	bool gate;               // the actual start comes from a gate or a punch
+	bool hasDrawn;
+	long long drawn;         // drawn start
+	bool hasActual;
+	long long actual;        // actual start; with gate == false the same as drawn
+	bool hasTimes;
+	long long minTime;       // smallest finish or split time (from the start)
+	StartFacts() : status('-'), interval(false), gate(false), hasDrawn(false), drawn(0),
+		hasActual(false), actual(0), hasTimes(false), minTime(0) {}
+};
+
+struct StartDecision {
+	EntryCheck check;        // 200, 409 or 422
+	bool change;             // store newStart as the drawn start
+	bool setActual;          // and as the actual start
+	long long shift;         // subtract from every finish and split time
+	StartDecision() : change(false), setActual(false), shift(0) {}
+};
+
+// In this order:
+// - not an interval start: 422 not_interval_start (force does not help);
+// - status other than '-': 409 state_conflict (reopen first; force does
+//   not help);
+// - an actual start that differs from the drawn one (gate): 409
+//   actual_start_exists, unless force (K23: the latest start wins, so
+//   both are then replaced);
+// - the same start again: 200 without a change;
+// - a finish or split time that would not come after the new start:
+//   409 time_conflict (force does not help: the time would be negative).
+// Without a gate the actual start follows the drawn one; with a gate it
+// is replaced only when it was the same as the drawn one or with force.
+// dayMs is the length of a day in the record's units, for the shift over
+// midnight.
+StartDecision decideStart(const StartFacts &f, long long newStart, bool force, long long dayMs);
+
+// "13:42:30", "9:05:00" or with 1..3 decimals ("13:42:30.5"): ms of the
+// day. False for anything else (hours 0..23, minutes and seconds 0..59).
+bool parseClockTime(const std::string &s, long long &msOfDay);
+// "13:42:30", decimals only when needed ("13:42:30.25").
+std::string formatClockTime(long long msOfDay);
+
+// PUT .../start-time: {"start": "13:42:30", "reason": "...", "force": false}.
+// 400 invalid_body without a valid start (null is not allowed: the API
+// does not clear a start time).
+EntryCheck parseStartBody(const std::string &body, EntryBody &common, long long &startMs);
+
+// A start time set through the API that later changed from another source
+// (V-SYO-3b): the adapter queues it on the save path and the service
+// writes it to the audit log.
+struct StartOverride {
+	long long atMs;          // ms since 1970 UTC
+	int bib;
+	long long apiMs;         // the start the API set, ms of the day
+	long long newMs;         // the new start, ms of the day; -1 = cleared
+	StartOverride() : atMs(0), bib(0), apiMs(-1), newMs(-1) {}
+};
+
+// Which records have a start time set through the API, and the overrides
+// waiting for the audit log. Fixed size, no allocation under the lock: the
+// save path calls it under the program's locks. When full, the oldest
+// note is forgotten (that override is then not reported). Thread safe.
+class StartSources {
+public:
+	enum { CAPACITY = 2048, PENDING = 256 };
+	StartSources();
+	// The API stored start on record in stage.
+	void noteApi(int record, int stage, long long start);
+	// The current start of record is the one the API set.
+	bool isApi(int record, int stage, long long start) const;
+	// The start of record changed from oldStart by another source: true if
+	// the API had set oldStart. The note of the record is dropped.
+	bool takeApi(int record, int stage, long long oldStart);
+	// Queues an override; dropped (and counted) when PENDING are waiting.
+	void addOverride(const StartOverride &o);
+	// Appends the waiting overrides to out, oldest first, and empties the
+	// queue. Allocates only outside the lock.
+	void drain(std::vector<StartOverride> &out);
+	// Stage change: forgets every note (the queue is kept).
+	void reset();
+	size_t size() const;
+	long long dropped() const;
+private:
+	StartSources(const StartSources &);
+	StartSources &operator=(const StartSources &);
+	struct Note {
+		int record;          // 0 = free
+		int stage;
+		long long start;
+	};
+	int find(int record, int stage) const;
+	mutable SpinLock lock_;
+	Note notes_[CAPACITY];
+	size_t next_;            // slot to overwrite when full
+	StartOverride pending_[PENDING];
+	size_t pendingCount_;
+	long long dropped_;
+};
 
 #pragma pack(pop)
 

@@ -62,6 +62,12 @@ enum {
 	EVENT_POINT_FINISH = 0
 };
 
+// Event::origin (phase 5 batch 3, V-SYO-3b).
+enum {
+	EVENT_ORIGIN_API = 1,           // the change came through the API
+	EVENT_ORIGIN_PREVIOUS_API = 2   // it replaced a start time set through the API
+};
+
 #define REST_EVENT_NAME_BYTES 64
 #define REST_EVENT_CLUB_BYTES 48
 #define REST_EVENT_COUNTRY_BYTES 4
@@ -90,6 +96,7 @@ struct Event {
 	char country[REST_EVENT_COUNTRY_BYTES];
 	char occurrence;            // pass of controlCode on the course, 1..; 0 = unknown
 	                            // (point ids {code} and {code}.{n}, V-API-4)
+	char origin;                // EVENT_ORIGIN_* bits; start_change only (V-SYO-3b)
 	int badge;                  // card number at the time of the event; 0 = none
 	                            // (V-MAL-5; shown to the safety role only)
 };

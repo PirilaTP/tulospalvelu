@@ -361,6 +361,9 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 		authFailures_.prune(nowMs);
 		lastPruneMs_ = nowMs;
 	}
+	// Start times set through the API and since replaced by the program
+	// (V-SYO-3b) go to the audit log at the next request.
+	auditStartOverrides(utcOffsetMin);
 
 	// rawPath when the request came through the parser; a request built
 	// in code may have only the decoded path.
@@ -371,7 +374,7 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 		res.response.status = 204;
 		baseHeaders(res.response, &req);
 		if (originAllowed(*req.header("Origin"))) {
-			res.response.setHeader("Access-Control-Allow-Methods", "GET, HEAD, POST, DELETE");
+			res.response.setHeader("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, DELETE");
 			res.response.setHeader("Access-Control-Allow-Headers",
 				"Authorization, X-Api-Key, If-None-Match, If-Match, Content-Type");
 			res.response.setHeader("Access-Control-Max-Age", "600");
@@ -597,6 +600,10 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 					break;
 				case R_V1_DNS_BATCH:
 					handleDnsBatch(res, req, a, client, nowMs, utcOffsetMin);
+					break;
+				case R_V1_COMPETITOR_START:
+				case R_V1_COMPETITOR_START_SET:
+					handleStartTime(res, req, r, m, a, client, nowMs, utcOffsetMin);
 					break;
 				case R_V1_STATUS_CONNECTIONS: {
 					// Data transfer links (V-STA-4) and the link check of data
@@ -979,6 +986,167 @@ void RestService::handleDns(ServiceResult &res, const HttpRequest &req, const Ro
 			(relay ? " leg=" + itos(e.leg) : std::string()) +
 			(a.clientId.empty() ? std::string() : " client=" + a.clientId) + " " + o.oldValue +
 			" -> " + o.newValue);
+}
+
+// "start": "13:42:30" or null.
+static void clockField(JsonWriter &w, const char *name, long long msOfDay)
+{
+	if (msOfDay >= 0)
+		w.field(name, formatClockTime(msOfDay));
+	else
+		w.fieldNull(name);
+}
+
+// Body of GET and PUT .../start-time (batch 3).
+static std::string startBody(int bib, const EntryOutcome &o, bool put)
+{
+	JsonWriter w;
+	w.beginObject().field("bib", bib).field("name", o.name).field("status", o.status)
+		.field("interval_start", o.start.interval).field("start_gate", o.start.gate);
+	clockField(w, "start", o.start.drawnMs);
+	clockField(w, "actual_start", o.start.actualMs);
+	w.field("source", o.start.api ? "api" : "program");
+	if (put) {
+		w.field("changed", o.changed);
+		clockField(w, "previous_start", o.start.previousMs);
+	}
+	w.endObject();
+	return w.str();
+}
+
+void RestService::handleStartTime(ServiceResult &res, const HttpRequest &req, const RouteDef &r,
+	const RouteMatch &m, const AuthResult &a, const std::string &client, long long nowMs,
+	int utcOffsetMin)
+{
+	bool put = r.id == R_V1_COMPETITOR_START_SET;
+	EntryRequest e;
+	e.op = ENTRY_START_TIME;
+	e.action = put ? ENTRY_SET : ENTRY_READ;
+	e.bib = pathNumber(m.param("bib"), 5);
+
+	if (!put) {
+		// A read for the ETag of the record: the rights of the operation and
+		// loaded data, no link check and no audit entry.
+		EntryRights rights;
+		rights.roles = a.roles;
+		rights.ops = a.entryOps;
+		rights.force = a.entryForce;
+		EntryCheck c = checkEntryRights(cfg_.entry, rights, ENTRY_START_TIME, false);
+		if (c.ok() && (!data_ || !data_->ready()))
+			c = EntryCheck::fail(503, "not_ready", "Competition data is not loaded yet.");
+		if (c.ok() && e.bib == 0)
+			c = EntryCheck::fail(404, "competitor_not_found", "Unknown bib.");
+		EntryOutcome o;
+		if (c.ok()) {
+			o = data_->enter(e);
+			c = o.check;
+		}
+		if (c.ok())
+			sendJson(res, req, startBody(e.bib, o, false));
+		else {
+			sendError(res, &req, c.status, c.error, c.message);
+			if (c.status == 503)
+				res.response.setHeader("Retry-After", "5");
+		}
+		res.response.setHeader("Cache-Control", "no-store");
+		if (!o.etag.empty())
+			res.response.setHeader("ETag", o.etag);
+		return;
+	}
+
+	AuditEntry audit;
+	audit.timeMs = nowMs;
+	audit.clientId = a.clientId;
+	audit.client = client;
+	audit.operation = "start_time";
+	audit.method = req.method;
+	audit.path = req.path;
+	audit.bib = e.bib;
+
+	EntryBody body;
+	long long startMs = -1;
+	EntryCheck c = parseStartBody(req.body, body, startMs);
+	audit.reason = body.reason;
+	if (c.ok())
+		audit.newValue = formatClockTime(startMs);
+	const std::string *qf = req.param("force");
+	if (c.ok() && qf) {
+		if (*qf == "true")
+			body.force = true;
+		else if (*qf != "false")
+			c = EntryCheck::fail(400, "invalid_parameter", "force must be true or false.");
+	}
+	audit.force = body.force;
+	if (!c.ok()) {
+		sendError(res, &req, c.status, c.error, c.message);
+		auditFail(audit, c.error, c.status, utcOffsetMin);
+		return;
+	}
+	if (!entryGate(res, req, a, ENTRY_START_TIME, body.force, audit, utcOffsetMin))
+		return;
+	if (e.bib == 0) {
+		sendError(res, &req, 404, "competitor_not_found", "Unknown bib.");
+		auditFail(audit, "competitor_not_found", 404, utcOffsetMin);
+		return;
+	}
+	// V-SYO-5: a new start time needs the record's ETag (GET .../start-time).
+	const std::string *im = req.header("If-Match");
+	if (!im) {
+		c = checkIfMatch(0, std::string(), true);
+		sendError(res, &req, c.status, c.error, c.message);
+		auditFail(audit, c.error, c.status, utcOffsetMin);
+		return;
+	}
+	e.force = body.force;
+	e.hasIfMatch = true;
+	e.ifMatch = *im;
+	e.startMs = startMs;
+
+	EntryOutcome o = data_->enter(e);
+	if (!o.oldValue.empty())
+		audit.oldValue = o.oldValue;
+	if (!o.newValue.empty())
+		audit.newValue = o.newValue;
+	audit.changed = o.changed;
+	audit.status = o.check.status;
+	audit.result = o.check.ok() ? std::string("ok") : o.check.error;
+	audit_.add(audit, utcOffsetMin);
+
+	if (o.check.ok())
+		sendJson(res, req, startBody(e.bib, o, true));
+	else {
+		sendError(res, &req, o.check.status, o.check.error, o.check.message);
+		if (o.check.status == 503)
+			res.response.setHeader("Retry-After", "5");
+	}
+	res.response.setHeader("Cache-Control", "no-store");
+	if (!o.etag.empty())
+		res.response.setHeader("ETag", o.etag);
+	if (o.changed)
+		res.log.push_back("entry " + client + " start_time bib=" + itos(e.bib) +
+			(a.clientId.empty() ? std::string() : " client=" + a.clientId) + " " +
+			(o.oldValue.empty() ? std::string("-") : o.oldValue) + " -> " + o.newValue);
+}
+
+void RestService::auditStartOverrides(int utcOffsetMin)
+{
+	if (!data_)
+		return;
+	std::vector<StartOverride> list;
+	data_->startOverrides(list);
+	for (size_t i = 0; i < list.size(); i++) {
+		AuditEntry e;
+		e.timeMs = list[i].atMs;
+		e.client = "program";
+		e.operation = "start_time";
+		e.bib = list[i].bib;
+		e.oldValue = formatClockTime(list[i].apiMs);
+		e.newValue = formatClockTime(list[i].newMs);
+		e.reason = "A start time set through the API was replaced by the program (V-SYO-3b).";
+		e.changed = true;
+		e.result = "overridden";
+		audit_.add(e, utcOffsetMin);
+	}
 }
 
 void RestService::handleDnsBatch(ServiceResult &res, const HttpRequest &req, const AuthResult &a,
