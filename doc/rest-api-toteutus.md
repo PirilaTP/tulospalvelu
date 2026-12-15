@@ -3683,7 +3683,7 @@ kilpailijalla on:
 
 Viestin osuudelle lähtöaikaa ei tarkisteta, koska juoksija lähtee vaihdosta.
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-15:
 
 153. **Avoimeksi palautuksen tila.**
      - `E` palautetaan avoimeksi aina (K27).
