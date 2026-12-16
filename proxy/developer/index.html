@@ -22,6 +22,7 @@
   <a href="#overview">Overview</a>
   <a href="#access">Access and roles</a>
   <a href="#rest">REST operations</a>
+  <a href="#entry">Data entry</a>
   <a href="#websocket">WebSocket</a>
   <a href="#rules">Errors, limits, freshness</a>
   <a href="#apps">Adding an application</a>
@@ -60,7 +61,7 @@
     <tr><td><code>commentator</code></td><td>commentators, CIS</td><td>everything <code>public</code> sees, plus split points from the configured level (default 1), status counts</td></tr>
     <tr><td><code>safety</code></td><td>safety and situation picture</td><td>everything <code>commentator</code> sees, plus hidden split points and hidden results; card numbers</td></tr>
     <tr><td><code>operations</code></td><td>the timing team</td><td>status counts, data transfer links, service details</td></tr>
-    <tr><td><code>entry</code></td><td>data entry (later phase)</td><td>write operations, when enabled</td></tr>
+    <tr><td><code>entry</code></td><td>data entry: start office, shooting range, card change</td><td>the data entry operations, when data entry is enabled; a key may be limited to some of them (see <a href="#entry">Data entry</a>)</td></tr>
   </tbody>
 </table>
 <p><code>safety</code> includes <code>commentator</code>, which includes <code>public</code>. Requests without a
@@ -88,6 +89,36 @@ logs of the program and of this proxy.</p>
 <div id="rest-list"><p class="muted">Loading...</p></div>
 </section>
 
+<section id="entry">
+<h2>Data entry</h2>
+<p>Data entry is enabled when <code>features.entry</code> in <a href="/api/version">/api/version</a> is
+<code>true</code>; otherwise the entry operations answer <code>403 entry_disabled</code>. These operations
+are marked <em>feature entry</em> in the table below (OpenAPI extension <code>x-feature</code>). A change
+goes through the program's own save path, as if it was typed in the program, and is sent on to the other
+computers of the competition.</p>
+<ul>
+  <li>A key with the role <code>entry</code> may be limited to some operations: <code>dns</code>,
+  <code>start_time</code>, <code>badge</code>, <code>penalties</code>, <code>runner</code>. Others answer
+  <code>403 operation_not_allowed</code>.</li>
+  <li><code>GET /api/v1/ping</code> answers any valid key with <code>{"ok": true, "connected": ...}</code>:
+  use it to tell a wrong key (401) from a missing link to the main computer.</li>
+  <li>Writes answer the record's <code>ETag</code>. Changing a start time and writing a whole penalty table
+  need it in <code>If-Match</code> (<code>428</code> without it); for the other writes it is optional. A
+  record changed in the meantime gives <code>412</code>: read again and decide.</li>
+  <li>Every answer has <code>changed</code>: <code>false</code> when the record already had the value, so a
+  repeated request is safe.</li>
+  <li><code>409</code>: the state does not allow the change (for example a time is already recorded);
+  <code>?force=true</code> overrides it only for keys that have that right. <code>422</code>: the value
+  cannot be stored (too long, characters the program cannot store, a card in use, no such shooting).</li>
+  <li><code>503 stale_replica</code> or <code>stage_mismatch</code>: the API computer has lost the main
+  computer or is out of step with it. Nothing was changed; try again later.</li>
+  <li>The answer does not wait for the main computer: <code>200</code> means stored on this computer and
+  queued to be sent.</li>
+  <li>Every request is written to the audit log (<code>GET /api/v1/audit</code>, role
+  <code>operations</code>) with the key's client id and the optional <code>reason</code> of the body.</li>
+</ul>
+</section>
+
 <section id="websocket">
 <h2>WebSocket</h2>
 <p class="muted">Read from <a href="/api/v1/asyncapi.json">/api/v1/asyncapi.json</a>. The stream is enabled when
@@ -99,8 +130,10 @@ logs of the program and of this proxy.</p>
 <h2>Errors, limits and freshness</h2>
 <ul>
   <li>Errors have the body <code>{"error": "&lt;code&gt;", "message": "..."}</code>: 400 invalid parameter,
-  401/403 access, 404 unknown class, leg or code, 409 conflict (data entry), 429 too many requests,
-  503 data not available yet (<code>not_ready</code>) or not in this build (<code>not_available</code>).</li>
+  401/403 access, 404 unknown class, leg, code or bib, 409, 412, 422 and 428 data entry (see
+  <a href="#entry">Data entry</a>), 429 too many requests, 503 data not available yet
+  (<code>not_ready</code>), not in this build (<code>not_available</code>) or no link to the main computer
+  (<code>stale_replica</code>, <code>stage_mismatch</code>).</li>
   <li>Rate limit: a number of requests per minute per key (or per address without a key). On
   <code>429</code> wait for <code>Retry-After</code> seconds. Poll every 10-30 seconds, not faster.</li>
   <li>Freshness: show <code>generated</code> and <code>source.last_update_age_s</code> to the user. A

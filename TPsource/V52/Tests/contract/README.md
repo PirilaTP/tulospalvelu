@@ -67,3 +67,32 @@ and such a key into its `restapi.xml`. Do not use it against a real competition.
   wrong `If-Match`, back to the old values, and the audit entry.
 - Every operation of the competition type answers with success at least once; known gaps
   (`KNOWN_GAPS` in `contract.py`) are warnings.
+
+## Two programs: API computer and main computer
+
+`run-replica.ps1` checks data entry on an API computer that is a copy of the main computer
+(requirements V-VKA-1..5, V-SYO-23). Both programs run on this computer, linked by the program's
+own UDP data transfer:
+
+```powershell
+.\run-replica.ps1 -Domain hk
+.\run-replica.ps1 -Domain relay
+```
+
+The competition is generated once and copied to `%LOCALAPPDATA%\tulospalvelu-dev\replica\<domain>\`
+`primary` (API on 8081, `entry.source = primary`, `KONE=PK`, `YHTEYS1=UDP:15911:127.0.0.1:15912`)
+and `replica` (API on 8080, `entry.source = replica`, `KONE=RK`, `YHTEYS1=UDP:15912:127.0.0.1:15911`).
+`replica.py` runs four phases:
+
+- `sync`, both running: `ping` answers `connected: true`; a penalty and a DNS mark (relay: also a
+  runner's first name) made on the replica appear on the primary, and a penalty made on the
+  primary appears on the replica; the delays are printed; the replica's audit log has the entries.
+- `down`, the primary closed: the first entry is taken (nothing waited, decision 151) and queued;
+  `max_stale_s` + 2 s later the next one is refused with 503 `stale_replica`, `ping` answers
+  `connected: false`, and the refused value was not stored.
+- `up`, the primary started again (the script answers yes to its question about keeping
+  `COMFILE`): the queued entry arrives on the primary, the link is in use again, and a new entry
+  goes through.
+- `undo`: everything back, checked on both computers.
+
+Needs JBang, the GUI programs, the C++Builder runtime and Python 3 (standard library only).

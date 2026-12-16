@@ -86,7 +86,7 @@ function renderRest(doc) {
         el('td', {}, el('code', {}, method.toUpperCase())),
         el('td', {}, el('code', {}, path)),
         desc,
-        el('td', {}, rolesText(op['x-roles']))));
+        el('td', {}, rolesText(op['x-roles']) + (op['x-feature'] ? ` (feature ${op['x-feature']})` : ''))));
     }
     out.push(el('table', { class: 'ops' },
       el('thead', {}, el('tr', {}, el('th', {}, 'Method'), el('th', {}, 'Path'), el('th', {}, 'Description'), el('th', {}, 'Roles'))),
@@ -126,7 +126,8 @@ async function main() {
   try {
     const v = await getJson('/api/version');
     inst.textContent = `Running: ${v.application} ${v.app_version} (${v.domain}), API ${v.api_version}` +
-      `, WebSocket ${v.features && v.features.websocket ? 'enabled' : 'not enabled'}.`;
+      `, WebSocket ${v.features && v.features.websocket ? 'enabled' : 'not enabled'}` +
+      `, data entry ${v.features && v.features.entry ? 'enabled' : 'not enabled'}.`;
   } catch (e) {
     inst.textContent = 'The program does not answer at /api/version (' + e.message + '). The guide below still applies.';
     inst.className = 'warn';

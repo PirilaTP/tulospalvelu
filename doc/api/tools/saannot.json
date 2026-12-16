@@ -5,7 +5,8 @@
     "operation_text": ["summary", "description"],
     "roles": ["public", "commentator", "safety", "operations", "entry"],
     "error_response_required": true,
-    "error_response_exempt": ["getHealth"]
+    "error_response_exempt": ["getHealth"],
+    "feature_schema": "Features"
   },
   "asyncapi": {
     "operation_required": ["action", "channel", "messages"],

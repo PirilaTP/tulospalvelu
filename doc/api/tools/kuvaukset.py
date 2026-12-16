@@ -193,6 +193,8 @@ def lint(name, doc, rules, errors):
     r = rules[name]
     ids = {}
     if name == 'openapi':
+        features = ((((doc.get('components') or {}).get('schemas') or {}).get(r['feature_schema']) or {})
+                    .get('properties') or {})
         for p, item in (doc.get('paths') or {}).items():
             for method, op in item.items():
                 if method not in ('get', 'put', 'post', 'delete', 'patch', 'head', 'options'):
@@ -206,6 +208,11 @@ def lint(name, doc, rules, errors):
                 for role in op.get('x-roles') or []:
                     if role not in r['roles']:
                         errors.append('%s: unknown role %r in x-roles' % (where, role))
+                # x-feature (V-SPEC-4): a switch that /api/version reports in
+                # its features object.
+                feat = op.get('x-feature')
+                if feat is not None and feat not in features:
+                    errors.append('%s: x-feature %r is not a property of %s' % (where, feat, r['feature_schema']))
                 oid = op.get('operationId')
                 if oid:
                     if oid in ids:
@@ -327,6 +334,8 @@ def docs_page(openapi, asyncapi):
                 continue
             tag = (op.get('tags') or ['other'])[0]
             roles = ', '.join(op.get('x-roles') or []) or 'none'
+            if op.get('x-feature'):
+                roles += ' (feature %s)' % op['x-feature']
             groups.setdefault(tag, []).append(
                 '<tr><td class="m">%s</td><td class="m">%s</td><td>%s</td><td>%s</td></tr>'
                 % (method.upper(), escape(p), escape(roles), first_line(op)))

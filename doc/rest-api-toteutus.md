@@ -33,7 +33,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
-| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9); erä 6: viestin juoksijatiedot (13.10). |
+| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9); erä 6: viestin juoksijatiedot (13.10); erä 7: viimeistely, kahden ohjelman testi ja käyttöönotto-ohje (13.11). |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -4240,3 +4240,111 @@ Ei ajettu:
   cp1252-muotoa, joten UTF-8-rajat on testattu vain yksikkötesteissä;
 - `competitor_update`-tapahtumaa oikeassa ohjelmassa;
 - syöttöä kahden koneen välillä.
+
+### 13.11 Erä 7: viimeistely
+
+Tehty 2026-12-17 (laji A, haaran `feature/rest-api-phase5` työkopio). Erä ei muuttanut
+C++-koodia.
+
+**Kahden ohjelman testi (V-VKA-1–5, V-SYO-23).** Uusi `Tests/contract/run-replica.ps1` ja
+`replica.py` ajavat kaksi GUI-ohjelmaa samalla koneella. Ohjelmat ovat yhteydessä toisiinsa ohjelman
+omalla UDP-tiedonsiirrolla:
+
+| Ohjelma | API | `entry.source` | `laskenta.cfg` |
+|---|---|---|---|
+| pääkone | 8081 | `primary` | `KONE=PK`, `YHTEYS1=UDP:15911:127.0.0.1:15912` |
+| rajapintakone | 8080 | `replica` | `KONE=RK`, `YHTEYS1=UDP:15912:127.0.0.1:15911` |
+
+Testin vaiheet:
+
+1. **Molemmat käynnissä:** `ping` vastaa `connected: true`. Rajapintakoneella tehdyt sakko,
+   ei lähtenyt -merkintä ja viestissä juoksijan etunimi näkyvät pääkoneella, ja pääkoneella tehty
+   sakko näkyy rajapintakoneella. Audit-lokissa ovat syötöt.
+2. **Pääkone suljettu:** ensimmäinen syöttö otetaan vastaan ja jää jonoon. `max_stale_s` + 2
+   sekunnin kuluttua seuraava syöttö saa 503 `stale_replica`, `ping` vastaa `connected: false`,
+   eikä hylättyä arvoa tallennettu.
+3. **Pääkone käynnistetty uudelleen:** jonossa ollut syöttö tulee pääkoneelle, ja uusi syöttö
+   menee läpi.
+4. **Palautus:** muutokset palautetaan, ja palautus tarkistetaan molemmilla koneilla.
+
+Tulokset 2026-12-17 (viive tarkoittaa aikaa vastauksesta siihen, että muutos näkyy toisen
+koneen rajapinnassa; kysely 100 ms:n välein):
+
+| Kilpailu | Rajapinta → pää: sakko / DNS / juoksija | Pää → rajapinta | Jono perille uudelleenkäynnistyksen jälkeen | Tulos |
+|---|---|---|---|---|
+| HK | 117–142 / 126–141 ms / – | 119–142 ms | 1,3–1,4 s pääkoneen API:n vastattua | kaksi ajoa, ei epäonnistumisia |
+| Viesti | 118–126 / 16–117 / 328–365 ms | 117–140 ms | 1,3–1,4 s | kaksi kokonaista ajoa, ei epäonnistumisia; ensimmäinen ajo pysähtyi pääkoneen kyselyyn ennen kuin skripti vastasi siihen |
+
+Havainnot (laji A, ajettu):
+
+- Kun pääkone suljetaan eikä mitään ole jonossa, `ping` vastaa yhä `connected: true`. Tämä on
+  ratkaisun 151 mukaista, koska tiedonsiirrossa ei ole elonmerkkiä: pysähtynyt pääkone huomataan
+  vasta ensimmäisestä syötöstä, joka jää jonoon. Asia on kirjattu käyttöönotto-ohjeeseen.
+- Uudelleen käynnistyessään pääkone kysyy, säilytetäänkö sen oma lähetysjono (`COMFILE`, 1
+  lähetetty sanoma). Ohjelma pysähtyy kyselyyn, kunnes siihen vastataan. Testi vastaa kyllä, ja
+  ohje neuvoo samoin.
+
+**Kuvaukset (V-SPEC-4, V-VER-4).**
+- Syöttöoperaatioilla on nyt `x-feature: entry` ja WebSocket-päivityksellä `x-feature:
+  websocket`. Kenttä kertoo, mikä `/api/version`-vastauksen `features`-kenttä kytkee operaation.
+- `kuvaukset.py` hylkää arvon, joka ei ole `Features`-skeeman kenttä (sääntö `feature_schema`
+  tiedostossa `saannot.json`). Tarkistus on kokeiltu väärällä arvolla.
+- Ohjesivu `/api/docs` näyttää ominaisuuden roolien perässä.
+- OpenAPI-kuvauksen johdanto kattaa nyt vaiheet 3–5 sekä laajennukset `x-roles` ja `x-feature`.
+- AsyncAPI-kuvauksessa syötön tapahtumat (`status`, `start_change`, `penalty`,
+  `competitor_update`) olivat jo erien 2–6 jäljiltä.
+
+**Kehittäjäsivu `/developer` (V-PRX-19):**
+- uusi osio *Data entry*: ominaisuuden tila, avaimen toimintorajaus, `ping`, ETag ja `If-Match`
+  (milloin pakollinen), `changed`, 409 ja `force`, 422, 503 `stale_replica` ja `stage_mismatch`,
+  kuittauksen puuttuminen ja audit-loki;
+- roolin `entry` kuvaus ja virheluettelo päivitetty;
+- operaatiotaulukko näyttää ominaisuuden roolien perässä, ja sivun yläosa kertoo, onko syöttö
+  päällä.
+
+**Käyttöönotto-ohje (V-DOK-2), `doc/api/deploy/README.md`:**
+- uusi luku 8: asetukset, avaimet ja `entry_ops`, rajapintakoneen yhteysvaatimukset ja
+  syötön vastaanoton ehdot, pääkoneen pysähtyminen ja uudelleenkäynnistys, rajoitukset (ei
+  kuittausta; H-016 ja H-022 avoimia) sekä käyttöönoton tarkistukset;
+- vianetsintätaulukkoon neljä syötön riviä ja tarkistuslistaan syötön kohta.
+
+**CHANGELOG:** vaiheen 5 rivi päivämäärällä 2026-12-17. PR-numeron kohdalla on "—", koska PR:ää
+ei ole vielä avattu.
+
+Testit:
+
+| Testi | Tulos |
+|---|---|
+| REST, g++ kolmella tavalla | 316/316 |
+| REST, MSVC | 337/337 |
+| Kuvaukset (`kuvaukset.py tuota`, `tarkista`) | OK |
+| GUI-käännös (bcc32), HkKisaWin ja ViestiWin | onnistui, ei varoituksia |
+| Sopimustesti HK, suoraan / Caddyn kautta | 109 / 111 pyyntöä, 45 operaatiota, ei epäonnistumisia; suoraan 1 varoitus (kortti) |
+| Sopimustesti viesti, suoraan / Caddyn kautta | 122 / 124 pyyntöä, 51 operaatiota, ei epäonnistumisia; suoraan 1 varoitus (kortti) |
+| Kahden ohjelman testi, HK ja viesti | läpi |
+| `paketoi.py tarkista` | OK |
+| `e2e.py` (Caddy ja selain) | 76/76 |
+
+Ei ajettu:
+- kahta fyysistä konetta verkon yli;
+- TCP-yhteyttä rajapintakoneen ja pääkoneen välillä. V-VKA-5:n mukaan `features` ei ilmoita
+  TCP:tä, ennen kuin se on testattu.
+- `stage_mismatch`-tapausta oikealla yhteydellä;
+- samanaikaista muutosta samaan tietueeseen kummallakin koneella (H-016, jäännösriski);
+- ohjelman käyttöohjeen lukua `docs-site`-sivustolle (V-DOK-1). Sitä ei ole tehty millekään
+  vaiheelle; ks. ratkaisu 184.
+
+Omat ratkaisut, jotka omistajan pitää vahvistaa:
+
+182. **Kahden koneen ajo tehdään kahdella ohjelmalla samalla koneella.** Ohjelmat käyttävät samaa
+     UDP-tiedonsiirtoa kuin verkossa, ja ajo on toistettava ja skriptattu. Kahden fyysisen koneen
+     ajo jää kilpailua edeltävään tarkistukseen (käyttöönotto-ohjeen luku 8.3).
+183. **`x-feature` merkitään vain koko operaation kytkeville asetuksille** (`entry`,
+     `websocket`). PDF-muodon saatavuus (`features.documents.pdf`) koskee yhtä muotoparametria
+     eikä koko operaatiota, joten sitä ei merkitä.
+184. **Käyttöohjeen luku (V-DOK-1, `docs-site`) jätetään omaksi työkseen.** Rajapinnan
+     käyttäjäohjeet ovat nyt kehittäjäsivulla, ohjesivulla ja käyttöönotto-ohjeessa. Käyttöohjeen
+     luku kattaisi kaikki viisi vaihetta, joten se kannattaa kirjoittaa yhdellä kertaa vaiheiden
+     yhdistämisen jälkeen.
+185. **CHANGELOG-rivin numero ja päivämäärä täydennetään, kun PR avataan tai yhdistetään**,
+     kuten vaiheissa 1–3.

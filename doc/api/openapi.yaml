@@ -3,16 +3,22 @@ info:
   title: tulospalvelu REST API
   version: 1.0.0
   description: |
-    Read interface of HkKisaWin (individual competition) and ViestiWin
-    (relay) for the commentator information system (CIS), the safety
-    situation picture and other clients. Requirements:
+    Interface of HkKisaWin (individual competition) and ViestiWin (relay)
+    for the commentator information system (CIS), the safety situation
+    picture, result lists, data entry and other clients. Requirements:
     doc/rest-api-vaatimukset.md. This file is the single source of the
     description (V-SPEC-2); the JSON form is generated from it.
 
     Phase 1 covers the foundation: version, health, descriptions,
     competition, classes, split points, controls and status. Phase 2 adds
-    standings, passings, competitors and teams from the
-    read models and the event log.
+    standings, passings, competitors and teams from the read models and the
+    event log, phase 3 the WebSocket and the safety picture, phase 4 the
+    result lists and phase 5 data entry.
+
+    Every operation lists the roles that may call it in x-roles. An
+    operation that the configuration can switch off names the switch in
+    x-feature; GET /api/version tells in features whether it is on
+    (V-SPEC-4, V-VER-4). Data entry is off unless entry.enabled is set.
 
     Clients must ignore unknown fields (V-VER-2). Fields that are not
     available are null (V-MAL-3). Times are milliseconds and display
@@ -561,6 +567,7 @@ paths:
         them. The key goes in the Authorization header or, from a browser, in ?key= (V-WS-2).
         The messages are described in /api/v1/asyncapi.json (V-WS-8).
       x-roles: [commentator]
+      x-feature: websocket
       parameters:
         - name: key
           in: query
@@ -1251,6 +1258,7 @@ paths:
         computer (K31). Contract of the DNS start app (K29): the body has kilpno, name, status,
         changed and message (Finnish).
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/EntryForce'
@@ -1286,6 +1294,7 @@ paths:
         it has (K27). Already open: 200 with changed false. Any other status: 409 state_conflict;
         force does not reopen a decided status. The same operation as POST .../open (V-SYO-2).
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/EntryForce'
@@ -1322,6 +1331,7 @@ paths:
         it has (K27). Already open: 200 with changed false. Any other status: 409 state_conflict;
         force does not reopen a decided status. The same operation as POST .../open (V-SYO-2).
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/EntryForce'
@@ -1359,6 +1369,7 @@ paths:
         (entry.enabled, entry.operations and the key's entry_ops); no link check and no audit
         entry. Not cached (no-store).
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
       responses:
@@ -1395,6 +1406,7 @@ paths:
         start set here. The start_change event then has previous_source api, and the audit log
         gets an entry with result overridden.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/EntryForce'
@@ -1444,6 +1456,7 @@ paths:
 
         A change of the card in the active stage gives a competitor_update event.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/EntryForce'
@@ -1481,6 +1494,7 @@ paths:
         PUT. Needs the rights of the penalties operation; no link check and no audit entry. Not
         cached (no-store). 422 penalties_not_used or unsupported_penalty_type as for PUT.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
       responses:
@@ -1507,6 +1521,7 @@ paths:
         The array has one item per shooting; null = not recorded yet. Needs the record's ETag
         in If-Match (428 without it). A change gives a penalty event.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/EntryForce'
@@ -1543,6 +1558,7 @@ paths:
         Sets the misses of shooting n; the other shootings stay. If-Match is optional (V-SYO-18):
         when given, a changed record gives 412. A change gives a penalty event.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/Shooting'
@@ -1585,6 +1601,7 @@ paths:
         changed and message (Finnish).
         A leg with several runners is answered 422 parallel_leg.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/Leg'
@@ -1623,6 +1640,7 @@ paths:
         force does not reopen a decided status. The same operation as POST .../open (V-SYO-2).
         A leg with several runners is answered 422 parallel_leg.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/Leg'
@@ -1662,6 +1680,7 @@ paths:
         force does not reopen a decided status. The same operation as POST .../open (V-SYO-2).
         A leg with several runners is answered 422 parallel_leg.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/Leg'
@@ -1706,6 +1725,7 @@ paths:
         stays and readout_kept is true). If-Match is optional (decision 164). The change gives a
         competitor_update event.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/Leg'
@@ -1744,6 +1764,7 @@ paths:
         PUT. Needs the rights of the penalties operation; no link check and no audit entry. Not
         cached (no-store). 422 penalties_not_used or unsupported_penalty_type as for PUT.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/Leg'
@@ -1771,6 +1792,7 @@ paths:
         The array has one item per shooting; null = not recorded yet. Needs the record's ETag
         in If-Match (428 without it). A change gives a penalty event.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/Leg'
@@ -1808,6 +1830,7 @@ paths:
         Sets the misses of shooting n; the other shootings stay. If-Match is optional (V-SYO-18):
         when given, a changed record gives 412. A change gives a penalty event.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/Leg'
@@ -1855,6 +1878,7 @@ paths:
         (V-SYO-20). If-Match is optional: when given, a changed record gives 412 (decision 177).
         A change gives a competitor_update event.
       x-roles: [entry]
+      x-feature: entry
       parameters:
         - $ref: '#/components/parameters/Bib'
         - $ref: '#/components/parameters/Leg'
@@ -1893,6 +1917,7 @@ paths:
         answer is 200 when the request itself was valid. The rights, the data and the link are
         checked once before the first entry. At most 500 entries.
       x-roles: [entry]
+      x-feature: entry
       requestBody:
         required: true
         content:

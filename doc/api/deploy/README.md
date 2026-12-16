@@ -184,6 +184,10 @@ tiedonsiirron UDP-portteja ole sallittu käyttäjäverkon liittymässä.
 | 429 | Avaimen pyyntöraja (`rate_limit`) ylittyi; ks. `Retry-After`. |
 | Tulosluettelo 503 `busy` tai `timeout` | Tulosluettelon muodostus kesti tai jono on täynnä; sovellukset yrittävät uudelleen. Raja `documents.timeout_s`. |
 | PDF 503 `pdf_unavailable` | Tulostinta `documents.pdf_printer` ei löytynyt ohjelman käynnistyessä (loki). |
+| Syöttö 403 `entry_disabled` | `entry enabled="no"` (oletus) `restapi.xml`:ssä (luku 8). |
+| Syöttö 403 `operation_not_allowed` | Toiminto puuttuu asetuksesta `entry operations` tai avaimen `entry_ops`-luettelosta. |
+| Syöttö 503 `stale_replica` | Rajapintakoneella ei ole toimivaa yhteyttä pääkoneeseen: yhteys puuttuu, pääkonetta ei ole vielä kuultu, tai lähteviä sanomia odottaa eikä pääkone ole vastannut `entry.max_stale_s` sekunnissa. Viesti kertoo yhteyden numeron. Tarkista pääkone ja `GET /api/v1/status/connections`. |
+| Syöttö 503 `stage_mismatch` | Pääkone on eri vaiheessa tai sillä on eri määrä tietueita kuin rajapintakoneella, tai ohjelma hylkäsi pääkoneen avaussanoman. Kopioi kilpailun tiedot pääkoneelta uudelleen. |
 | `/results/` 404 | `TULOSPALVELU_RESULTS_DIR` puuttuu tai osoittaa väärään hakemistoon, tai hakemistossa ei ole `index.html`:ää. |
 | Asiakkaan osoite lokissa on `127.0.0.1` | `trusted_proxies` ei sisällä Caddyn osoitetta. |
 
@@ -198,5 +202,80 @@ päädy kumpaankaan lokiin.
 - [ ] Caddy käynnistyy (myös palveluna koneen uudelleenkäynnistyksen jälkeen, jos sitä käytetään).
 - [ ] Palomuuritarkistus (luku 5) käyttäjäverkon koneelta.
 - [ ] Portaali, sovellukset ja `/results/` toimivat käyttäjäverkon koneelta.
+- [ ] Jos syöttö on käytössä (luku 8): jokaisella syöttöpisteellä oma avain ja vain sen toiminnot,
+      `GET /api/v1/ping` antaa `connected: true`, ja koesyöttö näkyy pääkoneella.
 - [ ] Kehittäjille: sopimustesti (`TPsource/V52/Tests/contract/`) ajaa jokaisen operaation
       ohjelmaa vastaan suoraan ja Caddyn kautta.
+
+## 8. Tietojen syöttö (vaihe 5)
+
+Rajapinnan kautta voi merkitä ei-lähteneet ja palauttaa avoimiksi, muuttaa lähtöajan (HK), vaihtaa
+kortin, kirjata ammunnan sakot sekä muuttaa viestin osuuden juoksijan nimen, seuran ja lisenssin.
+Muutos tehdään ohjelman omalla tallennuspolulla, kuten se olisi syötetty ohjelmaan, ja lähetetään
+muille koneille ohjelman tiedonsiirrolla. Syöttö on oletuksena pois päältä.
+
+### 8.1 Asetukset
+
+`restapi.xml`:n rivi `<entry ...>` (esimerkki tämän hakemiston tiedostossa):
+
+| Asetus | Oletus | Merkitys |
+|---|---|---|
+| `enabled` | `no` | `yes` ottaa syötön käyttöön. Muuten syöttöreitit vastaavat 403 `entry_disabled`. |
+| `source` | `replica` | `replica`: rajapintakone on pääkoneen kopio (suositus, luku 1). `primary`: rajapinta on itse pääkoneella, esimerkiksi pienessä kilpailussa, jossa on vain yksi kone. |
+| `operations` | kaikki | Sallitut toiminnot: `dns`, `start_time`, `badge`, `penalties`, `runner`. |
+| `max_stale_s` | `5` | Kuinka kauan pääkoneen vastausta odotetaan, kun lähteviä sanomia on jonossa (luku 8.2). |
+| `allow_force` | `no` | Saako jokin avain ohittaa tilatarkistuksen (`?force=true`). |
+| `audit_file`, `audit_max_bytes` | `restapi-audit.log`, 10 Mt | Audit-loki: jokainen syöttöpyyntö JSON-rivinä, yksi varatiedosto. |
+
+Avaimet: syöttöavaimella on rooli `entry`. Avaimen voi rajata toimintoihin määreellä
+`entry_ops`, esimerkiksi ampumapaikan avain:
+
+```xml
+<key client_id="ampumapaikka" description="Ampumapaikka" sha256="..." roles="entry" entry_ops="penalties"/>
+```
+
+`entry_force="yes"` antaa avaimelle oikeuden `?force=true`-ohitukseen, jos `allow_force="yes"`.
+Anna jokaiselle syöttöpisteelle oma avain: audit-loki kertoo avaimen `client_id`:n, ja avaimen voi
+poistaa muita koskematta.
+
+### 8.2 Rajapintakone (`source="replica"`)
+
+Rajapintakoneella on oltava `laskenta.cfg`:ssä tiedonsiirtoyhteys pääkoneeseen (`YHTEYSn`, UDP tai
+TCP), joka kuljettaa kaikki sanomat ja jonka kautta kone lähettää omat muutoksensa. Pelkkä XML-TCP,
+yleislähetys, loki tai tuonti ei riitä (V-VKA-5). Kilpailun tiedot kopioidaan pääkoneelta ennen
+käynnistystä, kuten muillekin työasemille.
+
+Rajapintakone ottaa syötön vastaan, kun:
+
+- yhteys on auki ja pääkone on kuultu ainakin kerran käynnistyksen jälkeen;
+- pääkoneen vaihe (HK) ja tietuemäärä ovat samat kuin rajapintakoneella (muuten 503
+  `stage_mismatch`);
+- jos lähteviä sanomia on jonossa, pääkone on vastannut viimeisen `max_stale_s` sekunnin aikana
+  (muuten 503 `stale_replica`).
+
+Ohjelman tiedonsiirrossa ei ole elonmerkkiä, joten hiljaisena hetkenä yhteys katsotaan toimivaksi.
+Jos pääkone on pysähtynyt, ensimmäinen syöttö menee vielä jonoon, ja seuraavat hylätään
+`max_stale_s` sekunnin kuluttua. Jonossa ollut syöttö lähtee, kun pääkone palaa. Pääkone kysyy
+käynnistyessään, säilytetäänkö sen oma lähetysjono (`COMFILE`); vastaa kyllä.
+
+`GET /api/v1/ping` kertoo syöttösovellukselle yhteyden tilan (`connected`), ja
+`GET /api/v1/status/connections` (rooli `operations`) näyttää yhteydet ja syyn.
+
+Tiedossa olevat rajoitukset:
+
+- Vastaus ei odota pääkoneen kuittausta: 200 tarkoittaa, että muutos on tallennettu
+  rajapintakoneelle ja lähetysjonoon (V-VKA-4 e).
+- Tiedonsiirrossa ei ole versiota eikä vertaa ja vaihda -toimintoa. Jos samaa tietuetta muutetaan
+  samaan aikaan pääkoneella, viimeksi perille tullut muutos voittaa (H-016, H-022, avoimia).
+  `If-Match` suojaa vain rajapintakoneen omaa kopiota.
+
+### 8.3 Käyttöönotto
+
+1. Aseta `<entry enabled="yes" .../>` ja syöttöavaimet, ja käynnistä ohjelma uudelleen.
+2. Tarkista `restapi.log`: rivit `config entry.enabled = yes`, `config entry.source = ...` ja
+   muut `config entry.*`-rivit kertovat asetukset.
+3. Tarkista syöttöavaimella `GET /api/v1/ping`: `{"ok": true, "connected": true}`.
+4. Tee koesyöttö (esimerkiksi ei-lähteneeksi merkintä ja sen palautus) ja tarkista, että se näkyy
+   pääkoneella ja audit-lokissa (`GET /api/v1/audit`).
+
+Kahden ohjelman testi samalla koneella: `TPsource/V52/Tests/contract/run-replica.ps1`.
