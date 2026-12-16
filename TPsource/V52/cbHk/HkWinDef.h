@@ -389,6 +389,19 @@ public:
 	int readParams(xml_node *node, int *inode, int nnode);
 };
 
+// Person database (Henkilotietokanta) window: which columns are shown. Index order is menu order,
+// except 9-12, which are Kv. id, Joukkue, Rankipisteet, Maksumerkinta (see haeParams).
+#define NTKSARAKE 16
+
+class tkantaIkkParamClass {
+public:
+	bool Sarake[NTKSARAKE];
+	tkantaIkkParamClass(void);
+	void operator=(tkantaIkkParamClass&);
+	int writeParams(TextFl *outfl, int level);
+	int readParams(xml_node *node, int *inode, int nnode);
+};
+
 extern statusIkkParamClass statusIkkParam;
 extern statusIkkParamClass statusIkkParam0;
 
