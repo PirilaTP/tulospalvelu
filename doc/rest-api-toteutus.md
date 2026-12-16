@@ -4334,7 +4334,7 @@ Ei ajettu:
 - ohjelman käyttöohjeen lukua `docs-site`-sivustolle (V-DOK-1). Sitä ei ole tehty millekään
   vaiheelle; ks. ratkaisu 184.
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-17:
 
 182. **Kahden koneen ajo tehdään kahdella ohjelmalla samalla koneella.** Ohjelmat käyttävät samaa
      UDP-tiedonsiirtoa kuin verkossa, ja ajo on toistettava ja skriptattu. Kahden fyysisen koneen
