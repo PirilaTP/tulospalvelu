@@ -27,6 +27,7 @@
 #include <Vcl.Grids.hpp>
 #include <Vcl.Menus.hpp>
 #include "HkDeclare.h"
+#include "HkWinDef.h"
 
 #define HT_FILECOLS 15
 
@@ -137,6 +138,9 @@ public:		// User declarations
 	__fastcall TFormTKanta(TComponent* Owner);
 	__fastcall ~TFormTKanta();
 	int __fastcall LueHenkilot(wchar_t *flName, bool NaytaDialogi);
+	tkantaIkkParamClass IkkParam;
+	void haeParams(void);
+	int applyParams(void);
 	int __fastcall EtsiHenkilo(int lisno);
 	void __fastcall Selaa(int haku);
 	int __fastcall NaytaHenkilot(wchar_t *ala, wchar_t *yla, wchar_t *etuala, wchar_t *etuyla, int badge);
