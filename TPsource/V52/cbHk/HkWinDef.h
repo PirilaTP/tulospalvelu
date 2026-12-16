@@ -117,7 +117,7 @@ static const System::Uitypes::TColor clVaaleanHarmaa = System::Uitypes::TColor(0
 #define WM_MYTIEDOT 		(WM_APP + 2216)
 #define WM_MYMSGDSPWARNMSG	(WM_APP + 2217)
 
-#define HT_GRIDCOLS 17
+#define HT_GRIDCOLS 18
 
 struct TMyMessage {
 	Cardinal Msg;
@@ -385,6 +385,19 @@ public:
 	int yhteysikkuna;
 	statusIkkParamClass(void);
 	void operator=(statusIkkParamClass&);
+	int writeParams(TextFl *outfl, int level);
+	int readParams(xml_node *node, int *inode, int nnode);
+};
+
+// Person database (Henkilotietokanta) window: which columns are shown. Index order is menu order,
+// except 9-12, which are Kv. id, Joukkue, Rankipisteet, Maksumerkinta (see haeParams).
+#define NTKSARAKE 16
+
+class tkantaIkkParamClass {
+public:
+	bool Sarake[NTKSARAKE];
+	tkantaIkkParamClass(void);
+	void operator=(tkantaIkkParamClass&);
 	int writeParams(TextFl *outfl, int level);
 	int readParams(xml_node *node, int *inode, int nnode);
 };

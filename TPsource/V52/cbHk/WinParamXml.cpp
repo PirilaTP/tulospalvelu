@@ -33,6 +33,7 @@
 #include "TapUnit2.h"
 #include "UnitEmit.h"
 #include "UnitIlm2.h"
+#include "UnitTKanta.h"
 #include "UnitStatus.h"
 #include "UnitAjanotto.h"
 #include "UnitAikavert.h"
@@ -40,14 +41,17 @@
 #include "UnitASakot.h"
 #include "UnitSakkoKierr.h"
 #include "UnitAmpPaikat.h"
+#include "UnitTarkMerk.h"
+#include "UnitKilpailijatiedot.h"
 
 extern TTilanneForm *TilFrm[NTILANNEFORM];
 extern TTapForm *FrmTap[NTAPFORM];
 extern TFormEmit *FormEmit;
 
-static wchar_t IkkLaji[13] = L"PTVENISARBCD", *IkkLajiSt[12] = {L"Pääkaavake", L"Tilanne", L"Tapahtumat",
+static wchar_t IkkLaji[16] = L"PTVENISARBCDHMK", *IkkLajiSt[15] = {L"Pääkaavake", L"Tilanne", L"Tapahtumat",
 	L"Emitluenta", L"Näytäluentatulos", L"Ilmoittautumiset", L"Status", L"Ajanotto", L"Aikavertailu",
-	L"AHSakot", L"AmpPaikat", L"SakkoKierr"};
+	L"AHSakot", L"AmpPaikat", L"SakkoKierr", L"Henkilotietokanta", L"Tarkastusmerkinnat",
+	L"Kilpailijatiedot"};
 static wchar_t *Pr[4] = {L"1", L"0,1", L"0,01", L"0,001"};
 wchar_t *XMLTabs[8] = {L"", L"\t", L"\t\t", L"\t\t\t", L"\t\t\t\t", L"\t\t\t\t\t", L"\t\t\t\t\t\t", L"\t\t\t\t\t\t\t"};
 
@@ -193,6 +197,22 @@ wchar_t *XMLTabs[8] = {L"", L"\t", L"\t\t", L"\t\t\t", L"\t\t\t\t", L"\t\t\t\t\t
 #define TAGLueVialliset 	310
 #define TAGEmitvaihtoVaiheille 311
 #define TAGVarit	 		312
+#define TAGTKId 		313
+#define TAGTKNimi 		314
+#define TAGTKSeura 		315
+#define TAGTKMaa 		316
+#define TAGTKSynt 		317
+#define TAGTKSukup 		318
+#define TAGTKSarja 		319
+#define TAGTKBib 		320
+#define TAGTKEmit 		321
+#define TAGTKKvid 		322
+#define TAGTKJoukkue 		323
+#define TAGTKRankip 		324
+#define TAGTKMaksu 		325
+#define TAGTKOsanot 		326
+#define TAGTKLisatieto 		327
+#define TAGTKYhdistys 		328
 
 static tagListTp IkkTags[] = {
 	{TAGIkkunat, L"Ikkunat"},
@@ -330,6 +350,22 @@ static tagListTp IkkTags[] = {
 	{TAGLueVialliset, L"LueVialliset"},
 	{TAGEmitvaihtoVaiheille, L"EmitvaihtoVaiheille"},
 	{TAGVarit, L"Varit"},
+	{TAGTKId, L"TKIdOn"},
+	{TAGTKNimi, L"TKNimiOn"},
+	{TAGTKSeura, L"TKSeuraOn"},
+	{TAGTKMaa, L"TKMaaOn"},
+	{TAGTKSynt, L"TKSyntOn"},
+	{TAGTKSukup, L"TKSukupOn"},
+	{TAGTKSarja, L"TKSarjaOn"},
+	{TAGTKBib, L"TKBibOn"},
+	{TAGTKEmit, L"TKEmitOn"},
+	{TAGTKKvid, L"TKKvidOn"},
+	{TAGTKJoukkue, L"TKJoukkueOn"},
+	{TAGTKRankip, L"TKRankipOn"},
+	{TAGTKMaksu, L"TKMaksuOn"},
+	{TAGTKOsanot, L"TKOsanotOn"},
+	{TAGTKLisatieto, L"TKLisatietoOn"},
+	{TAGTKYhdistys, L"TKYhdistysOn"},
 };
 
 static int nIkkTags = sizeof(IkkTags)/sizeof(IkkTags[0]);
@@ -362,6 +398,7 @@ void __fastcall TFormMain::TallennaikkunatClick(TObject *Sender)
 static int loadIkkuna(xml_node *node, int *inode, int nnode, wchar_t lj, int no)
 {
 	int er = 0, DepthIn, haara = 0, iassign = -1, val;
+	int savedHeight = 0;
 	TForm *Frm;
 
 	switch (lj) {
@@ -430,6 +467,20 @@ static int loadIkkuna(xml_node *node, int *inode, int nnode, wchar_t lj, int no)
 				FormSakkoKierr = new TFormSakkoKierr(FormMain);
 			Frm = FormSakkoKierr;
 			break;
+		case L'H':
+			Frm = FormTKanta;
+			break;
+		case L'M':
+			if (FormTarkMerk == NULL)
+				FormTarkMerk = new TFormTarkMerk(FormMain);
+			Frm = FormTarkMerk;
+			break;
+		case L'K':
+			if (FormKilpailijatiedot == NULL)
+				FormKilpailijatiedot = new TFormKilpailijatiedot(FormMain);
+			FormKilpailijatiedot->sallimuokkausvalinta = true;	// as when opened from the menu
+			Frm = FormKilpailijatiedot;
+			break;
 		default:
 			return(1);
 		}
@@ -457,6 +508,7 @@ static int loadIkkuna(xml_node *node, int *inode, int nnode, wchar_t lj, int no)
 				case TAGKorkeus :
 					node[*inode].gettext_int(&val);
 					Frm->Height = val;
+					savedHeight = val;
 					break;
 				case TAGIkkParam :
 					switch (lj) {
@@ -492,6 +544,11 @@ static int loadIkkuna(xml_node *node, int *inode, int nnode, wchar_t lj, int no)
 							FormNaytaTulos->IkkParam.readParams(node, inode, nnode);
 							FormNaytaTulos->applyParams();
 							break;
+						case L'H' :
+							FormTKanta->haeParams();
+							FormTKanta->IkkParam.readParams(node, inode, nnode);
+							FormTKanta->applyParams();
+							break;
 						}
 					break;
 				}
@@ -503,6 +560,10 @@ static int loadIkkuna(xml_node *node, int *inode, int nnode, wchar_t lj, int no)
 		}
 	if (!er) {
 		Frm->Show();
+		// The entry form (Ilmoittautumiset) recomputes its height while its parameters are applied
+		// and before the grid has a size, which left the competitor list out: restore the saved height
+		if (lj == L'I' && savedHeight > 0)
+			Frm->Height = savedHeight;
 		}
 	return(er);
 }
@@ -1317,6 +1378,91 @@ int statusIkkParamClass::readParams(xml_node *node, int *inode, int nnode)
 	return(0);
 }
 //---------------------------------------------------------------------------
+int tkantaIkkParamClass::readParams(xml_node *node, int *inode, int nnode)
+{
+	int val, DepthIn;
+
+	DepthIn = node[*inode].depth + 1;
+	for (++*inode; *inode <= nnode; (*inode)++) {
+		if (node[*inode].depth < DepthIn) {
+			--*inode;
+			break;
+			}
+		if (node[*inode].depth == DepthIn) {
+			switch(node[*inode].tagid) {
+				case TAGTKId:
+					node[*inode].gettext_int(&val);
+					Sarake[0] = (val != 0);
+					break;
+				case TAGTKNimi:
+					node[*inode].gettext_int(&val);
+					Sarake[1] = (val != 0);
+					break;
+				case TAGTKSeura:
+					node[*inode].gettext_int(&val);
+					Sarake[2] = (val != 0);
+					break;
+				case TAGTKMaa:
+					node[*inode].gettext_int(&val);
+					Sarake[3] = (val != 0);
+					break;
+				case TAGTKSynt:
+					node[*inode].gettext_int(&val);
+					Sarake[4] = (val != 0);
+					break;
+				case TAGTKSukup:
+					node[*inode].gettext_int(&val);
+					Sarake[5] = (val != 0);
+					break;
+				case TAGTKSarja:
+					node[*inode].gettext_int(&val);
+					Sarake[6] = (val != 0);
+					break;
+				case TAGTKBib:
+					node[*inode].gettext_int(&val);
+					Sarake[7] = (val != 0);
+					break;
+				case TAGTKEmit:
+					node[*inode].gettext_int(&val);
+					Sarake[8] = (val != 0);
+					break;
+				case TAGTKKvid:
+					node[*inode].gettext_int(&val);
+					Sarake[9] = (val != 0);
+					break;
+				case TAGTKJoukkue:
+					node[*inode].gettext_int(&val);
+					Sarake[10] = (val != 0);
+					break;
+				case TAGTKRankip:
+					node[*inode].gettext_int(&val);
+					Sarake[11] = (val != 0);
+					break;
+				case TAGTKMaksu:
+					node[*inode].gettext_int(&val);
+					Sarake[12] = (val != 0);
+					break;
+				case TAGTKOsanot:
+					node[*inode].gettext_int(&val);
+					Sarake[13] = (val != 0);
+					break;
+				case TAGTKLisatieto:
+					node[*inode].gettext_int(&val);
+					Sarake[14] = (val != 0);
+					break;
+				case TAGTKYhdistys:
+					node[*inode].gettext_int(&val);
+					Sarake[15] = (val != 0);
+					break;
+				}
+			}
+		if (node[*inode].depth == DepthIn + 1) {
+			continue;
+			}
+		}
+	return(0);
+}
+//---------------------------------------------------------------------------
 int emitIkkParamClass::readParams(xml_node *node, int *inode, int nnode)
 {
 	int er = 0, pos, i, j, val, haara, DepthIn;
@@ -1537,6 +1683,28 @@ void __fastcall TFormMain::TallennaIkkunat(UnicodeString FlNm)
 		if (FormSakkoKierr && FormSakkoKierr->Visible) {
 			tallfl->put_wtag(L"Ikkuna Laji=\"SakkoKierr\"", level++);
 			TallennaIkkunaYht(tallfl, FormSakkoKierr, level);
+			tallfl->put_wantitag(L"Ikkuna", --level);
+			}
+		// Add new window types after the existing ones: builds that do not know a
+		// section stop loading the window file at the first unknown section
+		// (loadIkkunat), so anything written after it would be lost there.
+		if (FormTKanta && FormTKanta->Visible) {
+			tallfl->put_wtag(L"Ikkuna Laji=\"Henkilotietokanta\"", level++);
+			TallennaIkkunaYht(tallfl, FormTKanta, level);
+			tallfl->put_wtag(L"IkkunaParametrit", level++);
+			FormTKanta->haeParams();
+			FormTKanta->IkkParam.writeParams(tallfl, level);
+			tallfl->put_wantitag(L"IkkunaParametrit", --level);
+			tallfl->put_wantitag(L"Ikkuna", --level);
+			}
+		if (FormTarkMerk && FormTarkMerk->Visible) {
+			tallfl->put_wtag(L"Ikkuna Laji=\"Tarkastusmerkinnat\"", level++);
+			TallennaIkkunaYht(tallfl, FormTarkMerk, level);
+			tallfl->put_wantitag(L"Ikkuna", --level);
+			}
+		if (FormKilpailijatiedot && FormKilpailijatiedot->Visible) {
+			tallfl->put_wtag(L"Ikkuna Laji=\"Kilpailijatiedot\"", level++);
+			TallennaIkkunaYht(tallfl, FormKilpailijatiedot, level);
 			tallfl->put_wantitag(L"Ikkuna", --level);
 			}
 		tallfl->put_wantitag(L"Ikkunat", --level);
@@ -1775,6 +1943,27 @@ int emitIkkParamClass::writeParams(TextFl *outfl, int level)
 	outfl->put_wxml_d(XMLhae_tagName(TAGVaadiToisto, IkkTags, nIkkTags), (int) VaadiToisto, level);
 	outfl->put_wxml_d(XMLhae_tagName(TAGLueVialliset, IkkTags, nIkkTags), (int) LueVialliset, level);
 	outfl->put_wxml_d(XMLhae_tagName(TAGEmitvaihtoVaiheille, IkkTags, nIkkTags), (int) EmitvaihtoVaiheille, level);
+	return(0);
+}
+//---------------------------------------------------------------------------
+int tkantaIkkParamClass::writeParams(TextFl *outfl, int level)
+{
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKId, IkkTags, nIkkTags), (int) Sarake[0], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKNimi, IkkTags, nIkkTags), (int) Sarake[1], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKSeura, IkkTags, nIkkTags), (int) Sarake[2], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKMaa, IkkTags, nIkkTags), (int) Sarake[3], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKSynt, IkkTags, nIkkTags), (int) Sarake[4], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKSukup, IkkTags, nIkkTags), (int) Sarake[5], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKSarja, IkkTags, nIkkTags), (int) Sarake[6], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKBib, IkkTags, nIkkTags), (int) Sarake[7], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKEmit, IkkTags, nIkkTags), (int) Sarake[8], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKKvid, IkkTags, nIkkTags), (int) Sarake[9], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKJoukkue, IkkTags, nIkkTags), (int) Sarake[10], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKRankip, IkkTags, nIkkTags), (int) Sarake[11], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKMaksu, IkkTags, nIkkTags), (int) Sarake[12], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKOsanot, IkkTags, nIkkTags), (int) Sarake[13], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKLisatieto, IkkTags, nIkkTags), (int) Sarake[14], level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGTKYhdistys, IkkTags, nIkkTags), (int) Sarake[15], level);
 	return(0);
 }
 //---------------------------------------------------------------------------

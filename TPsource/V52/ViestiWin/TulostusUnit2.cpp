@@ -306,6 +306,13 @@ void __fastcall TTulosteForm::ButtonTulostaClick(TObject *Sender)
 
 	if (KohdeIndex == 1 && tiedtyyppi[CBTiedLaji->ItemIndex] == L'X')
 		Options |= CBxmlStand->ItemIndex * 0x00200000;
+	// IOF XML 3.0 vaatii päivämäärän (Event/StartTime/Date ja ajat päivämäärineen)
+	if (KohdeIndex == 1 && tiedtyyppi[CBTiedLaji->ItemIndex] == L'X' && CBxmlStand->ItemIndex == 2 &&
+		DateNoTarkka(kilpparam.Date) <= 0) {
+		Application->MessageBoxW(L"Kilpailun päivämäärä puuttuu tai on virheellinen. IOF XML -tiedostoon"
+			L" tarvitaan päivämäärä: anna se kohdassa Kilpailumääritykset.", L"Virhe", MB_OK);
+		return;
+		}
 
 	if (TulYV->Checked) {
 		yhtveto(kohde[KohdeIndex],
