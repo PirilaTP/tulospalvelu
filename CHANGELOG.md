@@ -4,6 +4,7 @@ Muutoshistoria pääkehityshaaraan (main) tehdyistä committeista, uusin ensin.
 
 | Pvm | # | Muutos |
 | 2026-12-14 | #121 | HkKisaWin: *Tallenna ikkunat* tallentaa myös kaavakkeet *Henkilötietokanta* (näytettävine sarakkeineen), *Tarkastusmerkintöjen kirjaus* ja *Kilpailijatiedot*; ilmoittautumiskaavake ei enää avaudu uudelleen ilman kilpailijaluetteloa. Korjattu: nuolinäppäin tai kaksoisnapsautus tyhjässä henkilötietokantaluettelossa aiheutti *Access violation* -virheen; vaiheen ulkopuolisten sarjojen vakantit lisättiin henkilötietokantaan |
+| 2026-12-13 | #123 | HkKisaWin: csv-vientiin valinta *Kirjoita vakantit* (oletuksena ruksattu); ilman ruksia jätetään pois kilpailijat, jotka ovat vakantteja kaikissa siirrettävissä vaiheissa |
 | 2026-11-20 | #88 | emiTag-aseman koodi asetetaan automaattisesti käynnistyksessä (cfg SETECUCODE, SETECUCODEy) ja samalla asemalle asetetaan tietokoneen kellonaika; tulos pääikkunan viestikentässä |
 | 2026-10-02 | #82 | Osanottajat: valinnaiset Ennätys- ja Tavoite-sarakkeet (Kentät-valikko), vaihekohtaiset, oletuksena piilossa; muokattavissa F9-tilassa; lajittelu ennätyksen tai tavoitteen mukaan (puuttuvat viimeisiksi) |
 | 2026-10-12 | — | HkKisaWin: emit-väliaikatuloste: Rata-sarake näytetään vain, jos sarjan kilpailijat kiertävät eri ratoja (aiemmin aina, kun sarjan nimi ei ollut radan nimi). Muutos koskee myös vanhaa (ei-responsiivista) html- ja tekstitulostetta |
