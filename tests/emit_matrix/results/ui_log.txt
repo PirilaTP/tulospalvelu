@@ -1,0 +1,60 @@
+N01: transfer ok, card shown, result saved (no question)
+N02: queued behind N01 until import form closed, then shown, approved
+N03: question 'Puuttuvia rasteja' shown, answered No
+N04: question shown, answered No
+N05: error 'Kortin 970005 maaliaikaa ei pystytty maaraamaan' (finish time not determined, last control missing) then question shown, answered No
+N06: question shown, answered No
+N07: question 'Puuttuvia rasteja' shown (order error treated as missing), answered No
+N08: error 'maaliaikaa ei pystytty maaraamaan' (blank card), then question shown, answered No
+N09: error 'maaliaikaa ei pystytty maaraamaan' (other-course card), then question shown, answered No
+D01: card1 approved (no question); card2 (Badge2 registered) -> error 'Kortin 980010 kilpailijalla 3088 jo tarkastusmerkinta tai vastaavaa rataa ei loytynyt. Syota muokkauskaavakkeella oikea kilpailijanumero' (card 2 not merged)
+D01 aftermath: card 2 read onto a vacant place ('Kortti 980010 luettu jo kilpailijalle 3088. Kortti luettu vakanttipaikalle'), Emit-muutokset form opened by itself. D02 attempt aborted: file dialog cancelled then import form closed with no file loaded -> 'Access violation at address 74D5A148 in module BORUNDMM.DLL' (repeats on every Sulje click). Possibly tester-induced but reproducible.
+D02: NOT RUN in sequence (aborted, run later)
+D03: question Yes; banner 'Puuttuvat rastit taydennetty toisella kortilta - tulos OK.'
+D04: question Yes (banner in screenshot)
+D04 (card2 not registered): question Yes -> Emit-muutokset form 'Kortti 990013 ei ole rekisteroity... Tallenna: kortti liitetaan kilpailijalle ja puuttuvat rastit taydennetaan' (wait button 'Peru toisen kortin odotus' active) -> clicked Tallenna kilpailijan valinta -> banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). Puuttuvat rastit taydennetty', Tark.
+D05: question Yes (card2 registered, direct merge)
+D06 (card2 unregistered): question Yes -> Emit-muutokset -> Tallenna kilpailijan valinta
+D07 (card2 registered): question Yes
+D08 (card2 registered, no help): question Yes -> banner about no missing controls found on card 2 (no extra dialog)
+D09 (card2 unregistered, blank): question Yes -> Emit-muutokset -> Tallenna -> banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2)...' (card attached though it adds nothing), result still not approved
+D10 (card2 registered, other course): question Yes -> banner 'Toisella kortilla ei loytynyt puuttuvia rasteja.'
+D11 (same card read twice): question Yes -> banner 'Sama kortti luettu jo - ei kaytetty.' and the question appeared again; answered No
+D12 (card2 registered, wrong order 4,6,5): question Yes -> banner 'Toisella kortilla ei loytynyt puuttuvia rasteja.'
+D13 (card2 registered, complete): question Yes
+D13: banner 'Osa puuttuvista rasteista taydennetty toiselta kortilta, rasteja puuttuu...' (partial merge)
+D14 (card2 unregistered): question Yes -> Emit-muutokset -> Tallenna
+D14: banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). Osa puuttuvista rasteista...' (partial)
+D15 (card2 registered, has 3,7): question Yes
+D15: banner 'Toisella kortilla ei loytynyt puuttuvia rasteja.' (3,7 on card 2 not used)
+D16 (card2 unregistered, has 3): question Yes -> Emit-muutokset -> Tallenna
+D16: banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). Toiselta kortilta ei...' 
+D17 (card2 registered, has 1,2): question Yes
+D17: banner 'Toisella kortilla ei loytynyt puuttuvia rasteja.'
+D18 (swapped 4/5 on card1, card2 complete registered): question Yes
+D18: banner 'Puuttuvat rastit taydennetty toiselta kortilta - tulos OK.'
+D19 (card1 blank, card2 complete registered): error 'maaliaikaa ei pystytty maaraamaan' for card 1, then question Yes
+D19: banner 'Osa puuttuvista rasteista taydennetty toiselta kortilta, rasteja puuttu...' (partial)
+D20 (card1 blank, card2 1..5 unregistered): error 'maaliaikaa...' for card1, question Yes -> Emit-muutokset -> Tallenna
+D20: banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). Toiselta kortilta ei...'
+D21 (first control missing, card2 complete registered): question Yes
+D21: banner 'Puuttuvat rastit taydennetty toiselta kortilta - tulos OK.'
+D22 (last control missing, card2 complete unregistered): error 'maaliaikaa...' for card1, question Yes -> Emit-muutokset -> Tallenna
+D22: banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). Puuttuvat rastit ta...'
+D23 (clock D=0, card2 4,5,6 registered): question Yes
+D23: banner 'Puuttuvat rastit taydennetty toiselta kortilta - tulos OK.'
+D24 (clock +20000 s, card2 unregistered): question Yes -> Emit-muutokset -> Tallenna
+D24: banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). Puuttuvat rastit ta...'
+D25 (clock -500 s, card2 4,5,6 registered): question Yes
+D25: banner 'Puuttuvat rastit taydennetty toiselta kortilta - tulos OK.'
+D26 (card2 read 30 min later, unregistered): question Yes -> Emit-muutokset -> Tallenna
+D26: banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). Puuttuvat rastit ta...'
+D27 (controls 2,5,8 missing, card2 complete registered): question Yes
+D27: banner 'Osa puuttuvista rasteista taydennetty toiselta kortilta, rasteja puuttu...' (partial)
+D28 (card1 misses 3,7; card2 misses 1,5 registered): question Yes
+D28: banner 'Osa puuttuvista rasteista taydennetty toiselta kortilta, rasteja puuttu...' (partial)
+D29 (card1 misses 3, card2 misses 3, card2 unregistered): question Yes -> Emit-muutokset -> Tallenna
+D02 now: rows 12-13 (card1 approved, card2 blank unregistered)
+D29: banner 'Kortti liitetty kilpailijan toiseksi kortiksi (Badge2). Toiselta kortilta ei...'
+D02 (card1 approved, card2 blank unregistered): card1 ok; card2 -> 'Kortti luettu vakanttipaikalle' + Emit-muutokset form opened (closed with Sulje kaavake, pending vacant card cancelled)
+T1: not transferred (trailing record)
