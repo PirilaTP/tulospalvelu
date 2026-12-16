@@ -4173,7 +4173,7 @@ Tehty 2026-12-16 (laji A, haaran `feature/rest-api-phase5` työkopio).
 
 Mitään ei katkaista eikä muunneta hiljaa (V-SYO-20).
 
-Omat ratkaisut, jotka omistajan pitää vahvistaa:
+Omat ratkaisut, vahvistettu 2026-12-16:
 
 177. **`If-Match` on valinnainen**, kuten kortin vaihdossa (ratkaisu 164): kentät asetetaan
      sellaisinaan, eikä tietueen ETagia saa juoksijan `GET`-reitiltä. Annettu `If-Match`
