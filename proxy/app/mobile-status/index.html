@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f5fbf">
+<title>Competition status</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<!-- Example application of the tulospalvelu proxy (V-PRX-24). See /developer/#apps. -->
+<header>
+  <h1 id="title">Competition status</h1>
+  <p id="details" class="muted"></p>
+</header>
+
+<main>
+  <p id="message" class="message" hidden></p>
+
+  <form id="keyform" class="keyform" hidden>
+    <label for="key">API key (role commentator or operations)</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <button type="submit">Show</button>
+  </form>
+
+  <table id="classes" hidden>
+    <thead>
+      <tr><th>Class</th><th class="num">Open</th><th class="num">Finished</th></tr>
+    </thead>
+    <tbody></tbody>
+    <tfoot>
+      <tr><th>Total</th><th class="num" id="total-open"></th><th class="num" id="total-finished"></th></tr>
+    </tfoot>
+  </table>
+</main>
+
+<footer>
+  <p id="freshness" class="muted"></p>
+  <p class="muted">Finished = result, did not finish or disqualified. Open = registered and not yet
+  finished (did not start not counted). <a href="#" id="forget" hidden>Forget key</a></p>
+</footer>
+</body>
+</html>

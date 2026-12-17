@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tulospalvelu REST API</title>
+<style>body{font-family:system-ui,sans-serif;margin:1em;max-width:70em;color:#222}table{border-collapse:collapse;width:100%;margin-bottom:1.5em}th,td{border:1px solid #ccc;padding:.3em .5em;text-align:left;vertical-align:top}th{background:#eee}td.m{font-family:monospace;white-space:nowrap}p.d{color:#555;margin:.2em 0 .5em}</style></head><body>
+<h1>tulospalvelu REST API</h1>
+<p><!--tp:application-->, API 1.0.0</p>
+<p>Descriptions: <a href="/api/v1/openapi.json">OpenAPI (JSON)</a>, <a href="/api/v1/openapi.yaml">OpenAPI (YAML)</a>, <a href="/api/v1/asyncapi.json">AsyncAPI (JSON)</a>, <a href="/api/v1/asyncapi.yaml">AsyncAPI (YAML)</a>.</p>
+<p>Roles: the key needs one of the listed roles; "none" needs no key. A safety key also has the role commentator, and a commentator key the role public. A request without a key has the anonymous roles of the configuration.</p>
+<h2>Operations</h2>
+<h3>service</h3>
+<p class="d">Version, health and descriptions. Open without a key (V-VER-6).</p>
+<table><tr><th>Method</th><th>Path</th><th>Roles</th><th>Summary</th></tr>
+<tr><td class="m">GET</td><td class="m">/api</td><td>none</td><td>Links to the version, health, descriptions and WebSocket (V-SPEC-7).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/version</td><td>none</td><td>Service and API version, features of this instance (V-VER-1).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/health</td><td>none</td><td>Light health check for the reverse proxy and monitoring (V-VER-7).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/docs</td><td>none</td><td>Self-contained HTML page listing the operations (V-SPEC-6).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1</td><td>none</td><td>Same link list as /api (V-SPEC-7).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/version</td><td>none</td><td>Same as /api/version (V-VER-1).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/openapi.json</td><td>none</td><td>This description as JSON (V-SPEC-1).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/openapi.yaml</td><td>none</td><td>This description as YAML (V-SPEC-1).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/asyncapi.json</td><td>none</td><td>WebSocket description as JSON (V-SPEC-1).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/asyncapi.yaml</td><td>none</td><td>WebSocket description as YAML (V-SPEC-1).</td></tr>
+</table>
+<h3>competition</h3>
+<p class="d">Competition, classes and split points.</p>
+<table><tr><th>Method</th><th>Path</th><th>Roles</th><th>Summary</th></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/competition</td><td>public</td><td>Competition basics (V-KIL-1).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/classes</td><td>public</td><td>Classes and class combinations (V-KIL-2, V-KIL-3).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/classes/{class}/splits</td><td>public</td><td>Split points of a class in order, finish last (V-VAP-1..3, V-VAP-5).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/classes/{class}/legs/{leg}/splits</td><td>public</td><td>Split points of one relay leg (V-VAP-1, V-API-11). Relay only; 400 in an individual competition.</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/controls</td><td>public</td><td>Every control code used as a split point, with the classes and legs using it (V-VAP-4).</td></tr>
+</table>
+<h3>status</h3>
+<p class="d">Counts and connections (Seuranta / Status form).</p>
+<table><tr><th>Method</th><th>Path</th><th>Roles</th><th>Summary</th></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/status</td><td>commentator, operations</td><td>Totals and per-class counts (V-STA-1..3).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/status/connections</td><td>operations</td><td>Data transfer links of this instance (V-STA-4).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/status/api</td><td>operations</td><td>State of the API itself: response cache, read models, events (V-STA-5, V-VM-10).</td></tr>
+</table>
+<h3>results</h3>
+<p class="d">Standings and results built from the read models (phase 2).</p>
+<table><tr><th>Method</th><th>Path</th><th>Roles</th><th>Summary</th></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/classes/{class}/standings</td><td>public</td><td>Standings of a class at a point (V-SRJ-1..6).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/classes/{class}/legs/{leg}/standings</td><td>public</td><td>Standings of one relay leg (V-SRJ-1..6, V-API-11). Relay only; 400 in an individual competition.</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/controls/{code}/passings</td><td>commentator</td><td>Passings of a control, newest first (V-PST-1..5).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/competitors</td><td>commentator</td><td>Find competitors by id or name (V-KLP-3).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/competitors/{bib}</td><td>public</td><td>One competitor with every split, the result and the running state (V-KLP-1, V-KLP-2). Individual competition only.</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/teams/{bib}</td><td>public</td><td>A relay team with the result of every leg (V-KLP-1, V-API-11). Relay only.</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/teams/{bib}/legs/{leg}</td><td>public</td><td>One leg of a relay team with its splits (V-KLP-1, V-API-11). Relay only.</td></tr>
+</table>
+<h3>events</h3>
+<p class="d">Live events over a WebSocket (phase 3, AsyncAPI description).</p>
+<table><tr><th>Method</th><th>Path</th><th>Roles</th><th>Summary</th></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/ws</td><td>commentator</td><td>WebSocket for live events (V-WS-1..8): upgrade, then the messages of the AsyncAPI description.</td></tr>
+</table>
+<h3>safety</h3>
+<p class="d">Safety picture of the competitors in the forest (phase 3, role safety).</p>
+<table><tr><th>Method</th><th>Path</th><th>Roles</th><th>Summary</th></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/safety/summary</td><td>safety</td><td>Safety picture: counts in total, by class, course, start place and last control seen (V-TUR-1, V-TUR-6).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/safety/in-forest</td><td>safety</td><td>Competitors (relay runners) in the forest, with last seen, overdue and uncertain (V-TUR-2..4).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/safety/last-seen</td><td>safety</td><td>Number of competitors in the forest by the last control seen (V-TUR-6).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/safety/changeover</td><td>safety</td><td>Relay: estimate of runners in the changeover area (V-TUR-10..15).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/safety/history</td><td>safety</td><td>Number in the forest over time, from the first start to now (V-TUR-8).</td></tr>
+</table>
+<h3>documents</h3>
+<p class="d">Result lists made by the program&#x27;s print pipeline (phase 4, requirements 5.11).</p>
+<table><tr><th>Method</th><th>Path</th><th>Roles</th><th>Summary</th></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/results/classes/{class}.html</td><td>public</td><td>Result list of a class as HTML (V-TLS-1, V-TLS-20); relay: team results (V-TLS-11).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/results/classes/{class}/legs/{leg}.html</td><td>public</td><td>Relay: leg results of a class as HTML (V-TLS-11).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/results.html</td><td>public</td><td>Result lists of several classes in one HTML page (V-TLS-12, V-TLS-23).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/results/classes/{class}.json</td><td>public</td><td>Result list of a class as JSON (V-TLS-50); relay: team results (V-TLS-11).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/results/classes/{class}/legs/{leg}.json</td><td>public</td><td>Relay: leg results of a class as JSON (V-TLS-11, V-TLS-50).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/results.json</td><td>public</td><td>Result lists of several classes as JSON (V-TLS-12, V-TLS-50).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/results/classes/{class}.pdf</td><td>public</td><td>Result list of a class as PDF (V-TLS-30); relay: team results (V-TLS-11).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/results/classes/{class}/legs/{leg}.pdf</td><td>public</td><td>Relay: leg results of a class as PDF (V-TLS-11, V-TLS-30).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/results.pdf</td><td>public</td><td>Result lists of several classes as one PDF (V-TLS-12, V-TLS-30).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/results/iof.xml</td><td>public</td><td>IOF XML 3.0 ResultList of the whole competition (V-TLS-40 - V-TLS-45).</td></tr>
+</table>
+<h2>WebSocket messages</h2>
+<p>tulospalvelu WebSocket events: <code>/api/v1/ws</code>, AsyncAPI 1.0.0.</p>
+<table><tr><th>Message</th><th>Direction</th><th>Summary</th></tr>
+<tr><td class="m">hello</td><td>server to client</td><td>First server message after the upgrade (V-VER-5).</td></tr>
+<tr><td class="m">subscribe</td><td>client to server</td><td>Adds to the subscription (V-WS-3).</td></tr>
+<tr><td class="m">unsubscribe</td><td>client to server</td><td>Removes from the subscription; without lists ends it (V-WS-3).</td></tr>
+<tr><td class="m">ping</td><td>client to server</td><td>Application level ping; the server answers pong. WebSocket ping frames are answered too.</td></tr>
+<tr><td class="m">subscribed</td><td>server to client</td><td>The subscription after a subscribe.</td></tr>
+<tr><td class="m">unsubscribed</td><td>server to client</td><td>The subscription after an unsubscribe.</td></tr>
+<tr><td class="m">pong</td><td>server to client</td><td>Answer to ping.</td></tr>
+<tr><td class="m">passing</td><td>server to client</td><td>Split or finish time stored on this instance (V-PST-1, V-PST-5).</td></tr>
+<tr><td class="m">punch</td><td>server to client</td><td>Stored time at a split point with a code (V-WS-6), sent before the passing of the same save (V-WS-6a).</td></tr>
+<tr><td class="m">correction</td><td>server to client</td><td>An earlier time changed or was cleared (V-PST-9).</td></tr>
+<tr><td class="m">status</td><td>server to client</td><td>Status changed to or from an outcome (dnf, dsq, dns).</td></tr>
+<tr><td class="m">start_change</td><td>server to client</td><td>Start time set, changed or cleared.</td></tr>
+<tr><td class="m">penalty</td><td>server to client</td><td>Shooting penalties changed.</td></tr>
+<tr><td class="m">competitor_update</td><td>server to client</td><td>Name, club, class or card changed.</td></tr>
+<tr><td class="m">gap</td><td>server to client</td><td>Requested events are no longer buffered; reload the state over REST (V-WS-4).</td></tr>
+<tr><td class="m">error</td><td>server to client</td><td>A client message could not be used; the connection stays open.</td></tr>
+</table>
+</body></html>

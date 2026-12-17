@@ -105,7 +105,7 @@
 | [H-088](#h-088) | Hylkäysraportin tulostus: tulostimen avausvirhe jättää tulostuslukon päälle (HkKisaWin ja ViestiWin) | avoin | P3 | keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-089](#h-089) | HkMaali: ESC sivutetun luettelon kehotteessa vapauttaa kilpailijatietojen lukon kerran liikaa, ja lukon suoja voi mennä hetkeksi rikki | avoin | P3 | keskitaso | luettu koodista; riippumaton tarkastus vahvisti osittain |
 | [H-090](#h-090) | HK: kellosanoman käsittely jättää aikajonon lukon päälle asetuksella TUNNJONO, ja käsin kirjattavat ajat ja vaiheen vaihto estyvät | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
-| [H-091](#h-091) | Jos HkKisaWinissä on päällä jatkuva sivutuloste, tallennus ja tulostus voivat jäädä odottamaan toisiaan | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-091](#h-091) | Jos HkKisaWinissä on päällä jatkuva sivutuloste, tallennus ja tulostus voivat jäädä odottamaan toisiaan | korjattu | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-092](#h-092) | Emit-tiedon tallennus ja väliaikaraportin tulostus voivat jäädä odottamaan toisiaan, kun raportit tulostetaan automaattisesti | avoin | P3 | keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-093](#h-093) | Kun lokiyhteys katkeaa, HK-ohjelma voi kaatua tai jumiutua lokia kirjoittaessaan | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-094](#h-094) | Vaiheen vaihdon aikana lukijalta tullut merkki jää käsittelemättä, ja merkkijono voidaan vapauttaa kirjoituksen alta | avoin | P3 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
@@ -163,9 +163,9 @@
 | [H-146](#h-146) | Jos aikajonon (AJAT) rivin kirjoitus levylle epäonnistuu, rivi merkitään silti kirjoitetuksi ja levylle jää tyhjä aukko | avoin | P3 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-147](#h-147) | Tulos- ja automaattitiedoston kirjoitusvirhettä ei huomata, ja julkaistava tiedosto tyhjennetään ennen kirjoitusta, joten se voi jäädä tyhjäksi tai vajaaksi ilman ilmoitusta | avoin | P3 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-148](#h-148) | Viestissä uuden joukkueen lisäys voi levyn täyttyessä jättää joukkueen pois muistista ja tehdä KILP.DAT:sta käyttökelvottoman istunnon ajaksi | avoin | P4 | keskitaso | luettu koodista; riippumaton tarkastus vahvisti osittain |
-| [H-149](#h-149) | Viestiohjelman automaattinen HTML-tuloste kaataa konsoliohjelman jo ensimmäisellä kierroksella, kun automaattitulostus on päällä | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-149](#h-149) | Viestiohjelman automaattinen HTML-tuloste kaataa konsoliohjelman jo ensimmäisellä kierroksella, kun automaattitulostus on päällä | korjattu | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-150](#h-150) | HK:n automaattinen XML-vienti vuotaa tiedostovirran joka kierroksella, ja virtojen loppuessa C-kirjaston tiedostoavaukset epäonnistuvat | avoin | P2 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
-| [H-151](#h-151) | HK:n tiedostonsiirtosäie sulkee tulostekanavan jättäen osoitteen, ja seuraava automaattitulostus käyttää suljettua kanavaa | avoin | P2 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-151](#h-151) | HK:n tiedostonsiirtosäie sulkee tulostekanavan jättäen osoitteen, ja seuraava automaattitulostus käyttää suljettua kanavaa | korjattu | P2 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-152](#h-152) | Tuloskirjoittimen vaihto valikosta jättää automaattitulostuksen käyttämään suljettua tulostekanavaa | avoin | P3 | keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-153](#h-153) | Jos virheilmoituksen antanut työsäie pitää lukkoa, ilmoituksen valinta "Poistu ohjelmasta" jättää ohjelman jumiin eikä sulje sitä | avoin | P3 | keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-154](#h-154) | Yksi tulostinvirhe lopettaa myöhemmät tulostukset hiljaa, eikä mikään avaa tulostinta uudelleen | avoin | P4 | matala | luettu koodista ja riippumattomasti tarkastettu |
@@ -195,6 +195,7 @@
 | [H-178](#h-178) | Henkilötietokantaan lisättiin vakantteja (tyhjiä paikkoja), kun "Lisää kilpailijat tietokantaan" ajettiin | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-179](#h-179) | Henkilötietokanta-ikkunan sarakevalinnat eivät tallennu: esimerkiksi Yhdistys-sarake katoaa joka käynnistyksellä | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-180](#h-180) | Tyhjässä henkilötietokantaluettelossa nuolinäppäin tai kaksoisnapsautus antoi virheilmoituksen | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-182](#h-182) | IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia | korjattu | P4 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [T-001](#t-001) | Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot | avoin | - | keskitaso | - |
 | [T-002](#t-002) | Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen | avoin | - | keskitaso | - |
 | [T-003](#t-003) | Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä | avoin | - | keskitaso | - |
@@ -312,9 +313,9 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 
 ### Lähderevisio
 
-- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `f899080`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` d5ba58d9f40a; `riskiarvio.csv` d00db7da2d3c; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 6639d04dd02e; `korjauskokonaisuudet.csv` 8d6b4ac23ff2.
+- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `9dfc16a`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `69cd4e7`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 2e14ebd9e405; `riskiarvio.csv` 3d6ce251123c; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` f37145f9bb30; `korjauskokonaisuudet.csv` 6ebf1cbb61f8.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -16583,7 +16584,7 @@ Rekisteririvien tiiviste nyt: `4b050f52b712`.
 
 ## H-091 – Jos HkKisaWinissä on päällä jatkuva sivutuloste, tallennus ja tulostus voivat jäädä odottamaan toisiaan
 
-> **H-091** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
+> **H-091** · tila: **korjattu** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-5 Lukitusjärjestys ja estävät kutsut lukon alla (writeerror_w) (aalto 2).
@@ -16745,14 +16746,29 @@ on päätelty (riskiarvion todennuslaji: koe tai testikehys, mutta sykli on luet
   H-092:n ehtojen pitäisi toteutua yhtä aikaa; ei omaa rekisteririviä.
 - Q74 on ratkaistu; sen ratkaisu ei muuta tämän vian ehtoja.
 
-### 13. Miten vika on tarkoitus korjata
+### 13. Miten vika korjattiin
 
-`korjaussuunnitelma.md`, kokonaisuus KK-C13-5 (aalto 2), toinen PR: sivutuloste siirretään
-tallennuksen lukon ulkopuolelle. Testi on siirretty koeohjelma (H-091); hyväksymiskriteeri on, ettei
-kahden säikeen testissä synny lukkiutumista jatkuvalla sivutulosteella. Rakenteellinen osa
-myöhemmin: dokumentoitu lukitusjärjestys (kirjataan `saikeet-ja-lukot.md`:hen). Suunnitelma
-varoittaa, että lukitusjärjestyksen muutos voi siirtää lukkiutumisen toiseen kohtaan ja että
-muutos todennetaan GUI-ajolla ennen julkaisua. Havaintoon ei liity omistajan päätöstä (OP).
+Korjattu commitissa `a978cfd` REST-rajapinnan vaiheen 4 haarassa (`feature/rest-api-phase4`). Korjaus
+ei ole vielä julkaistussa versiossa. Se tehtiin ennen rajapinnan dokumenttityösäiettä, joka ottaa
+lukot järjestyksessä print → tall (`doc/rest-api-toteutus.md`, päätös 12.4/2).
+
+Korjaus noudattaa `korjaussuunnitelma.md`:n kokonaisuuden KK-C13-5 periaatetta: sivutuloste
+siirretään tallennuksen lukon ulkopuolelle. `lisaToimet` ei enää kutsu `sivuTuloste`a. Se laittaa
+tietueen jonoon (`sivuTulosteJonoon`, `Hk/HkTulostus.cpp`). Jonon purkaa oma säie, joka pitää vain
+`print_CriticalSection`ia, lukee tietueen uudelleen ja tulostaa sivun. Tallennus ei siis enää ota
+`print_CriticalSection`ia `tall_CriticalSection`in alla.
+
+Käyttäjälle muutos näkyy niin, että sivu voi tulostua hetken tallennuksen jälkeen, kun muu
+tulostus on ensin valmistunut. Ohjelman lopetuksessa jonoon jääneet sivut jäävät tulostamatta.
+
+Testi `Tests/core/HkSivuTulosteTests.cpp` (TpCoreHk, ajolistan tunniste H-091): toinen säie pitää
+`print_CriticalSection`ia, ja tallennus tehdään `tall_CriticalSection`in alla tilamuutoksella E →
+'-'. Tallennus valmistuu, ja jonoon tulee yksi sivu. Vanhalla kutsulla sama testi jää odottamaan
+lukkoa (tarkistettu). Kontrollissa tila ei muutu eikä jonoon tule mitään.
+
+Ei vielä tehty: suunnitelman vaatimaa GUI-ajoa oikealla kirjoittimella ei ole tehty.
+Lukitusjärjestystä ei ole vielä kirjattu `saikeet-ja-lukot.md`:hen (rakenteellinen osa).
+Havaintoon ei liity omistajan päätöstä (OP).
 
 ### 14. Tekniset tiedot ja lähteet
 
@@ -16761,7 +16777,7 @@ muutos todennetaan GUI-ajolla ennen julkaisua. Havaintoon ei liity omistajan pä
 | Tunnus | H-091 |
 | Rekisterin kuvaus | HK: lukitusjärjestys tall → print (`tallenna` → `lisaToimet` → `sivuTuloste`, kun "Jatkuva sivutuloste" on päällä ja tila muuttuu V/E → '-') vastaan print → tall (pääsäikeen `lahtoluettelo` "vain läsnä olevat", `LukumaaratTh`:n `autotulostus`); kaksi eri säiettä, ei yhteistä porttilukkoa → lukkiutuminen ajoituksesta riippuen / ABBA tall↔print with continuous page printing C-6 vaihe 2: molemmat reunat todennettu tuotantokoodissa (tall → print `tall_elahto` → `sivuTuloste`; print → tall `autotulostus` → `tulostasarja`); sykliä kahdella säikeellä ei ajettu; `lisaToimetOn` asetetaan vain GUI:ssa; vaiheen vaihdossa mahdollinen kolmen lukon ketju print → tall → emit → print (H-092) / step 2: both edges reproduced in production code |
 | Erä | C-6 |
-| Tila | avoin |
+| Tila | korjattu (korjaus: a978cfd; version: not released yet (branch feature/rest-api-phase4); test Tests/core/HkSivuTulosteTests.cpp (TpCoreHk)) |
 | Vakavuus (rekisteri) | korkea / high (HkKisaWin, asetus / option) |
 | Varmuus (rekisteri) | [todennettu] polut; [päätelty] ajoitus / timing |
 | Todennus (rekisteri) | riippumaton lähdetarkastus / independent source review (C-6); **reunat toistettu eristetyllä koeohjelmalla / edges reproduced with an isolated probe** (C-6 vaihe 2; MSVC-konsolikäännös, ei bcc32 / not bcc32) |
@@ -16778,7 +16794,7 @@ muutos todennetaan GUI-ajolla ennen julkaisua. Havaintoon ei liity omistajan pä
 | Liittyvät havainnot | H-092 |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkDat.cpp:784-786`, `:1373`; `Hk/HkTulostus.cpp:924-932`, `:985`, `:1004`, `:5850`; `cbTp/UnitSivuTuloste.cpp:92`; `Hk/HkIV.cpp:3031-3034`; `cbHk/HkKisaLahtLuet.cpp:584`, `:904`, `:381`; `cbHk/WinHk.cpp:1829` |
 
-Rekisteririvien tiiviste nyt: `7da48dba8082`.
+Rekisteririvien tiiviste nyt: `1021117fca02`.
 
 
 ---
@@ -27647,7 +27663,7 @@ Rekisteririvien tiiviste nyt: `49f1072576d3`.
 
 ## H-149 – Viestiohjelman automaattinen HTML-tuloste kaataa konsoliohjelman jo ensimmäisellä kierroksella, kun automaattitulostus on päällä
 
-> **H-149** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
+> **H-149** · tila: **korjattu** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-1 PRFILE-osoittimien elinkaari ja autofile-polku (aalto 1).
@@ -27802,15 +27818,36 @@ erillisessä konsolikokeessa toinen vapautus palasi hiljaa; ViestiWinin VCL-muis
 - ViestiLuenta: kellosilmukka kutsuu `autofile`a [luettu koodista K-vaiheessa, ei tarkastettu]; ajoa ei ole tehty.
 - Mitä käyttäjä näkee konsolissa kaatumisen hetkellä. Viestin XML-tiedoston vajaa sisältö on H-158.
 
-### 13. Miten vika on tarkoitus korjata
+### 13. Miten vika korjattiin
 
-`korjaussuunnitelma.md`, kokonaisuus KK-C9-1 (aalto 1), PR 1 (H-149): osoitin nollataan jokaisessa
-sulkevassa kutsupaikassa ja kaksoispoisto poistetaan; rakenteellinen muutos (`closeprfile` nollaa kutsujan
-osoittimen) tulee PR 4:ssä. Julkaistavien tiedostojen sisältö ei saa muuttua; FILETCP-lähetys ennallaan
-(Q93). Hyväksymiskriteerit: ASan-tapaukset eivät havaitse virhettä, tuotettu tiedosto on tavu tavulta sama
-(nyt kaatuvalle yhden tiedoston polulle vertailukohta on listatilan tuloste ja käsin tarkistettu sisältö)
-ja avoimien virtojen määrä ei kasva. Testit: C-9:n koeohjelmat ja ViestiWinin GUI-testi. Omistajan
-päätöksiä ei ole.
+Korjattu commitissa `6da83d3` REST-rajapinnan vaiheen 4 haarassa (`feature/rest-api-phase4`). Korjaus
+ei ole vielä julkaistussa versiossa. Se tehtiin, koska rajapinnan edustapalvelin jakaa automaattitulosteet
+käyttäjille (`doc/rest-api-toteutus.md` 12.12.3, V-PRX-6 b).
+
+Korjaus noudattaa `korjaussuunnitelma.md`:n kokonaisuuden KK-C9-1 ensimmäistä osaa: osoitin nollataan
+jokaisessa sulkevassa kohdassa, ja kaksoispoisto poistetaan (`Juk/VTulostus.cpp`, `autofile` ja
+`sendtcpfile`).
+- Yhden tiedoston tila ja tila T (a, b): haara ei enää kirjoita tiedoston loppua eikä sulje kanavaa. Loppu ja
+  sulkeminen (tai TCP-lähetys) tehdään kerran haaran jälkeen, kuten listatilassa.
+- Erilliset tiedostot ilman `AUTOFILE.LST`:ia (c): listaolion osoitin nollataan ensimmäisen poiston jälkeen.
+- Tila X (d): osoitin nollataan sulkemisen jälkeen.
+- N1: lähetyssäie nollaa osoittimen. Uusi lippu `afSending` kertoo lähetyksen olevan kesken, ja se korvaa
+  tarkistuksen, joka luki vapautettua muistia. Jos säikeen käynnistys epäonnistuu, kanava suljetaan heti.
+
+Käyttäjälle muutos näkyy niin, että automaattinen HTML-tulostus ei enää kaada ohjelmaa ja tiedosto päättyy
+kerran. Poikkeama suunnitelmasta (Q93): yhden tiedoston tila TCP-yhteyden kanssa lähettää nyt tiedoston,
+koska sulkeminen siirtyi yhteiseen loppuosaan. Aiemmin lähetys luki vapautettua muistia, joten toimivaa
+aiempaa käytöstä ei ollut (`doc/rest-api-toteutus.md`, ratkaisu 136).
+
+Testit `Tests/core/VTulostusTests.cpp` (TpCoreJuk, ajolistan tunnisteet `juk-af-*`): yhden tiedoston tila,
+tila T, erilliset tiedostot ilman listaa ja tila X kolmella kierroksella, TCP-yhteys ilman sokettia sekä
+listatila `sendtcpfile`n jälkeen. Korjaamattomalla koodilla (Release) kaikki kuusi epäonnistuvat, neljä keon
+korruptioon (`0xC0000374`). Testit ovat ajolistassa myös ASan-ohjelmalle.
+
+Ei vielä tehty: ASan-ajoa ei ole tehty (kehityskoneelta puuttui AddressSanitizer), eikä tiedoston sisältöä ole
+verrattu tavu tavulta vanhaan listatilan tulosteeseen. ViestiWinin GUI-testiä ei ole tehty. Rakenteellinen
+muutos (`closeprfile` nollaa kutsujan osoittimen, T-042) on tekemättä. Samassa funktiossa avoimina H-147 ja
+H-158. Omistajan päätöksiä ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
@@ -27819,7 +27856,7 @@ päätöksiä ei ole.
 | Tunnus | H-149 |
 | Rekisterin kuvaus | Viestin `autofile` H-tilassa ilman listatiedostoa (yhden tiedoston tila `yksihtml`; `startaf` asettaa sen puuttuvan `AUTOFILE.LST`:n vuoksi vain `FILETCP`-asetuksella, ks. C-9 vaihe 2): `closeprfile(aftulparam.lstf)` vapauttaa `PRFILE`n (`free(pf)`) nollaamatta osoitinta, sen jälkeen `htmlloppu(&aftulparam)` käyttää vapautettua rakennetta ja `closeprfile` (tai `sendtcpfile`-säie) vapauttaa sen uudelleen joka kierroksella; lisäksi `delete aflst` kahdesti, kun lista ei aukea / relay autofile use-after-free and double free every cycle **C-9 vaihe 2:** toistettu ASanilla (a–d); tavallinen konfiguraatio (`HTML=` tai GUI:n oletus "erilliset tiedostot") ilman `AUTOFILE.LST`:ia kulkee polkua (c), ja MSVC-Release päättyy `0xC0000374`:ään ensimmäisellä kierroksella TCP-yhteydestä riippumatta; listatila + mikä tahansa TCP-yhteys kaatuu toisella kierroksella (N1: `sendtcpfile` vapauttaa `lstf`:n, `:7131`, ja `:7262` vapauttaa sen uudelleen); yhden tiedoston tila TCP-yhteyden kanssa ei kaadu mutta lukee vapautettua muistia; ViestiWinin vaikutus mittaamatta / step 2: reproduced; the console relay programs crash at the first automatic HTML output in the common configuration Korjauskokonaisuus / fix package **KK-C9-1** (`PRFILE`-elinkaari, juurisyy / root cause **T-042**; H-149, H-151, H-152, H-158; `../virheenkasittely.md` 13.4). |
 | Erä | C-9 |
-| Tila | avoin |
+| Tila | korjattu (korjaus: 6da83d3; version: not released yet (branch feature/rest-api-phase4); test Tests/core/VTulostusTests.cpp (TpCoreJuk)) |
 | Vakavuus (rekisteri) | korkea / high |
 | Varmuus (rekisteri) | [todennettu] |
 | Todennus (rekisteri) | toistettu testikehyksessä / reproduced in test harness (C-9 vaihe 2, `../todisteet/c9/vaihe2/`); riippumaton lähdetarkastus / independent source review; Q91, Q93 |
@@ -27837,7 +27874,7 @@ päätöksiä ei ole.
 | Liittyvät havainnot | T-042 H-151 H-152 H-158 |
 | Lähdeviitteet (revisio 7aaca40, polut `TPsource/V52/`-hakemistosta) | `../todisteet/c9/osaE-tarkastus.md` uusi 1; `Juk/VTulostus.cpp:7036-7043`, `:7141-7164`, `:7200`, `:7295-7321`, `:7131`; `tputilv2/Wrttext.cpp:279-300`; `RADStudio10/ViestiWin.cbproj:134`; `Juk/VTulostus.cpp:7104-7133`, `:7260-7262`; `Juk/VInit.cpp:919-929`; `Tp/TpComY.cpp:1221-1222`; `../virheenkasittely.md` luku 12.1; `../todisteet/c9/vaihe2/tarkastus.md` |
 
-Rekisteririvien tiiviste nyt: `9691cf4eddd2`.
+Rekisteririvien tiiviste nyt: `9b192d94fc81`.
 
 
 ---
@@ -28011,7 +28048,7 @@ Rekisteririvien tiiviste nyt: `2de49139f1d9`.
 
 ## H-151 – HK:n tiedostonsiirtosäie sulkee tulostekanavan jättäen osoitteen, ja seuraava automaattitulostus käyttää suljettua kanavaa
 
-> **H-151** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: keskitaso
+> **H-151** · tila: **korjattu** · prioriteetti: **P2** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-1 PRFILE-osoittimien elinkaari ja autofile-polku (aalto 1).
@@ -28128,12 +28165,28 @@ riippumatta). Kaksoisvapautus sarjatilassa on vain koodista luettu. Riippumaton 
 - Release-ohjelman käytös ja bcc32-muistinhallinta (Q91, Q95 koskevat läheisiä vikoja).
 - Todellisen yhteyden kilpa: lähetyssäikeen vapautus ja pääsäikeen luku eivät ole synkronoidut.
 
-### 13. Miten vika on tarkoitus korjata
+### 13. Miten vika korjattiin
 
-`korjaussuunnitelma.md`, kokonaisuus KK-C9-1 (aalto 1), PR 2 (H-151 ja H-150): osoitin nollataan
-jokaisessa sulkevassa kutsupaikassa; kaksoispoisto poistetaan; rakenteellinen `closeprfile`-muutos PR 4:ssä.
-Yhteensopivuus: julkaistavien tiedostojen sisältö ei saa muuttua; FILETCP-lähetys ennallaan (Q93).
-Testit: C-9:n koeohjelmat. Omistajan päätöksiä ei ole.
+Korjattu commitissa `6da83d3` REST-rajapinnan vaiheen 4 haarassa (`feature/rest-api-phase4`). Korjaus
+ei ole vielä julkaistussa versiossa. Se tehtiin, koska rajapinnan edustapalvelin jakaa automaattitulosteet
+käyttäjille (`doc/rest-api-toteutus.md` 12.12.3, V-PRX-6 b).
+
+Korjaus noudattaa `korjaussuunnitelma.md`:n kokonaisuuden KK-C9-1 periaatetta (`Hk/HkTulostus.cpp`):
+- `sendtcpfile` nollaa `aftulparam.lstf`:n sulkemisen jälkeen.
+- Uusi lippu `afSending` kertoo lähetyksen olevan kesken. Se korvaa `autofile`n alun tarkistuksen, joka luki
+  vapautettua `PRFILE`a. Kierros palauttaa 1, kuten ennenkin, kun lähetys on kesken.
+- Jos `_beginthread` epäonnistuu, kanava suljetaan heti. Aiemmin jokainen myöhempi kierros palautti hiljaa 1.
+
+Julkaistavan tiedoston sisältö ja TCP-lähetys ovat ennallaan.
+
+Testi `Tests/core/HkAutofileTests.cpp` (TpCoreHk, ajolistan tunnisteet `hk-af-tcp` ja `hk-af-plain`): TCP-
+yhteydellä ilman sokettia kolme kierrosta palauttaa 0, säie nollaa osoittimen, ja seuraava kierros ajetaan.
+Korjaamattomalla koodilla testi epäonnistuu. Kontrollissa ilman TCP-yhteyttä kanava suljetaan joka
+kierroksella. Viestin vastaava kohta (H-149 N1) on testattu `VTulostusTests.cpp`:ssä.
+
+Ei vielä tehty: ASan-ajoa ei ole tehty (kehityskoneelta puuttui AddressSanitizer), eikä oikealla
+TCP-yhteydellä ole ajettu. H-150 (sama kokonaisuus, PR 2) on avoin. Rakenteellinen `closeprfile`-muutos
+(T-042) on tekemättä. Omistajan päätöksiä ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
@@ -28142,7 +28195,7 @@ Testit: C-9:n koeohjelmat. Omistajan päätöksiä ei ole.
 | Tunnus | H-151 |
 | Rekisterin kuvaus | `sendtcpfile`-säie sulkee `aftulparam.lstf`:n (`closeprfile`) mutta ei nollaa osoitinta; seuraava `autofile` lukee vapautettua muistia sisääntulotarkistuksessa ja H/M-sarjatilassa kutsuu `htmlloppu`a ja `closeprfile`a vapautetulle rakenteelle (kaksoisvapautus); jos `_beginthread` epäonnistuu, `autofile` palauttaa jatkossa hiljaa 1 / aftulparam.lstf dangling after the TCP send thread **C-9 vaihe 2:** toistettu ASanilla ilman verkkoa (`hComm` 0); mikä tahansa TCP-yhteys riittää (`Tp/TpComY.cpp:1221-1222`) / step 2: reproduced with ASan Korjauskokonaisuus / fix package **KK-C9-1** (`PRFILE`-elinkaari, juurisyy / root cause **T-042**; H-149, H-151, H-152, H-158; `../virheenkasittely.md` 13.4). |
 | Erä | C-9 |
-| Tila | avoin |
+| Tila | korjattu (korjaus: 6da83d3; version: not released yet (branch feature/rest-api-phase4); test Tests/core/HkAutofileTests.cpp (TpCoreHk) and VTulostusTests.cpp (TpCoreJuk)) |
 | Vakavuus (rekisteri) | keskitaso / medium |
 | Varmuus (rekisteri) | [todennettu] |
 | Todennus (rekisteri) | toistettu testikehyksessä / reproduced in test harness (C-9 vaihe 2, `../todisteet/c9/vaihe2/`); riippumaton lähdetarkastus / independent source review |
@@ -28159,7 +28212,7 @@ Testit: C-9:n koeohjelmat. Omistajan päätöksiä ei ole.
 | Liittyvät havainnot | T-042 H-149 H-152 H-158 |
 | Lähdeviitteet (revisio 7aaca40, polut `TPsource/V52/`-hakemistosta) | `../todisteet/c9/osaC-elinkaari.md` N-C2; `Hk/HkTulostus.cpp:7060`, `:7093`, `:7171-7174`, `:7272-7275`, `:7317-7340`; `../virheenkasittely.md` luku 12.5 |
 
-Rekisteririvien tiiviste nyt: `81fbb5609400`.
+Rekisteririvien tiiviste nyt: `edee187e2ad9`.
 
 
 ---
@@ -32978,6 +33031,156 @@ Rekisteririvien tiiviste nyt: `402315c98da1`.
 
 ---
 
+<a id="h-182"></a>
+
+## H-182 – IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia
+
+> **H-182** · tila: **korjattu** · prioriteetti: **P4** · tekninen vakavuus: matala
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
+> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-182 on korjattu ennen kirjausta (fc5a6b5); H-099 on kumottu eikä ole jäsen (aalto 0).
+
+### 1. Lyhyesti
+
+Kun ohjelma vei tulokset IOF XML 3.0 -muotoon ja radalle oli annettu nousu, nousu kirjoitettiin
+toiseksi pituudeksi eikä omaan nousukenttäänsä. Tiedosto ei siksi vastannut IOF XML 3.0 -skeemaa
+(vahvistettu skeemavalidoinnilla). Tiedoston vastaanottava palvelu voi hylätä tiedoston tai lukea
+nousun radan pituudeksi (mahdollinen, ei kokeiltu). Ohjelman omat tiedot ja tulokset eivät muuttuneet.
+Vika on korjattu.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Ohjelma kirjoittaa tulosluettelon IOF XML 3.0 -tiedostoon, jota tulospalvelut ja muut järjestelmät
+lukevat. Sarjan, kilpailijan tai viestin osuuden kohdalla kerrotaan rata: nimi, pituus ja nousu.
+
+### 3. Mikä menee vikaan
+
+IOF XML 3.0 -standardissa radalla on yksi pituus (`Length`) ja erillinen nousu (`Climb`). Vientikoodi
+kirjoitti nousun samalla nimellä kuin pituuden, joten radalla oli kaksi `Length`-elementtiä ja
+`Climb` puuttui. Standardin mukainen lukija hylkää tällaisen tiedoston; salliva lukija voi ottaa
+radan pituudeksi jälkimmäisen arvon, eli nousun.
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+Normaalikäytössä jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle on annettu nousu. HK:ssa vika
+koski sarjan ja kilpailijan rataa, viestissä osuuden rataa. Erityistä asetusta ei tarvittu.
+
+### 5. Mitä käyttäjä voi huomata
+
+Ohjelma ei ilmoita mitään. Vian huomaa, jos tiedosto tarkistetaan skeemaa vasten, jos vastaanottava
+palvelu hylkää tiedoston, tai jos radan pituus näkyy palvelussa väärin.
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tuloksiin ei ole vaikutusta: vika koski vain radan tietoja vientitiedostossa, ei laskettuja tuloksia. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Vienti kirjoittaa tiedoston; ajanottoon tai tallennukseen vika ei vaikuttanut. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei sovellu | Havainto koskee vientitiedostoa, ei leimausten vastaanottoa. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Ohjelman omat tiedot eivät muuttuneet; vain vientitiedoston sisältö oli väärä. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei vaikutusta (perusteltu) | Elementin nimi oli väärä; muistia tai osoittimia vika ei koskenut. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei sovellu | Havainto ei koske lukkoja. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | **Vahvistettu** | Ohjelma kirjoitti skeemaan sopimattoman tiedoston ilmoittamatta. IOF XML 3.0 -skeema hylkäsi ydintestien tulosteen. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Havainto koskee vientitiedostoa, ei työasemien välistä tiedonsiirtoa. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Havainto koskee vientitiedostoa, ei laitteita. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Mahdollinen | IOF XML 3.0 -tulostiedostossa oli kaksi Length-elementtiä, kun radalla oli nousu. Tiedoston vastaanottava palvelu voi hylätä sen tai lukea nousun radan pituudeksi; yksittäisten palvelujen käytöstä ei ole tietoa. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tietoturvavaikutusta ei ole. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | **Vahvistettu** | Ilmeni jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle oli annettu nousu; erityisasetusta ei tarvittu. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Vika ei vaatinut virhettä tai katkoa. |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Näkyy, jos tiedosto validoidaan skeemaa vasten tai jos vastaanottava palvelu hylkää sen; ohjelma ei ilmoita siitä. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton: radan nousun jättäminen pois olisi estänyt toisen Length-elementin. Tehoa ei ole kokeiltu. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Ohjelman tietoja ei menetetty; korjatulla versiolla tiedoston voi viedä uudelleen. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Tulosten julkaisu IOF XML 3.0 -tiedostona saattoi epäonnistua, tai palvelu saattoi näyttää radan
+pituudeksi nousun (mahdollinen). Ajanotto, tallennus ja ohjelman omat tulosteet toimivat normaalisti
+(vahvistettu: vika koski vain vientitiedoston elementin nimeä).
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** virhetilaa ei synny; vika on vientitiedostossa.
+- **Normaalin toiminnan palauttaminen:** ei tarvita.
+- **Tietojen palauttaminen:** ohjelman tiedot eivät muutu; korjatulla versiolla tiedoston voi viedä
+  uudelleen.
+- **Uusiutuminen:** korjaamattomassa versiossa jokaisessa viennissä, jossa radalla on nousu.
+- **Muut työasemat:** ei koske muita työasemia.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Perusteltu, testaamaton suositus] Korjaamattomassa versiossa radan nousun jättäminen tyhjäksi
+  estää toisen pituuden. Peruste: vientikoodi kirjoittaa nousun vain, kun se on annettu. Tehoa ei
+  ole kokeiltu.
+- [Todennettu toimintaohje] Tarkista vientitiedosto IOF XML 3.0 -skeemaa vasten ennen lähettämistä
+  (`Tests/iof/ValidateIof.java`); tarkistus löysi tämän vian.
+
+### 10. Tekninen juurisyy
+
+Vientifunktiot `xmlIOF30srjots` ja `xmlIOF30tulos` (`Hk/HkXml_IOF30.cpp`) sekä viestin
+`xmlIOF30tulos` (`Juk/VXml_IOF30.cpp`) kirjoittivat radan nousun `rt->nousu` tagilla `TAGLength`
+tagin `TAGClimb` sijaan, vaikka `Climb` oli jo tagitaulukossa. Yksittäinen virhe, ei yhteistä
+juurisyytä.
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: REST-rajapinnan vaiheen 4 ydintestit (`hk-doc-iof`, `juk-doc-iof`) kirjoittivat
+tulosluettelon ohjelman omilla vientifunktioilla, ja IOF XML 3.0 -skeema hylkäsi tulosteen kahden
+`Length`-elementin takia. (b) Käytännön seuraus: yhtään vastaanottavaa palvelua ei ole kokeiltu.
+
+### 12. Mitä ei vielä tiedetä
+
+Miten yksittäiset palvelut (esimerkiksi tulospalvelut, joihin tiedosto lähetetään) käsittelivät
+toisen pituuden; tätä ei ole selvitetty.
+
+### 13. Miten vika korjattiin
+
+Korjattu mainissa commitissa `fc5a6b5` (PR #94, IOF XML 3.0 -tuen jatko). Sama muutos tehtiin
+toisistaan riippumatta myös REST-rajapinnan vaiheen 4 haarassa (`33838a0`, `feature/rest-api-phase4`);
+haarojen yhdistyksessä muutokset kävivät yhteen, joten vaiheen 4 PR ei enää muuta tätä kohtaa mainiin
+nähden. Havainto kirjattiin alun perin numerolla 178, joka vaihdettiin, koska mainissa sama numero on
+henkilötietokannan vakanttien havainnolla (#121). Korjaus ei ole vielä julkaistussa versiossa. Vika löytyi ennen auditointirekisteriin kirjaamista, joten
+sillä ei ole korjauskokonaisuutta.
+
+Nousu kirjoitetaan nyt `Climb`-elementtiin kaikissa kolmessa kohdassa. Korjaus tehtiin itse
+vientifunktioihin, joten se koskee myös ohjelman omaa tiedostovientiä eikä vain rajapintaa
+(`doc/rest-api-toteutus.md` luku 12.10, ratkaisu 123).
+
+Testit: ydintestit `hk-doc-iof` ja `juk-doc-iof` (TpCoreHk, TpCoreJuk) vertaavat rajapinnan tulostetta
+näytteisiin `Tests/iof/hk_resultlist.xml` ja `juk_resultlist.xml`, ja `Tests/iof/ValidateIof.java`
+validoi näytteet IOF XML 3.0 -skeemaa vasten CI:ssä. Ohjelman omaa tiedostovientiä ei ole ajettu
+GUI-ohjelmassa.
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-182 |
+| Rekisterin kuvaus | IOF XML 3.0 -tulosvienti kirjoitti radan nousun toisena `Length`-elementtinä, koska `Climb`-elementtiä ei käytetty (HK: sarjan ja kilpailijan `Course`; viesti: osuuden `Course`). Skeema sallii yhden `Length`-elementin, joten tiedosto ei validoidu, ja lukija voi tulkita nousun radan pituudeksi. Löytyi REST-rajapinnan vaiheen 4 skeemavalidoinnissa / IOF XML 3.0 result export wrote the course climb as a second `Length` element; found by schema validation in REST API phase 4 |
+| Erä | REST |
+| Tila | korjattu (korjaus: fc5a6b5 (main, PR #94; the same change was made independently in 33838a0 on feature/rest-api-phase4); version: not released yet; test Tests/iof/ValidateIof.java (CI) and core tests hk-doc-iof, juk-doc-iof (TpCoreHk, TpCoreJuk)) |
+| Vakavuus (rekisteri) | matala / low |
+| Varmuus (rekisteri) | [todennettu] |
+| Todennus (rekisteri) | toistettu testikehyksessä / reproduced in test harness (IOF XML 3.0 -skeema hylkäsi ydintestien `hk-doc-iof` ja `juk-doc-iof` tulosteen, `Tests/iof/ValidateIof.java` / the schema rejected the core test output) |
+| Prioriteetti | P4 |
+| Riskiarvio | vakavuus matala; saavutettavuus normaalikaytto; todennus koe_tai_testikehys; tulokset ei; ajanotto ei; palautettavuus ei_sovellu; tietoturva ei |
+| Riskiarvion peruste | Schema-invalid IOF XML 3.0 result file whenever a course has a climb; an importing service may reject the file or read the climb as the course length; the program's own data is not affected. Found by schema validation in REST API phase 4 (batch 4), after the audit; fixed in the export functions, so the program's own file export is fixed too. |
+| Lähde (raportti) | `../../rest-api-toteutus.md` luku 12.10 |
+| Näytön laji | staattinen + testiajo: skeemavalidointi / static + test run: schema validation |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tiedosto) |
+| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-182 on korjattu ennen kirjausta (fc5a6b5); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio 9dfc16a, polut `TPsource/V52/`-hakemistosta) | `Hk/HkXml_IOF30.cpp:1021`, `:1101`; `Juk/VXml_IOF30.cpp:1084` |
+
+Rekisteririvien tiiviste nyt: `637752957eb2`.
+
+
+---
+
 <a id="t-001"></a>
 
 ## T-001 – Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot
@@ -33692,7 +33895,7 @@ Rekisteririvien tiiviste nyt: `9937df5ad978`.
 
 > **T-010** · tila: **korjattu** · vakavuus: matala
 > Ohjelmat: ei_tiedossa (ei tiedossa).
-> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-099 on kumottu eikä ole jäsen (aalto 0).
+> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-182 on korjattu ennen kirjausta (fc5a6b5); H-099 on kumottu eikä ole jäsen (aalto 0).
 
 ### 1. Mistä on kyse
 
@@ -33755,13 +33958,13 @@ dokumentaatiokorjaus; testiä ei ole. Commitin mukaan päivitettiin seuraavat:
 | Näytön laji | staattinen, lähdekoodi / static, source |
 | Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
 | Ohjelmat | ei_tiedossa (peruste: ei_tiedossa) |
-| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
+| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-182 on korjattu ennen kirjausta (fc5a6b5); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio c273b9f, polut `TPsource/V52/`-hakemistosta) | `c273b9f` |
 
-Rekisteririvien tiiviste nyt: `92bdb34fe332`.
+Rekisteririvien tiiviste nyt: `ef5a6401e50e`.
 
 
 ---

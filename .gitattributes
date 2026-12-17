@@ -1,0 +1,10 @@
+# Shell scripts are run by sh in Linux, WSL and CI; CRLF breaks them
+# ("set: Illegal option -"). Keep them LF in every checkout.
+*.sh text eol=lf
+# REST API descriptions: embedded byte for byte in the programs (Tp/RestApi.rc) and
+# compared with the generated JSON by doc/api/tools/kuvaukset.py; LF on every machine.
+doc/api/*.yaml text eol=lf
+doc/api/gen/*.json text eol=lf
+doc/api/gen/*.html text eol=lf
+# Proxy package (proxy/tools/paketoi.py): same bytes in the package on every platform.
+proxy/** text=auto eol=lf

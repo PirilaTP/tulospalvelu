@@ -21,7 +21,10 @@
 #pragma hdrstop
 #include <time.h>
 #include <algorithm>
+#include <vector>
 #include "HkDeclare.h"
+#include "PrintReadOnly.h"
+#include "DocSink.h"
 #include "HkMuotoilu.h"
 
 #ifndef _CONSOLE
@@ -921,6 +924,16 @@ wchar_t *kilptietue::strval(tulostusparamtp *tulprm, wchar_t *st, int len, int k
 	return(st);
 }
 
+// Holds print_CriticalSection for one page print and releases it also when
+// the print ends in an exception.
+struct SivuTulosteLukko {
+	SivuTulosteLukko() { EnterCriticalSection(&print_CriticalSection); }
+	~SivuTulosteLukko() { LeaveCriticalSection(&print_CriticalSection); }
+private:
+	SivuTulosteLukko(const SivuTulosteLukko &);
+	SivuTulosteLukko &operator=(const SivuTulosteLukko &);
+};
+
 void sivuTuloste(kilptietue *kilp)
 {
 	tulostusparamtp tulprm;
@@ -929,7 +942,7 @@ void sivuTuloste(kilptietue *kilp)
 	tulprm = sivutulostusparam;
 	if (tulprm.lstf == NULL || tulprm.printer != GDIPRINTER)
 		return;
-	EnterCriticalSection(&print_CriticalSection);
+	SivuTulosteLukko lukko;
 	initpage(&tulprm, NULL);
 	for (UINT i = 0; i < PageFieldCount; i++) {
 		if (PageField[i].len == 0)
@@ -961,7 +974,87 @@ void sivuTuloste(kilptietue *kilp)
 		}
 	endpage(&tulprm);
 	enddoc(&tulprm);
-	LeaveCriticalSection(&print_CriticalSection);
+}
+
+// H-091: the continuous page print (lisaToimet) is started from tallenna,
+// which holds tall_CriticalSection, while sivuTuloste takes
+// print_CriticalSection. The result list printing takes the locks in the
+// order print -> tall, so the two orders could deadlock. The records to
+// print are queued here, and one thread prints them holding only
+// print_CriticalSection. The record is read again when it is printed.
+static CRITICAL_SECTION sivuJonoCS;
+static HANDLE sivuJonoEvent = NULL;
+static std::vector<int> sivuJono;
+static volatile LONG sivuJonoTila = 0;     // 0 none, 1 starting, 2 running
+static volatile LONG sivuJonossa = 0;      // queued or being printed
+static volatile LONG sivuVirheita = 0;     // prints that threw
+
+void (*sivuTulosteTulostin)(kilptietue *kilp) = sivuTuloste;
+
+static void sivuTulosteTh(void *)
+{
+	for (;;) {
+		WaitForSingleObject(sivuJonoEvent, INFINITE);
+		for (;;) {
+			int d;
+			EnterCriticalSection(&sivuJonoCS);
+			if (sivuJono.empty()) {
+				LeaveCriticalSection(&sivuJonoCS);
+				break;
+				}
+			d = sivuJono.front();
+			sivuJono.erase(sivuJono.begin());
+			LeaveCriticalSection(&sivuJonoCS);
+			// print_CriticalSection first, so that sivuTuloste reads the
+			// printer settings under it. An exception loses this page only:
+			// the guard releases the lock and the thread goes on with the
+			// next record (an uncaught exception would end the program).
+			try {
+				SivuTulosteLukko lukko;
+				kilptietue kilp;
+				kilp.GETREC(d);
+				sivuTulosteTulostin(&kilp);
+			}
+			catch (...) {
+				InterlockedIncrement(&sivuVirheita);
+			}
+			InterlockedDecrement(&sivuJonossa);
+			}
+		}
+}
+
+static void sivuJonoAlusta(void)
+{
+	if (InterlockedCompareExchange(&sivuJonoTila, 1, 0) == 0) {
+		InitializeCriticalSection(&sivuJonoCS);
+		sivuJonoEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
+		_beginthread(sivuTulosteTh, 0, NULL);
+		InterlockedExchange(&sivuJonoTila, 2);
+		}
+	while (sivuJonoTila != 2)
+		Sleep(0);
+}
+
+// Queues record d for the page print. Does not take print_CriticalSection.
+void sivuTulosteJonoon(int d)
+{
+	sivuJonoAlusta();
+	InterlockedIncrement(&sivuJonossa);
+	EnterCriticalSection(&sivuJonoCS);
+	sivuJono.push_back(d);
+	LeaveCriticalSection(&sivuJonoCS);
+	SetEvent(sivuJonoEvent);
+}
+
+// Records queued or being printed.
+int sivuTulosteJonossa(void)
+{
+	return((int)sivuJonossa);
+}
+
+int sivuTulosteVirheita(void)
+{
+	return((int)sivuVirheita);
 }
 
 void autostatus(int kynnys, int korkein, wchar_t rajaus, int viimsija);
@@ -1212,6 +1305,11 @@ void sijat2(INT srj, bool tall, bool yhdarr)
 			  yhdsija[yhd - 1][piste][djj[i]] = sjj[i];
 			  }
 		  else if (sjj[i] != kilp.p_sija(piste)) {
+			  if (lukutila()) {
+				  // Read-only mode (V-TLS-2): keep the rank in memory only
+				  lukutilaSija(djj[i], piste, sjj[i]);
+				  continue;
+				  }
 			  kilp.set_sija(piste, sjj[i]);
 			  if (tall) {
 				  kilp.tallenna(djj[i], -1, 0, 0, 0);
@@ -1223,7 +1321,8 @@ void sijat2(INT srj, bool tall, bool yhdarr)
       }
    delete[] djj;
    delete[] sjj;
-   sjfl[srj] = FALSE;
+   if (!lukutila())
+	   sjfl[srj] = FALSE;
    }
 
 static void set_pos(tulostusparamtp *tulprm, INT pos, INT fill, INT dots)
@@ -4178,6 +4277,8 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 		wmemcpy(prs, st, wcslen(st));
 		}
 	bool resp = taulufl && html_resp(tulprm), sraTehty = false;
+	if (tulprm->docsink)
+		tulprm->docsink->rowBegin();
 
 	// Responsiivisessa tulosteessa seura näytetään kapealla näytöllä nimen alla
 	memset(sra, 0, sizeof(sra));
@@ -4288,6 +4389,8 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 			st[0] = 0;
 		else
 			kilp->strval(tulprm, st, htmlkenttapit(resp, id, fld->len), (pistefl == 2 && id == F_OSATLS) ? F_PIST : id, race, pst, sj1, opt);
+		if (tulprm->docsink)
+			tulprm->docsink->cell(i_knt, st);
 		if (taulufl) {
 /*			if (fld->oik)
 				wcscat(prs, L"<td align=right>");
@@ -4339,6 +4442,8 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 		}
 	else
 		wcscat(prs, L"</tr>\n");
+	if (tulprm->docsink)
+		tulprm->docsink->rowEnd();
 	if (tulprm->kohde == L'I')
 		tulprm->writeline(prs);
 	else
@@ -4694,8 +4799,9 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 // #endif // !MERI5
 
 #ifdef SEURATUL
-static INT onko_seura(INT srj, bool yhttul)
+static INT onko_seura(INT srj, bool yhttul, tulostusparamtp *tulprm)
    {
+	wchar_t (*srat)[LSEURA+1] = tulprm->docseurat ? tulprm->docseurat : seuranimi;   // API list (V-TLS-10) or the program's
    INT i, d, p = -1,lj = 0, lj1 = 0, retval = 0, lseura;
    wchar_t seura[LSEURA+2];
    kilptietue kilp;
@@ -4714,8 +4820,8 @@ static INT onko_seura(INT srj, bool yhttul)
 	  kilp.GETREC(d);
 	  wmemcpy(seura, kilp.seuratieto(0), lseura);
 	  seura[lseura] = 0;
-	  for (i = 0; seuranimi[i][0] && i < SEURALISTA; i++)
-		 if (wcscmpU(seuranimi[i], seura) == 0) {
+	  for (i = 0; srat[i][0] && i < SEURALISTA; i++)
+		 if (wcscmpU(srat[i], seura) == 0) {
 			 retval = 1;
 			 break;
 			}
@@ -4726,8 +4832,9 @@ static INT onko_seura(INT srj, bool yhttul)
    return(retval);
    }
 
-static INT onko_piiri(INT srj, bool yhttul)
+static INT onko_piiri(INT srj, bool yhttul, tulostusparamtp *tulprm)
    {
+	INT *piirit = tulprm->docpiirit ? tulprm->docpiirit : piirifl;
    INT d, p = -1,lj = 0, lj1 = 0, piiri, retval = 0;
    kilptietue kilp;
 
@@ -4744,7 +4851,7 @@ static INT onko_piiri(INT srj, bool yhttul)
 	  kilp.GETREC(d);
 	  piiri = kilp.piiri;
 	  if (piiri <= 0 || piiri > piiriluku) continue;
-	  if (piirifl[piiri-1]) {
+	  if (piirit[piiri-1]) {
 			 retval = 1;
 			 break;
 			}
@@ -4951,9 +5058,21 @@ static int tlsSeuraava(int *p, int *d, int ixjarj, int *srj, int piste, int *lj,
 	return(valmis);
 }
 
+// The columns of the HTML table for the structured copy (Tp/DocSink.h).
+static void docColumns(tulostusparamtp *tulprm)
+{
+	if (!tulprm->docsink || !tulprm->docsink->wantColumns())
+		return;
+	for (int i_knt = 0; i_knt < tulprm->n_aFlds; i_knt++)
+		tulprm->docsink->column(tulprm->aFld[i_knt].id, tulprm->aFld[i_knt].title, tulprm->aFld[i_knt].race,
+			tulprm->aFld[i_knt].point);
+}
+
 // Responsiivisen html-tulosteen sarjaotsikot (tulmuot.cssfl == CSS_RESP)
 static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 {
+	wchar_t (*srat)[LSEURA+1] = tulprm->docseurat ? tulprm->docseurat : seuranimi;   // API list (V-TLS-10) or the program's
+	INT *piirit = tulprm->docpiirit ? tulprm->docpiirit : piirifl;
 	int na, piste, lkmfl;
 	wchar_t prs[10000], stas[200], esc[600], id[100];
 	static const wchar_t *txts[2][10] = {{L"Piiri", L"Seura", L"Tilanne", L"Lähti", L"Keskeytti", L"Hylätty", L"Tls", L"Yht.", L"Sj.", L"Avoinna" },
@@ -4965,7 +5084,7 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 		if (tulprm->piiritulokset) {
 			swprintf(prs, sizeof(prs)/2, L"<p class=rajaus>%s:", txts[tulprm->language][0]);
 			for (int piiri = 0; piiri < piiriluku; piiri++) {
-				if (piirifl[piiri] && piirinimi[piiri][0] &&
+				if (piirit[piiri] && piirinimi[piiri][0] &&
 					wcslen(prs) + 6*wcslen(piirinimi[piiri]) < sizeof(prs)/2-10) {
 					wcscat(prs, L" ");
 					wcscat(prs, htmlesc(esc, piirinimi[piiri], sizeof(esc)/2));
@@ -4976,11 +5095,11 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 			}
 		else if (tulprm->seuratulokset) {
 			swprintf(prs, sizeof(prs)/2, L"<p class=rajaus>%s:", txts[tulprm->language][1]);
-			for (int is = 0; is < SEURALISTA && seuranimi[is][0]; is++) {
-				if (wcslen(prs) + 6*wcslen(seuranimi[is]) >= sizeof(prs)/2-10)
+			for (int is = 0; is < SEURALISTA && srat[is][0]; is++) {
+				if (wcslen(prs) + 6*wcslen(srat[is]) >= sizeof(prs)/2-10)
 					break;
 				wcscat(prs, is ? L", " : L" ");
-				wcscat(prs, htmlesc(esc, seuranimi[is], sizeof(esc)/2));
+				wcscat(prs, htmlesc(esc, srat[is], sizeof(esc)/2));
 				}
 			wcscat(prs, L"</p>\n");
 			tulprm->writehtml(prs);
@@ -4990,10 +5109,14 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 	swprintf(prs, sizeof(prs)/2, L"<section class=sarja id=\"%s\">\n<h3 class=sarjanimi>",
 		htmlid(id, Sarjat[*srj].sarjanimi, sizeof(id)/2));
 	wcscat(prs, htmlesc(esc, SarjaNimi(stas, sizeof(stas)/2, *srj, true, NULL), sizeof(esc)/2));
+	if (tulprm->docsink)
+		tulprm->docsink->classBegin(*srj, stas);
 	AlisarjaOts(stas, 80, tulprm);
 	if (wcslen(stas) > 0) {
 		wcscat(prs, L" - ");
 		wcscat(prs, htmlesc(esc, stas, sizeof(esc)/2));
+		if (tulprm->docsink)
+			tulprm->docsink->header("subclass", stas);
 		}
 #ifdef MAKI
 	if (!makitulokset)
@@ -5003,6 +5126,7 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 			(tulprm->tulmuot.matkafl == 2 || Sarjat[*srj].psarjanimi[0] == 0)) ||
 			piste > kilpparam.valuku) && Sarjat[*srj].matka[k_pv][0]) {
 			wcscat(prs, L"<span class=matka>");
+			size_t m0 = wcslen(prs);
 			if (k_pv == 1 && tulprm->yhttuljarj) {
 				wcscat(prs, Sarjat[*srj].matka[0]);
 				wcscat(prs, L" + ");
@@ -5024,13 +5148,18 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 					  }
 				 }
 			wcscat(prs, stas);
+			if (tulprm->docsink)
+				tulprm->docsink->header("distance", prs + m0);
 			wcscat(prs, L"</span>");
 			}
 		if (piste > 0 && piste <= kilpparam.valuku && Sarjat[*srj].va_matka[k_pv][piste-1]) {
 			wcscat(prs, L"<span class=matka>");
+			size_t m0 = wcslen(prs);
 			wcscat(prs, Sarjat[*srj].va_matka[k_pv][piste-1]);
 			if (Sarjat[*srj].va_matka[k_pv][piste-1][wcslen(Sarjat[*srj].va_matka[k_pv][piste-1])-1] <= L'9')
 				wcscat(prs, L" km");
+			if (tulprm->docsink)
+				tulprm->docsink->header("split_distance", prs + m0);
 			wcscat(prs, L"</span>");
 			}
 		}
@@ -5041,8 +5170,11 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 	lkmfl = tulprm->tulmuot.lkmfl && !tulprm->piilotatulos && !Sarjat[*srj].piilotatulos;
 	if (tulprm->tulostettava != L'P' && (na || lkmfl)) {
 		wcscpy(prs, L"<p class=sarjatiedot>");
-		if (na)
+		if (na) {
 			swprintf(prs+wcslen(prs), 100, L"%s %s", txts[tulprm->language][2], wkello());
+			if (tulprm->docsink)
+				tulprm->docsink->header("status_time", wkello());
+			}
 		if (lkmfl) {
 			swprintf(prs+wcslen(prs), 200, L"%s%s: %d, %s: %d, %s: %d", na ? L" &middot; " : L"",
 				txts[tulprm->language][3], ntulos[*srj][0]+nkesk[*srj]+nhyl[*srj],
@@ -5050,6 +5182,8 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 				txts[tulprm->language][5], nhyl[*srj]);
 			if (na)
 				swprintf(prs+wcslen(prs), 50, L", %s: %d", txts[tulprm->language][9], na);
+			if (tulprm->docsink)
+				tulprm->docsink->counts(ntulos[*srj][0]+nkesk[*srj]+nhyl[*srj], nkesk[*srj], nhyl[*srj], na ? na : -1);
 			}
 		wcscat(prs, L"</p>\n");
 		tulprm->writehtml(prs);
@@ -5086,12 +5220,15 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 			}
 		tulprm->writehtml(L"<tbody>\n");
 		}
+	docColumns(tulprm);
 	potsfl = FALSE;
 }
 
 //static void kirjhtmlotsikot(int *srj, int piste, int day, wchar_t cd)
 static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 {
+	wchar_t (*srat)[LSEURA+1] = tulprm->docseurat ? tulprm->docseurat : seuranimi;   // API list (V-TLS-10) or the program's
+	INT *piirit = tulprm->docpiirit ? tulprm->docpiirit : piirifl;
 	if (html_resp(tulprm)) {
 		kirjhtmlotsikot_resp(srj, tulprm);
 		return;
@@ -5108,7 +5245,7 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 		if (tulprm->piiritulokset) {
 			swprintf(prs, L"<P> %s : ", txts[tulprm->language][0]);
 			for (int piiri = 0; piiri < piiriluku; piiri++) {
-				if (piirifl[piiri] && piirinimi[piiri][0]) {
+				if (piirit[piiri] && piirinimi[piiri][0]) {
 					if (wcslen(prs) + wcslen(piirinimi[piiri]) < sizeof(prs)/2-6) {
 						wcscat(prs, L" ");
 						wcscat(prs, piirinimi[piiri]);
@@ -5121,14 +5258,14 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 // Seuraotsikot
 		else if (tulprm->seuratulokset) {
 			swprintf(prs, L"<P> %s : ", txts[tulprm->language][1]);
-			for (int is = 0; seuranimi[is][0] && is < SEURALISTA; is++) {
-				if (wcslen(prs) + wcslen(seuranimi[is]) >= sizeof(prs)/2-6) {
+			for (int is = 0; srat[is][0] && is < SEURALISTA; is++) {
+				if (wcslen(prs) + wcslen(srat[is]) >= sizeof(prs)/2-6) {
 					wcscat(prs, L",\n");
 					tulprm->writehtml(prs);
 					}
 				else
 					wcscat(prs, L", ");
-				wcscat(prs, seuranimi[is]);
+				wcscat(prs, srat[is]);
 				}
 			wcscat(prs, L"\n<p><p>");
 			tulprm->writehtml(prs);
@@ -5164,10 +5301,14 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 		tulprm->writehtml(L"<H3 class=sarjanimi>");
 		}
 	tulprm->writehtml(SarjaNimi(prs, sizeof(prs)/2, *srj, true, NULL));
+	if (tulprm->docsink)
+		tulprm->docsink->classBegin(*srj, prs);
 	AlisarjaOts(stas+3, 80, tulprm);
 	if (wcslen(stas+3) > 0) {
 		wmemcpy(stas, L" - ", 3);
 		tulprm->writehtml(stas);
+		if (tulprm->docsink)
+			tulprm->docsink->header("subclass", stas+3);
 		}
 #ifdef MAKI
 	if (makitulokset)
@@ -5178,10 +5319,13 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 		if (((piste == 0 && tulprm->tulmuot.matkafl &&
 			(tulprm->tulmuot.matkafl == 2 || Sarjat[*srj].psarjanimi[0] == 0)) ||
 			piste > kilpparam.valuku) && Sarjat[*srj].matka[k_pv][0]) {
+			wchar_t dist[120] = L"";
 			tulprm->writehtml(L" : ");
 			if (k_pv == 1 && tulprm->yhttuljarj) {
 				tulprm->writehtml(Sarjat[*srj].matka[0]);
 				tulprm->writehtml(L" + ");
+				wcsncpy(dist, Sarjat[*srj].matka[0], 40);
+				wcscat(dist, L" + ");
 				}
 			wcscpy(stas, Sarjat[*srj].matka[k_pv]);
 			if (stas[wcslen(stas)-1] <= L'9') {
@@ -5200,6 +5344,10 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 					  }
 				 }
 			tulprm->writehtml(stas);
+			if (tulprm->docsink) {
+				wcsncat(dist, stas, 70);
+				tulprm->docsink->header("distance", dist);
+				}
 			}
 
 		if (piste > 0 && piste <= kilpparam.valuku && Sarjat[*srj].va_matka[k_pv][piste-1]) {
@@ -5207,14 +5355,24 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 			tulprm->writehtml(Sarjat[*srj].va_matka[k_pv][piste-1]);
 			if (Sarjat[*srj].va_matka[k_pv][piste-1][wcslen(Sarjat[*srj].va_matka[k_pv][piste-1])-1] <= L'9')
 				tulprm->writehtml(L" km");
+			if (tulprm->docsink) {
+				wchar_t vd[60] = L"";
+				wcsncpy(vd, Sarjat[*srj].va_matka[k_pv][piste-1], 50);
+				if (vd[0] && vd[wcslen(vd)-1] <= L'9')
+					wcscat(vd, L" km");
+				tulprm->docsink->header("split_distance", vd);
+				}
 			}
 		tulprm->writehtml(L"</H3>\n");
 		}
 	na = n_avoin(*srj);
 	prs[0] = 0;
 	if (tulprm->tulostettava != L'P') {
-		if (na)
+		if (na) {
 			swprintf(prs, L"<p>%s %s</p>\n", txts[tulprm->language][2], wkello());
+			if (tulprm->docsink)
+				tulprm->docsink->header("status_time", wkello());
+			}
 		if (tulprm->tulmuot.lkmfl && !tulprm->piilotatulos && !Sarjat[*srj].piilotatulos) {
 			tulprm->writehtml(L"<p class=sarjatiedot>\n");
 			swprintf(prs+wcslen(prs), L" %s: %d, %s: %d, %s: %d",
@@ -5223,6 +5381,8 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 				txts[tulprm->language][5], nhyl[*srj]);
 			if (na)
 				swprintf(prs+wcslen(prs), L" %s: %d", txts[tulprm->language][9], na);
+			if (tulprm->docsink)
+				tulprm->docsink->counts(ntulos[*srj][0]+nkesk[*srj]+nhyl[*srj], nkesk[*srj], nhyl[*srj], na ? na : -1);
 			wcscat(prs, L"</p>\n");
 			}
 		wcscat(prs, L"\n");
@@ -5290,6 +5450,7 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 			tulprm->writehtml(prs);
 			}
 		}
+	docColumns(tulprm);
 	potsfl = FALSE;
 }
 
@@ -5356,6 +5517,8 @@ void kirjLoppu(tulostusparamtp *tulprm, int *l)
 static void kirjoitinpaaotsikot(int *l, int *sv, int tark_mat, int enssivu, wchar_t *snimi, tulostusparamtp *tulprm)
 // int enssivu, int piste, wchar_t ct, wchar_t *snimi, FldFrmtTp *fld, int nfld)
 {
+	wchar_t (*srat)[LSEURA+1] = tulprm->docseurat ? tulprm->docseurat : seuranimi;   // API list (V-TLS-10) or the program's
+	INT *piirit = tulprm->docpiirit ? tulprm->docpiirit : piirifl;
 	wchar_t prs[200];
 	int pos;
 	wchar_t *txts[MAXLANG][5] = {{L"Piiri", L"Seura", L"Tulostettu ", L"klo", L"Sivu  "},
@@ -5388,7 +5551,7 @@ static void kirjoitinpaaotsikot(int *l, int *sv, int tark_mat, int enssivu, wcha
 	if (tulprm->piiritulokset) {
 		swprintf(prs, L"  %s :", txts[tulprm->language][0]);
 		for (int piiri = 0; piiri < piiriluku; piiri++) {
-			if (piirifl[piiri] && piirinimi[piiri][0]) {
+			if (piirit[piiri] && piirinimi[piiri][0]) {
 				if (wcslen(prs) + wcslen(piirinimi[piiri]) >= 76) {
 					putfld(tulprm, prs, 0, wcslen(prs), 0, 0);
 					endline(tulprm, -1);
@@ -5408,8 +5571,8 @@ static void kirjoitinpaaotsikot(int *l, int *sv, int tark_mat, int enssivu, wcha
 // Seuraotsikot
 	else if (tulprm->seuratulokset) {
 		swprintf(prs, L"  %s :", txts[tulprm->language][1]);
-		for (int is = 0; seuranimi[is][0] && is < SEURALISTA; is++) {
-			wcscat(prs, seuranimi[is]);
+		for (int is = 0; srat[is][0] && is < SEURALISTA; is++) {
+			wcscat(prs, srat[is]);
 			wcscat(prs, L" ");
 			if (wcslen(prs) > 50) {
 				prs[51] = L'.';
@@ -5781,8 +5944,26 @@ static void kirjoitinsivuotsikot(int *l, int *srj, wchar_t *snimi, int tark_mat,
 //int tulostasarja(INT *srj, INT piste, wchar_t kohde, wchar_t ct, wchar_t cn,
 //	wchar_t cd, wchar_t cj, INT day, INT np, INT ixjarj, INT *l, INT *sv, INT autotl)
 
+static int tulostasarja0(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl);
+
+// With tulprm->vainluku the pipeline runs in read-only mode (V-TLS-2):
+// ranks are kept in a memory table of this thread, and no record is
+// saved, written to KILP.DAT or sent. Returns 0 without printing if
+// another thread is in read-only mode.
 int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 {
+	if (!tulprm->vainluku)
+		return(tulostasarja0(srj, tulprm, l, sv, autotl));
+	tp::PrintReadOnlyScope lt(printReadOnly, GetCurrentThreadId());
+	if (!lt.ok())
+		return(0);
+	return(tulostasarja0(srj, tulprm, l, sv, autotl));
+}
+
+static int tulostasarja0(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
+{
+	wchar_t (*srat)[LSEURA+1] = tulprm->docseurat ? tulprm->docseurat : seuranimi;   // API list (V-TLS-10) or the program's
+	INT *piirit = tulprm->docpiirit ? tulprm->docpiirit : piirifl;
 	INT piste;
 	int kilpno;
 	wchar_t snimi[300];
@@ -5825,10 +6006,10 @@ int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 //#endif
 #ifndef MPA
 	if (tulprm->seuratulokset && !(tulprm->sj_raja && tulprm->karjet) &&
-		!onko_seura(*srj, tulprm->yhttuljarj))
+		!onko_seura(*srj, tulprm->yhttuljarj, tulprm))
 		return(0);
 	if (tulprm->piiritulokset && !(tulprm->sj_raja && tulprm->karjet) &&
-		!onko_piiri(*srj, tulprm->yhttuljarj))
+		!onko_piiri(*srj, tulprm->yhttuljarj, tulprm))
 		return(0);
 	if (tulprm->piiritulokset)
 		piirisj = tulprm->piirisijat;
@@ -6115,7 +6296,10 @@ int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 						tls0 = tls;
 						}
 					kilp.set_sija(piste, sj1);
-					kilp.PUTREC(d, 0);
+					if (lukutila())     // V-TLS-2: memory table only
+						lukutilaSija(d, piste, sj1);
+					else
+						kilp.PUTREC(d, 0);
 //                  }
 //               else sj1 = sj;
 					}
@@ -6155,7 +6339,7 @@ int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 				if (OnAlisarja(&kilp, tulprm) && ((!tulprm->seuratulokset && !tulprm->piiritulokset) ||
 					(sj1 > 0 && sj1 <= tulprm->sj_raja)
 					|| (tulprm->piiritulokset && kilp.piiri > 0 &&
-					kilp.piiri <= piiriluku && piirifl[kilp.piiri - 1]))) {
+					kilp.piiri <= piiriluku && piirit[kilp.piiri - 1]))) {
 //#if defined(UINTI) || defined(MERI5)
 					if (wcswcind(kilpparam.kilplaji, L"NP") < 0 || !tulera || (tulera == kilp.pv[k_pv].era && (kilp.p_aika(piste) || !kilp.hyv())))
 //#endif
@@ -6163,8 +6347,8 @@ int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 					}
 				else {
 					if (tulprm->seuratulokset) {
-						for (is = 0; seuranimi[is][0] && is < SEURALISTA; is++) {
-							if (!wcscmpU(seuranimi[is],
+						for (is = 0; srat[is][0] && is < SEURALISTA; is++) {
+							if (!wcscmpU(srat[is],
 								wcscpy(seura,kilp.seuratieto(0)))) {
 								tulosfl = 1;
 								break;
@@ -6252,7 +6436,7 @@ int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 			if (OnAlisarja(&kilp, tulprm) && ((!tulprm->seuratulokset && !tulprm->piiritulokset) ||
 				(sj > 0 && sj <= tulprm->sj_raja)
 				|| (tulprm->piiritulokset && kilp.piiri > 0 &&
-				 kilp.piiri <= piiriluku && piirifl[kilp.piiri - 1]))) {
+				 kilp.piiri <= piiriluku && piirit[kilp.piiri - 1]))) {
 //#if defined(UINTI) || defined(MERI5)
 				  if (wcswcind(kilpparam.kilplaji, L"NP") < 0 || !tulera || (tulera == kilp.pv[k_pv].era && (kilp.p_aika(piste) || !kilp.hyv())))
 //#endif
@@ -6260,8 +6444,8 @@ int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 				  }
 			else {
 				  if (tulprm->seuratulokset) {
-					 for (is = 0; seuranimi[is][0] && is < SEURALISTA; is++) {
-						if (!wcscmpU(seuranimi[is],
+					 for (is = 0; srat[is][0] && is < SEURALISTA; is++) {
+						if (!wcscmpU(srat[is],
 						   wcscpy(seura,kilp.seuratieto(0)))) {
 						   tulosfl = 1;
 						   break;
@@ -6358,12 +6542,12 @@ int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 			   if (OnAlisarja(&kilp, tulprm) && ((!tulprm->seuratulokset && !tulprm->piiritulokset) ||
 					(sj1 > 0 && sj1 <= tulprm->sj_raja)
 				  || (tulprm->piiritulokset && kilp.piiri > 0 &&
-					 kilp.piiri <= piiriluku && piirifl[kilp.piiri - 1])))
+					 kilp.piiri <= piiriluku && piirit[kilp.piiri - 1])))
 				  tulosfl = 1;
 			   else {
 				  if (tulprm->seuratulokset) {
-					 for (is = 0; seuranimi[is][0] && is < SEURALISTA; is++) {
-						if (!wcscmpU(seuranimi[is],
+					 for (is = 0; srat[is][0] && is < SEURALISTA; is++) {
+						if (!wcscmpU(srat[is],
 						   wcscpy(seura,kilp.seuratieto(0)))) {
 						   tulosfl = 1;
 						   break;
@@ -6445,7 +6629,7 @@ int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 			if (OnAlisarja(&kilp, tulprm) && ((!tulprm->seuratulokset && !tulprm->piiritulokset) ||
 				(sj1 > 0 && sj1 <= tulprm->sj_raja)
 			   || (tulprm->piiritulokset && kilp.piiri > 0 &&
-				  kilp.piiri <= piiriluku && piirifl[kilp.piiri - 1]))) {
+				  kilp.piiri <= piiriluku && piirit[kilp.piiri - 1]))) {
 //#if defined(UINTI) || defined(MERI5)
 			   if (wcswcind(kilpparam.kilplaji, L"NP") < 0 || !tulera || (tulera == kilp.pv[k_pv].era && (kilp.p_aika(piste) || !kilp.hyv())))
 //#endif
@@ -6453,8 +6637,8 @@ int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 			   }
 			else {
                if (tulprm->seuratulokset) {
-				  for (is = 0; seuranimi[is][0] && is < SEURALISTA; is++) {
-					 if (!wcscmpU(seuranimi[is],
+				  for (is = 0; srat[is][0] && is < SEURALISTA; is++) {
+					 if (!wcscmpU(srat[is],
 						wcscpy(seura,kilp.seuratieto(0)))) {
 						tulosfl = 1;
 						break;
@@ -6831,7 +7015,7 @@ void autoalku(wchar_t *koodit)
    autoruutu();
    }
 
-static int htmlalkufl;
+// htmlalkufl is a member of tulostusparamtp (review of PR #118, finding 1b).
 static wchar_t htmlIndexName[200];   // responsiivisen hakemistosivun nimi sarjakohtaisten sivujen paluulinkkiin
 
 // Responsiivisen html-sivun head-osa ilman loppumerkintää </head>: kieli, merkistö, viewport,
@@ -6902,7 +7086,7 @@ void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tul
 	TextFl *hfl;
 	wchar_t rivi[400], fnm[13] = L"HTMLALKY.TXT", defots[1] = L"";
 
-	htmlalkufl = 0;
+	tulprm->htmlalkufl = 0;
 	fnm[7] = tulprm->yksihtml ? L'Y' : L'M';
 	// Responsiivinen sivu tarvitsee oman head-osan (viewport, css, utf-8),
 	// joten HTMLALK?.TXT-tiedostoa ei silloin käytetä
@@ -6912,16 +7096,16 @@ void htmlalku(wchar_t *wtitle, wchar_t *wheader, int frame, tulostusparamtp *tul
 			while (!hfl->Feof()) {
 				if (hfl->ReadLine(rivi, 198) != NULL) {
 					tulprm->writehtml(rivi);
-					htmlalkufl = 1;
+					tulprm->htmlalkufl = 1;
 					}
 				}
 			}
 		delete hfl;
 		}
-	if (!htmlalkufl && html_resp(tulprm)) {
+	if (!tulprm->htmlalkufl && html_resp(tulprm)) {
 		htmlalku_resp(wtitle, wheader, frame, tulprm);
 		}
-	else if (!htmlalkufl) {
+	else if (!tulprm->htmlalkufl) {
 		tulprm->writehtml(L"<!DOCTYPE html>\n<html>");
 		if (tulprm->merkit == L'A')
 			tulprm->writehtml(L"<head><meta http-equiv=\"content-type\" content=\"text/html; charset=iso-8859-1\" />\n");
@@ -6959,7 +7143,7 @@ void htmlloppu(tulostusparamtp *tulprm)
    wchar_t rivi[200], fnm[13] = L"HTMLLOPY.TXT";
 
    fnm[7] = tulprm->yksihtml ? L'Y' : L'M';
-   if (htmlalkufl) {
+   if (tulprm->htmlalkufl) {
 		hfl = new TextFl(fnm, L"rt");
 		if (hfl->IsOpen()) {
 		  while (!hfl->Feof()) {
@@ -6970,9 +7154,9 @@ void htmlloppu(tulostusparamtp *tulprm)
 		  }
 	  delete hfl;
 	  }
-   if (!htmlalkufl)
+   if (!tulprm->htmlalkufl)
 	  tulprm->writehtml(L"</body>\n</html>\n");
-   htmlalkufl = 0;
+   tulprm->htmlalkufl = 0;
    }
 
 #ifdef AUTOFILE
@@ -7024,6 +7208,12 @@ void startaf(INT kysy)
 #endif
    }
 
+// Set while the sendtcpfile thread sends aftulparam.lstf and closes it. A
+// new autofile round waits until the thread has finished (returns 1). This
+// replaces the old entry check, which read the PRFILE after the thread had
+// freed it (H-151, H-149 N1).
+static volatile LONG afSending = 0;
+
 #if defined(TCPSIIRTO)
 #define TCPBUF 1000
 
@@ -7036,8 +7226,10 @@ void sendtcpfile(LPVOID lpCn)
 
    tulostusparamtp *tulprm = (tulostusparamtp *) lpCn;
 
-   if (!tulprm->lstf || tulprm->lstf->prno != -2 || tulprm->lstf->u.Fl == NULL)
+   if (!tulprm->lstf || tulprm->lstf->prno != -2 || tulprm->lstf->u.Fl == NULL) {
+	  InterlockedExchange(&afSending, 0);
 	  return;
+	  }
    af_tied = tulprm->lstf->u.Fl;
    EnterCriticalSection(&tcp_CriticalSection[fileyht]);
    af_tied->Rewind();
@@ -7058,7 +7250,9 @@ void sendtcpfile(LPVOID lpCn)
 		 }
 	  }
    closeprfile(tulprm->lstf);
+   tulprm->lstf = NULL;        // the next round must not use the freed PRFILE (H-151)
    LeaveCriticalSection(&tcp_CriticalSection[fileyht]);
+   InterlockedExchange(&afSending, 0);
 //   return(0);
    }
 #endif
@@ -7090,7 +7284,7 @@ int autofile(int kaikki)
 */
 	if (autofileparam.af_flag)
 		return(0);
-	if (aftulparam.lstf && aftulparam.lstf->prno == -2 && aftulparam.lstf->u.Fl)
+	if (afSending)              // the previous file is still being sent
 		return(1);
 	autofileparam.af_kaikki = kaikki != 0;
 #if defined(TCPSIIRTOxx)
@@ -7328,7 +7522,15 @@ int autofile(int kaikki)
 #if defined(TCPSIIRTO)
 	if (fileyht >= 0) {
 //      FiletcpThread = CreateThread(NULL, 0, sendtcpfile, 0, 0, &IDThread);
+		InterlockedExchange(&afSending, 1);
 		FiletcpThread = _beginthread(sendtcpfile, 40960, &aftulparam);
+		if (FiletcpThread == (HTHREAD) -1) {
+			// No thread: close the file here, otherwise every later round
+			// would return 1 (H-151).
+			closeprfile(aftulparam.lstf);
+			aftulparam.lstf = NULL;
+			InterlockedExchange(&afSending, 0);
+			}
 //	  LeaveCriticalSection(&tcp_CriticalSection[fileyht]);
 		}
 	else

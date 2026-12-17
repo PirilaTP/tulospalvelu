@@ -151,6 +151,12 @@ lukon tulostuksen ajaksi; valinta "Jatkuva sivutuloste" ottaa samat lukot tallen
 automaattitulostus, joten kaksi säiettä voi jäädä odottamaan toistensa lukkoa (H-091). Konsolin kehote
 ("Lopetetaanko automaattinen tulostus") odottaa näppäintä lukkojen ollessa varattuina (T-032).
 
+**Korjattu myöhemmin (H-091, `a978cfd`, haarassa `feature/rest-api-phase4`, ei vielä julkaistussa versiossa):** jatkuva sivutuloste ei enää
+tulosta tallennuksen sisällä. Tallennus vie tietueen jonoon (`sivuTulosteJonoon`, `Hk/HkTulostus.cpp`), ja oma
+säie tulostaa sivun hetken kuluttua pitäen vain `print`-lukkoa. Sivu tulostuu siis hieman tallennuksen jälkeen,
+ja ohjelman lopetuksessa jonoon jääneet sivut jäävät tulostamatta [todennettu: `doc/rest-api-toteutus.md` luku 12.6;
+rekisteri `riskiarvio.csv` H-091].
+
 ### 1.7 Automaattinen tiedostotulostus (`autofile`)
 
 `autofile` on ajastettu tehtävä, joka kirjoittaa sarjojen HTML-, mobiili-HTML- tai XML-tiedoston levylle.
@@ -224,7 +230,10 @@ Kaksi muuta TCP-pohjaista reittiä ovat:
   vapauttaa tulostekanavan lähetyksen jälkeen, mutta ohjelma ei nollaa osoitinta, joten seuraava automaattitulostus lukee
   vapautettua muistia (HK, H-151). Viestissä `fileyht`-muuttuja asetetaan jo ensimmäisestä TCP-yhteydestä
   riippumatta yhteyden tyypistä, ja saman osoittimen kaksoisvapautus tapahtuu kierroksella, jolla TCP-yhteys on auki
-  (H-149) [todennettu: vikakortit H-149, H-151; virheenkasittely.md luku 12.1].
+  (H-149) [todennettu: vikakortit H-149, H-151; virheenkasittely.md luku 12.1]. **Korjattu myöhemmin** (H-149 ja
+  H-151, `6da83d3`, haarassa `feature/rest-api-phase4`, ei vielä julkaistussa versiossa): lähetyssäie nollaa kanavan osoittimen, lippu `afSending`
+  kertoo lähetyksen olevan kesken, ja viestin `autofile` sulkee kanavan vain kerran [todennettu:
+  `doc/rest-api-toteutus.md` luku 12.12.3; rekisteri `riskiarvio.csv`].
 - **Reaaliaikainen XML-virta** (`YHTEYSy=TCPX...`, valinnat `XMLSARJA=`, `TCPTULOS=`, `TCPAUTOALKU`): jokainen tuloksen muutos
   lähtee XML-muotoisena ulkoiselle palvelulle; tämä on tiedonsiirtoyhteys, ja sen jono, uudelleenlähetys ja kuittaus on
   kuvattu luvussa 09. Yhteyden ensimmäisessä käytössä ohjelma ajaa automaattisen uusinnan (H-030).
@@ -321,6 +330,8 @@ osin (`rekisteri/tiedostot.csv`).
 H-149:n vaikutus on viestin konsoliohjelmissa (ViestiMaali, ViestiLuenta) ohjelman päättyminen ensimmäisellä automaattisella
 HTML-tulosteella, kun tiedosto on tilassa "erilliset ilman listatiedostoa", ja ViestiWinissä (bcc32) sama koodi ajetaan
 joka kierros, mutta vaikutusta ei ole mitattu (Q91) [todennettu: vikakortti H-149; virheenkasittely.md luku 12.1].
+H-149 ja H-151 on myöhemmin korjattu (`6da83d3`, haarassa `feature/rest-api-phase4`, ei vielä julkaistussa versiossa); taulukon rivi kuvaa
+auditoinnin aikaista tilaa. H-150 ja H-152 ovat yhä avoimia.
 
 ## 3. Asetukset ja käännösvalitsimet
 
@@ -364,11 +375,11 @@ käännösvalitsin; konsoliprojekteissa ei ole vastaavaa lähdettä [todennettu:
 |---|---|---|
 | Julkaistavan tiedoston kirjoitus epäonnistuu (levy täynnä, lukittu) | tiedosto jää tyhjäksi, osittaiseksi tai vanhaksi, ei ilmoitusta (H-147); `KOMENTO` ajetaan silti | [todennettu: virheenkasittely.md 12.4, 12.7] |
 | Lukija pitää tulostiedostoa auki | avaus epäonnistuu, kaksi ilmoitusta, vanha tiedosto säilyy; taustasäie odottaa `autotul`-lukon alla | [todennettu: virheenkasittely.md 12.4] |
-| Viestin automaattinen HTML, erilliset tiedostot ilman `AUTOFILE.LST` | konsoliohjelmat päättyvät ensimmäisellä kierroksella (H-149; MSVC Release testikehyksessä); ViestiWinissä vaikutus mittaamatta (Q91) | [todennettu: vikakortti H-149] |
-| Viestin automaattinen HTML, yksi tiedosto tai TCP-yhteys auki | kierroksella voi tapahtua vapautetun muistin luku tai kaksoisvapautus (H-149) | [todennettu: virheenkasittely.md 12.1] |
+| Viestin automaattinen HTML, erilliset tiedostot ilman `AUTOFILE.LST` | **korjattu myöhemmin** (`6da83d3`, ei vielä julkaistu); auditoinnin aikaan: konsoliohjelmat päättyvät ensimmäisellä kierroksella (H-149; MSVC Release testikehyksessä); ViestiWinissä vaikutus mittaamatta (Q91) | [todennettu: vikakortti H-149] |
+| Viestin automaattinen HTML, yksi tiedosto tai TCP-yhteys auki | **korjattu myöhemmin** (`6da83d3`, ei vielä julkaistu); auditoinnin aikaan: kierroksella voi tapahtua vapautetun muistin luku tai kaksoisvapautus (H-149) | [todennettu: virheenkasittely.md 12.1] |
 | Viestin automaattinen XML | vain loppuosa (H-158) | [todennettu: vikakortti H-158] |
 | HK:n automaattinen XML vaiheessa 2+ | vuoto jokaisella kierroksella; jos `AUTOFILE.LST` on olemassa, tiedostovirrat loppuvat (MSVC ≈ 508 kierroksen, bcc32 alle 45 kierroksen jälkeen oletusvälillä) ja kaikki muut tiedostoavaukset epäonnistuvat (H-150; seuraus GUI:ssa päätelty, Q95) | [todennettu: virheenkasittely.md 12.5] |
-| HK:n automaattitulostus TCP-lähetyksen jälkeen | lukee vapautettua muistia seuraavalla kierroksella; sarjakohtaisessa tilassa kaksoisvapautus (H-151); jos lähetyssäikeen käynnistys epäonnistuu, `autofile` palaa jatkossa hiljaa | [todennettu: vikakortti H-151] |
+| HK:n automaattitulostus TCP-lähetyksen jälkeen | **korjattu myöhemmin** (`6da83d3`, ei vielä julkaistu); auditoinnin aikaan: lukee vapautettua muistia seuraavalla kierroksella; sarjakohtaisessa tilassa kaksoisvapautus (H-151); jos lähetyssäikeen käynnistys epäonnistuu, `autofile` palaa jatkossa hiljaa | [todennettu: vikakortti H-151] |
 | Tuloskirjoittimen vaihto GUI:ssa kesken automaattitulostuksen | automaattitulostus käyttää vapautettua tulostekanavaa (H-152; ei toistettu) | [todennettu: vikakortti H-152] |
 | Viestin konsolin X)ML | tiedosto ilman XML-esittelyä ja juurielementtiä (H-172) | [todennettu: vikakortti H-172] |
 | SQL-virhe kirjoitussäikeessä | koko ohjelma päättyy (H-160); tietokoneen puskuroimattomat tiedostot (esim. emit-tiedosto) jäävät kirjoittamatta | [todennettu: vikakortti H-160] |
@@ -399,18 +410,19 @@ ajoittaa uuden yrityksen 50 sekunnin päähän [luettu käsikirjaa varten, ei ta
 | Tulostuskoodi: rivien muodostus (tulostasarja, puskurit ja osoittimet) | [H-076](../vikakortit/H/H-076.md) | avoin | P3 | Viestin osuussijoitusten laskenta ylittää varaamansa muistin XML-tulosteessa, kun joukkueilla on väliaikoja |
 | Tulostuskoodi: rivien muodostus (tulostasarja, puskurit ja osoittimet) | [H-130](../vikakortit/H/H-130.md) | avoin | P3 | Viestissä sarjaa vaihdettaessa joukkuemäärät jäävät vääriksi uudelleenkäynnistykseen asti |
 | Emit-osuustuloste HTML:nä (viesti, EmitHtmlOsuus) | [H-087](../vikakortit/H/H-087.md) | avoin | P2 | ViestiWin: emit-tietojen HTML-tulostus tiedostoon jättää tulostuslukot päälle, ja ohjelma jäätyy seuraavan emit-tiedon saapuessa |
+| XML-tulosteet käsin: IOF 3.0, oma XML, WRE, FIS | [H-182](../vikakortit/H/H-182.md) | korjattu | P4 | IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia |
 | Viestin konsolin tulostusvalikon X)ML-valinta | [H-172](../vikakortit/H/H-172.md) | avoin | P3 | Viestin konsoliohjelman tulostusvalikon X)ML-valinta kirjoittaa tiedoston ilman XML-kehystä, joten tiedosto on lähes tyhjä |
-| Automaattitulostus kirjoittimelle (autotulostus, AUTO=) | [H-091](../vikakortit/H/H-091.md) | avoin | P2 | Jos HkKisaWinissä on päällä jatkuva sivutuloste, tallennus ja tulostus voivat jäädä odottamaan toisiaan |
+| Automaattitulostus kirjoittimelle (autotulostus, AUTO=) | [H-091](../vikakortit/H/H-091.md) | korjattu | P2 | Jos HkKisaWinissä on päällä jatkuva sivutuloste, tallennus ja tulostus voivat jäädä odottamaan toisiaan |
 | Automaattinen tiedostotulostus HK:ssa (autofile: HTML, mobiili-HTML, XML, AUTOFILE.LST) | [H-147](../vikakortit/H/H-147.md) | avoin | P3 | Tulos- ja automaattitiedoston kirjoitusvirhettä ei huomata, ja julkaistava tiedosto tyhjennetään ennen kirjoitusta, joten se voi jäädä tyhjäksi tai vajaaksi ilman ilmoitusta |
 | Automaattinen tiedostotulostus HK:ssa (autofile: HTML, mobiili-HTML, XML, AUTOFILE.LST) | [H-150](../vikakortit/H/H-150.md) | avoin | P2 | HK:n automaattinen XML-vienti vuotaa tiedostovirran joka kierroksella, ja virtojen loppuessa C-kirjaston tiedostoavaukset epäonnistuvat |
-| Automaattinen tiedostotulostus HK:ssa (autofile: HTML, mobiili-HTML, XML, AUTOFILE.LST) | [H-151](../vikakortit/H/H-151.md) | avoin | P2 | HK:n tiedostonsiirtosäie sulkee tulostekanavan jättäen osoitteen, ja seuraava automaattitulostus käyttää suljettua kanavaa |
+| Automaattinen tiedostotulostus HK:ssa (autofile: HTML, mobiili-HTML, XML, AUTOFILE.LST) | [H-151](../vikakortit/H/H-151.md) | korjattu | P2 | HK:n tiedostonsiirtosäie sulkee tulostekanavan jättäen osoitteen, ja seuraava automaattitulostus käyttää suljettua kanavaa |
 | Automaattinen tiedostotulostus HK:ssa (autofile: HTML, mobiili-HTML, XML, AUTOFILE.LST) | [H-152](../vikakortit/H/H-152.md) | avoin | P3 | Tuloskirjoittimen vaihto valikosta jättää automaattitulostuksen käyttämään suljettua tulostekanavaa |
 | Automaattinen tiedostotulostus viestissä (autofile: HTML, XML, AUTOFILE.LST) | [H-147](../vikakortit/H/H-147.md) | avoin | P3 | Tulos- ja automaattitiedoston kirjoitusvirhettä ei huomata, ja julkaistava tiedosto tyhjennetään ennen kirjoitusta, joten se voi jäädä tyhjäksi tai vajaaksi ilman ilmoitusta |
-| Automaattinen tiedostotulostus viestissä (autofile: HTML, XML, AUTOFILE.LST) | [H-149](../vikakortit/H/H-149.md) | avoin | P2 | Viestiohjelman automaattinen HTML-tuloste kaataa konsoliohjelman jo ensimmäisellä kierroksella, kun automaattitulostus on päällä |
+| Automaattinen tiedostotulostus viestissä (autofile: HTML, XML, AUTOFILE.LST) | [H-149](../vikakortit/H/H-149.md) | korjattu | P2 | Viestiohjelman automaattinen HTML-tuloste kaataa konsoliohjelman jo ensimmäisellä kierroksella, kun automaattitulostus on päällä |
 | Automaattinen tiedostotulostus viestissä (autofile: HTML, XML, AUTOFILE.LST) | [H-158](../vikakortit/H/H-158.md) | avoin | P3 | Viestin automaattinen XML-julkaisu (asetus XML=) ei kirjoita tuloksia tiedostoon, ja tulostekanavan osoitin jää vapautettuun muistiin |
 | Automaattinen tiedostotulostus viestissä (autofile: HTML, XML, AUTOFILE.LST) | [H-106](../vikakortit/H/H-106.md) | avoin | P3 | ViestiWinin automaattitulostuksen tilanäytön kenttiä päivitetään suoraan taustasäikeistä |
-| Tiedoston lähetys TCP-yhteydellä (FILETCPy, sendtcpfile) | [H-149](../vikakortit/H/H-149.md) | avoin | P2 | Viestiohjelman automaattinen HTML-tuloste kaataa konsoliohjelman jo ensimmäisellä kierroksella, kun automaattitulostus on päällä |
-| Tiedoston lähetys TCP-yhteydellä (FILETCPy, sendtcpfile) | [H-151](../vikakortit/H/H-151.md) | avoin | P2 | HK:n tiedostonsiirtosäie sulkee tulostekanavan jättäen osoitteen, ja seuraava automaattitulostus käyttää suljettua kanavaa |
+| Tiedoston lähetys TCP-yhteydellä (FILETCPy, sendtcpfile) | [H-149](../vikakortit/H/H-149.md) | korjattu | P2 | Viestiohjelman automaattinen HTML-tuloste kaataa konsoliohjelman jo ensimmäisellä kierroksella, kun automaattitulostus on päällä |
+| Tiedoston lähetys TCP-yhteydellä (FILETCPy, sendtcpfile) | [H-151](../vikakortit/H/H-151.md) | korjattu | P2 | HK:n tiedostonsiirtosäie sulkee tulostekanavan jättäen osoitteen, ja seuraava automaattitulostus käyttää suljettua kanavaa |
 | SQL-peilin kirjoitus ja jono (kirjKilpSQL, kirjSQLTh, kirjSQLrivi) | [H-014](../vikakortit/H/H-014.md) | avoin | P3 | Vaiheen vaihdon jälkeen SQL-peili lakkaa päivittymästä, eikä ohjelma ilmoita siitä |
 | SQL-peilin kirjoitus ja jono (kirjKilpSQL, kirjSQLTh, kirjSQLrivi) | [H-043](../vikakortit/H/H-043.md) | avoin | P3 | SQL-peilin varmistustiedosto kasvaa ja sekoittuu, ja uudelleenkäynnistyksen jälkeen peiliin voi lähteä vääriä tietoja |
 | SQL-peilin kirjoitus ja jono (kirjKilpSQL, kirjSQLTh, kirjSQLrivi) | [H-100](../vikakortit/H/H-100.md) | avoin | P4 | SQL-peilin jono päivittyy usealta säikeeltä ilman lukkoa, ja kirjoittajia voi käynnistyä kaksi |
