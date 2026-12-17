@@ -372,6 +372,32 @@ static int Seuraava(int jarj, int ed)
 	 return(d);
 }
 //---------------------------------------------------------------------------
+// Vacant in every exported stage ('P' = class does not compete in that stage).
+// If no exported stage says vacant, e.g. the class skips the only exported stage, tark() hides the
+// stored code. Then the stages the class does run decide. The stored code of a skipped stage is not
+// used: it stays 'V' after somebody has been entered into the vacant place.
+static bool isVacant(kilptietue &kilp, int pvMin, int pvMax)
+{
+	bool vacant = false;
+	for (int ipv = pvMin; ipv < pvMax; ipv++) {
+		wchar_t t = kilp.tark(ipv);
+		if (t == L'V')
+			vacant = true;
+		else if (t != L'P')
+			return false;
+		}
+	if (vacant)
+		return true;
+	for (int ipv = 0; ipv < kilpparam.n_pv_akt; ipv++) {
+		if (Sarjat[kilp.Sarja(ipv)].luonne[ipv] < 0)
+			continue;
+		if (kilp.tark(ipv) != L'V')
+			return false;
+		vacant = true;
+		}
+	return vacant;
+}
+//---------------------------------------------------------------------------
 void TFormExport::kirjCsv(wchar_t *flname)
 {
 	wchar_t erotin, Erottimet[] = L";\t,";
@@ -406,6 +432,8 @@ void TFormExport::kirjCsv(wchar_t *flname)
 			kilp.GETREC(d);
 			// Yksi vaihe valittuna: sarjarajaus valitun vaiheen sarjan mukaan (sarja voi vaihtua vaiheittain)
 			if (!SarjaValinnat[pvMax - pvMin == 1 ? kilp.Sarja(pvMin) : kilp.Sarja()])
+				continue;
+			if (!CBVakantit->Checked && isVacant(kilp, pvMin, pvMax))
 				continue;
 			datarivi(&kilp, line, sizeof(line)/2, erotin);
 			outfl->WriteLine(line);
