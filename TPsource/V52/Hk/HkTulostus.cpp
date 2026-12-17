@@ -924,6 +924,16 @@ wchar_t *kilptietue::strval(tulostusparamtp *tulprm, wchar_t *st, int len, int k
 	return(st);
 }
 
+// Holds print_CriticalSection for one page print and releases it also when
+// the print ends in an exception.
+struct SivuTulosteLukko {
+	SivuTulosteLukko() { EnterCriticalSection(&print_CriticalSection); }
+	~SivuTulosteLukko() { LeaveCriticalSection(&print_CriticalSection); }
+private:
+	SivuTulosteLukko(const SivuTulosteLukko &);
+	SivuTulosteLukko &operator=(const SivuTulosteLukko &);
+};
+
 void sivuTuloste(kilptietue *kilp)
 {
 	tulostusparamtp tulprm;
@@ -932,7 +942,7 @@ void sivuTuloste(kilptietue *kilp)
 	tulprm = sivutulostusparam;
 	if (tulprm.lstf == NULL || tulprm.printer != GDIPRINTER)
 		return;
-	EnterCriticalSection(&print_CriticalSection);
+	SivuTulosteLukko lukko;
 	initpage(&tulprm, NULL);
 	for (UINT i = 0; i < PageFieldCount; i++) {
 		if (PageField[i].len == 0)
@@ -964,7 +974,6 @@ void sivuTuloste(kilptietue *kilp)
 		}
 	endpage(&tulprm);
 	enddoc(&tulprm);
-	LeaveCriticalSection(&print_CriticalSection);
 }
 
 // H-091: the continuous page print (lisaToimet) is started from tallenna,
@@ -978,6 +987,9 @@ static HANDLE sivuJonoEvent = NULL;
 static std::vector<int> sivuJono;
 static volatile LONG sivuJonoTila = 0;     // 0 none, 1 starting, 2 running
 static volatile LONG sivuJonossa = 0;      // queued or being printed
+static volatile LONG sivuVirheita = 0;     // prints that threw
+
+void (*sivuTulosteTulostin)(kilptietue *kilp) = sivuTuloste;
 
 static void sivuTulosteTh(void *)
 {
@@ -994,14 +1006,18 @@ static void sivuTulosteTh(void *)
 			sivuJono.erase(sivuJono.begin());
 			LeaveCriticalSection(&sivuJonoCS);
 			// print_CriticalSection first, so that sivuTuloste reads the
-			// printer settings under it.
-			EnterCriticalSection(&print_CriticalSection);
-			{
+			// printer settings under it. An exception loses this page only:
+			// the guard releases the lock and the thread goes on with the
+			// next record (an uncaught exception would end the program).
+			try {
+				SivuTulosteLukko lukko;
 				kilptietue kilp;
 				kilp.GETREC(d);
-				sivuTuloste(&kilp);
+				sivuTulosteTulostin(&kilp);
 			}
-			LeaveCriticalSection(&print_CriticalSection);
+			catch (...) {
+				InterlockedIncrement(&sivuVirheita);
+			}
 			InterlockedDecrement(&sivuJonossa);
 			}
 		}
@@ -1034,6 +1050,11 @@ void sivuTulosteJonoon(int d)
 int sivuTulosteJonossa(void)
 {
 	return((int)sivuJonossa);
+}
+
+int sivuTulosteVirheita(void)
+{
+	return((int)sivuVirheita);
 }
 
 void autostatus(int kynnys, int korkein, wchar_t rajaus, int viimsija);

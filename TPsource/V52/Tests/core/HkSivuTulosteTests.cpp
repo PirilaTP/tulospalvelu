@@ -120,3 +120,52 @@ TEST_CASE("H-091 control: no page print without the status change")
 	CHECK(sivuTulosteJonossa() == 0);
 	CHECK(wcscmp(kilparr[1].seura, L"UUSI") == 0);
 }
+
+namespace {
+
+volatile LONG g_throwCalls = 0;
+
+void throwingPrint(kilptietue *)
+{
+	InterlockedIncrement(&g_throwCalls);
+	throw std::bad_alloc();
+}
+
+volatile LONG g_lockFree = 0;
+
+void tryPrintLock(void *)
+{
+	if (TryEnterCriticalSection(&print_CriticalSection)) {
+		LeaveCriticalSection(&print_CriticalSection);
+		InterlockedExchange(&g_lockFree, 1);
+	}
+}
+
+} // namespace
+
+// Review of #118 (2026-12-15): an exception in the page print thread must
+// not keep print_CriticalSection or end the thread. The print function is
+// replaced by one that throws; both queued records are tried, and the lock
+// is free afterwards.
+TEST_CASE("H-091 page print thread survives an exception and releases the print lock")
+{
+	fixture();
+	void (*saved)(kilptietue *) = sivuTulosteTulostin;
+	sivuTulosteTulostin = throwingPrint;
+	g_throwCalls = 0;
+	g_lockFree = 0;
+	int errorsBefore = sivuTulosteVirheita();
+
+	sivuTulosteJonoon(1);
+	sivuTulosteJonoon(1);
+	for (int i = 0; i < 500 && sivuTulosteJonossa() > 0; i++)
+		Sleep(10);
+	sivuTulosteTulostin = saved;
+
+	CHECK(sivuTulosteJonossa() == 0);
+	CHECK(g_throwCalls == 2);
+	CHECK(sivuTulosteVirheita() - errorsBefore == 2);
+	tp::ThreadRun r = tp::runOnThread(tryPrintLock, NULL, 5000, "trylock");
+	REQUIRE(r.outcome == tp::THREAD_FINISHED);
+	CHECK(g_lockFree == 1);
+}

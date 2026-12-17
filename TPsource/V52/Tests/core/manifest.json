@@ -668,6 +668,20 @@
       ]
     },
     {
+      "id": "H-091-exception",
+      "program": "TpCoreHk",
+      "test_case": "H-091 page print thread survives an exception and releases the print lock",
+      "kind": "control",
+      "expected": "PASS: with a print function that throws, both queued records are tried, two errors are counted, the queue empties and print_CriticalSection is free afterwards (review of #118, 2026-12-15)",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
       "id": "hk-doc-html",
       "program": "TpCoreHk",
       "test_case": "V-TST-4b HK API HTML equals the program's HTML print",
