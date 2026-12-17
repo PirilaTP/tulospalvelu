@@ -192,8 +192,11 @@
 | [H-175](#h-175) | Emit-lomakkeen valikon rastit eivät aina vastaa sitä, mitä ohjelma oikeasti tekee: "Vaadi kaksoisluenta" ja "Vahvista aina" voivat näyttää väärää tilaa | avoin | P4 | matala-keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-176](#h-176) | Kymmenen pientä asetusten ja valitsinten vikaa: osa asetuksista jää huomiotta, tulkitaan väärin tai ei toimi (kokoomarivi) | avoin | P5 | matala | luettu koodista; riippumaton tarkastus vahvisti osittain |
 | [H-177](#h-177) | HkMaalin konsolin seuratulosnäkymä (noin 325 riviä koodia) on käännetty pois eikä edes kääntyisi takaisin päälle kytkettynä | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
-| [H-178](#h-178) | IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia | korjattu | P4 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-178](#h-178) | Henkilötietokantaan lisättiin vakantteja (tyhjiä paikkoja), kun "Lisää kilpailijat tietokantaan" ajettiin | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-179](#h-179) | Henkilötietokanta-ikkunan sarakevalinnat eivät tallennu: esimerkiksi Yhdistys-sarake katoaa joka käynnistyksellä | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-180](#h-180) | Tyhjässä henkilötietokantaluettelossa nuolinäppäin tai kaksoisnapsautus antoi virheilmoituksen | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-181](#h-181) | Lähtöajan muuttaminen kilpailijan tiedoissa siirtää väliajat väärin, kun väliaikoja on jo kirjattu | avoin | P4 | matala-keskitaso | yhden analyysin löydös, ei riippumattomasti tarkastettu |
+| [H-182](#h-182) | IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia | korjattu | P4 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [T-001](#t-001) | Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot | avoin | - | keskitaso | - |
 | [T-002](#t-002) | Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen | avoin | - | keskitaso | - |
 | [T-003](#t-003) | Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä | avoin | - | keskitaso | - |
@@ -311,9 +314,9 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 
 ### Lähderevisio
 
-- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `4b48749`, `7aaca40`, `9dfc16a`, `ab10f88`, `c273b9f`, `d4d0bf0`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `d4d0bf0`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 2b1e0ef2f939; `riskiarvio.csv` 4f906f8d3488; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 88f41874fca1; `korjauskokonaisuudet.csv` 165b90fc0203.
+- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `9dfc16a`, `ab10f88`, `c273b9f`, `d4d0bf0`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `22dad73`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 22c4aee373e8; `riskiarvio.csv` 6a20c3bb1b15; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` a1bc3f53e4b3; `korjauskokonaisuudet.csv` 20d7cf6e915a.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -12811,7 +12814,7 @@ kuntosuunnistustiloja eikä tätä vikaa.
 | Liittyvät havainnot | H-112 |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:373`, `:418`, `:464`; `ViestiWin/UnitImport.cpp:911`, `:986`; `ViestiWin/UnitAjanotto.cpp:998`, `:1096`, `:1101`; C-7: `TallennaVaihto`n alustamaton `kno` (W8013) siirretty H-112:een / moved to H-112 |
 
-Rekisteririvien tiiviste nyt: `62d87c948386`.
+Rekisteririvien tiiviste nyt: `d2043a9071d2`.
 
 
 ---
@@ -14998,7 +15001,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitSakkoKierr.cpp:153`, `:167`, `:251`, `:256`; `ViestiWin/UnitMain.cpp:1932` |
 
-Rekisteririvien tiiviste nyt: `ddf6fe42fbaf`.
+Rekisteririvien tiiviste nyt: `601a37c9c5cd`.
 
 
 ---
@@ -15187,7 +15190,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbTp/UnitMaalikello.cpp:252`, `:271-290`, `:327-353`, `:485-506`; `include/wincom.h:44` |
 
-Rekisteririvien tiiviste nyt: `b0181f5d3b08`.
+Rekisteririvien tiiviste nyt: `9aad6f8be4c5`.
 
 
 ---
@@ -15365,7 +15368,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTaulu.cpp:316`, `:495`, `:766`; `ViestiWin/UnitGAZ.cpp:515` |
 
-Rekisteririvien tiiviste nyt: `a4e724977c74`.
+Rekisteririvien tiiviste nyt: `81f9247887ac`.
 
 
 ---
@@ -15558,7 +15561,7 @@ Omistajan päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kunto
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitArvonta.cpp:806-828`, `:914-917`, `:957-958`, `:1019-1021`, `:1052`; C-7: toinen laukaisija jakotavassa 'P': tyhjä tai virheellinen sarjanimi välirivillä → alustamaton `msrj[rs]` → `setSarjaAll(roska)` / second trigger in split mode 'P' (`cbHk/UnitArvonta.cpp:949-984`, `:1048-1060`; `../gui-liiketoimintalogiikka.md` luku 6) |
 
-Rekisteririvien tiiviste nyt: `b6cace2a308a`.
+Rekisteririvien tiiviste nyt: `4e7b21db30ff`.
 
 
 ---
@@ -21899,7 +21902,7 @@ päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistus
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:375`, `:387`, `:442-455`, `:219-228` |
 
-Rekisteririvien tiiviste nyt: `f15927b3f239`.
+Rekisteririvien tiiviste nyt: `40de292db31f`.
 
 
 ---
@@ -22075,7 +22078,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1663-1681`, `:1698-1745`, `:203-206`, `:1592-1598` |
 
-Rekisteririvien tiiviste nyt: `bebf7fa29dda`.
+Rekisteririvien tiiviste nyt: `ee8b98873363`.
 
 
 ---
@@ -22256,7 +22259,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1615`, `:693-703`, `:722-727`; `Hk/HkIV.cpp:1577-1622`; `Hk/HkDat.cpp:950`, `:1055-1064` |
 
-Rekisteririvien tiiviste nyt: `1b10c36f5c86`.
+Rekisteririvien tiiviste nyt: `8683032c52ad`.
 
 
 ---
@@ -22593,7 +22596,7 @@ päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistus
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:35`, `:154-181` |
 
-Rekisteririvien tiiviste nyt: `b9006eb63312`.
+Rekisteririvien tiiviste nyt: `e2e1fec1136a`.
 
 
 ---
@@ -22763,7 +22766,7 @@ tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistustiloja (sarja
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:81`, `:353`, `:404-460`, `:480` |
 
-Rekisteririvien tiiviste nyt: `076f43657b29`.
+Rekisteririvien tiiviste nyt: `e605ac833361`.
 
 
 ---
@@ -22934,7 +22937,7 @@ tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistustiloja (sarja
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitArvonta.cpp:575`, `:677-678`, `:708-716` |
 
-Rekisteririvien tiiviste nyt: `fa2e33bd4280`.
+Rekisteririvien tiiviste nyt: `18ef4d4bddc5`.
 
 
 ---
@@ -23337,7 +23340,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitAjanotto.cpp:633`, `:947`, `:291-332`; `ViestiWin/UnitEmit.cpp:949-950`, `:1002-1006`; `ViestiWin/UnitJoukkuetiedot.cpp:1459-1462` |
 
-Rekisteririvien tiiviste nyt: `acc8291cf9f5`.
+Rekisteririvien tiiviste nyt: `ee49afad6608`.
 
 
 ---
@@ -23563,7 +23566,7 @@ GUI-testejä. Kohta 3 liittyy kuntosuunnistustiloihin; sarja c odottaa päätös
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1350-1352`, `:1588`, `:1597`; `cbHk/UnitKilpailijatiedot.cpp:1089-1101`, `:1358`, `:1895-1898`; `ViestiWin/UnitJoukkuetiedot.cpp:843-856`; `cbHk/UnitAjanotto.cpp:239-272`, `:719-725` |
 
-Rekisteririvien tiiviste nyt: `0c02d76291e4`.
+Rekisteririvien tiiviste nyt: `f6ee99e1cc35`.
 
 
 ---
@@ -32294,7 +32297,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio ab10f88, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:113`; `cbHk/UnitEmit.cpp:186-193`; `cbHk/UnitEmit.cpp:3196-3197`; `ViestiWin/UnitEmit.cpp:113`; `Hk/HkInit.cpp:820` |
 
-Rekisteririvien tiiviste nyt: `96ab968e4ee1`.
+Rekisteririvien tiiviste nyt: `d1b87167592e`.
 
 
 ---
@@ -32629,147 +32632,402 @@ Rekisteririvien tiiviste nyt: `29ed3d1b12b8`.
 
 <a id="h-178"></a>
 
-## H-178 – IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia
+## H-178 – Henkilötietokantaan lisättiin vakantteja (tyhjiä paikkoja), kun "Lisää kilpailijat tietokantaan" ajettiin
 
-> **H-178** · tila: **korjattu** · prioriteetti: **P4** · tekninen vakavuus: matala
+> **H-178** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
-> Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
-> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-178 on korjattu ennen kirjausta (33838a0); H-099 on kumottu eikä ole jäsen (aalto 0).
+> Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
+> Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
 
 ### 1. Lyhyesti
 
-Kun ohjelma vei tulokset IOF XML 3.0 -muotoon ja radalle oli annettu nousu, nousu kirjoitettiin
-toiseksi pituudeksi eikä omaan nousukenttäänsä. Tiedosto ei siksi vastannut IOF XML 3.0 -skeemaa
-(vahvistettu skeemavalidoinnilla). Tiedoston vastaanottava palvelu voi hylätä tiedoston tai lukea
-nousun radan pituudeksi (mahdollinen, ei kokeiltu). Ohjelman omat tiedot ja tulokset eivät muuttuneet.
-Vika on korjattu.
+Toiminto "Lisää kilpailijat tietokantaan" lisäsi henkilötietokantaan (Henkilot.csv) vakantteja, eli
+tyhjiä paikkoja, joiden sukunimi on `vac` ja etunimenä numero. Vahvistettu: näin kävi 95 rivillä, kun tietokanta
+tehtiin ohjelmaversiolla, jossa #92:n korjaus ei ollut vielä mukana, ja korjattu ohjelma ei lisää niitä
+(ajettu alkuperäisellä kilpailudatalla). Vahvistettu myös: #92:n korjauksen oma ehto jätti aukon sarjalle,
+joka ei ole mukana valittuna päivänä; se on nyt suljettu. Tuloksiin tai ajanottoon vika ei vaikuta.
 
 ### 2. Mitä ohjelma yrittää tehdä
 
-Ohjelma kirjoittaa tulosluettelon IOF XML 3.0 -tiedostoon, jota tulospalvelut ja muut järjestelmät
-lukevat. Sarjan, kilpailijan tai viestin osuuden kohdalla kerrotaan rata: nimi, pituus ja nousu.
+Henkilötietokanta-ikkunan Muokkaus-valikon toiminnot "Lisää kilpailijat tietokantaan" ja "Lisää kaikki
+kilpailijat tietokantaan" käyvät läpi kilpailun kilpailijat ja lisäävät tietokantaan ne, joita siellä ei vielä ole.
+Vakantit eivät ole henkilöitä, joten niitä ei pidä lisätä.
 
 ### 3. Mikä menee vikaan
 
-IOF XML 3.0 -standardissa radalla on yksi pituus (`Length`) ja erillinen nousu (`Climb`). Vientikoodi
-kirjoitti nousun samalla nimellä kuin pituuden, joten radalla oli kaksi `Length`-elementtiä ja
-`Climb` puuttui. Standardin mukainen lukija hylkää tällaisen tiedoston; salliva lukija voi ottaa
-radan pituudeksi jälkimmäisen arvon, eli nousun.
+Vakantti on kilpailijatietue, joka varaa numeron tyhjälle paikalle: sukunimi `vac`, etunimenä paikan
+numero ja tarkastuskoodina `V`. Ohjelma tunnisti vakantin kysymällä päivän tarkastuskoodin funktiolla `tark()`.
+Funktio palauttaa kuitenkin koodin `P` (ei osallistu), kun kilpailijan sarja ei ole mukana valittuna päivänä.
+Sellaisen sarjan vakantti ei siis näyttänyt vakantilta ja pääsi tietokantaan. Aiemmassa ohjelmaversiossa
+tarkistusta ei ollut lainkaan.
 
 ### 4. Missä tilanteessa vika voi ilmetä
 
-Normaalikäytössä jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle on annettu nousu. HK:ssa vika
-koski sarjan ja kilpailijan rataa, viestissä osuuden rataa. Erityistä asetusta ei tarvittu.
+HkKisaWin, normaali valmistelutoimi: tietokantaan lisätään kilpailijat. Vahvistettu: vakantit tulivat mukaan
+versiolla ilman #92-korjausta (VAC10-sarja, päivä 1). Vahvistettu: vakantti sarjassa, joka ei ole mukana
+valittuna päivänä (`luonne < 0`), pääsi läpi myös #92-korjauksen jälkeen (GUI-ajo, kaksipäiväinen kilpailu,
+3 vakanttia).
 
 ### 5. Mitä käyttäjä voi huomata
 
-Ohjelma ei ilmoita mitään. Vian huomaa, jos tiedosto tarkistetaan skeemaa vasten, jos vastaanottava
-palvelu hylkää tiedoston, tai jos radan pituus näkyy palvelussa väärin.
+Henkilötietokanta-ikkunaan ja Henkilot.csv:hen ilmestyy rivejä, joiden sukunimi on `vac` ja etunimi numero.
+Vika voi jäädä huomaamatta, jos tietokantaa ei selata.
 
 ### 6. Vaikutukset kilpailuun
 
 | Kysymys | Arvio | Peruste |
 |---|---|---|
-| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tuloksiin ei ole vaikutusta: vika koski vain radan tietoja vientitiedostossa, ei laskettuja tuloksia. |
-| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Vienti kirjoittaa tiedoston; ajanottoon tai tallennukseen vika ei vaikuttanut. |
-| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei sovellu | Havainto koskee vientitiedostoa, ei leimausten vastaanottoa. |
-| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Ohjelman omat tiedot eivät muuttuneet; vain vientitiedoston sisältö oli väärä. |
-| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei vaikutusta (perusteltu) | Elementin nimi oli väärä; muistia tai osoittimia vika ei koskenut. |
-| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei sovellu | Havainto ei koske lukkoja. |
-| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | **Vahvistettu** | Ohjelma kirjoitti skeemaan sopimattoman tiedoston ilmoittamatta. IOF XML 3.0 -skeema hylkäsi ydintestien tulosteen. |
-| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Havainto koskee vientitiedostoa, ei työasemien välistä tiedonsiirtoa. |
-| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Havainto koskee vientitiedostoa, ei laitteita. |
-| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Mahdollinen | IOF XML 3.0 -tulostiedostossa oli kaksi Length-elementtiä, kun radalla oli nousu. Tiedoston vastaanottava palvelu voi hylätä sen tai lukea nousun radan pituudeksi; yksittäisten palvelujen käytöstä ei ole tietoa. |
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan vika ei vaikuta tuloksiin: vakantit päätyvät henkilötietokantaan (Henkilot.csv), eivät tulosluetteloon. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan ajanoton jatkuvuuteen ei vaikutusta; toiminto on valmistelutoiminto. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei vaikutusta (perusteltu) | Vika ei kosketa leimauksia eikä kortin ja kilpailijan yhteyttä. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Mahdollinen | Henkilot.csv saa turhia rivejä (sukunimi vac, etunimenä numero, sarja VAC10); kilpailijatietoja ei menetetä. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei vaikutusta (perusteltu) | Aineisto ei kuvaa kaatumista; ajossa ohjelma pysyi vastaavana. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Aineisto ei kuvaa lukkiutumista. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Mahdollinen | Rivit lisätään ilman ilmoitusta; käyttäjä huomaa ne vasta tietokantaa selatessaan. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Vika koskee paikallista henkilötietokantatiedostoa, ei työasemien välistä tiedonsiirtoa. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei vaikutusta (perusteltu) | Henkilötietokanta ei ole tulosten julkaisun lähde. |
 | Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tietoturvavaikutusta ei ole. |
-| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | **Vahvistettu** | Ilmeni jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle oli annettu nousu; erityisasetusta ei tarvittu. |
-| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Vika ei vaatinut virhettä tai katkoa. |
-| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Näkyy, jos tiedosto validoidaan skeemaa vasten tai jos vastaanottava palvelu hylkää sen; ohjelma ei ilmoita siitä. |
-| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton: radan nousun jättäminen pois olisi estänyt toisen Length-elementin. Tehoa ei ole kokeiltu. |
-| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Ohjelman tietoja ei menetetty; korjatulla versiolla tiedoston voi viedä uudelleen. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | Mahdollinen | Toiminto "Lisää kilpailijat tietokantaan" on tavallinen valmistelutoimi; vakantit tulivat mukaan ennen #92-korjausta sisältäneellä exellä. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | **Vahvistettu** | Sarja, joka ei ole mukana valittuna päivänä (luonne < 0): sen vakantit pääsivät tietokantaan myös #92-korjauksen jälkeen (GUI-ajo, 3 vakanttia). |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Näkyy Henkilötietokanta-ikkunassa riveinä, joiden sukunimi on vac. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: poista vac-rivit Henkilot.csv:stä käsin ennen käyttöä. Ei kokeiltu. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Korjattu f049ff9:ssä; jo tietokantaan päässeet rivit on poistettava käsin. Etukäteen otettu varmuuskopio on palautuskeino. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
-Tulosten julkaisu IOF XML 3.0 -tiedostona saattoi epäonnistua, tai palvelu saattoi näyttää radan
-pituudeksi nousun (mahdollinen). Ajanotto, tallennus ja ohjelman omat tulosteet toimivat normaalisti
-(vahvistettu: vika koski vain vientitiedoston elementin nimeä).
+Vahvistettu: tietokantaan tulee turhia rivejä. Ei vaikutusta tuloksiin, ajanottoon tai leimauksiin. Mahdollinen
+seuraus: tietokantahaku (nimihaku emit-lomakkeella) voi ehdottaa vakanttia, koska se on tietokannassa
+henkilönä. Tätä ei ole ajettu.
 
 ### 8. Palautuminen ja uudelleenkäynnistys
 
-- **Virhetilan poistaminen:** virhetilaa ei synny; vika on vientitiedostossa.
-- **Normaalin toiminnan palauttaminen:** ei tarvita.
-- **Tietojen palauttaminen:** ohjelman tiedot eivät muutu; korjatulla versiolla tiedoston voi viedä
-  uudelleen.
-- **Uusiutuminen:** korjaamattomassa versiossa jokaisessa viennissä, jossa radalla on nousu.
-- **Muut työasemat:** ei koske muita työasemia.
+- **Virhetilan poistaminen:** poista `vac`-rivit Henkilot.csv:stä käsin (tai tietokantaikkunassa) ja tallenna.
+- **Normaalin toiminnan palauttaminen:** ohjelma toimii normaalisti; vika vain lisää rivejä.
+- **Tietojen palauttaminen:** tietoa ei menetetä. Tietokannan varmuuskopio ennen lisäystä riittää palautukseen.
+- **Uusiutuminen:** korjatussa ohjelmassa ei. Vanhalla versiolla uusi lisäys tuo vakantit uudelleen.
+- **Muut työasemat:** tietokanta on paikallinen tiedosto; koskee vain konetta, jossa lisäys ajettiin.
 
 ### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
 
-- [Perusteltu, testaamaton suositus] Korjaamattomassa versiossa radan nousun jättäminen tyhjäksi
-  estää toisen pituuden. Peruste: vientikoodi kirjoittaa nousun vain, kun se on annettu. Tehoa ei
-  ole kokeiltu.
-- [Todennettu toimintaohje] Tarkista vientitiedosto IOF XML 3.0 -skeemaa vasten ennen lähettämistä
-  (`Tests/iof/ValidateIof.java`); tarkistus löysi tämän vian.
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaus (issue #121, commit `f049ff9`).
+  Peruste: ajo alkuperäisellä datalla (94 vakanttia, päivä 1): 372 henkilöä lisättiin, vakantteja ei yhtään.
+- [Perusteltu, testaamaton suositus] Tarkista lisäyksen jälkeen, ettei tietokannassa ole `vac`-rivejä, ja
+  ota tietokannasta varmuuskopio ennen lisäystä (kuten H-071:ssä).
 
 ### 10. Tekninen juurisyy
 
-Vientifunktiot `xmlIOF30srjots` ja `xmlIOF30tulos` (`Hk/HkXml_IOF30.cpp`) sekä viestin
-`xmlIOF30tulos` (`Juk/VXml_IOF30.cpp`) kirjoittivat radan nousun `rt->nousu` tagilla `TAGLength`
-tagin `TAGClimb` sijaan, vaikka `Climb` oli jo tagitaulukossa. Yksittäinen virhe, ei yhteistä
-juurisyytä.
+`TFormTKanta::lisaaKilpailijat` (`cbHk/UnitTKanta.cpp`) ohitti vakantin ehdolla `kilp.tark(k_pv) == L'V'`.
+`kilptietue::tark()` (`Hk/HkTls.cpp`) palauttaa `P`, kun `Sarjat[sarja].luonne[päivä] < 0`; `luonne` asetetaan
+negatiiviseksi, kun päivä on sarjan `enspv`–`viimpv`-välin ulkopuolella (`alustaSarjatiedot`, `Hk/HkSrj.cpp`).
+Vakantit luo `lisaavakantit` (`Hk/HkDat.cpp`) koodilla `V` kaikille päiville. Juurisyy: yksittäinen vika.
 
 ### 11. Mitä on todennettu
 
-(a) Ohjelmointivirhe: REST-rajapinnan vaiheen 4 ydintestit (`hk-doc-iof`, `juk-doc-iof`) kirjoittivat
-tulosluettelon ohjelman omilla vientifunktioilla, ja IOF XML 3.0 -skeema hylkäsi tulosteen kahden
-`Length`-elementin takia. (b) Käytännön seuraus: yhtään vastaanottavaa palvelua ei ole kokeiltu.
+(a) Ohjelmointivirhe: ehdon ja `tark()`:n toiminta on luettu koodista. Korjaus on todennettu yksikkötesteillä
+(`onVakantti`, TpTest 62/62) ja GUI-ajolla korjatulla HkKisaWinillä alkuperäisellä kilpailudatalla
+(94 vakanttia, päivä 1): 372 henkilöä lisättiin, 0 vakanttia; syötteessä jo ollut `vac`-rivi pysyi ennallaan.
+(b) Käytännön seuraus: turhat rivit on nähty (CSV, 95 riviä vanhalla versiolla).
+(c) `luonne < 0` -haara: PR #122:n katselmoinnin GUI-testi GUI-PR122-001 lisäsi revisiolla 0e8ad15 tietokantaan
+3 vakanttia sarjasta, joka on mukana vain päivänä 2, ja revisiolla dc7cd0b ei yhtään. Testin ajoi katselmoija;
+testiä ei ole tässä repositoriossa.
 
 ### 12. Mitä ei vielä tiedetä
 
-Miten yksittäiset palvelut (esimerkiksi tulospalvelut, joihin tiedosto lähetetään) käsittelivät
-toisen pituuden; tätä ei ole selvitetty.
+Se, onko nimihaku ehdottanut vakanttia käytännössä, ei ole tiedossa.
 
 ### 13. Miten vika korjattiin
 
-Korjattu commitissa `33838a0` REST-rajapinnan vaiheen 4 haarassa (`feature/rest-api-phase4`).
-Korjaus ei ole vielä julkaistussa versiossa. Vika löytyi ennen auditointirekisteriin kirjaamista, joten
-sillä ei ole korjauskokonaisuutta.
-
-Nousu kirjoitetaan nyt `Climb`-elementtiin kaikissa kolmessa kohdassa. Korjaus tehtiin itse
-vientifunktioihin, joten se koskee myös ohjelman omaa tiedostovientiä eikä vain rajapintaa
-(`doc/rest-api-toteutus.md` luku 12.10, ratkaisu 123).
-
-Testit: ydintestit `hk-doc-iof` ja `juk-doc-iof` (TpCoreHk, TpCoreJuk) vertaavat rajapinnan tulostetta
-näytteisiin `Tests/iof/hk_resultlist.xml` ja `juk_resultlist.xml`, ja `Tests/iof/ValidateIof.java`
-validoi näytteet IOF XML 3.0 -skeemaa vasten CI:ssä. Ohjelman omaa tiedostovientiä ei ole ajettu
-GUI-ohjelmassa.
+Korjattu: `onVakantti()` (`Hk/HkHenkKopio.h`) lukee päivän raakakoodin `pv[k_pv].keskhyl` eikä käytä `tark()`:ia.
+Commit `f049ff9` (issue #121). Jo tietokantaan päässeet rivit poistetaan käsin.
 
 ### 14. Tekniset tiedot ja lähteet
 
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-178 |
-| Rekisterin kuvaus | IOF XML 3.0 -tulosvienti kirjoitti radan nousun toisena `Length`-elementtinä, koska `Climb`-elementtiä ei käytetty (HK: sarjan ja kilpailijan `Course`; viesti: osuuden `Course`). Skeema sallii yhden `Length`-elementin, joten tiedosto ei validoidu, ja lukija voi tulkita nousun radan pituudeksi. Löytyi REST-rajapinnan vaiheen 4 skeemavalidoinnissa / IOF XML 3.0 result export wrote the course climb as a second `Length` element; found by schema validation in REST API phase 4 |
-| Erä | REST |
-| Tila | korjattu (korjaus: 33838a0; version: not released yet (branch feature/rest-api-phase4); test Tests/iof/ValidateIof.java (CI) and core tests hk-doc-iof, juk-doc-iof (TpCoreHk, TpCoreJuk)) |
+| Rekisterin kuvaus | Henkilötietokanta, "Lisää kilpailijat tietokantaan": vakantit (sukunimi `vac`, etunimenä numero, tarkastuskoodi `V`) pääsivät Henkilot.csv:hen. #92-korjaus tunnisti vakantin ehdolla `tark(k_pv) == 'V'`, mutta `tark()` palauttaa `P`, kun sarja ei ole mukana valittuna päivänä (`luonne < 0`), joten tällaisen sarjan vakantti ohittaisi suodattimen; korjaus lukee `pv[k_pv].keskhyl` suoraan / vacants were added to the person database; the #92 check used `tark()`, which returns `P` for a class that does not run on the stage |
+| Erä | ? |
+| Tila | korjattu (korjaus: f049ff9 (issue #121): onVakantti() reads pv[k_pv].keskhyl instead of tark(). Test: unit tests onVakantti (TpTest 62/62) and a GUI run of the fixed HkKisaWin on the original event data (94 vacants, stage 1): 372 persons added, 0 vacants.) |
 | Vakavuus (rekisteri) | matala / low |
-| Varmuus (rekisteri) | [todennettu] |
-| Todennus (rekisteri) | toistettu testikehyksessä / reproduced in test harness (IOF XML 3.0 -skeema hylkäsi ydintestien `hk-doc-iof` ja `juk-doc-iof` tulosteen, `Tests/iof/ValidateIof.java` / the schema rejected the core test output) |
-| Prioriteetti | P4 |
-| Riskiarvio | vakavuus matala; saavutettavuus normaalikaytto; todennus koe_tai_testikehys; tulokset ei; ajanotto ei; palautettavuus ei_sovellu; tietoturva ei |
-| Riskiarvion peruste | Schema-invalid IOF XML 3.0 result file whenever a course has a climb; an importing service may reject the file or read the climb as the course length; the program's own data is not affected. Found by schema validation in REST API phase 4 (batch 4), after the audit; fixed in the export functions, so the program's own file export is fixed too. |
-| Lähde (raportti) | `../../rest-api-toteutus.md` luku 12.10 |
-| Näytön laji | staattinen + testiajo: skeemavalidointi / static + test run: schema validation |
+| Varmuus (rekisteri) | [todennettu] koodi ja ajo (GUI, 94 vakanttia, päivä 1, 0 lisättiin); `luonne < 0` -haara [todennettu] GUI-ajolla (PR #122 katselmointi, GUI-PR122-001: 0e8ad15 lisäsi 3 vakanttia, dc7cd0b ei yhtään) / code and runs verified, including the `luonne < 0` branch |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Prioriteetti | P5 |
+| Riskiarvio | vakavuus matala; saavutettavuus normaalikaytto; todennus koe_tai_testikehys; tulokset ei; ajanotto ei; palautettavuus kasin; tietoturva ei |
+| Riskiarvion peruste | Found after the audit (issue #121) while checking a Henkilot.csv that contained vacants. Junk rows in the person database only; no effect on results or timing. The class-not-running branch (luonne < 0) was first read from code; a GUI test in the PR #122 review (GUI-PR122-001) later reproduced it on 0e8ad15 (3 vacants added) and verified the fix on dc7cd0b (none added). Priority P5: low-impact data hygiene defect; the first manifestation (95 vacants) came from an exe built before the #92 fix. |
+| Lähde (raportti) | issue #121 |
+| Näytön laji | ajo ja staattinen, lähdekoodi / run and static, source |
 | Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
-| Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tiedosto) |
-| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-178 on korjattu ennen kirjausta (33838a0); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
+| Ohjelmat | HkKisaWin (peruste: tarkistettu) |
+| Korjauskokonaisuus | KK-C13-15 GUI: syöterajat ja pienet logiikkaviat; vaihe 3, aalto 4; haara `korjaus/kk-c13-15-gui-syoterajat` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
+| Kokonaisuuden KK-C13-15 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
-| Lähdeviitteet (revisio 9dfc16a, polut `TPsource/V52/`-hakemistosta) | `Hk/HkXml_IOF30.cpp:1021`, `:1101`; `Juk/VXml_IOF30.cpp:1084` |
+| Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:1590`; `Hk/HkTls.cpp:1194-1201`; `Hk/HkSrj.cpp:50-51`; `Hk/HkDat.cpp:1396-1403` |
 
-Rekisteririvien tiiviste nyt: `5b335d077314`.
+Rekisteririvien tiiviste nyt: `ec1da2b48f12`.
+
+
+---
+
+<a id="h-179"></a>
+
+## H-179 – Henkilötietokanta-ikkunan sarakevalinnat eivät tallennu: esimerkiksi Yhdistys-sarake katoaa joka käynnistyksellä
+
+> **H-179** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
+> Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+### 1. Lyhyesti
+
+Henkilötietokanta-ikkunan valikosta valitut näytettävät sarakkeet (esimerkiksi Yhdistys) eivät tallennu mihinkään.
+Kun ohjelma käynnistetään uudelleen, sarakkeet ovat taas oletusvalinnoissa ja Yhdistys on piilossa. Vahvistettu ajamalla.
+Vika ei vaikuta tuloksiin, ajanottoon eikä henkilötietojen sisältöön.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Henkilötietokanta-ikkunassa käyttäjä valitsee Asetukset-valikon kohdasta "Näytettävät sarakkeet", mitkä tiedot
+taulukossa näytetään. Muut ikkunat tallentavat valintansa ikkunatiedostoon (`ikkunat.xml`, "Tallenna ikkunat"), ja ohjelma
+lukee sen käynnistyksessä.
+
+### 3. Mikä menee vikaan
+
+Sarakevalinnat ovat vain valikkorivien valintamerkkejä. Henkilötietokanta-ikkunalle ei ollut omaa osiota
+ikkunatiedostossa, joten valintoja ei kirjoitettu eikä luettu. Ikkunan sijainti ja koko eivät myöskään tallentuneet.
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+HkKisaWin, tavallinen käyttö: sarake otetaan käyttöön Asetukset-valikosta, ikkunat tallennetaan ja ohjelma
+käynnistetään uudelleen. Vahvistettu ajamalla alkuperäisellä kilpailudatalla (Yhdistys ja Maa pois oletuksena).
+
+### 5. Mitä käyttäjä voi huomata
+
+Ottamasi sarake puuttuu seuraavalla käynnistyksellä, ja valinta on tehtävä uudelleen. Muita oireita ei ole.
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Vika koskee vain ikkunan asetusten säilymistä; riskiarvion mukaan ei vaikutusta tuloksiin. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Ei vaikutusta ajanottoon; henkilötietokanta-ikkuna on valmistelu- ja hakutoiminto. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei vaikutusta (perusteltu) | Ei vaikutusta leimauksiin. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Henkilötietojen sisältö ei vaarannu; vain näkymäasetukset (näytettävät sarakkeet, ikkunan paikka) eivät säily. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei vaikutusta (perusteltu) | Aineisto ei kuvaa kaatumista. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Aineisto ei kuvaa lukkiutumista. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Mahdollinen | Asetukset palautuvat oletuksiin ilman ilmoitusta; esimerkiksi Yhdistys-sarake on piilossa uudelleenkäynnistyksen jälkeen. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Vika koskee paikallista ikkunatiedostoa, ei työasemien välistä tiedonsiirtoa. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei vaikutusta (perusteltu) | Ikkunan sarakevalinnat eivät vaikuta tulosten julkaisuun. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tietoturvavaikutusta ei ole. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | **Vahvistettu** | Sarakevalinta tehdään ikkunan valikosta tavallisessa käytössä, ja valinta katoaa jokaisessa uudelleenkäynnistyksessä. Todennettu ajamalla. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Vika ilmenee tavallisessa käynnistyksessä, ei vain poikkeustilanteessa. |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | **Vahvistettu** | Käyttäjä huomaa heti: ottamansa sarake (esim. Yhdistys) puuttuu seuraavalla käynnistyksellä. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: ota sarakkeet käyttöön uudelleen jokaisella käynnistyksellä. Korjattu ea1aac3:ssa. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Tietoa ei menetetä; valinnat tehdään uudelleen tai käytetään korjattua versiota. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Vahvistettu: sarakkeet palaavat oletuksiin joka käynnistyksessä. Ei muuta seurausta kilpailussa; tiedot ovat
+tietokannassa ennallaan ja sarake saadaan taas näkyviin valikosta.
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** ei tarpeen; tiedot eivät vioitu.
+- **Normaalin toiminnan palauttaminen:** valitse sarakkeet uudelleen Asetukset-valikosta.
+- **Tietojen palauttaminen:** ei tarvita, mitään tietoa ei menetetä.
+- **Uusiutuminen:** vanhassa versiossa joka käynnistyksellä; korjatussa versiossa ei.
+- **Muut työasemat:** asetukset ovat koneen omassa ikkunatiedostossa; koskee vain konetta, jossa ikkunatiedostoa käytetään.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaus (commit `ea1aac3`): ota sarakkeet käyttöön,
+  valitse "Tallenna ikkunat" ja käynnistä ohjelma sillä ikkunatiedostolla. Peruste: ajo alkuperäisellä kilpailudatalla
+  (Yhdistys ja Maa säilyivät uudelleenkäynnistyksessä).
+- [Perusteltu, testaamaton suositus] Vanhassa versiossa ota sarakkeet käyttöön uudelleen jokaisella käynnistyksellä.
+
+### 10. Tekninen juurisyy
+
+Henkilötietokanta-lomake (`TFormTKanta`, `cbHk/UnitTKanta.cpp`) päättää sarakkeiden näkyvyyden valikkorivien
+`Checked`-tilasta. Ikkunoiden tallennus (`TFormMain::TallennaIkkunat`, `cbHk/WinParamXml.cpp`) kirjoittaa osion vain
+tunnetuille ikkunoille (Pääkaavake, Tilanne, Tapahtumat, Emitluenta, Ilmoittautumiset, Status ja muut), eikä
+Henkilötietokannalla ollut parametriluokkaa eikä lukua. Juurisyy: yksittäinen vika.
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: koodi luettu. Korjaus todennettu GUI-ajolla alkuperäisellä kilpailudatalla: Yhdistys ja Maa otettiin
+käyttöön, ikkunat tallennettiin, ohjelma käynnistettiin uudelleen ja molemmat olivat valittuina; vanha ikkunatiedosto ilman
+uutta osiota latautui ennallaan. (b) Käytännön seuraus: näkyy suoraan käyttäjälle (käyttäjän ilmoitus).
+
+### 12. Mitä ei vielä tiedetä
+
+Muita sarakkeita ei testattu yksitellen. "Näytä kaikki rivit" -valintaa ei tallenneta. Eri kokoonpanoja (esim. kuntosuunnistus)
+ei ole kokeiltu.
+
+### 13. Miten vika korjattiin
+
+Korjattu: uusi `tkantaIkkParamClass` ja osio `Ikkuna Laji="Henkilotietokanta"` ikkunatiedostossa (sijainti, koko ja
+16 sarakevalintaa), jota luetaan ja kirjoitetaan kuten muita ikkunoita. Commit `ea1aac3`. Puuttuvat tagit säilyttävät oletukset.
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-179 |
+| Rekisterin kuvaus | HkKisaWin Henkilötietokanta-ikkuna: valikon "Näytettävät sarakkeet" -valinnat (Id, Nimi, Seura, ... Yhdistys) ovat pelkkiä valikkorivien `Checked`-tiloja, joita ei tallenneta mihinkään; ikkunalla ei ole omaa `Ikkuna`-osiota `ikkunat.xml`-tiedostossa ("Tallenna ikkunat"), joten sarakkeet palaavat oletuksiin ja Yhdistys-sarake piiloon jokaisella käynnistyksellä (ikkunan sijainti ja koko eivät myöskään tallennu) / the shown-columns choices of the person database window are not saved; no window-file section |
+| Erä | ? |
+| Tila | korjattu (korjaus: ea1aac3 (branch for issue #121): new tkantaIkkParamClass and an Ikkuna Laji=Henkilotietokanta section in ikkunat.xml (position, size and 16 TK*On column flags), loaded and saved like the other windows; missing tags keep the defaults. Test: GUI run on the original event data: toggled Yhdistys and Maa, Tallenna ikkunat, restarted: both checked after the restart; an old ikkunat.xml without the section loads unchanged.) |
+| Vakavuus (rekisteri) | matala / low |
+| Varmuus (rekisteri) | [todennettu] koodi ja ajo (valinta, tallennus, uudelleenkäynnistys) / code and run verified |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Prioriteetti | P5 |
+| Riskiarvio | vakavuus matala; saavutettavuus normaalikaytto; todennus koe_tai_testikehys; tulokset ei; ajanotto ei; palautettavuus kasin; tietoturva ei |
+| Riskiarvion peruste | User report after the audit: the person database window forgets its shown-columns selection on every restart. Convenience defect only; no effect on results, timing or stored data. Reproduced and verified fixed in a GUI run on the original event data. Priority P5: low-impact usability defect; the window can be set up again each time. |
+| Lähde (raportti) | käyttäjän ilmoitus / user report |
+| Näytön laji | ajo ja staattinen, lähdekoodi / run and static, source |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin (peruste: tarkistettu) |
+| Korjauskokonaisuus | KK-C13-15 GUI: syöterajat ja pienet logiikkaviat; vaihe 3, aalto 4; haara `korjaus/kk-c13-15-gui-syoterajat` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kokonaisuuden KK-C13-15 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:740-757`, `:1139-1143`; `cbHk/WinParamXml.cpp:1431-1560` |
+
+Rekisteririvien tiiviste nyt: `db2aa7f7f9e1`.
+
+
+---
+
+<a id="h-180"></a>
+
+## H-180 – Tyhjässä henkilötietokantaluettelossa nuolinäppäin tai kaksoisnapsautus antoi virheilmoituksen
+
+> **H-180** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
+> Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+### 1. Lyhyesti
+
+Jos henkilötietokannassa ei ollut yhtään henkilöä, nuolinäppäin tai kaksoisnapsautus Henkilötietokanta-ikkunan
+luettelossa antoi virheilmoituksen "Access violation". Vahvistettu ajamalla ohjelmaa. Tuloksiin tai ajanottoon vika
+ei vaikuta.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Henkilötietokanta-ikkunan luettelosta valitaan henkilö näppäimillä tai kaksoisnapsauttamalla, kun tiedot
+halutaan poimia kilpailijalle.
+
+### 3. Mikä menee vikaan
+
+Ohjelma etsii valitun rivin henkilön erillisestä taulusta, joka kertoo, kuka kullakin rivillä on. Taulu
+tehdään vasta, kun henkilöitä on luettu. Tyhjässä tietokannassa taulua ei ole, mutta ohjelma luki sitä silti.
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+HkKisaWin, Henkilötietokanta-ikkuna auki ja luettelo tyhjä. Vahvistettu: tyhjä Henkilot.csv, nuolinäppäin ja
+kaksoisnapsautus. Päätelty, ei ajettu: sama tilanne syntyy, jos tiedostoa ei lueta lainkaan.
+
+### 5. Mitä käyttäjä voi huomata
+
+Ruudulle tulee virheilmoitus "Access violation ... Read of address 00000004".
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Vika on henkilötietokannan selausikkunassa; se ei muuta kilpailijatietoja eikä tuloksia. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan ajanottoon ei vaikutusta; vika laukeaa vain henkilöluettelon toiminnoista. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei vaikutusta (perusteltu) | Vika ei kosketa korttien lukua. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Kaatuva kohta vain lukee riviviittaustaulua, jota ei ole; mitään ei kirjoiteta. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Mahdollinen | Access violation -ilmoitus on nähty ajossa; ohjelman jatkumista ilmoituksen jälkeen ei ajettu. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Aineisto ei kuvaa lukkiutumista. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Ei vaikutusta (perusteltu) | Vika näkyy heti virheilmoituksena. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Vika koskee paikallista henkilötietokantaikkunaa. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei vaikutusta (perusteltu) | Ikkuna ei ole tulosten julkaisun lähde. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tietoturvavaikutusta ei ole. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | Mahdollinen | Edellyttää, että henkilötietokannassa ei ole henkilöitä, esimerkiksi uusi tyhjä tiedosto. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | **Vahvistettu** | Tyhjällä Henkilot.csv-tiedostolla nuolinäppäin ja kaksoisnapsautus antoivat virheen (GUI-ajo). |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | **Vahvistettu** | Ruudulle tulee virheilmoitus Access violation (GUI-ajo). |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: älä käytä nuolinäppäimiä tai kaksoisnapsautusta tyhjässä luettelossa. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: sulje ilmoitus OK-painikkeella. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Vahvistettu: virheilmoitus. Ei vaikutusta tuloksiin, ajanottoon tai leimauksiin. Ohjelman jatkumista
+ilmoituksen jälkeen ei ole ajettu (luku 11).
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** sulje virheilmoitus.
+- **Normaalin toiminnan palauttaminen:** päätelty, ei ajettu: ikkunaa voi käyttää ilmoituksen jälkeen.
+- **Tietojen palauttaminen:** tietoa ei muuteta.
+- **Uusiutuminen:** korjatussa ohjelmassa ei. Vanhassa ohjelmassa sama toimenpide tyhjässä luettelossa toistaa virheen.
+- **Muut työasemat:** ei koske muita työasemia.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaus (commit `f899080`). Peruste: ajo tyhjällä
+  tietokannalla: virhettä ei tullut.
+- [Perusteltu, testaamaton suositus] Vanhassa ohjelmassa älä käytä nuolinäppäimiä tai kaksoisnapsautusta
+  tyhjässä luettelossa.
+
+### 10. Tekninen juurisyy
+
+`TFormTKanta::hTGridKeyDown` ja `hTGridDblClick` (`cbHk/UnitTKanta.cpp`) lukivat taulua `rowHenk`
+tarkistamatta. `LueHenkilot` varaa taulun vain, kun tiedostossa on henkilöitä. Juurisyy: yksittäinen vika.
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: toistettu ajamalla HkKisaWiniä tyhjällä henkilötietokannalla (nuolinäppäin ja
+kaksoisnapsautus). Korjatulla ohjelmalla samat toimet eivät antaneet virhettä, eivät myöskään pienellä
+tietokannalla.
+(b) Käytännön seuraus: virheilmoitus on nähty.
+
+### 12. Mitä ei vielä tiedetä
+
+Jatkuuko ohjelman käyttö normaalisti ilmoituksen jälkeen, ei ole ajettu.
+
+### 13. Miten vika korjattiin
+
+Korjattu: molemmat käsittelijät tarkistavat, että taulu on olemassa. Esc palaa edelleen kutsuneelle
+lomakkeelle. Commit `f899080`.
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-180 |
+| Rekisterin kuvaus | HkKisaWin Henkilötietokanta-ikkuna: kun tietokannassa ei ole yhtään henkilöä, nuolinäppäin tai kaksoisnapsautus luettelossa antoi virheen "Access violation ... Read of address 00000004", koska `hTGridKeyDown` ja `hTGridDblClick` lukivat riviviittaustaulua `rowHenk`, jota ei luoda ilman henkilöitä / a key press or double-click in an empty person database list read the never-created row table and raised an access violation |
+| Erä | ? |
+| Tila | korjattu (korjaus: f899080 (branch for issue #121, PR #122): both grid handlers check rowHenk; Esc still returns to the calling form. Test: GUI run with an empty Henkilot.csv (arrow key and double-click: violation before, none after) and with a small one (no error after).) |
+| Vakavuus (rekisteri) | matala / low |
+| Varmuus (rekisteri) | [todennettu] koodi ja ajo (GUI, tyhjä Henkilot.csv: nuolinäppäin ja kaksoisnapsautus) / code and run verified |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Prioriteetti | P5 |
+| Riskiarvio | vakavuus matala; saavutettavuus asetus; todennus koe_tai_testikehys; tulokset ei; ajanotto ei; palautettavuus itsestaan; tietoturva ei |
+| Riskiarvion peruste | Found while testing window restore for PR #122: an access violation appeared when the person database list was empty and it got a key press or a double-click. Reproduced on demand and verified fixed in a GUI run. Priority P5: needs an empty person database; an error message, no effect on results, timing or stored data. |
+| Lähde (raportti) | PR #122, käyttäjän ilmoitus / user report |
+| Näytön laji | ajo ja staattinen, lähdekoodi / run and static, source |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin (peruste: tarkistettu) |
+| Korjauskokonaisuus | KK-C13-15 GUI: syöterajat ja pienet logiikkaviat; vaihe 3, aalto 4; haara `korjaus/kk-c13-15-gui-syoterajat` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kokonaisuuden KK-C13-15 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:1702`, `:1736`, `:665-671` |
+
+Rekisteririvien tiiviste nyt: `41ae529c97df`.
 
 
 ---
@@ -32933,7 +33191,157 @@ joten rajapinta ja kaavake käsittelevät saman muutoksen nyt eri tavalla.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio d4d0bf0, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitKilpailijatiedot.cpp:862-873`; `cbHk/UnitKilpailijatiedot.cpp:902-909`; `Hk/HkTls.cpp:1173-1189` |
 
-Rekisteririvien tiiviste nyt: `406f78dc4875`.
+Rekisteririvien tiiviste nyt: `4957447037f3`.
+
+
+---
+
+<a id="h-182"></a>
+
+## H-182 – IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia
+
+> **H-182** · tila: **korjattu** · prioriteetti: **P4** · tekninen vakavuus: matala
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
+> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-182 on korjattu ennen kirjausta (fc5a6b5); H-099 on kumottu eikä ole jäsen (aalto 0).
+
+### 1. Lyhyesti
+
+Kun ohjelma vei tulokset IOF XML 3.0 -muotoon ja radalle oli annettu nousu, nousu kirjoitettiin
+toiseksi pituudeksi eikä omaan nousukenttäänsä. Tiedosto ei siksi vastannut IOF XML 3.0 -skeemaa
+(vahvistettu skeemavalidoinnilla). Tiedoston vastaanottava palvelu voi hylätä tiedoston tai lukea
+nousun radan pituudeksi (mahdollinen, ei kokeiltu). Ohjelman omat tiedot ja tulokset eivät muuttuneet.
+Vika on korjattu.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Ohjelma kirjoittaa tulosluettelon IOF XML 3.0 -tiedostoon, jota tulospalvelut ja muut järjestelmät
+lukevat. Sarjan, kilpailijan tai viestin osuuden kohdalla kerrotaan rata: nimi, pituus ja nousu.
+
+### 3. Mikä menee vikaan
+
+IOF XML 3.0 -standardissa radalla on yksi pituus (`Length`) ja erillinen nousu (`Climb`). Vientikoodi
+kirjoitti nousun samalla nimellä kuin pituuden, joten radalla oli kaksi `Length`-elementtiä ja
+`Climb` puuttui. Standardin mukainen lukija hylkää tällaisen tiedoston; salliva lukija voi ottaa
+radan pituudeksi jälkimmäisen arvon, eli nousun.
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+Normaalikäytössä jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle on annettu nousu. HK:ssa vika
+koski sarjan ja kilpailijan rataa, viestissä osuuden rataa. Erityistä asetusta ei tarvittu.
+
+### 5. Mitä käyttäjä voi huomata
+
+Ohjelma ei ilmoita mitään. Vian huomaa, jos tiedosto tarkistetaan skeemaa vasten, jos vastaanottava
+palvelu hylkää tiedoston, tai jos radan pituus näkyy palvelussa väärin.
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tuloksiin ei ole vaikutusta: vika koski vain radan tietoja vientitiedostossa, ei laskettuja tuloksia. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Vienti kirjoittaa tiedoston; ajanottoon tai tallennukseen vika ei vaikuttanut. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei sovellu | Havainto koskee vientitiedostoa, ei leimausten vastaanottoa. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Ohjelman omat tiedot eivät muuttuneet; vain vientitiedoston sisältö oli väärä. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei vaikutusta (perusteltu) | Elementin nimi oli väärä; muistia tai osoittimia vika ei koskenut. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei sovellu | Havainto ei koske lukkoja. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | **Vahvistettu** | Ohjelma kirjoitti skeemaan sopimattoman tiedoston ilmoittamatta. IOF XML 3.0 -skeema hylkäsi ydintestien tulosteen. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Havainto koskee vientitiedostoa, ei työasemien välistä tiedonsiirtoa. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Havainto koskee vientitiedostoa, ei laitteita. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Mahdollinen | IOF XML 3.0 -tulostiedostossa oli kaksi Length-elementtiä, kun radalla oli nousu. Tiedoston vastaanottava palvelu voi hylätä sen tai lukea nousun radan pituudeksi; yksittäisten palvelujen käytöstä ei ole tietoa. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tietoturvavaikutusta ei ole. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | **Vahvistettu** | Ilmeni jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle oli annettu nousu; erityisasetusta ei tarvittu. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Vika ei vaatinut virhettä tai katkoa. |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Näkyy, jos tiedosto validoidaan skeemaa vasten tai jos vastaanottava palvelu hylkää sen; ohjelma ei ilmoita siitä. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton: radan nousun jättäminen pois olisi estänyt toisen Length-elementin. Tehoa ei ole kokeiltu. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Ohjelman tietoja ei menetetty; korjatulla versiolla tiedoston voi viedä uudelleen. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Tulosten julkaisu IOF XML 3.0 -tiedostona saattoi epäonnistua, tai palvelu saattoi näyttää radan
+pituudeksi nousun (mahdollinen). Ajanotto, tallennus ja ohjelman omat tulosteet toimivat normaalisti
+(vahvistettu: vika koski vain vientitiedoston elementin nimeä).
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** virhetilaa ei synny; vika on vientitiedostossa.
+- **Normaalin toiminnan palauttaminen:** ei tarvita.
+- **Tietojen palauttaminen:** ohjelman tiedot eivät muutu; korjatulla versiolla tiedoston voi viedä
+  uudelleen.
+- **Uusiutuminen:** korjaamattomassa versiossa jokaisessa viennissä, jossa radalla on nousu.
+- **Muut työasemat:** ei koske muita työasemia.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Perusteltu, testaamaton suositus] Korjaamattomassa versiossa radan nousun jättäminen tyhjäksi
+  estää toisen pituuden. Peruste: vientikoodi kirjoittaa nousun vain, kun se on annettu. Tehoa ei
+  ole kokeiltu.
+- [Todennettu toimintaohje] Tarkista vientitiedosto IOF XML 3.0 -skeemaa vasten ennen lähettämistä
+  (`Tests/iof/ValidateIof.java`); tarkistus löysi tämän vian.
+
+### 10. Tekninen juurisyy
+
+Vientifunktiot `xmlIOF30srjots` ja `xmlIOF30tulos` (`Hk/HkXml_IOF30.cpp`) sekä viestin
+`xmlIOF30tulos` (`Juk/VXml_IOF30.cpp`) kirjoittivat radan nousun `rt->nousu` tagilla `TAGLength`
+tagin `TAGClimb` sijaan, vaikka `Climb` oli jo tagitaulukossa. Yksittäinen virhe, ei yhteistä
+juurisyytä.
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: REST-rajapinnan vaiheen 4 ydintestit (`hk-doc-iof`, `juk-doc-iof`) kirjoittivat
+tulosluettelon ohjelman omilla vientifunktioilla, ja IOF XML 3.0 -skeema hylkäsi tulosteen kahden
+`Length`-elementin takia. (b) Käytännön seuraus: yhtään vastaanottavaa palvelua ei ole kokeiltu.
+
+### 12. Mitä ei vielä tiedetä
+
+Miten yksittäiset palvelut (esimerkiksi tulospalvelut, joihin tiedosto lähetetään) käsittelivät
+toisen pituuden; tätä ei ole selvitetty.
+
+### 13. Miten vika korjattiin
+
+Korjattu mainissa commitissa `fc5a6b5` (PR #94, IOF XML 3.0 -tuen jatko). Sama muutos tehtiin
+toisistaan riippumatta myös REST-rajapinnan vaiheen 4 haarassa (`33838a0`, `feature/rest-api-phase4`);
+haarojen yhdistyksessä muutokset kävivät yhteen, joten vaiheen 4 PR ei enää muuta tätä kohtaa mainiin
+nähden. Havainto kirjattiin alun perin numerolla 178, joka vaihdettiin, koska mainissa sama numero on
+henkilötietokannan vakanttien havainnolla (#121). Korjaus ei ole vielä julkaistussa versiossa. Vika löytyi ennen auditointirekisteriin kirjaamista, joten
+sillä ei ole korjauskokonaisuutta.
+
+Nousu kirjoitetaan nyt `Climb`-elementtiin kaikissa kolmessa kohdassa. Korjaus tehtiin itse
+vientifunktioihin, joten se koskee myös ohjelman omaa tiedostovientiä eikä vain rajapintaa
+(`doc/rest-api-toteutus.md` luku 12.10, ratkaisu 123).
+
+Testit: ydintestit `hk-doc-iof` ja `juk-doc-iof` (TpCoreHk, TpCoreJuk) vertaavat rajapinnan tulostetta
+näytteisiin `Tests/iof/hk_resultlist.xml` ja `juk_resultlist.xml`, ja `Tests/iof/ValidateIof.java`
+validoi näytteet IOF XML 3.0 -skeemaa vasten CI:ssä. Ohjelman omaa tiedostovientiä ei ole ajettu
+GUI-ohjelmassa.
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-182 |
+| Rekisterin kuvaus | IOF XML 3.0 -tulosvienti kirjoitti radan nousun toisena `Length`-elementtinä, koska `Climb`-elementtiä ei käytetty (HK: sarjan ja kilpailijan `Course`; viesti: osuuden `Course`). Skeema sallii yhden `Length`-elementin, joten tiedosto ei validoidu, ja lukija voi tulkita nousun radan pituudeksi. Löytyi REST-rajapinnan vaiheen 4 skeemavalidoinnissa / IOF XML 3.0 result export wrote the course climb as a second `Length` element; found by schema validation in REST API phase 4 |
+| Erä | REST |
+| Tila | korjattu (korjaus: fc5a6b5 (main, PR #94; the same change was made independently in 33838a0 on feature/rest-api-phase4); version: not released yet; test Tests/iof/ValidateIof.java (CI) and core tests hk-doc-iof, juk-doc-iof (TpCoreHk, TpCoreJuk)) |
+| Vakavuus (rekisteri) | matala / low |
+| Varmuus (rekisteri) | [todennettu] |
+| Todennus (rekisteri) | toistettu testikehyksessä / reproduced in test harness (IOF XML 3.0 -skeema hylkäsi ydintestien `hk-doc-iof` ja `juk-doc-iof` tulosteen, `Tests/iof/ValidateIof.java` / the schema rejected the core test output) |
+| Prioriteetti | P4 |
+| Riskiarvio | vakavuus matala; saavutettavuus normaalikaytto; todennus koe_tai_testikehys; tulokset ei; ajanotto ei; palautettavuus ei_sovellu; tietoturva ei |
+| Riskiarvion peruste | Schema-invalid IOF XML 3.0 result file whenever a course has a climb; an importing service may reject the file or read the climb as the course length; the program's own data is not affected. Found by schema validation in REST API phase 4 (batch 4), after the audit; fixed in the export functions, so the program's own file export is fixed too. |
+| Lähde (raportti) | `../../rest-api-toteutus.md` luku 12.10 |
+| Näytön laji | staattinen + testiajo: skeemavalidointi / static + test run: schema validation |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tiedosto) |
+| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-182 on korjattu ennen kirjausta (fc5a6b5); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio 9dfc16a, polut `TPsource/V52/`-hakemistosta) | `Hk/HkXml_IOF30.cpp:1021`, `:1101`; `Juk/VXml_IOF30.cpp:1084` |
+
+Rekisteririvien tiiviste nyt: `637752957eb2`.
 
 
 ---
@@ -33652,7 +34060,7 @@ Rekisteririvien tiiviste nyt: `9937df5ad978`.
 
 > **T-010** · tila: **korjattu** · vakavuus: matala
 > Ohjelmat: ei_tiedossa (ei tiedossa).
-> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-178 on korjattu ennen kirjausta (33838a0); H-099 on kumottu eikä ole jäsen (aalto 0).
+> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-182 on korjattu ennen kirjausta (fc5a6b5); H-099 on kumottu eikä ole jäsen (aalto 0).
 
 ### 1. Mistä on kyse
 
@@ -33715,13 +34123,13 @@ dokumentaatiokorjaus; testiä ei ole. Commitin mukaan päivitettiin seuraavat:
 | Näytön laji | staattinen, lähdekoodi / static, source |
 | Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
 | Ohjelmat | ei_tiedossa (peruste: ei_tiedossa) |
-| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-178 on korjattu ennen kirjausta (33838a0); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
+| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-182 on korjattu ennen kirjausta (fc5a6b5); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio c273b9f, polut `TPsource/V52/`-hakemistosta) | `c273b9f` |
 
-Rekisteririvien tiiviste nyt: `e6681378d53f`.
+Rekisteririvien tiiviste nyt: `ef5a6401e50e`.
 
 
 ---

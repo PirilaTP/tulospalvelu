@@ -2489,7 +2489,7 @@ Omat ratkaisut, vahvistettu 2026-12-15:
      kirjataanko ne auditointihavainnoiksi korjauksineen? Päivitys 2026-12-12: viestin korjaukset
      2 ja 3 korvautuivat upstreamin muutoksella (#94, luku 12.14), joten ratkaisu koskee enää
      korjausta 1 (`Climb`). Päivitys 2026-12-15: korjaus 1 on kirjattu auditointirekisteriin
-     havainnoksi H-178 (tila korjattu, commit `33838a0`).
+     havainnoksi H-178 (tila korjattu, commit `33838a0`; myöhemmin numero H-182 ja korjauskohta `fc5a6b5`, ks. 12.19).
 124. **Piilotettu väliaikapiste poistaa sarjan kaikki `SplitTime`-elementit.** Kortin
      väliaikojen rasteja ei voi luotettavasti yhdistää väliaikapisteisiin, joten osittainen
      poisto voisi jättää piilotetun ajan näkyviin.
@@ -3389,7 +3389,7 @@ Issuen avoimet kohdat:
   katselmoinnin regressioaukkoa (luku 12.17). Nämä ajetaan oikealla kilpailulla ennen yhdistämistä
   `main`iin.
 - **Omat ratkaisut 98–138 on vahvistettu 2026-12-15** (ratkaisu 127 päivitettynä ja ratkaisun 123
-  virhe kirjattu havainnoksi H-178). Myös ratkaisut 139–145 on vahvistettu.
+  virhe kirjattu havainnoksi H-178, nyt H-182). Myös ratkaisut 139–145 on vahvistettu.
 
 Ajetut testit:
 
@@ -3404,6 +3404,38 @@ Ajetut testit:
 | GitHub CI, `b66a19f` | konsoli, g++, proxy ja build läpi; GUI ja deploy ohitettu |
 
 Ainoa sopimustestin varoitus on tunnettu puute: `status/connections` vastaa 503 `not_available`.
+
+### 12.19 Kolmas katselmointi (#118, 2026-12-15) ja mainin yhdistys
+
+Tehty 2026-12-17 omistajan pyynnöstä. Katselmointi koski versiota `961b16c`; kohdat ja toimet:
+
+1. **Sivutulosteen säie ja poikkeus (korjattu).** `sivuTulosteTh` (`Hk/HkTulostus.cpp`, H-091:n
+   korjaus) piti `print_CriticalSection`-lukkoa paljaalla Enter/Leave-parilla ilman `catch`-lohkoa.
+   Poikkeus `sivuTuloste`ssa olisi jättänyt tulostuslukon varatuksi (seuraavat tulosteet ja
+   rajapinnan dokumentit jumiin) ja kaatanut ohjelman. Nyt sekä säie että `sivuTuloste` pitävät
+   lukkoa RAII-suojalla (`SivuTulosteLukko`), ja `catch (...)` laskee menetetyn sivun
+   (`sivuTulosteVirheita`) ja jatkaa jonon seuraavasta tietueesta. Testiä varten tulostusfunktio
+   on osoitin `sivuTulosteTulostin`. Uusi ydintesti `H-091-exception`.
+2. **IOF-havainnon korjauskohta ja numero.** Mainissa on `fc5a6b5` (PR #94), joka tekee saman
+   `Climb`-korjauksen kuin `33838a0`, joten PR:n nettomuutoksessa ei ole tätä kohtaa. Lisäksi
+   mainissa H-178 on nyt toinen havainto (henkilötietokannan vakantit, #121), ja H-179 ja H-180
+   ovat käytössä. IOF-havainto numeroitiin uudelleen **H-182**:ksi (H-181 on vaiheen 5 havainto),
+   ja korjauskohdaksi kirjattiin `fc5a6b5`. Vanha numero mainitaan kortissa ja tässä dokumentissa.
+3. **CHANGELOG.** Vaiheen 4 rivi kertoo nyt viestin IOF XML 3.0 -viennin kaksi näkyvää muutosta:
+   tyhjän kilpailutunnuksen tilalle `KOODI` ja vanha päivämäärä muodossa `vvvv-kk-pp`. Ne koskevat
+   myös ViestiMaalia ja ViestiLuentaa.
+4. **Sulkeutuminen (kirjattu rajoitukseksi, ei korjattu).** Ohjelman sulkeutuessa sivutulosteen
+   jonoa ei tyhjennetä eikä säiettä pysäytetä, joten jonossa oleva tai kesken oleva sivu voi
+   käyttää tulostustilaa, jota vapautetaan (sama ryhmä kuin H-153). Koskee vain jatkuvaa
+   sivutulostetta. Tätä ei ole jäljitetty tarkemmin.
+5. **Käyttöohje.** Tulossivut ja palkintojenjakosovellus kuvataan vaiheen 5 luvussa
+   `docs-site/docs/rest-api/`. Jatkuvan sivutulosteen uudesta ajoituksesta lisättiin huomautus
+   sivulle `docs-site/docs/hkkisawin/9.8_kilpailijakohaiset_tulosteet.md`.
+6. **CHANGELOGin numerointi.** Vaiheen 4 rivi käyttää nyt issuen numeroa #117 kuten muut rivit.
+
+**Mainin yhdistys.** Upstreamin `main` (`88cc26a`, PR:t #122 ja #124) yhdistettiin vaiheiden 1–5
+haaroihin järjestyksessä. Ristiriidat olivat CHANGELOGissa ja rekistereissä; molempien haarojen
+rivit säilytettiin.
 
 ## 13. Vaihe 5 (tietojen syöttö): aloitus
 

@@ -2815,22 +2815,54 @@ H-177,poikkeustilanne,ei_perusteltu,Koodi ei ole toimitetussa ohjelmassa eikä k
 H-177,havaittavuus,ei_tiedossa,"Aineisto ei kerro, näkyykö toiminnon puuttuminen käyttäjälle (onko konsolissa valikkokohta).",ominaisuusvalitsimet.md 3.4
 H-177,kiertotapa,ei_tiedossa,Ei tunnettua turvallista toimintaohjetta; aineisto ei kirjaa keinoa saada seuratulokset HkMaalin konsolista.,ominaisuusvalitsimet.md 8
 H-177,palautuminen,ei_sovellu,Riskiarvio: palautettavuus ei sovellu; tietoja ei menetetä.,riskiarvio.csv H-177
-H-178,tulokset,ei_perusteltu,"Riskiarvion mukaan tuloksiin ei ole vaikutusta: vika koski vain radan tietoja vientitiedostossa, ei laskettuja tuloksia.",riskiarvio.csv H-178
-H-178,ajanotto,ei_perusteltu,Vienti kirjoittaa tiedoston; ajanottoon tai tallennukseen vika ei vaikuttanut.,riskiarvio.csv H-178
-H-178,leimaukset,ei_sovellu,"Havainto koskee vientitiedostoa, ei leimausten vastaanottoa.",
-H-178,tietojen_sailyminen,ei_perusteltu,Ohjelman omat tiedot eivät muuttuneet; vain vientitiedoston sisältö oli väärä.,riskiarvio.csv H-178
-H-178,kaatuminen,ei_perusteltu,Elementin nimi oli väärä; muistia tai osoittimia vika ei koskenut.,doc/rest-api-toteutus.md luku 12.10
-H-178,lukkiutuminen,ei_sovellu,Havainto ei koske lukkoja.,
-H-178,hiljainen_hairio,vahvistettu,Ohjelma kirjoitti skeemaan sopimattoman tiedoston ilmoittamatta. IOF XML 3.0 -skeema hylkäsi ydintestien tulosteen.,Tests/iof/ValidateIof.java; doc/rest-api-toteutus.md luku 12.10
-H-178,tiedonsiirto,ei_sovellu,"Havainto koskee vientitiedostoa, ei työasemien välistä tiedonsiirtoa.",
-H-178,laitteet,ei_sovellu,"Havainto koskee vientitiedostoa, ei laitteita.",
-H-178,julkaisu,mahdollinen,"IOF XML 3.0 -tulostiedostossa oli kaksi Length-elementtiä, kun radalla oli nousu. Tiedoston vastaanottava palvelu voi hylätä sen tai lukea nousun radan pituudeksi; yksittäisten palvelujen käytöstä ei ole tietoa.",doc/rest-api-toteutus.md luku 12.10
+H-178,tulokset,ei_perusteltu,"Riskiarvion mukaan vika ei vaikuta tuloksiin: vakantit päätyvät henkilötietokantaan (Henkilot.csv), eivät tulosluetteloon.",riskiarvio.csv H-178
+H-178,ajanotto,ei_perusteltu,Riskiarvion mukaan ajanoton jatkuvuuteen ei vaikutusta; toiminto on valmistelutoiminto.,riskiarvio.csv H-178
+H-178,leimaukset,ei_perusteltu,Vika ei kosketa leimauksia eikä kortin ja kilpailijan yhteyttä.,H-178
+H-178,tietojen_sailyminen,mahdollinen,"Henkilot.csv saa turhia rivejä (sukunimi vac, etunimenä numero, sarja VAC10); kilpailijatietoja ei menetetä.","H-178; ajo: alkuperäisdata, 94 vakanttia"
+H-178,kaatuminen,ei_perusteltu,Aineisto ei kuvaa kaatumista; ajossa ohjelma pysyi vastaavana.,H-178
+H-178,lukkiutuminen,ei_perusteltu,Aineisto ei kuvaa lukkiutumista.,H-178
+H-178,hiljainen_hairio,mahdollinen,Rivit lisätään ilman ilmoitusta; käyttäjä huomaa ne vasta tietokantaa selatessaan.,H-178
+H-178,tiedonsiirto,ei_sovellu,"Vika koskee paikallista henkilötietokantatiedostoa, ei työasemien välistä tiedonsiirtoa.",
+H-178,laitteet,ei_sovellu,"Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia.",
+H-178,julkaisu,ei_perusteltu,Henkilötietokanta ei ole tulosten julkaisun lähde.,H-178
 H-178,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,riskiarvio.csv H-178
-H-178,normaalikaytto,vahvistettu,"Ilmeni jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle oli annettu nousu; erityisasetusta ei tarvittu.",riskiarvio.csv H-178
-H-178,poikkeustilanne,ei_perusteltu,Vika ei vaatinut virhettä tai katkoa.,riskiarvio.csv H-178
-H-178,havaittavuus,mahdollinen,"Näkyy, jos tiedosto validoidaan skeemaa vasten tai jos vastaanottava palvelu hylkää sen; ohjelma ei ilmoita siitä.",Tests/iof/ValidateIof.java
-H-178,kiertotapa,mahdollinen,"Perusteltu, testaamaton: radan nousun jättäminen pois olisi estänyt toisen Length-elementin. Tehoa ei ole kokeiltu.",kortti H-178 luku 9
-H-178,palautuminen,ei_sovellu,Ohjelman tietoja ei menetetty; korjatulla versiolla tiedoston voi viedä uudelleen.,riskiarvio.csv H-178
+H-178,normaalikaytto,mahdollinen,"Toiminto ""Lisää kilpailijat tietokantaan"" on tavallinen valmistelutoimi; vakantit tulivat mukaan ennen #92-korjausta sisältäneellä exellä.",H-178; issue #121
+H-178,poikkeustilanne,vahvistettu,"Sarja, joka ei ole mukana valittuna päivänä (luonne < 0): sen vakantit pääsivät tietokantaan myös #92-korjauksen jälkeen (GUI-ajo, 3 vakanttia).",H-178; PR #122: GUI-PR122-001
+H-178,havaittavuus,mahdollinen,"Näkyy Henkilötietokanta-ikkunassa riveinä, joiden sukunimi on vac.",H-178
+H-178,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus: poista vac-rivit Henkilot.csv:stä käsin ennen käyttöä. Ei kokeiltu.",H-178
+H-178,palautuminen,mahdollinen,Korjattu f049ff9:ssä; jo tietokantaan päässeet rivit on poistettava käsin. Etukäteen otettu varmuuskopio on palautuskeino.,H-178; issue #121
+H-179,tulokset,ei_perusteltu,Vika koskee vain ikkunan asetusten säilymistä; riskiarvion mukaan ei vaikutusta tuloksiin.,riskiarvio.csv H-179
+H-179,ajanotto,ei_perusteltu,Ei vaikutusta ajanottoon; henkilötietokanta-ikkuna on valmistelu- ja hakutoiminto.,riskiarvio.csv H-179
+H-179,leimaukset,ei_perusteltu,Ei vaikutusta leimauksiin.,H-179
+H-179,tietojen_sailyminen,ei_perusteltu,"Henkilötietojen sisältö ei vaarannu; vain näkymäasetukset (näytettävät sarakkeet, ikkunan paikka) eivät säily.",H-179
+H-179,kaatuminen,ei_perusteltu,Aineisto ei kuvaa kaatumista.,H-179
+H-179,lukkiutuminen,ei_perusteltu,Aineisto ei kuvaa lukkiutumista.,H-179
+H-179,hiljainen_hairio,mahdollinen,Asetukset palautuvat oletuksiin ilman ilmoitusta; esimerkiksi Yhdistys-sarake on piilossa uudelleenkäynnistyksen jälkeen.,H-179; ajo
+H-179,tiedonsiirto,ei_sovellu,"Vika koskee paikallista ikkunatiedostoa, ei työasemien välistä tiedonsiirtoa.",
+H-179,laitteet,ei_sovellu,"Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia.",
+H-179,julkaisu,ei_perusteltu,Ikkunan sarakevalinnat eivät vaikuta tulosten julkaisuun.,H-179
+H-179,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,riskiarvio.csv H-179
+H-179,normaalikaytto,vahvistettu,"Sarakevalinta tehdään ikkunan valikosta tavallisessa käytössä, ja valinta katoaa jokaisessa uudelleenkäynnistyksessä. Todennettu ajamalla.",H-179; ajo alkuperäisdatalla
+H-179,poikkeustilanne,ei_perusteltu,"Vika ilmenee tavallisessa käynnistyksessä, ei vain poikkeustilanteessa.",H-179
+H-179,havaittavuus,vahvistettu,Käyttäjä huomaa heti: ottamansa sarake (esim. Yhdistys) puuttuu seuraavalla käynnistyksellä.,H-179; käyttäjän ilmoitus
+H-179,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus: ota sarakkeet käyttöön uudelleen jokaisella käynnistyksellä. Korjattu ea1aac3:ssa.",H-179
+H-179,palautuminen,ei_sovellu,Tietoa ei menetetä; valinnat tehdään uudelleen tai käytetään korjattua versiota.,H-179
+H-180,tulokset,ei_perusteltu,Vika on henkilötietokannan selausikkunassa; se ei muuta kilpailijatietoja eikä tuloksia.,"H-180; GUI-ajo, PR #122"
+H-180,ajanotto,ei_perusteltu,Riskiarvion mukaan ajanottoon ei vaikutusta; vika laukeaa vain henkilöluettelon toiminnoista.,"H-180; GUI-ajo, PR #122"
+H-180,leimaukset,ei_perusteltu,Vika ei kosketa korttien lukua.,"H-180; GUI-ajo, PR #122"
+H-180,tietojen_sailyminen,ei_perusteltu,"Kaatuva kohta vain lukee riviviittaustaulua, jota ei ole; mitään ei kirjoiteta.","H-180; GUI-ajo, PR #122"
+H-180,kaatuminen,mahdollinen,Access violation -ilmoitus on nähty ajossa; ohjelman jatkumista ilmoituksen jälkeen ei ajettu.,"H-180; GUI-ajo, PR #122"
+H-180,lukkiutuminen,ei_perusteltu,Aineisto ei kuvaa lukkiutumista.,"H-180; GUI-ajo, PR #122"
+H-180,hiljainen_hairio,ei_perusteltu,Vika näkyy heti virheilmoituksena.,"H-180; GUI-ajo, PR #122"
+H-180,tiedonsiirto,ei_sovellu,Vika koskee paikallista henkilötietokantaikkunaa.,"H-180; GUI-ajo, PR #122"
+H-180,laitteet,ei_sovellu,"Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia.","H-180; GUI-ajo, PR #122"
+H-180,julkaisu,ei_perusteltu,Ikkuna ei ole tulosten julkaisun lähde.,"H-180; GUI-ajo, PR #122"
+H-180,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,"H-180; GUI-ajo, PR #122"
+H-180,normaalikaytto,mahdollinen,"Edellyttää, että henkilötietokannassa ei ole henkilöitä, esimerkiksi uusi tyhjä tiedosto.","H-180; GUI-ajo, PR #122"
+H-180,poikkeustilanne,vahvistettu,Tyhjällä Henkilot.csv-tiedostolla nuolinäppäin ja kaksoisnapsautus antoivat virheen (GUI-ajo).,"H-180; GUI-ajo, PR #122"
+H-180,havaittavuus,vahvistettu,Ruudulle tulee virheilmoitus Access violation (GUI-ajo).,"H-180; GUI-ajo, PR #122"
+H-180,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus: älä käytä nuolinäppäimiä tai kaksoisnapsautusta tyhjässä luettelossa.","H-180; GUI-ajo, PR #122"
+H-180,palautuminen,mahdollinen,"Perusteltu, testaamaton suositus: sulje ilmoitus OK-painikkeella.","H-180; GUI-ajo, PR #122"
 H-181,tulokset,vahvistettu,"Väliajat ja väliaikasijat muuttuvat lähtöajan muutoksen verran vääriksi, koska väliajat on tallennettu lähdöstä laskettuina eikä kaavake siirrä niitä. Maalitulos pysyy oikeana.",cbHk/UnitKilpailijatiedot.cpp:862-873; Hk/HkTls.cpp:1173-1189
 H-181,ajanotto,ei_perusteltu,Kaavake muuttaa vain tallennettuja aikoja; ajanotto ja uusien aikojen kirjaus jatkuvat.,riskiarvio.csv H-181
 H-181,leimaukset,ei_sovellu,"Havainto koskee lähtöajan käsin tehtyä muutosta, ei leimausten vastaanottoa.",
@@ -2847,3 +2879,19 @@ H-181,poikkeustilanne,ei_perusteltu,Vika ei vaadi virhettä tai katkoa; se ilmen
 H-181,havaittavuus,mahdollinen,"Näkyy, jos käyttäjä vertaa väliaikoja ennen ja jälkeen muutoksen tai huomaa väliajan poikkeavan; ohjelma ei ilmoita siitä.",riskiarvio.csv H-181
 H-181,kiertotapa,mahdollinen,"Perusteltu, testaamaton: lähtöaika korjataan ennen kuin väliaikoja on kirjattu, tai väliajat korjataan käsin samalla. REST-rajapinnan lähtöajan muutos siirtää kaikki ajat (ratkaisu 159).",doc/rest-api-toteutus.md luku 13.7
 H-181,palautuminen,mahdollinen,"Perusteltu, testaamaton: väliajat voi korjata käsin siirtämällä niitä lähtöajan muutoksen verran.",riskiarvio.csv H-181
+H-182,tulokset,ei_perusteltu,"Riskiarvion mukaan tuloksiin ei ole vaikutusta: vika koski vain radan tietoja vientitiedostossa, ei laskettuja tuloksia.",riskiarvio.csv H-182
+H-182,ajanotto,ei_perusteltu,Vienti kirjoittaa tiedoston; ajanottoon tai tallennukseen vika ei vaikuttanut.,riskiarvio.csv H-182
+H-182,leimaukset,ei_sovellu,"Havainto koskee vientitiedostoa, ei leimausten vastaanottoa.",
+H-182,tietojen_sailyminen,ei_perusteltu,Ohjelman omat tiedot eivät muuttuneet; vain vientitiedoston sisältö oli väärä.,riskiarvio.csv H-182
+H-182,kaatuminen,ei_perusteltu,Elementin nimi oli väärä; muistia tai osoittimia vika ei koskenut.,doc/rest-api-toteutus.md luku 12.10
+H-182,lukkiutuminen,ei_sovellu,Havainto ei koske lukkoja.,
+H-182,hiljainen_hairio,vahvistettu,Ohjelma kirjoitti skeemaan sopimattoman tiedoston ilmoittamatta. IOF XML 3.0 -skeema hylkäsi ydintestien tulosteen.,Tests/iof/ValidateIof.java; doc/rest-api-toteutus.md luku 12.10
+H-182,tiedonsiirto,ei_sovellu,"Havainto koskee vientitiedostoa, ei työasemien välistä tiedonsiirtoa.",
+H-182,laitteet,ei_sovellu,"Havainto koskee vientitiedostoa, ei laitteita.",
+H-182,julkaisu,mahdollinen,"IOF XML 3.0 -tulostiedostossa oli kaksi Length-elementtiä, kun radalla oli nousu. Tiedoston vastaanottava palvelu voi hylätä sen tai lukea nousun radan pituudeksi; yksittäisten palvelujen käytöstä ei ole tietoa.",doc/rest-api-toteutus.md luku 12.10
+H-182,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,riskiarvio.csv H-182
+H-182,normaalikaytto,vahvistettu,"Ilmeni jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle oli annettu nousu; erityisasetusta ei tarvittu.",riskiarvio.csv H-182
+H-182,poikkeustilanne,ei_perusteltu,Vika ei vaatinut virhettä tai katkoa.,riskiarvio.csv H-182
+H-182,havaittavuus,mahdollinen,"Näkyy, jos tiedosto validoidaan skeemaa vasten tai jos vastaanottava palvelu hylkää sen; ohjelma ei ilmoita siitä.",Tests/iof/ValidateIof.java
+H-182,kiertotapa,mahdollinen,"Perusteltu, testaamaton: radan nousun jättäminen pois olisi estänyt toisen Length-elementin. Tehoa ei ole kokeiltu.",kortti H-182 luku 9
+H-182,palautuminen,ei_sovellu,Ohjelman tietoja ei menetetty; korjatulla versiolla tiedoston voi viedä uudelleen.,riskiarvio.csv H-182

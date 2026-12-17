@@ -429,6 +429,10 @@ void sivuTuloste(kilptietue *kilp);
 // H-091: continuous page print from a save, done by its own thread
 void sivuTulosteJonoon(int d);
 int sivuTulosteJonossa(void);
+// Page prints that ended in an exception (the page is lost, the queue goes on).
+int sivuTulosteVirheita(void);
+// Prints one queued record; sivuTuloste, replaced only by tests.
+extern void (*sivuTulosteTulostin)(kilptietue *kilp);
 void tulostaParhaat(int srj, int lkm);
 
 #ifdef DBGFILE
