@@ -48,6 +48,7 @@ __published:	// IDE-managed Components
 	TComboBox *CBMerkisto;
 	TCheckBox *CBKaikkiKentat;
 	TCheckBox *CBValiajat;
+	TCheckBox *CBVakantit;
 	TLabel *LblPaiva;
 	TComboBox *CBPaiva;
 	TLabel *Label2;
