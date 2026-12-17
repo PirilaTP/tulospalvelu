@@ -192,7 +192,7 @@
 | [H-175](#h-175) | Emit-lomakkeen valikon rastit eivät aina vastaa sitä, mitä ohjelma oikeasti tekee: "Vaadi kaksoisluenta" ja "Vahvista aina" voivat näyttää väärää tilaa | avoin | P4 | matala-keskitaso | luettu koodista ja riippumattomasti tarkastettu |
 | [H-176](#h-176) | Kymmenen pientä asetusten ja valitsinten vikaa: osa asetuksista jää huomiotta, tulkitaan väärin tai ei toimi (kokoomarivi) | avoin | P5 | matala | luettu koodista; riippumaton tarkastus vahvisti osittain |
 | [H-177](#h-177) | HkMaalin konsolin seuratulosnäkymä (noin 325 riviä koodia) on käännetty pois eikä edes kääntyisi takaisin päälle kytkettynä | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
-| [H-178](#h-178) | IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia | korjattu | P4 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-182](#h-182) | IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia | korjattu | P4 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [T-001](#t-001) | Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot | avoin | - | keskitaso | - |
 | [T-002](#t-002) | Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen | avoin | - | keskitaso | - |
 | [T-003](#t-003) | Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä | avoin | - | keskitaso | - |
@@ -311,8 +311,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `4b48749`, `7aaca40`, `9dfc16a`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `b1e0bb5`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` c7ac365d2110; `riskiarvio.csv` bc0650f1dc8b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` cf3fd30b5ba0; `korjauskokonaisuudet.csv` fe89aed32175.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `8319e04`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 47101a73bd6f; `riskiarvio.csv` c3ed7de6202d; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` f438f8e534a8; `korjauskokonaisuudet.csv` a24c73e96ee2.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -32626,14 +32626,14 @@ Rekisteririvien tiiviste nyt: `29ed3d1b12b8`.
 
 ---
 
-<a id="h-178"></a>
+<a id="h-182"></a>
 
-## H-178 – IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia
+## H-182 – IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia
 
-> **H-178** · tila: **korjattu** · prioriteetti: **P4** · tekninen vakavuus: matala
+> **H-182** · tila: **korjattu** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
-> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-178 on korjattu ennen kirjausta (33838a0); H-099 on kumottu eikä ole jäsen (aalto 0).
+> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-182 on korjattu ennen kirjausta (fc5a6b5); H-099 on kumottu eikä ole jäsen (aalto 0).
 
 ### 1. Lyhyesti
 
@@ -32731,8 +32731,11 @@ toisen pituuden; tätä ei ole selvitetty.
 
 ### 13. Miten vika korjattiin
 
-Korjattu commitissa `33838a0` REST-rajapinnan vaiheen 4 haarassa (`feature/rest-api-phase4`).
-Korjaus ei ole vielä julkaistussa versiossa. Vika löytyi ennen auditointirekisteriin kirjaamista, joten
+Korjattu mainissa commitissa `fc5a6b5` (PR #94, IOF XML 3.0 -tuen jatko). Sama muutos tehtiin
+toisistaan riippumatta myös REST-rajapinnan vaiheen 4 haarassa (`33838a0`, `feature/rest-api-phase4`);
+haarojen yhdistyksessä muutokset kävivät yhteen, joten vaiheen 4 PR ei enää muuta tätä kohtaa mainiin
+nähden. Havainto kirjattiin alun perin numerolla 178, joka vaihdettiin, koska mainissa sama numero on
+henkilötietokannan vakanttien havainnolla (#121). Korjaus ei ole vielä julkaistussa versiossa. Vika löytyi ennen auditointirekisteriin kirjaamista, joten
 sillä ei ole korjauskokonaisuutta.
 
 Nousu kirjoitetaan nyt `Climb`-elementtiin kaikissa kolmessa kohdassa. Korjaus tehtiin itse
@@ -32748,10 +32751,10 @@ GUI-ohjelmassa.
 
 | Kenttä | Arvo |
 |---|---|
-| Tunnus | H-178 |
+| Tunnus | H-182 |
 | Rekisterin kuvaus | IOF XML 3.0 -tulosvienti kirjoitti radan nousun toisena `Length`-elementtinä, koska `Climb`-elementtiä ei käytetty (HK: sarjan ja kilpailijan `Course`; viesti: osuuden `Course`). Skeema sallii yhden `Length`-elementin, joten tiedosto ei validoidu, ja lukija voi tulkita nousun radan pituudeksi. Löytyi REST-rajapinnan vaiheen 4 skeemavalidoinnissa / IOF XML 3.0 result export wrote the course climb as a second `Length` element; found by schema validation in REST API phase 4 |
-| Erä | REST |
-| Tila | korjattu (korjaus: 33838a0; version: not released yet (branch feature/rest-api-phase4); test Tests/iof/ValidateIof.java (CI) and core tests hk-doc-iof, juk-doc-iof (TpCoreHk, TpCoreJuk)) |
+| Erä | ? |
+| Tila | korjattu (korjaus: fc5a6b5 (main, PR #94; the same change was made independently in 33838a0 on feature/rest-api-phase4); version: not released yet; test Tests/iof/ValidateIof.java (CI) and core tests hk-doc-iof, juk-doc-iof (TpCoreHk, TpCoreJuk)) |
 | Vakavuus (rekisteri) | matala / low |
 | Varmuus (rekisteri) | [todennettu] |
 | Todennus (rekisteri) | toistettu testikehyksessä / reproduced in test harness (IOF XML 3.0 -skeema hylkäsi ydintestien `hk-doc-iof` ja `juk-doc-iof` tulosteen, `Tests/iof/ValidateIof.java` / the schema rejected the core test output) |
@@ -32762,13 +32765,13 @@ GUI-ohjelmassa.
 | Näytön laji | staattinen + testiajo: skeemavalidointi / static + test run: schema validation |
 | Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tiedosto) |
-| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-178 on korjattu ennen kirjausta (33838a0); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
+| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-182 on korjattu ennen kirjausta (fc5a6b5); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio 9dfc16a, polut `TPsource/V52/`-hakemistosta) | `Hk/HkXml_IOF30.cpp:1021`, `:1101`; `Juk/VXml_IOF30.cpp:1084` |
 
-Rekisteririvien tiiviste nyt: `5b335d077314`.
+Rekisteririvien tiiviste nyt: `637752957eb2`.
 
 
 ---
@@ -33487,7 +33490,7 @@ Rekisteririvien tiiviste nyt: `9937df5ad978`.
 
 > **T-010** · tila: **korjattu** · vakavuus: matala
 > Ohjelmat: ei_tiedossa (ei tiedossa).
-> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-178 on korjattu ennen kirjausta (33838a0); H-099 on kumottu eikä ole jäsen (aalto 0).
+> Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-182 on korjattu ennen kirjausta (fc5a6b5); H-099 on kumottu eikä ole jäsen (aalto 0).
 
 ### 1. Mistä on kyse
 
@@ -33550,13 +33553,13 @@ dokumentaatiokorjaus; testiä ei ole. Commitin mukaan päivitettiin seuraavat:
 | Näytön laji | staattinen, lähdekoodi / static, source |
 | Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
 | Ohjelmat | ei_tiedossa (peruste: ei_tiedossa) |
-| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-178 on korjattu ennen kirjausta (33838a0); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
+| Korjauskokonaisuus | ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-182 on korjattu ennen kirjausta (fc5a6b5); H-099 on kumottu eikä ole jäsen; vaihe 0, aalto 0; haara `` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio c273b9f, polut `TPsource/V52/`-hakemistosta) | `c273b9f` |
 
-Rekisteririvien tiiviste nyt: `e6681378d53f`.
+Rekisteririvien tiiviste nyt: `ef5a6401e50e`.
 
 
 ---
