@@ -136,6 +136,25 @@ extern int timerfl, tbase, trate;
 extern INT vpiste[];
 extern int comtype[];
 unsigned int TCP_on[6];
+
+// REST API, phase 5 (V-VKA-1..3, decision 151): when each link last heard
+// its peer (a message or an acknowledgement) and what the peer's opening
+// message (ALKUT) gave. Written by the receive threads and read by the
+// REST adapter without a lock: each value is one aligned word.
+volatile long yhtKuultuMs[MAX_LAHPORTTI];     // mstimer() of the last one
+volatile int yhtKuultuLkm[MAX_LAHPORTTI];     // 0 = never heard
+volatile int yhtAlkuSaatu[MAX_LAHPORTTI];     // 0 = no opening message yet
+volatile int yhtAlkuVaihe[MAX_LAHPORTTI];     // vaihe of the latest one
+volatile int yhtAlkuNrec[MAX_LAHPORTTI];      // nrec of it
+volatile int yhtAlkuHylatty[MAX_LAHPORTTI];   // tark_alku refused it
+
+static void merkKuultu(int cn)
+{
+	if (cn >= 0 && cn < MAX_LAHPORTTI) {
+		yhtKuultuMs[cn] = mstimer();
+		yhtKuultuLkm[cn]++;
+		}
+}
 extern INT yhteysalku;
 static INT luepaketteja = 1;
 extern int tcpautoalku;
@@ -634,8 +653,16 @@ int addseur(int cn, const combufrec * const cbuf)
 
     if (keyclose[cn])
        return(1);
+	merkKuultu(cn);
 	if (cbuf->pkgclass == alkut) {
-		if (tark_alku(cbuf, cn) == true) {
+		bool hylatty = tark_alku(cbuf, cn) == true;
+		if (cn >= 0 && cn < MAX_LAHPORTTI && cbuf->d.alku.tunn == 1 && cbuf->len > 3) {
+			yhtAlkuVaihe[cn] = cbuf->d.alku.vaihe;
+			yhtAlkuNrec[cn] = cbuf->d.alku.nrec;
+			yhtAlkuHylatty[cn] = hylatty;
+			yhtAlkuSaatu[cn] = 1;
+			}
+		if (hylatty) {
 			com_keskeytt[cn] = 1;
 			return(-1);
 			}
@@ -1617,6 +1644,7 @@ static int kirjaahyv(int cn, char *id)
 		else
 			er = -1;
 		LeaveCriticalSection(&outb_CriticalSection);
+		merkKuultu(cn);
 		}
 	else
 		er = -1;

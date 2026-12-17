@@ -594,6 +594,7 @@ void kirjsarjat(void)
 	INT32  m1 = 0;
 	wchar_t st[12], *p, Buf[200];
 
+	restSarjaMuutos();
 	if (wcslen(kilpparam.kilpkoodi) == 0) {
 		wcscpy(kilpparam.kilpkoodi, L"KOODI");
 		}

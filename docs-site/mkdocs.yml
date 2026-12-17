@@ -402,4 +402,10 @@ nav:
       - Liite 3. Algen Timy USB portissa: viestiwin/liite_7._algen_timy_usb_portissa.md
       - Liite 4. Rinnakkaisosuusviestit: viestiwin/liite_4._rinnakkaisosuusviestit.md
       - "Liite 5. EmiTag-laitteiden käyttö": viestiwin/liite_5._emitag-laitteiden_kaytto.md
+    - "REST-rajapinta":
+      - Yleiskatsaus: rest-api/index.md
+      - Käyttöönotto: rest-api/kayttoonotto.md
+      - Sovellukset: rest-api/sovellukset.md
+      - Tietojen syöttö: rest-api/tietojen-syotto.md
+      - Asetukset: rest-api/asetukset.md
     - PDF-manuaalit: pdf-manuaalit.md

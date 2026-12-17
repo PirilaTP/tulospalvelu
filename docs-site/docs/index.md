@@ -32,6 +32,9 @@ Jos olet uusi käyttäjä:
     - **[ViestiWin-ohjeet](viestiwin/index.md)** (alustavat ohjeet)
 4. **[PDF-manuaalit](pdf-manuaalit.md)** — HkMaali, Emit-leimantarkastus ja
    TCP-tuki erillisinä PDF-tiedostoina
+5. **[REST-rajapinta](rest-api/index.md)** — uusi, kokeellinen: tiedot kuuluttajan
+   sovellukselle, tilannekuvalle, palkintojenjakoon ja tulosluetteloille verkossa sekä
+   rajattu tietojen syöttö (kirjoitettu 2026, ei osa alkuperäisiä ohjeita)
 
 ## Kehittäjille ja ohjelmiston laatu
 

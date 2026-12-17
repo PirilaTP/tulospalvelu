@@ -260,3 +260,56 @@ TEST_CASE("H-026 relay unknown packet class stops receiving permanently")
 			"error calls in 300 ms=%ld, total=%ld", blocked ? "still running" : "ended", (long) g_inbensAtStop,
 			(long) g_slot1Done, alive ? 1 : 0, callsAfterStop, tp::stubCallCount() - calls0));
 }
+
+// ------------------------------------------------- REST link hooks (phase 5)
+
+extern volatile long yhtKuultuMs[MAX_LAHPORTTI];     // Tp/TpComY.cpp
+extern volatile int yhtKuultuLkm[MAX_LAHPORTTI];
+extern volatile int yhtAlkuSaatu[MAX_LAHPORTTI];
+extern volatile int yhtAlkuVaihe[MAX_LAHPORTTI];
+extern volatile int yhtAlkuNrec[MAX_LAHPORTTI];
+extern volatile int yhtAlkuHylatty[MAX_LAHPORTTI];
+
+// Decision 151: addseur marks the link heard and keeps what the peer's
+// opening message (ALKUT) gave, for the link check of data entry. Only an
+// accepted opening message: a refused one makes tark_alku show a dialog.
+TEST_CASE("REST link hook records the peer's opening message (decision 151)")
+{
+	udpFixture();
+	const int S = (int) sizeof(combufrec);
+	char *g = (char *) calloc(SLOTS, S);
+	REQUIRE(g != NULL);
+	inbuf = (combufrec *) g;
+	inbens = inbseur = 0;
+	int heard0 = yhtKuultuLkm[0];
+	yhtAlkuSaatu[0] = 0;
+
+	memset(g_src, 0, sizeof(g_src));
+	combufrec *c = (combufrec *) g_src;
+	c->so = 1;
+	c->id = 1;
+	c->iid = 254;
+	c->pkgclass = (UCHAR) TP_ALKUT;
+	c->len = (UINT16) class_len[TP_ALKUT];
+	c->d.alku.tunn = 1;
+	c->d.alku.vaihe = 0;                       // the relay has no stages
+	c->d.alku.nrec = (UINT16) datf2.numrec;    // same KILP.DAT size: accepted
+	long before = mstimer();
+	int r = addseur(0, c);
+	CHECK(r == 0);
+	CHECK(yhtKuultuLkm[0] == heard0 + 1);
+	CHECK(yhtKuultuMs[0] >= before);
+	CHECK(yhtAlkuSaatu[0] == 1);
+	CHECK(yhtAlkuVaihe[0] == 0);
+	CHECK(yhtAlkuNrec[0] == (int) (UINT16) datf2.numrec);
+	CHECK(yhtAlkuHylatty[0] == 0);
+
+	// Any other message marks the link heard but keeps the opening data.
+	inbens = inbseur = 0;
+	r = addseur(0, makePacket(TP_TARKT, class_len[TP_TARKT]));
+	CHECK(r == 0);
+	CHECK(yhtKuultuLkm[0] == heard0 + 2);
+	CHECK(yhtAlkuSaatu[0] == 1);
+	inbuf = 0;
+	free(g);
+}
