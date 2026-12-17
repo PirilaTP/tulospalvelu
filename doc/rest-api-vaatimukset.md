@@ -226,7 +226,7 @@ Protokollahavainnot ovat peräisin haarasta `poc-…` (luku 2.5) ja auditoinnist
 
 | Rooli | Tarkoitus | Oikeudet |
 |---|---|---|
-| `public` | Tulostaulu, striimigrafiikka | Julkiset tulokset ja vain julkiset väliaikapisteet (julkisuustaso 10). Ei henkilötunnisteita |
+| `public` | Tulostaulu, striimigrafiikka | Julkiset tulokset ja vain julkiset väliaikapisteet (julkisuustaso ≥ 9). Ei henkilötunnisteita |
 | `commentator` | Kuuluttaja / CIS | `public` + väliaikapisteet palvelimelle asetetusta julkisuustasosta alkaen, kilpailijatunnisteet (IOF, lisenssi), taustatietolinkit, ennätys ja tavoite, VIP-luokat, WebSocket |
 | `safety` | Turvallisuus / tilannekuva | `commentator` + kaikki pisteet julkisuudesta riippumatta, maastossa-listat, emit-/kortin numero, myöhässä olevat, CSV-vienti |
 | `operations` | Kilpailunjohto, tekninen tuki | Status mukaan lukien tiedonsiirtoyhteydet ja rajapinnan oma tila |
@@ -648,7 +648,7 @@ V-KONF-2:n osat ja oletusarvot:
 
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
-| V-JUL-1 | M | Väliaikapisteen julkisuus: `public` näkee vain tason 10, `commentator` palvelimen asetuksen mukaisen tason (oletus ≥ 1), `safety` kaikki. Asiakas voi pyytää vain tiukempaa rajaa (`min_level`). |
+| V-JUL-1 | M | Väliaikapisteen julkisuus: `public` näkee vain julkiset pisteet eli tasot ≥ 9 (alkuperäinen ohjelma tulkitsee tason ≥ 9 julkiseksi; HkKisaWin tallentaa "Julkinen" arvona 10, ViestiWin arvona 9; ratkaisu 186), `commentator` palvelimen asetuksen mukaisen tason (oletus ≥ 1), `safety` kaikki. Asiakas voi pyytää vain tiukempaa rajaa (`min_level`). |
 | V-JUL-2 | M | Sarjan `piilotatulos` estää tulokset ja sijat muilta kuin `safety`-roolilta. |
 | V-JUL-3 | M | Syntymäaikaa, osoitetta, maksutietoja tai ilmoittautujan yhteystietoja ei palauteta. Syntymävuosi annetaan `commentator`-roolille vain, jos se on sallittu asetuksella. Kortin numero annetaan vain `safety`-roolille. |
 | V-JUL-4 | M | Viestin `kuuluttaja`-tila (`Juk/VInit.cpp:701`) ja sen tarkkuusrajoitukset (`laika` vs. `laika2`) koskevat rajapintaa samoin kuin näyttöjä. Kuuluttajatilassa `tark_trk` voi jättää `tall_CS`-lukon varatuksi (H-024, avoin), mikä pysäyttäisi myös rajapinnan lukumallin rakennuksen (V-SUO-1). |

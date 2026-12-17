@@ -33,7 +33,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
-| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9); erä 6: viestin juoksijatiedot (13.10); erä 7: viimeistely, kahden ohjelman testi ja käyttöönotto-ohje (13.11). |
+| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9); erä 6: viestin juoksijatiedot (13.10); erä 7: viimeistely, kahden ohjelman testi ja käyttöönotto-ohje (13.11); käyttöohjeen luku ja rivinvaihtojen korjaus (13.12). |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -4348,3 +4348,55 @@ Omat ratkaisut, vahvistettu 2026-12-17:
      yhdistämisen jälkeen.
 185. **CHANGELOG-rivin numero ja päivämäärä täydennetään, kun PR avataan tai yhdistetään**,
      kuten vaiheissa 1–3.
+
+### 13.12 Käyttöohjeen luku ja rivinvaihtojen korjaus
+
+Tehty 2026-12-17 omistajan pyynnöstä. Ratkaisussa 184 luku oli jätetty myöhemmäksi.
+
+**Käyttöohjeen luku (V-DOK-1).** Sivuston `docs-site` käyttöohjeisiin tuli osio
+*REST-rajapinta* (`docs-site/docs/rest-api/`), joka kattaa vaiheet 1–5:
+
+| Sivu | Sisältö |
+|---|---|
+| `index.md` | Yleiskatsaus: rajapintakone, roolit ja mitä rajapinnasta saa. |
+| `kayttoonotto.md` | Asetustiedosto, avaimet, käynnistys, Caddy, verkot, tarkistuslista ja vianetsintä. |
+| `sovellukset.md` | Portaali, kuuluttajan sovellus, tilannekuva (myöhässä- ja epäselvä-säännöt), palkintojenjako, tulosluettelot ja tulossivut. |
+| `tietojen-syotto.md` | Syöttötoiminnot ja niiden ehdot, lähtöajan sääntö K23, asetukset ja avaimet, rajapintakone ja pääkone, rajoitukset, audit-loki ja vianetsintä. |
+| `asetukset.md` | Kaikki `restapi.xml`:n asetukset oletusarvoineen `Tp/RestConfig.cpp`:n mukaan. |
+
+- Lisäksi navigaatio (`mkdocs.yml`) ja etusivun linkki.
+- K23 vaati, että lähtöajan sääntö kirjataan käyttöohjeeseen. Se on nyt sivulla
+  `tietojen-syotto.md`.
+- Ristiriita: koodissa julkinen taso on 9 (`PUBLIC_LEVEL`, `Tp/RestModel.cpp`), eli `public`
+  näkee tasot 9–10, mutta V-JUL-1 sanoi tason 10. Vaatimus korjattiin koodin mukaiseksi
+  (ratkaisu 186).
+- Tarkistukset: `sivusto.py --tarkista` ei löydä virheitä. Uusien sivujen linkit ja ankkurit
+  tarkistettiin skriptillä, joka muodostaa otsikkotunnisteet MkDocsin tavalla. MkDocs-rakennusta ei
+  voitu ajaa, koska koneelta puuttui verkkoyhteys pakettien asennukseen.
+
+**Rivinvaihtojen korjaus.** Tässä työkopiossa `core.autocrlf` on pois päältä, ja monet
+tiedostot ovat työkopiossa CRLF-muotoisia mutta repossa LF-muotoisia. Vaiheen 5 muokkaukset
+säilyttivät työkopion CRLF-muodon:
+- 15 olemassa olevaa tiedostoa muuttui repossa LF-muodosta CRLF-muotoon (mm. `Hk/HkRest.cpp`,
+  `Juk/VRest.cpp`, `Tp/RestService.cpp`, `Tp/RestConfig.cpp`, `doc/rest-api-vaatimukset.md`);
+- 11 uutta tiedostoa (`Tp/RestEntry.*`, `Tp/RestAudit.*`, `Tp/RestLinkProbe.h` ja kuusi
+  `Tests/rest`-testiä) luotiin CRLF-muotoisina, vaikka niiden hakemistojen REST-tiedostot ovat
+  LF-muotoisia;
+- `CHANGELOG.md` muuttui samoin erässä 7.
+
+Kaikki palautettiin LF-muotoon. Sisältö ei muuttunut: `git diff --ignore-cr-at-eol` on tyhjä.
+Korjauksen jälkeen REST-testit menevät läpi g++:lla ja MSVC:llä.
+
+Ratkaisu, vahvistettu 2026-12-17:
+
+186. **Julkisen roolin näkyvyystaso on ≥ 9.** Alkuperäinen ohjelma tulkitsee väliaikapisteen
+     julkiseksi, kun `va_piilota` ≥ 9 (`cbHk/UnitVaPisteet.cpp:117`, `Hk/HkXml.cpp:2019`,
+     `Juk/VXml.cpp:1799`, tulosikkunan "Julkiset" `cbHk/TulosUnit.cpp:2141`). HkKisaWin
+     tallentaa "Julkinen" arvona 10 (`UnitVaPisteet.cpp:155`, `HkXml.cpp:818`), mutta
+     väliaikojen toisto (`UnitVaPisteet.cpp:718–719`) ja ViestiWin (`ViestiWin/UnitSarja.cpp:241`,
+     `Juk/VXml.cpp:709`) arvona 9. Pelkkä taso 10 piilottaisi viestin julkiset pisteet
+     kokonaan. `PUBLIC_LEVEL` = 9 pysyy, ja V-JUL-1 sekä roolitaulukko (luku 4.1) korjattiin
+     muotoon "taso ≥ 9". Käyttöohje ja kehittäjäsivu kuvasivat jo tämän.
+     Sivuhavainto (ei korjattu): `cbHk/WinParamXml.cpp:816` lukee tulosikkunan tallennetun
+     rajan muodossa `minTaso = (val != 0)`, joten tallennettu "Julkiset" (9) palautuu
+     arvoksi 1. Rekisteriin kirjaaminen on erillinen tehtävä.
