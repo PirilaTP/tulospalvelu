@@ -35,6 +35,15 @@ inline void kopioJosEiTyhja(wchar_t *dst, int dstSize, const wchar_t *src)
 		}
 }
 
+// A vacant (empty slot) is not a person. keskhyl is the raw stage code
+// (kilp.pv[k_pv].keskhyl). Do not use kilptietue::tark(): it returns 'P'
+// when the class does not run on the stage (luonne < 0), and the vacant
+// would then get into the person database.
+inline bool onVakantti(wchar_t keskhyl, const wchar_t *sukunimi, const wchar_t *etunimi)
+{
+	return(keskhyl == L'V' || ((!sukunimi || !sukunimi[0]) && (!etunimi || !etunimi[0])));
+}
+
 // Palauttaa nimen nimi paikan (0-pohjainen) otsikkorivin kenttien joukossa
 // tai -1, jos sita ei ole. Kentat ovat nfld pituinen taulukko.
 inline int etsiOtsikkoKolumni(wchar_t **fields, int nfld, const wchar_t *nimi)
