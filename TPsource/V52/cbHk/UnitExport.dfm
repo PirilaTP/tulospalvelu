@@ -294,7 +294,7 @@ object FormExport: TFormExport
     Left = 248
     Top = 16
     Width = 225
-    Height = 281
+    Height = 300
     Caption = ' Tekstitiedoston valinnat '
     TabOrder = 2
     object Label1: TLabel
@@ -313,7 +313,7 @@ object FormExport: TFormExport
     end
     object Label4: TLabel
       Left = 16
-      Top = 231
+      Top = 250
       Width = 40
       Height = 14
       Caption = 'Merkist'#246
@@ -383,7 +383,7 @@ object FormExport: TFormExport
     end
     object CBMerkisto: TComboBox
       Left = 16
-      Top = 247
+      Top = 266
       Width = 121
       Height = 22
       ItemIndex = 0
@@ -412,6 +412,16 @@ object FormExport: TFormExport
       Height = 17
       Caption = 'Kirjoita v'#228'liajat'
       TabOrder = 7
+    end
+    object CBVakantit: TCheckBox
+      Left = 16
+      Top = 231
+      Width = 121
+      Height = 17
+      Caption = 'Kirjoita vakantit'
+      Checked = True
+      State = cbChecked
+      TabOrder = 8
     end
   end
   object Button1: TButton

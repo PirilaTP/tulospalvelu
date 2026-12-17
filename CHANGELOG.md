@@ -3,6 +3,8 @@
 Muutoshistoria pääkehityshaaraan (main) tehdyistä committeista, uusin ensin.
 
 | Pvm | # | Muutos |
+| 2026-12-14 | #121 | HkKisaWin: *Tallenna ikkunat* tallentaa myös kaavakkeet *Henkilötietokanta* (näytettävine sarakkeineen), *Tarkastusmerkintöjen kirjaus* ja *Kilpailijatiedot*; ilmoittautumiskaavake ei enää avaudu uudelleen ilman kilpailijaluetteloa. Korjattu: nuolinäppäin tai kaksoisnapsautus tyhjässä henkilötietokantaluettelossa aiheutti *Access violation* -virheen; vaiheen ulkopuolisten sarjojen vakantit lisättiin henkilötietokantaan |
+| 2026-12-13 | #123 | HkKisaWin: csv-vientiin valinta *Kirjoita vakantit* (oletuksena ruksattu); ilman ruksia jätetään pois kilpailijat, jotka ovat vakantteja kaikissa siirrettävissä vaiheissa |
 | 2026-12-01 | #111 | REST-rajapinta, vaihe 1 (kokeellinen, oletuksena pois päältä): HkKisaWiniin ja ViestiWiniin HTTP/JSON-palvelin (käynnistysparametri RESTAPI, asetukset restapi.xml), API-avaimet ja roolit, päätepisteet version, health, competition, classes, splits, controls ja status; OpenAPI- ja AsyncAPI-kuvaukset sulautettu ohjelmaan ja tarkistetaan käännöksessä; REST-testit CI:ssä; Caddy-edustapalvelinpaketti (proxy/) |
 | 2026-11-20 | #88 | emiTag-aseman koodi asetetaan automaattisesti käynnistyksessä (cfg SETECUCODE, SETECUCODEy) ja samalla asemalle asetetaan tietokoneen kellonaika; tulos pääikkunan viestikentässä |
 | 2026-10-02 | #82 | Osanottajat: valinnaiset Ennätys- ja Tavoite-sarakkeet (Kentät-valikko), vaihekohtaiset, oletuksena piilossa; muokattavissa F9-tilassa; lajittelu ennätyksen tai tavoitteen mukaan (puuttuvat viimeisiksi) |
