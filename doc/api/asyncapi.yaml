@@ -1,0 +1,117 @@
+asyncapi: 3.0.0
+info:
+  title: tulospalvelu WebSocket events
+  version: 1.0.0
+  description: |
+    Draft (phase 1). The WebSocket stream of HkKisaWin and ViestiWin for
+    split point passings and other events (requirements 5.9, V-WS-1..8).
+    Completed in phase 3 (V-SPEC-8); the server does not open WebSocket
+    connections before that (features.websocket = false).
+defaultContentType: application/json
+servers:
+  local:
+    host: localhost
+    protocol: ws
+    pathname: /api/v1/ws
+    description: Filled in at run time like the OpenAPI servers (V-SPEC-3).
+channels:
+  events:
+    address: /api/v1/ws
+    description: |
+      Upgrade of GET /api/v1/ws (RFC 6455). Subprotocol tulospalvelu.v1
+      (V-VER-5). Key in the Authorization header or ?key= (V-WS-2).
+      Minimum role commentator.
+    messages:
+      hello: { $ref: '#/components/messages/hello' }
+      subscribe: { $ref: '#/components/messages/subscribe' }
+      unsubscribe: { $ref: '#/components/messages/unsubscribe' }
+      passing: { $ref: '#/components/messages/passing' }
+      gap: { $ref: '#/components/messages/gap' }
+      error: { $ref: '#/components/messages/error' }
+operations:
+  receiveHello:
+    action: send
+    summary: The server greets the client after the upgrade (V-VER-5).
+    channel: { $ref: '#/channels/events' }
+    messages: [{ $ref: '#/channels/events/messages/hello' }]
+  clientSubscribe:
+    action: receive
+    summary: The client subscribes to and unsubscribes from events (V-WS-3).
+    channel: { $ref: '#/channels/events' }
+    messages:
+      - { $ref: '#/channels/events/messages/subscribe' }
+      - { $ref: '#/channels/events/messages/unsubscribe' }
+  sendEvents:
+    action: send
+    summary: The server sends events, gaps and errors (V-WS-1, V-WS-4).
+    channel: { $ref: '#/channels/events' }
+    messages:
+      - { $ref: '#/channels/events/messages/passing' }
+      - { $ref: '#/channels/events/messages/gap' }
+      - { $ref: '#/channels/events/messages/error' }
+components:
+  messages:
+    hello:
+      summary: First server message after the upgrade (V-VER-5).
+      payload:
+        type: object
+        required: [type, api_version, protocol, seq, heartbeat_s]
+        properties:
+          type: { const: hello }
+          api_version: { type: string }
+          app_version: { type: string }
+          app_build: { type: string }
+          protocol: { const: tulospalvelu.v1 }
+          stage: { type: integer }
+          seq: { type: integer, description: Latest event sequence number. }
+          heartbeat_s: { type: integer }
+    subscribe:
+      summary: Client subscription (V-WS-3).
+      payload:
+        type: object
+        required: [op]
+        properties:
+          op: { const: subscribe }
+          controls: { type: array, items: { type: string } }
+          classes: { type: array, items: { type: string } }
+          types: { type: array, items: { type: string } }
+          since: { type: integer }
+    unsubscribe:
+      summary: Removes subscriptions (V-WS-3).
+      payload:
+        type: object
+        required: [op]
+        properties:
+          op: { const: unsubscribe }
+          controls: { type: array, items: { type: string } }
+          classes: { type: array, items: { type: string } }
+          types: { type: array, items: { type: string } }
+    passing:
+      summary: Split or finish time stored on this instance (V-PST-1, V-PST-5). Schema completed in phase 2/3.
+      payload:
+        type: object
+        required: [type, seq]
+        properties:
+          type: { const: passing }
+          seq: { type: integer }
+          time_of_day: { type: string, format: date-time }
+          stored_at: { type: string, format: date-time }
+          control: { type: string }
+          class: { type: string }
+          index: { type: integer }
+    gap:
+      summary: Requested events are no longer buffered; reload state over REST (V-WS-4).
+      payload:
+        type: object
+        required: [type]
+        properties:
+          type: { const: gap }
+    error:
+      summary: Error in a client message.
+      payload:
+        type: object
+        required: [type, error]
+        properties:
+          type: { const: error }
+          error: { type: string }
+          message: { type: string }

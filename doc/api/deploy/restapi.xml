@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Example configuration of the REST API (requirements V-KONF-1..4).
+  Copy to the competition working folder and start the program with
+  RESTAPI=restapi.xml (or RESTAPI=1 for this file name).
+
+  Every setting is optional; a missing one takes the default (V-KONF-2).
+  The safe defaults (K33) are: the program listens on 127.0.0.1 only
+  (server.bind_address) and a request without a key gets the role public
+  only (auth.anonymous_roles). Here trusted_proxies is set for the Caddy
+  setup (the default is none) and two example keys are added. A wider
+  bind_address or more anonymous roles is your own choice; the program then
+  writes a warning ("warning open_api ...") to the log at start-up.
+  An unknown setting or an invalid value rejects the whole file and the
+  previous values stay in force.
+
+  Deployment for users (K30, V-SEC-6): the users reach the API only
+  through the reverse proxy (proxy package, proxy/Caddyfile), and they are
+  kept out of the timing network. With Caddy on the same machine the
+  program listens on 127.0.0.1 only.
+
+  API keys: only the SHA-256 hash of a key is stored. In PowerShell:
+    $k = "the key"; -join ([Security.Cryptography.SHA256]::Create().ComputeHash(
+      [Text.Encoding]::UTF8.GetBytes($k)) | ForEach-Object { $_.ToString("x2") })
+  The example hashes below are of the words "example-cis" and
+  "example-safety"; replace them before use.
+-->
+<restapi version="1">
+  <server port="8080" bind_address="127.0.0.1" max_connections="64" max_request_bytes="16384"
+          trusted_proxies="127.0.0.1" public_base_url=""/>
+  <docs public="yes" public_details="no"/>
+  <auth mode="on" anonymous_roles="public">
+    <key client_id="cis-1" description="Kuuluttaja / CIS"
+         sha256="930f0ad1fdf0d9ef7eb3f5b7af2049dbe5c75999a6f14809b252f396c234254d"
+         roles="commentator"/>
+    <key client_id="safety-hq" description="Turvallisuus / tilannekuva"
+         sha256="61bdf663746516a54f80803b0c7dafbd8acd8ff8e44288a14c8956562489892c"
+         roles="safety" expires="2026-12-31"/>
+  </auth>
+  <visibility commentator_min_level="1" allow_birth_year="no"/>
+  <events buffer_size="5000"/>
+  <websocket max_clients="32" ping_interval_s="30" max_queue="1000"/>
+  <safety max_time_min="240" leader_factor="2.0" start_grace_min="10" stale_s="60"/>
+  <estimate min_samples="3"/>
+  <entry enabled="no" allow_force="no" operations="dns,start_time,badge,penalties,runner"
+         max_stale_s="5" retries="3" ack_timeout_s="10"/>
+  <rate_limit requests_per_min_per_key="600"/>
+  <cache max_bytes="67108864" rebuild_min_interval_ms="250" stale_max_ms="1000" snapshot_interval_ms="1000"/>
+  <!-- Request log: size limit with one backup (restapi.log.1), longest logged
+       request target, and 4xx lines per minute (the rest are counted in one
+       line). file="" switches the log off; the path must be ASCII. -->
+  <log file="restapi.log" max_bytes="10485760" max_target="200" max_reject_lines_per_min="120"/>
+</restapi>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer guide - tulospalvelu API</title>
+<link rel="stylesheet" href="/portal/portal.css">
+<link rel="stylesheet" href="/developer/developer.css">
+<script src="/developer/developer.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Developer guide</h1>
+  <p>REST and WebSocket API of HkKisaWin (individual competition) and ViestiWin (relay), access
+  rights, and how to add a web application to this server.
+  <a href="/portal/">Installed applications</a></p>
+  <p id="instance" class="muted">Reading the version of the running program...</p>
+</header>
+
+<main>
+<nav class="toc">
+  <a href="#overview">Overview</a>
+  <a href="#access">Access and roles</a>
+  <a href="#rest">REST operations</a>
+  <a href="#websocket">WebSocket</a>
+  <a href="#rules">Errors, limits, freshness</a>
+  <a href="#apps">Adding an application</a>
+</nav>
+
+<section id="overview">
+<h2>Overview</h2>
+<ul>
+  <li>All paths start with <code>/api</code>; the data operations are under <code>/api/v1</code>. Use
+  relative URLs (<code>/api/v1/classes</code>), never a host name, so an application works over
+  <code>http</code> and <code>https</code> alike.</li>
+  <li>Responses are JSON (<code>application/json; charset=utf-8</code>). Unknown fields must be ignored;
+  fields that are not available are <code>null</code>.</li>
+  <li>Every data response carries <code>generated</code>, <code>stage</code>, <code>data_version</code>
+  and <code>source</code> (how fresh the data are).</li>
+  <li>Times: durations in milliseconds, clock times in ISO 8601 local time with offset
+  (<code>2026-06-14T10:00:00+03:00</code>).</li>
+  <li>Machine-readable descriptions of the running program:
+    <a href="/api/v1/openapi.json">openapi.json</a>, <a href="/api/v1/openapi.yaml">openapi.yaml</a>
+    (REST, OpenAPI 3.1), <a href="/api/v1/asyncapi.json">asyncapi.json</a>,
+    <a href="/api/v1/asyncapi.yaml">asyncapi.yaml</a> (WebSocket, AsyncAPI 3.0). The program itself also
+    serves a plain list at <a href="/api/docs">/api/docs</a>.</li>
+  <li>Versions: <a href="/api/version">/api/version</a> gives <code>api_version</code> (semantic version),
+  the program version and the <code>features</code> of this instance. Every response has the header
+  <code>X-Api-Version</code>.</li>
+</ul>
+</section>
+
+<section id="access">
+<h2>Access and roles</h2>
+<p>Access is decided by the program, per request, from the API key. The proxy never adds keys.</p>
+<table>
+  <thead><tr><th>Role</th><th>Meant for</th><th>Sees</th></tr></thead>
+  <tbody>
+    <tr><td><code>public</code></td><td>anyone, usually without a key</td><td>competition, classes, public split points (level 9-10), results of classes whose results are not hidden</td></tr>
+    <tr><td><code>commentator</code></td><td>commentators, CIS</td><td>everything <code>public</code> sees, plus split points from the configured level (default 1), status counts</td></tr>
+    <tr><td><code>safety</code></td><td>safety and situation picture</td><td>everything <code>commentator</code> sees, plus hidden split points and hidden results; card numbers</td></tr>
+    <tr><td><code>operations</code></td><td>the timing team</td><td>status counts, data transfer links, service details</td></tr>
+    <tr><td><code>entry</code></td><td>data entry (later phase)</td><td>write operations, when enabled</td></tr>
+  </tbody>
+</table>
+<p><code>safety</code> includes <code>commentator</code>, which includes <code>public</code>. Requests without a
+key get the anonymous roles of the server (normally <code>public</code>). Every operation lists the roles
+that may call it (OpenAPI extension <code>x-roles</code>, shown in the table below).</p>
+<h3>Sending the key</h3>
+<pre>Authorization: Bearer &lt;key&gt;
+X-Api-Key: &lt;key&gt;</pre>
+<p>The query parameter <code>?key=</code> is accepted only on the WebSocket path, because browsers cannot
+set headers there. Keys are never part of application files: the user types the key, and the
+application keeps it in <code>sessionStorage</code> for the browser tab. Keys are removed from the access
+logs of the program and of this proxy.</p>
+<h3>Answers about access</h3>
+<ul>
+  <li><code>401</code>: key missing, invalid or expired (<code>WWW-Authenticate: Bearer</code>).</li>
+  <li><code>403</code>: the key's roles do not allow the operation, or the key is not allowed from this address.</li>
+  <li>Split points below the caller's visibility level are left out of lists. The query parameter
+  <code>min_level</code> can make the limit stricter, never looser.</li>
+</ul>
+</section>
+
+<section id="rest">
+<h2>REST operations</h2>
+<p class="muted">Read from <a href="/api/v1/openapi.json">/api/v1/openapi.json</a> of the running program.</p>
+<div id="rest-list"><p class="muted">Loading...</p></div>
+</section>
+
+<section id="websocket">
+<h2>WebSocket</h2>
+<p class="muted">Read from <a href="/api/v1/asyncapi.json">/api/v1/asyncapi.json</a>. The stream is enabled when
+<code>features.websocket</code> in <a href="/api/version">/api/version</a> is <code>true</code>.</p>
+<div id="ws-list"><p class="muted">Loading...</p></div>
+</section>
+
+<section id="rules">
+<h2>Errors, limits and freshness</h2>
+<ul>
+  <li>Errors have the body <code>{"error": "&lt;code&gt;", "message": "..."}</code>: 400 invalid parameter,
+  401/403 access, 404 unknown class, leg or code, 409 conflict (data entry), 429 too many requests,
+  503 data not available yet (<code>not_ready</code>) or not in this build (<code>not_available</code>).</li>
+  <li>Rate limit: a number of requests per minute per key (or per address without a key). On
+  <code>429</code> wait for <code>Retry-After</code> seconds. Poll every 10-30 seconds, not faster.</li>
+  <li>Freshness: show <code>generated</code> and <code>source.last_update_age_s</code> to the user. A
+  response may be served while the link to the main machine is down; then the data are stale.</li>
+  <li>Descriptions answer <code>ETag</code>; send <code>If-None-Match</code> to get <code>304</code>.</li>
+  <li><code>/api/health</code> is a light check for monitoring: 200 <code>ok</code> or 503 <code>degraded</code>.</li>
+</ul>
+</section>
+
+<section id="apps">
+<h2>Adding an application</h2>
+<p>Applications are static files (HTML, CSS, JavaScript) served by this proxy. They have no server
+part of their own and use only this API. The example application
+<a href="/app/mobile-status/">mobile-status</a> shows the pattern; its files are in
+<code>app/mobile-status/</code> of the proxy package.</p>
+
+<h3>1. Directory and name</h3>
+<p>Every application has its own directory under <code>app/</code>. The directory name is the
+application id and its URL: <code>app/mobile-status/</code> is served at <code>/app/mobile-status/</code>.
+Use lower case letters, digits and hyphens only (<code>[a-z0-9-]</code>).</p>
+<pre>app/
+  mobile-status/
+    app.json      description shown in the portal (required)
+    index.html    start page (required)
+    app.js        your code
+    style.css</pre>
+
+<h3>2. app.json</h3>
+<pre>{
+  "name": "mobile-status",
+  "title": "Competition status",
+  "description": "Competition basics and open / finished results per class, for a phone.",
+  "version": "1.0.0",
+  "roles": ["commentator", "operations"],
+  "api": "v1"
+}</pre>
+<table>
+  <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>name</code></td><td>the directory name</td></tr>
+    <tr><td><code>title</code>, <code>description</code></td><td>shown in the portal (English)</td></tr>
+    <tr><td><code>version</code></td><td>version of the application</td></tr>
+    <tr><td><code>roles</code></td><td>roles that can use the application; any one is enough. An empty list means no key is needed.</td></tr>
+    <tr><td><code>api</code></td><td>major version of the API the application supports (<code>v1</code>)</td></tr>
+  </tbody>
+</table>
+
+<h3>3. Rules for the code</h3>
+<ul>
+  <li>Use relative paths only: <code>/api/v1/...</code>, and your own files relative to your directory.
+  Do not refer to other applications' directories.</li>
+  <li>Load nothing from external addresses (scripts, fonts, images): the competition network may be closed.</li>
+  <li>Never put an API key in a file. Ask the user, keep it in <code>sessionStorage</code>, and send it in
+  the <code>Authorization</code> header. On <code>401</code> or <code>403</code> ask again.</li>
+  <li>At start, read <code>/api/version</code>. If the major version of <code>api_version</code> is not the one
+  you support, or a feature you need is missing from <code>features</code>, tell the user instead of failing.</li>
+  <li>Show how fresh the data are (<code>generated</code>, <code>source</code>), poll at most every 10 seconds
+  and respect <code>Retry-After</code>.</li>
+  <li>Handle <code>503 not_ready</code> (program still loading or changing stage) by retrying later.</li>
+</ul>
+
+<h3>4. Install, check and remove</h3>
+<ol>
+  <li>Copy the directory to <code>app/</code> in the proxy directory on the API machine
+  (the directory that has the <code>Caddyfile</code>). No restart and no configuration change is needed.</li>
+  <li>Open <a href="/portal/">/portal/</a>: the application is listed with its title, version and roles.
+  If the portal says that <code>app.json</code> is missing or invalid, fix the file.</li>
+  <li>Open the application and test it with a key of each role it supports.</li>
+  <li>To remove an application, delete its directory. Updating the proxy package keeps directories
+  that are not part of the package.</li>
+</ol>
+
+<h3>5. Example: mobile-status</h3>
+<p>The example reads <code>/api/version</code> once, then every 15 seconds
+<code>/api/v1/competition</code> (role <code>public</code>) and <code>/api/v1/status</code>
+(role <code>commentator</code> or <code>operations</code>). From the status it shows per class the
+<em>open</em> count (<code>open</code>) and the <em>finished</em> count
+(<code>results + dnf + dsq</code>). In a relay the rows without <code>leg</code> are the teams; rows with
+<code>leg</code> are per leg.</p>
+<pre>const res = await fetch('/api/v1/status', {
+  headers: { 'Authorization': 'Bearer ' + sessionStorage.getItem('tulospalvelu.key') }
+});
+if (res.status === 401 || res.status === 403) { askForKey(); return; }
+const status = await res.json();
+for (const row of status.by_class.filter(r =&gt; !r.leg)) {
+  addRow(row.class, row.open, row.results + row.dnf + row.dsq);
+}</pre>
+</section>
+</main>
+
+<footer>
+  <p><a href="/portal/">Installed applications</a> - <a href="/api/docs">/api/docs</a></p>
+</footer>
+</body>
+</html>
