@@ -766,11 +766,11 @@ TEST_CASE("siEnnakko: aika alusta, kun lukuhetken kymmenykset ovat kadonneet luk
 	// Real cards read 2026-12-19 00:25-00:26. Start - zero moment (the check punch) is the
 	// expected advance. The old two truncating terms gave one second less for every card,
 	// whatever the tenths of the read moment (here .8 .2 .3 .4 .3).
-	CHECK(siEnnakko(37920000, -416452, 5379) == -1455);   // Donner 579671, start 22:32:00
-	CHECK(siEnnakko(37920000, -416368, 5387) == -1456);   // Foehr 2170603, start 22:32:00
-	CHECK(siEnnakko(38040000, -416327, 5389) == -1338);   // Gretschel 1009090, start 22:34:00
-	CHECK(siEnnakko(38100000, -416276, 5392) == -1280);   // Hakuli 9081114, start 22:35:00
-	CHECK(siEnnakko(38220000, -416237, 5394) == -1162);   // Hjulgren 8004087, start 22:37:00
+	CHECK(siEnnakko(37920000, -416452, 5379) == -1455);   // card 579671, start 22:32:00
+	CHECK(siEnnakko(37920000, -416368, 5387) == -1456);   // card 2170603, start 22:32:00
+	CHECK(siEnnakko(38040000, -416327, 5389) == -1338);   // card 1009090, start 22:34:00
+	CHECK(siEnnakko(38100000, -416276, 5392) == -1280);   // card 9081114, start 22:35:00
+	CHECK(siEnnakko(38220000, -416237, 5394) == -1162);   // card 8004087, start 22:37:00
 }
 
 TEST_CASE("siEnnakko: lukuhetki ei kierra +-12 h rajaa (negatiivinen erotus)")
