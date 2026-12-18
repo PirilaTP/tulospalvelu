@@ -725,6 +725,42 @@ TEST_CASE("SI6-EXT: leimat jatkuvat lohkoon 7 (tavu 384) asti, CN=EE paattaa")
 	CHECK(result.ct[33] == 10*3600L + 32);
 }
 
+TEST_CASE("SI6-EXT: leimat puolenyon yli (oikea kortti 579671) - ei +12 h kun PTD kertoo AM")
+{
+	// Real card 579671, read 2026-12-19 00:17 with SI Config: controls 31..55
+	// punched 22:56 -> 00:02, no start and no finish punch. Punches 54 and 55
+	// are after midnight (PTD 0C = AM). They used to get +12 h (12:00:23 and
+	// 12:02:11) because they were smaller than the previous punch.
+	static const unsigned char blk6[] = {
+		0x0B,0x1F,0x99,0xF0, 0x0B,0x20,0x9A,0x1C, 0x0B,0x21,0x9A,0x34, 0x0B,0x22,0x9A,0x4A,
+		0x0B,0x23,0x9A,0x62, 0x0B,0x24,0x9A,0x7B, 0x0B,0x25,0x9A,0x8F, 0x0B,0x26,0x9A,0xAA,
+		0x0B,0x27,0x9A,0xC3, 0x0B,0x27,0x9A,0xC4, 0x0B,0x28,0x9A,0xD8, 0x0B,0x29,0x9A,0xF2,
+		0x0B,0x2A,0x9B,0x09, 0x0B,0x2B,0x9B,0x21, 0x0B,0x2C,0x9B,0x3A, 0x0B,0x2D,0x9B,0x53,
+		0x0B,0x2E,0x9B,0x6F, 0x0B,0x2F,0x9B,0x88, 0x0B,0x30,0x9B,0xA1, 0x0B,0x31,0x9B,0xB8,
+		0x0B,0x32,0x9B,0xD2, 0x0B,0x33,0x9B,0xF0, 0x0B,0x34,0xA7,0x9E, 0x0B,0x35,0xA7,0xB8,
+		0x0C,0x36,0x00,0x17, 0x0C,0x37,0x00,0x83 };
+	unsigned char buf[512];
+	SIResultTp result;
+
+	memset(buf, 0xEE, sizeof(buf));
+	buf[10] = 0x00; buf[11] = 0x08; buf[12] = 0xD8; buf[13] = 0x57;   // badge
+	setPunch(buf, 28, 0x0B, 0xFF, 0x99CF);                              // check/clear 22:56:15
+	memcpy(buf + 256, blk6, sizeof(blk6));
+	tulkSI((char *) buf, &result, 0, 12, 512, 0);
+
+	CHECK(result.start  == TMAALI0);
+	CHECK(result.finish == TMAALI0);
+	CHECK(result.check  == 0x99CFL + 43200L);               // 22:56:15
+	CHECK((int) (unsigned char) result.cc[1]  == 31);
+	CHECK(result.ct[1]  == 0x99F0L + 43200L);               // 22:56:48
+	CHECK((int) (unsigned char) result.cc[24] == 53);
+	CHECK(result.ct[24] == 0xA7B8L + 43200L);               // 23:55:36
+	CHECK((int) (unsigned char) result.cc[25] == 54);
+	CHECK(result.ct[25] == 23L);                            // 00:00:23, not 12:00:23
+	CHECK((int) (unsigned char) result.cc[26] == 55);
+	CHECK(result.ct[26] == 131L);                           // 00:02:11, not 12:02:11
+}
+
 // ===========================================================================
 // Maximum punch counts for each card type (SIResultTp.cc[66]/ct[66] -
 // only indexes 0..65 usable, 65 punches storable).

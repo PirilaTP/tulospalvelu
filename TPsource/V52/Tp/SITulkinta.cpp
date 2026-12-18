@@ -116,12 +116,16 @@ static void tulkExtLeimat(const unsigned char *b, SIResultTp *result, int start,
 		r++;
 		if (r < 66) {
 			result->cc[r] = cn;
+			// PTD bit 0 (in pt above) already tells AM/PM. Add 12 h only if that
+			// makes the time reach the previous one: a time that is still before
+			// it after +12 h has crossed midnight (e.g. 23:55 -> 00:02), and the
+			// time of day modulo 24 h is correct as it is.
 			if (r == 1) {
-				if (result->start && pt < result->start)
+				if (result->start && pt < result->start && pt + 43200L >= result->start)
 					pt += 43200L;
 				}
 			else {
-				if (result->ct[r-1] && pt < result->ct[r-1])
+				if (result->ct[r-1] && pt < result->ct[r-1] && pt + 43200L >= result->ct[r-1])
 					pt += 43200L;
 				}
 			result->ct[r] = pt;
