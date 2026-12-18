@@ -200,6 +200,12 @@ int siTarkistaKehykset(const unsigned char *b, int n, int *puuttuu);
 void siEmitLeimat(const SIResultTp *r, int t0, unsigned char *ctrlcode,
 	UINT16 *ctrltime, int maxn, long *lukuaika);
 
+// The advance (ennakko, seconds) that turns the punch times of siEmitLeimat (relative to the
+// zero moment) into times relative to the competitor's start: split = ctrltime - enn.
+// tlahto: the start in ms relative to t0, emtime: the read moment in tenths (em->time),
+// ctlukija: ctrltime of the reader row (whole seconds, floored from tenths).
+long siEnnakko(long tlahto, long emtime, long ctlukija);
+
 // ---------------------------------------------------------------------------
 // Repeated punches (tarkista and e_maaliaika of HkEmit.cpp/VEmit.cpp).
 // ctrlcode is the ring buffer of emittp (n = MAXNLEIMA places).

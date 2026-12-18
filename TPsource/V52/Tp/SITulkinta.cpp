@@ -584,6 +584,26 @@ void siEmitLeimat(const SIResultTp *r, int t0, unsigned char *ctrlcode,
 		}
 	}
 
+// The reader row ctrltime has whole seconds (floored) while the read moment em->time has
+// tenths. Truncating the two terms separately always lost exactly one second (the
+// fractions add up to 1 s), so every split was 1 s too late. The lost tenths of the reader
+// row are added back before the only division.
+long siEnnakko(long tlahto, long emtime, long ctlukija)
+	{
+	long frac, d, enn;
+
+	frac = ((emtime % 10L) + 10L) % 10L;
+	d = tlahto - KSEK*emtime + SEK*ctlukija + KSEK*frac;
+	d += SEK/2;                      // round: d is a whole number of seconds
+	enn = d / SEK;
+	if (d % SEK < 0)
+		enn--;
+	enn = (enn + 51L*3600L) % (24L*3600L) - 3L*3600L;
+	if (enn > 12L*3600L)
+		enn = 0;
+	return(enn);
+	}
+
 // ===========================================================================
 // Repeated punches (see SITulkinta.h).
 

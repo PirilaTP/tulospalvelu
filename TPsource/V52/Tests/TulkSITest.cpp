@@ -761,6 +761,67 @@ TEST_CASE("SI6-EXT: leimat puolenyon yli (oikea kortti 579671) - ei +12 h kun PT
 	CHECK(result.ct[26] == 131L);                           // 00:02:11, not 12:02:11
 }
 
+TEST_CASE("siEnnakko: aika alusta, kun lukuhetken kymmenykset ovat kadonneet lukijarivilta (oikeat kortit)")
+{
+	// Real cards read 2026-12-19 00:25-00:26. Start - zero moment (the check punch) is the
+	// expected advance. The old two truncating terms gave one second less for every card,
+	// whatever the tenths of the read moment (here .8 .2 .3 .4 .3).
+	CHECK(siEnnakko(37920000, -416452, 5379) == -1455);   // Donner 579671, start 22:32:00
+	CHECK(siEnnakko(37920000, -416368, 5387) == -1456);   // Foehr 2170603, start 22:32:00
+	CHECK(siEnnakko(38040000, -416327, 5389) == -1338);   // Gretschel 1009090, start 22:34:00
+	CHECK(siEnnakko(38100000, -416276, 5392) == -1280);   // Hakuli 9081114, start 22:35:00
+	CHECK(siEnnakko(38220000, -416237, 5394) == -1162);   // Hjulgren 8004087, start 22:37:00
+}
+
+TEST_CASE("siEnnakko: lukuhetki ei kierra +-12 h rajaa (negatiivinen erotus)")
+{
+	// start 11:00:00 (-3600 s from t0 12:00), zero moment 10:55:00, read 11:10:00.7:
+	// reader row 900 s, the advance is start - zero = 300 s.
+	CHECK(siEnnakko(-3600000, -29993, 900) == 300);
+	// whole-second read moment (no tenths to restore)
+	CHECK(siEnnakko(-3600000, -30000, 900) == 300);
+}
+
+TEST_CASE("SI5: oikea kortti 229401 koko muisti, leimat puolenyon yli (SI Config 2026-12-19)")
+{
+	// Real SI5 card, all 25 punches (controls 31..55) 22:56 -> 00:02; the last two
+	// are after midnight (12 h values 0x0014 and 0x0079 = 00:00:20 and 00:02:01).
+	// Read at 00:25:50 (t0 = 12). The same punches were seen in the HkKisaWin log
+	// (31/82606 ... 53/86133 54/20 55/121).
+	// The buffer of tulkSI starts at the length byte of the 02 B1 frame (82 00 FA), then
+	// the 128 bytes of card memory.
+	static const unsigned char raw[3 + 128] = {
+		0x82, 0x00, 0xFA,
+		0xAA, 0x2E, 0x00, 0x01, 0x72, 0xD9, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+		0x65, 0x72, 0xD9, 0xEE, 0xEE, 0xEE, 0xEE, 0x1A, 0x56, 0x99, 0xCD, 0x28, 0x02, 0x4D, 0x00, 0x07,
+		0x00, 0x1F, 0x99, 0xEE, 0x20, 0x9A, 0x19, 0x21, 0x9A, 0x32, 0x22, 0x9A, 0x48, 0x23, 0x9A, 0x60,
+		0x00, 0x24, 0x9A, 0x78, 0x25, 0x9A, 0x8D, 0x26, 0x9A, 0xA6, 0x27, 0x9A, 0xC1, 0x28, 0x9A, 0xD6,
+		0x00, 0x29, 0x9A, 0xF0, 0x2A, 0x9B, 0x07, 0x2B, 0x9B, 0x1F, 0x2C, 0x9B, 0x38, 0x2D, 0x9B, 0x50,
+		0x00, 0x2E, 0x9B, 0x6B, 0x2F, 0x9B, 0x84, 0x30, 0x9B, 0x9E, 0x31, 0x9B, 0xB4, 0x32, 0x9B, 0xD0,
+		0x00, 0x33, 0x9B, 0xEC, 0x34, 0xA7, 0x9B, 0x35, 0xA7, 0xB5, 0x36, 0x00, 0x14, 0x37, 0x00, 0x79,
+		0x00, 0x00, 0xEE, 0xEE, 0x00, 0xEE, 0xEE, 0x00, 0xEE, 0xEE, 0x00, 0xEE, 0xEE, 0x00, 0xEE, 0xEE
+		};
+	unsigned char buf[sizeof(SI5tp)];
+	SIResultTp result;
+
+	memset(buf, 0, sizeof(buf));
+	memcpy(buf, raw, sizeof(raw));
+	tulkSI((char *) buf, &result, siTics(0, 25, 50), 5, sizeof(buf), 12);
+
+	CHECK(result.badge == 229401L);
+	CHECK(result.start == TMAALI0);
+	CHECK(result.finish == TMAALI0);
+	CHECK(result.check == 82573L);                          // 22:56:13
+	CHECK((int) (unsigned char) result.cc[1] == 31);
+	CHECK(result.ct[1] == 82606L);                          // 22:56:46
+	CHECK((int) (unsigned char) result.cc[23] == 53);
+	CHECK(result.ct[23] == 86133L);                         // 23:55:33
+	CHECK((int) (unsigned char) result.cc[24] == 54);
+	CHECK(result.ct[24] == 20L);                            // 00:00:20
+	CHECK((int) (unsigned char) result.cc[25] == 55);
+	CHECK(result.ct[25] == 121L);                           // 00:02:01
+}
+
 // ===========================================================================
 // Maximum punch counts for each card type (SIResultTp.cc[66]/ct[66] -
 // only indexes 0..65 usable, 65 punches storable).

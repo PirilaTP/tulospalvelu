@@ -3166,6 +3166,9 @@ INT32 haeennakko(emittp *em, kilptietue *kilp)
 		return(rt->ennakko);
    if ((lkja = haelukija(em)) < 0)
 		return(0);
+   // SportIdent: the reader row is in whole seconds, em->time in tenths (see siEnnakko).
+   if (ON_SPORTIDENT_EM(em))
+	  return(siEnnakko(kilp->pv[k_pv].tlahto, em->time, em->ctrltime[lkja]));
    enn = (kilp->pv[k_pv].tlahto - KSEK*em->time)/SEK + em->ctrltime[lkja];
    enn = (enn + 51L*3600L) % (24L*3600L) - 3*3600L;
    if (enn > 12L*3600L) enn = 0;
