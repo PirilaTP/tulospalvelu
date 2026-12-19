@@ -92,6 +92,11 @@ SI10/SI11:n leimalohkojen määrä (1–4) luetaan lohkon 0 tavusta 22 (leimamä
 
 - SI tallentaa ajan 12 tunnin tarkkuudella. EXT-kortilla PTD-tavun bitti 0 kertoo
   puolipäivän; legacy-kortilla (SI5/SI6) se päätellään edellisen leiman ajasta.
+- EXT-leimalistassa (`tulkExtLeimat`) lisätään 12 h edellistä pienempään aikaan vain, jos aika
+  sen jälkeen yltää edelliseen leimaan. Puolenyön yli menevä aika (23:55 → 00:02) jää
+  sellaisenaan, koska PTD on jo ratkaissut aamun ja illan ja kutsujat käyttävät kellonaikaa
+  modulo 24 h. Aiemmin +12 h lisättiin aina, ja puolenyön jälkeinen leima 00:02:11 näkyi
+  muodossa 12:02:11 (korjaus 19.12.2026, yksikkötesti oikealla kortilla 579671).
 - SI5:n aamu/ilta-valinta tehdään lukuhetken perusteella (`tulkSI5Puolipaiva`);
   leimasimen kello saa olla enintään tunnin PC:n edellä.
 - Tyhjä aika on 0xEEEE (61166) tai tavu 0xEE; ne muutetaan arvoksi `TMAALI0`.
@@ -101,6 +106,16 @@ SI10/SI11:n leimalohkojen määrä (1–4) luetaan lohkon 0 tavusta 22 (leimamä
 sen puuttuessa tarkistus/nollausleima (jos enintään 12 h ennen ensimmäistä leimaa),
 muuten ensimmäinen leima. Leimojen perään lisätään maalirivi (koodi 240) ja lukijarivi
 (koodi 250). `MAXNLEIMA` on 50, joten kaksi viimeistä paikkaa on varattu näille.
+
+**Ennakko (`siEnnakko`)** muuttaa nollahetkeen suhteutetut leimat ajoiksi kilpailijan lähdöstä:
+väliaika = `ctrltime` − ennakko. HK:n `haeennakko` (`Hk/HkEmit.cpp`) laski ennakon lukuhetkestä
+(`em->time`, kymmenyksiä) ja lukijarivin ajasta (`ctrltime`, kokonaissekunteja, katkaistu
+kymmenyksistä). Kummankin termin erillinen katkaisu hävitti aina täsmälleen yhden sekunnin,
+joten kaikki väliajat olivat 1 s liian suuria (viisi oikeaa korttia, SI5–SIAC). `siEnnakko`
+(`Tp/SITulkinta.cpp`) lisää lukijarivin kadonneet kymmenykset takaisin ennen ainoaa jakolaskua.
+`haeennakko` käyttää sitä vain SportIdent-lukuihin (`ON_SPORTIDENT_EM`); Emit-lukujen laskenta
+on ennallaan. Releen `haeennakko` (`Juk/VEmit.cpp`) pyöristää `+9`-termillä alaspäin, on
+aritmeettisesti tarkka eikä muuttunut.
 
 ## 4. SRR-dongle ja D3-sanomat
 
@@ -190,7 +205,7 @@ Puhtaat moduulit testataan doctest-kehyksellä (`Tests/`, ks. `Tests/README.md`)
 
 | Testi | Kohde |
 |---|---|
-| `TulkSITest.cpp` | `tulkSI`, `siEmitLeimat`, `siLuku*`, badge-askel, toistuvat leimat |
+| `TulkSITest.cpp` | `tulkSI`, `siEmitLeimat`, `siEnnakko`, `siLuku*`, badge-askel, toistuvat leimat, puolenyön ylitys (kortit 579671 ja 229401) |
 | `SID3PunchTest.cpp` | D3-purku, kehyksen haku, kaksoisleimat |
 | `SICenterJsonTest.cpp` | JSON-jäsennys, `siResolvePunch`, `siAikaSaaTallentaa`, `siPunchPolku` |
 | `EmitBadgeTest.cpp` | badge-numeron yhdistäminen |
@@ -200,6 +215,12 @@ Sarjaporttia, `lue_SI`-silmukkaa ja `siParsePunch`ia ei testata automaattisesti,
 vaativat oikean aseman tai Center-yhteyden.
 
 GUI-testi ilman lukijaa (tiedostotuonti, toistuvat leimat): `tests/sportident_gui/README.md`.
+
+**Releen keskiyötesti** (`TPsource/V52/Tests/relay_midnight/`, käsin ajettava): 12 releen
+Emit-tapausta, joissa lähtö on 23:40 ja kortit luetaan keskiyön jälkeen. Välisekuntien ja
+osuusaikojen pitää olla samat kuin päiväajossa. ViestiWinillä (PR #45) kaikki 12 korttia
+antoivat täsmälleen odotetut välisekunnit (`check_form_values.py`: 12/12). Ajo-ohje on
+kansion `README.txt`:ssä. Aineisto on synteettistä, eikä sitä ajeta CI:ssä.
 
 ## 8. Uuden korttityypin tai laitteen lisääminen
 

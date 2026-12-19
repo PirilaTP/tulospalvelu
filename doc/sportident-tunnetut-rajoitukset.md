@@ -21,6 +21,10 @@ ei ole korjattu; ne on kirjattu tähän, jotta ne eivät huku.
   SI-sanomille.
 - **Tekemättä:** kokeile tarkistus oikealla asemalla (kortti pois kesken luennan, kaksi
   korttia peräkkäin, kaikki korttityypit) ja harkitse CRC-tarkistusta D3-sanomille.
+- **Kortilla ei maalileimaa:** jos radan maali on viimeinen rasti (`maalilaji` > 1), viimeinen
+  rasti toimii maalina. Tulos ja maaliaika lasketaan sen leimasta, eikä rastia viedä IOF XML 3.0
+  -tiedoston `SplitTime`-elementiksi (`Hk/HkXml_IOF30.cpp`). Tulosjärjestelmä, joka odottaa
+  jokaista radan rastia väliaikana, näkee rastin puuttuvan, vaikka tila on `OK`.
 
 ## Saman kortin uusi luku (rekisterin havainto H-168, aiemmin olemassa)
 
