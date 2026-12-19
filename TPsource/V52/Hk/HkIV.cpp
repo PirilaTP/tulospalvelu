@@ -3553,7 +3553,7 @@ void vahaku(LPVOID lpCn)
 {
 	wchar_t page[100], edate[16], st[16], msg[200], *pMsg;
 
-	int er = 0, keTserial;
+	int er = 0, keTserial, katkaistu = 0;
 	static wchar_t *eMsg[] = {
 		L"Muistin varaaminen ei onnistunut",
 		L"Virhe pyyntöä lähetettäessä",
@@ -3588,7 +3588,7 @@ void vahaku(LPVOID lpCn)
 		swprintf(msg, L"%10d http-haku alkaa", mstimer());
 		wkirjloki(msg);
 		}
-	if ((er = httphaku(eTParam.eThost , eTParam.eTport, page, 0, eTParam.buf, eTParam.buflen, &eTParam.haettu)) != 0) {
+	if ((er = httphaku(eTParam.eThost , eTParam.eTport, page, 0, eTParam.buf, eTParam.buflen, &eTParam.haettu, &katkaistu)) != 0) {
 		if (er <= -3) {
 			swprintf(msg, L"Virhe väliaikahaussa: %s", eMsg[-3-er]);
 			}
@@ -3598,6 +3598,15 @@ void vahaku(LPVOID lpCn)
 			swprintf(msg, L"Virhe väliaikahaussa: %s", pMsg);
 			}
 		writeerror_w(msg, 2000, true);
+		}
+	// The response did not fit into the buffer: the consumer (etHaku) handles whole lines only,
+	// so the cut-off last line is ignored and the rest is fetched from the message cursor (Mmin) next time.
+	if (!er && katkaistu && loki) {
+		wchar_t msg2[160];
+
+		swprintf(msg2, L"EMITHTTP: the response did not fit the buffer (%d bytes); the rest is fetched at the next poll",
+			eTParam.buflen);
+		wkirjloki(msg2);
 		}
 	if (testi && loki) {
 		wchar_t msg[100];

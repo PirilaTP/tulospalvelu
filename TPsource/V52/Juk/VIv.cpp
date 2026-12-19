@@ -2461,7 +2461,7 @@ void vahaku(LPVOID lpCn)
 {
   wchar_t edate[16], page[100], st[16];
   wchar_t msg[200];
-  int er = 0, keTSerial;
+  int er = 0, keTSerial, katkaistu = 0;
 
   inhttpHaku = 1;
   keTSerial = *(int *) lpCn;
@@ -2484,10 +2484,19 @@ void vahaku(LPVOID lpCn)
   if (eTParam.msgno[keTSerial] > 1)
 	  swprintf(page+wcslen(page), L"&Mmin=%d", eTParam.msgno[keTSerial]);
 
-  if ((er = httphaku(eTParam.eThost , eTParam.eTport, page, 0, eTParam.buf, eTParam.buflen, &eTParam.haettu)) != 0) {
+  if ((er = httphaku(eTParam.eThost , eTParam.eTport, page, 0, eTParam.buf, eTParam.buflen, &eTParam.haettu, &katkaistu)) != 0) {
 	  swprintf(msg, L"Virhe %d väliaikahaussa", er);
 	  writeerror_w(msg, 2000, true);
 	  }
+	// The response did not fit into the buffer: the consumer (in tausta) handles whole lines only,
+	// so the cut-off last line is ignored and the rest is fetched from the message cursor next time.
+	if (!er && katkaistu && loki) {
+		wchar_t msg2[160];
+
+		swprintf(msg2, L"EMITHTTP: the response did not fit the buffer (%d bytes); the rest is fetched at the next poll",
+			eTParam.buflen);
+		wkirjloki(msg2);
+		}
 	inhttpHaku = 0;
 }
 #endif
