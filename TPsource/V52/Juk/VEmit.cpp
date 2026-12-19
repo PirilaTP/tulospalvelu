@@ -33,6 +33,8 @@
 #include <bstrings.h>
 #pragma hdrstop
 #include "VDeclare.h"
+#include "TpLaitteet.h"
+#include "SITulkinta.h"
 
 //#define DBG_1
 //   int emitloki = 1;
@@ -63,11 +65,20 @@ void emitva_uusinta(int cn, int tietue);
 void lueRatatiedotUudelleen(void);
 void addemitanal(emittp *em, int uusi);
 int monirata = 2;
+// ViestiLuenta (LUENTA) compiles this file since the SportIdent reader was added: the
+// card-to-punch code (tall_emit in VIv.cpp, e_maaliaika, tarkista, vatulkinta) needs
+// it. Before that VEmit.cpp was not part of ViestiLuenta. The parts that only the
+// timing program uses (course XML reading, badge lists, the leimat() screen) are left
+// out with #if !defined(LUENTA); nothing that ViestiLuenta already compiled has
+// changed. The block that was "MAALI && !LUENTA" is now plain MAALI because
+// ViestiLuenta is built with MAALI and uses those functions.
 int maalileimasin;
 static INT on_kuvio(INT rasti);
 void tarkkilpradat(void);
 static int TarkKilpailijat(void);
+#if !defined(LUENTA)
 IOFCourseData CourseData;
+#endif
 int ratatiedot;
 #ifndef _CONSOLE
 rastivatp *rastiva;
@@ -81,17 +92,19 @@ typedef struct {
    UINT *va;
    INT *sj;
    } emitvatype;
-/*
+#if defined(LUENTA)
 typedef struct {
    INT rasti;
    char koodi;
    int pisteet;
    } ekditp;
-*/
+#endif
 
 //#pragma pack(pop)
 
+#if !defined(LUENTA)
 INT32 vapaaemit = 201;
+#endif  // !LUENTA
 
 ekditp *kuvio;
 INT nkuvio;
@@ -114,6 +127,7 @@ int analvertmax = 10;
 emiterotp *EmitErot;
 int nEmitErot;
 
+#if !defined(LUENTA)
 IOFPoint::IOFPoint(void)
 {
 	memset(this, 0, sizeof(IOFPoint));
@@ -842,7 +856,9 @@ int IOFCourseData::haeXmlRadat(ratatp *rt, int nrata)
 		}
 	return(0);
 }
+#endif  // !LUENTA
 
+#if !defined(LUENTA)
 static void taydenna_leimat(void)
 {
 	char rkoodit[250];
@@ -921,6 +937,7 @@ int lue_radat_xml(int r)
    TarkKilpailijat();
    return(er);
 }
+#endif  // !LUENTA
 
 void merk_ekdi(wchar_t *koodit, long ekdi)
    {
@@ -997,6 +1014,7 @@ INT lainakortti(kilptietue *kilp, INT os)
    return(laina);
    }
 
+#if !defined(LUENTA)
 INT haebdg(INT32 badge, int *toinen)
    {
    int ibdg = -1;
@@ -1075,7 +1093,7 @@ int haeVapaaKoodi(int badge)
 {
 	int askel;
 
-	if (badge == 200) {
+	if (ViallinenEmit200(badge)) {
 		return(ensvapaa());
 		}
 	else {
@@ -1083,7 +1101,9 @@ int haeVapaaKoodi(int badge)
 			return(badge);
 		askel = BADGEASKEL;
 		}
-	for (int i = 1; i < kilpparam.n_os_akt; i++) {
+	int maxi = BadgeMaxSiirrot(badge, askel);   // no overflow in a relay with many legs
+
+	for (int i = 1; i < kilpparam.n_os_akt && i <= maxi; i++) {
 		if (bdg2kno(badge+i*askel, 0) <= 0)
 			return(badge+i*askel);
 		}
@@ -1232,6 +1252,7 @@ INT remjkbadge(INT kno, INT32 bdg)
    LeaveCriticalSection(&tall_CriticalSection);
    return(0);
    }
+#endif  // !LUENTA
 
 #ifdef EI_OLE
 void vaihda_badge(UINT32 badge)
@@ -1317,6 +1338,13 @@ INT32 e_maaliaika(emittp *em, kilptietue *kilp, INT os)
 			break;
 		 }
 	  if (ok) {
+		 // SportIdent: of consecutive punches of the finish control the first is used
+		 // (see tarkista). Unchanged without SportIdent.
+		 // siMaaliToistoAlkuun: SITulkinta.cpp, unit tested. In repeats the
+		 // code is the same, so the course check is done once.
+		 if (ON_SPORTIDENT_EM(em) && (rt->rastiluku < 2 ||
+			oikeakoodi(rt, rt->rastiluku-2, em->ctrlcode[(lk+l)%50], 0) != 1))
+			l = siMaaliToistoAlkuun(em->ctrlcode, 50, lk, l);
 		 if (rt->ennakko >= 0) {
 			tm = oslahto(kilp, os) + SEK*(em->ctrltime[(lk+l)%50] - rt->ennakko);
 			}
@@ -1331,7 +1359,7 @@ INT32 e_maaliaika(emittp *em, kilptietue *kilp, INT os)
    return(tm);
    }
 
-#if defined(MAALI) && !defined(LUENTA)
+#if defined(MAALI)
  
 void aikaruutu(int ino)
    {
@@ -1939,6 +1967,14 @@ int vatulkinta(emittp *em, int *valiajat)
 				break;
 			i = (i + MAXEMITVA - 1) % MAXEMITVA;
 			}
+		// SportIdent repeated punches: the walk can end at a later punch of the first control that
+		// tarkista marked extra (negative): step back to the first punch of that run, which counts
+		while (tulkinta[i] < 0) {
+			j = (i + MAXEMITVA - 1) % MAXEMITVA;
+			if (onlukija(em->ctrlcode[j]) || abs(tulkinta[j]) != -tulkinta[i])
+				break;
+			i = j;
+			}
 		alku[n] = i;
 		arvio[n] = 5*(puuttuu + vaara) + ylim;
 		n++;
@@ -2142,6 +2178,32 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
 	  // i:n arvoa pienennetään, jos kyseessä lukijalaite, jonka koodi
       // löytyy radan viimeiseltä ilmoitetulta rastilta eli kun lukija
       // sisältyy rataan
+
+	  // SportIdent: if a control of the course (also the finish control) is punched
+	  // several times in a row, the first of them is taken as the punch of the control and
+	  // the later ones are marked extra (negative interpretation). Not merged if
+	  // the previous control of the course accepts the same code (the same control twice
+	  // in a row on the course) - then the earlier punch belongs to that control.
+	  // Unchanged for Emit cards.
+	  if (!vapaajarj && i < rt->rastiluku && ON_SPORTIDENT_EM(em) &&
+		 (i == 0 || oikeakoodi(rt, i-1, em->ctrlcode[j], 0) != 1)) {
+		 // Back to the start of the repeats: siToistoAlkuun (SITulkinta.cpp, unit tested).
+		 // The skipped (later) punches are marked extra as before.
+		 int ohit[50], nohit, h;
+		 j = siToistoAlkuun(em->ctrlcode, 50, j, lukija, ohit, &nohit);
+		 k = (j+49)%50;
+		 if (tulkinta) {
+			for (h = 0; h < nohit; h++) {
+			   tulkinta[ohit[h]] = -(i+1);
+			   // Same counting as the existing code above in this file: start at i and
+			   // control codes 10000-10002 (the HK version in HkEmit.cpp uses i-1 and
+			   // 10000-10001, as its own existing code does).
+			   for (m = i; m >= 0; m--)
+				  if (rt->rastikoodi[m] > 9999 && rt->rastikoodi[m] <= 10002)
+					 tulkinta[ohit[h]]++;
+			   }
+			}
+		 }
 
       if (i == rt->rastiluku && oikeakoodi(rt, i-1, em->ctrlcode[j], 0)) i--;
 
@@ -2741,6 +2803,13 @@ INT maalirasti(char *tunnus, INT koodi)
    ratatp *rt;
 
    if ((rt = getrata(tunnus)) == NULL)
+      return(0);
+   return(oikeakoodi(rt, rt->rastiluku-1, koodi, 0));
+   }
+
+INT maalirasti(ratatp *rt, INT koodi)
+   {
+   if (!rt)
       return(0);
    return(oikeakoodi(rt, rt->rastiluku-1, koodi, 0));
    }
@@ -4438,6 +4507,7 @@ static void e_sarja(emittp *em, kilptietue *kilp, INT osuus, INT d)
    tallenna(kilp, d, 1, 0, 0, &entkilp);
    }
 
+#if !defined(LUENTA)
 INT leimat(void)
    {
    char ch, cs, ch2, ct, line[80], trk, selitys[SELITYS+1], as[20];
@@ -4882,6 +4952,7 @@ INT leimat(void)
    status_on = 1;
    return(0);
    }
+#endif  // !LUENTA
 #endif // _CONSOLE
 
 void emitlista(tulostusparamtp *tulprm)
@@ -6129,8 +6200,10 @@ void lueRatatiedotUudelleen(void)
    EnterCriticalSection(&rastiva_CriticalSection);
    vapautaemitmuisti(true, true, 0, true);
    if (ratatiedot == 2) {
+#if !defined(LUENTA)
 		CourseData.nollaa();
 		lue_radat_xml(19);
+#endif
 		}
    else {
 		lue_leimat(19);

@@ -69,7 +69,19 @@
 #define MAXEMVALAH 45
 #define MAXKILPNO 9999
 
-#define BADGEASKEL 1000000
+// Step for re-using card numbers: 1 000 000 in an Emit competition,
+// 10 000 000 in a SportIdent competition (badge type 'I'), see BadgeAskel()
+// in Tp/TpLaitteet.cpp and siBadgeAskel() in Tp/SITulkinta.cpp.
+INT32 BadgeAskel(void);
+#define BADGEASKEL BadgeAskel()
+// Card number for a list field of width len (0 = no limit): if the shifted
+// code does not fit, the card's own number (see siNaytettavaBadge).
+wchar_t *BadgeTeksti(wchar_t *st, INT32 badge, int len);
+// Faulty Emit card (code 200), not in a SportIdent competition (see siViallinenEmit200).
+bool ViallinenEmit200(INT32 badge);
+// How many times the code badge can be shifted by the step askel without exceeding
+// the repeat mark of the index / the INT32 limit (see siMaxSiirrot).
+int BadgeMaxSiirrot(INT32 badge, INT32 askel);
 
 #if defined(MAALI) && defined(EMIT) && !defined(EILEIMAT)
 #define EMITLEIMAT
@@ -1091,6 +1103,14 @@ typedef struct {
 	wchar_t kh;
 } emiterotp;
 
+// emittp.package of cards read by a SportIdent reader (LID_SPORTIDENT):
+// EMITPKG_SPORTIDENT + r_no, as in HkDef.h. The source of a punch record is
+// thus known per card, so the SportIdent rules in VEmit.cpp do not apply to
+// Emit cards read in the same competition.
+#define EMITPKG_SPORTIDENT 30000000L
+#define ON_SPORTIDENT_EM(em) ((em)->package >= (UINT32) EMITPKG_SPORTIDENT && \
+	(em)->package < (UINT32) EMITPKG_SPORTIDENT + 1000000L)
+
 class emittp {
    public:
    UINT32 package;
@@ -1161,6 +1181,30 @@ typedef struct {
 	int haettu;
 	bool autostart;
 } eThakuParamtp;
+
+#if defined(SPORTIDENT)
+// SportIdent Center REST API polling state (SIGPRS=, SITIME=).
+// after/afterId are updated after every successful poll, so that
+// the next poll doesn't return already-processed punches again.
+typedef struct {
+	char *buf;
+	int buflen;
+	wchar_t sihost[100];  // SIHOST: Center REST API hostname
+	wchar_t sigprs[64];   // SIGPRS: modem serial number(s), e.g. 9000041
+	__int64 sitime;       // SITIME: the "after" value (ms since epoch, local time)
+	long afterId;         // last processed punch id (the afterId parameter)
+	int sihakuvali;       // poll interval in seconds
+	int sihaku;           // 0 = off, -1 = starting, 1 = running
+	int haettu;           // number of bytes httphaku() wrote into buf
+	int sistartkoodi;     // SISTARTKOODI: SI control code used by the Start
+	                      // station (0 = not configured). Needed because a
+	                      // "Unknown" type punch can actually be a Start
+	                      // (or Finish/Check/Clear); Finish is identified
+	                      // via the existing maalirasti()/rastikoodi[] course
+	                      // convention instead, since it can differ per course.
+	wchar_t siuser[64];   // SIUSER: Center "user" parameter (optional, with or without SIGPRS)
+} siCenterParamTp;
+#endif
 
 typedef struct {                      /* Tiedonsiirtopaketti */
 		INT32 lahetetty;
@@ -1504,6 +1548,25 @@ typedef union {
       char chksum2;
       char fill4;
       } r13st;
+#ifdef SPORTIDENT
+   struct {
+	   char stx;
+	   char tunnus;
+	   char csi;
+	   char t[2];
+	   char  cn[3];
+	   char etx;
+		} r21;
+   struct {
+	   INT32 badge;
+		INT32 lukija;
+		INT32 start;
+		INT32 check;
+		INT32 finish;
+		char cc[66];
+		INT32 ct[66];
+		} r21data;
+#endif
 #endif
    char bytes[R_BUFLEN+1];
    } san_type;

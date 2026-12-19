@@ -11,6 +11,8 @@ __recovery
 Debug_Build
 Release_Build
 obj
+TpTest
+TpTest.exe
 build-logs
 .claude/settings.local.json
 
@@ -23,3 +25,6 @@ doc/tietopohja/portaali/data/
 
 # Working document tracking changes to the GitHub issue (#97)
 doc/rest-api-issue.md
+# IDE-tilatiedostot (Visual Studio, C++Builder)
+.vs/
+*.local
