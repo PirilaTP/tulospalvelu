@@ -1775,8 +1775,13 @@ void __fastcall TFormEmit::BtnHaeEdClick(TObject *Sender)
 					else if (k < -1) {
 						i = bdg_kno[0][-k - 2].badge;
 						}
-					else
-						i--;
+					else {
+						// k == 0: i is the smallest code, k == -1: i is below all codes. There is no
+						// previous code, so stop. (i-- would put a code that does not exist into the field and,
+						// while the search condition keeps failing, step down one code at a time.)
+						JatkaHakua = 0;
+						break;
+						}
 					EdtHakuArvo->Text = UnicodeString(i);
 					}
 				else
