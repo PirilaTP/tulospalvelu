@@ -1709,8 +1709,8 @@ static void lue_SID3(int r_no, int cn, san_type *vastaus, int nmsg)
 static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 	int r_buflen, int r_msg_len)
 {
-	char chin, *p2;
-	int t, dt, er = 0, nq, nch, l, ndata, nread, nmsg0, siirra, varm_ok;
+	char chin;
+	int t, er = 0, nq, nch, l;
 	char SI5pyynto[5] = "\002\002\061\003";
 	char SI6pyynto[6] = "\002\002\141\010\003";
 	// EXT protocol B1 request: FF(wake) STX B1 LEN=0 CRC_H CRC_L ETX
