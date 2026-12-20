@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -190,7 +190,7 @@ void outkilp(kilptietue *kilp, int osuus)
    vidspmsg(NOY,NOX,7,0,prs);
    vidspwmsg(SEY,SEX,7,0,kilp1.Seura(wst));
    if (kilp1.joukkue) vidint(JOY,JOX,0,kilp1.joukkue);
-   viwrrect(YAY,YAX-19,YAY,YAX-2,"Sarjan l‰htˆaika :",7,0,0);
+   viwrrect(YAY,YAX-19,YAY,YAX-2,"Sarjan l√§ht√∂aika :",7,0,0);
    viwrrect(YAY,YAX,YAY,YAX+7,
 	 AIKATOSTRS(as, Sarjat[kilp1.sarja].lahto,t0),7,0,0);
    if (kilpparam.rogaining) {
@@ -322,7 +322,7 @@ void outkilp(kilptietue *kilp, int osuus)
 			else
 				viwrrect(osr, YLX, osr, YLX, "A",7,0,0);
 		 if (os == osuus) {
-			viwrrect(YAY,YAX-20,YAY,YAX-2,"Yhteisl‰hdˆn aika :",7,0,0);
+			viwrrect(YAY,YAX-20,YAY,YAX-2,"Yhteisl√§hd√∂n aika :",7,0,0);
 			viwrrect(YAY,YAX,YAY,YAX+7,
 			   AIKATOSTRS(as,kilp1.ostiet[os].ylahto,t0),7,0,0);
 			}
@@ -368,8 +368,8 @@ static int inputkilp(kilptietue *kilp, int *osuus, int addfl)
    kno = kilp->kilpno;
    do {
 	   int ok;
-	  viwrrect(ySize-3,0,ySize-3,74,"<Return>, Up Dn: Vaihda kentt‰‰,  "
-		 "+ : Hyv‰ksy,  <Esc> : Peruuta ja poistu  ",7,0,0);
+	  viwrrect(ySize-3,0,ySize-3,74,"<Return>, Up Dn: Vaihda kentt√§√§,  "
+		 "+ : Hyv√§ksy,  <Esc> : Peruuta ja poistu  ",7,0,0);
 	  if (jjfl)
 		 vidspmsg(ySize-1,0,7,0,
 			"F4 : Vaihda nimet, PgUp, F6 : Edell os, PgDn, F10 : Seur os");
@@ -385,7 +385,7 @@ static int inputkilp(kilptietue *kilp, int *osuus, int addfl)
 					 if((tc != ESC) && (kilp->kilpno != kno)) {
 						if (getpos(kilp->kilpno) > 0) {
                            writeerror("Virheellinen numero tai numero "
-                              "jo k‰ytˆss‰",0);
+                              "jo k√§yt√∂ss√§",0);
                            ok = FALSE;
                            }
                         }
@@ -449,7 +449,7 @@ static int inputkilp(kilptietue *kilp, int *osuus, int addfl)
                   break;
          case 8 :
                   viwrrect(ySize-3,0,ySize-3,74,"<Return> Up Dn Tab : "
-                     "Vaihda kentt‰‰, + : Hyv‰ksy, <Esc> : Peruuta ja poistu",7,0,0);
+                     "Vaihda kentt√§√§, + : Hyv√§ksy, <Esc> : Peruuta ja poistu",7,0,0);
 				  osr = OSY + osd * min(*osuus, (ySize-5-OSY)/osd);
                   switch (m) {
                      case 1 :
@@ -470,8 +470,8 @@ static int inputkilp(kilptietue *kilp, int *osuus, int addfl)
 							  osr+1-(osd==1), term, &tc);
 						   if (bdg != kilp->ostiet[*osuus].badge[0]) {
 							  if (!emitfl)
-								 writeerror("Emit-toimintoa ei k‰ynnistetty - "
-									"haitallisia syˆttˆvirheit‰ ei estet‰", 0);
+								 writeerror("Emit-toimintoa ei k√§ynnistetty - "
+									"haitallisia sy√∂tt√∂virheit√§ ei estet√§", 0);
 							  kilp->ostiet[*osuus].badge[0] = bdg;
 							  }
 						   }
@@ -541,7 +541,7 @@ static int inputkilp(kilptietue *kilp, int *osuus, int addfl)
                                  erbeep();
                                  ch = 'E';
                                  selectopt("Tulos jo annettu, "
-									"merkit‰‰nkˆ (K/E)", "KE", &ch);
+									"merkit√§√§nk√∂ (K/E)", "KE", &ch);
 								 if (ch == 'E') {
 									tc = ' ';
 									break;
@@ -587,7 +587,7 @@ static int inputkilp(kilptietue *kilp, int *osuus, int addfl)
 								else
 									tm0 = ylahto1;
 							    viwrrect(YAY,YAX-20,YAY,YAX-2,
-									"Yhteisl‰hdˆn aika :",7,0,0);
+									"Yhteisl√§hd√∂n aika :",7,0,0);
 								INPUTAIKA(&tm0,t0,8,YAX,YAY,term, &tc);
 								if (tm0 == TMAALI0) {
 									kilp->ostiet[*osuus].ylahto = TMAALI0;
@@ -685,7 +685,7 @@ static int inputkilp(kilptietue *kilp, int *osuus, int addfl)
 								 o2 <= Sarjat[kilp->sarja].osuusluku) {
 								  if (kilp->ostiet[o1 - 1].lisno != kilp->ostiet[o2 - 1].lisno) {
 									  ch = ' ';
-									  selectopt("Vaihdetaanko myˆs Lisenssinumerot (K/E)",
+									  selectopt("Vaihdetaanko my√∂s Lisenssinumerot (K/E)",
 										  "KE", &ch);
 									  if (ch == 'K') {
 										  bdg = kilp->ostiet[o1 - 1].lisno;
@@ -697,7 +697,7 @@ static int inputkilp(kilptietue *kilp, int *osuus, int addfl)
 								  if (kilp->ostiet[o1 - 1].badge[0] != kilp->ostiet[o2 - 1].badge[0] || 
 									  kilp->ostiet[o1 - 1].badge[1] != kilp->ostiet[o2 - 1].badge[1]) {
 									ch = ' ';
-									selectopt("Vaihdetaanko myˆs Emit-koodit (K/E)",
+									selectopt("Vaihdetaanko my√∂s Emit-koodit (K/E)",
 									   "KE", &ch);
 									if (ch == 'K') {
 									   bdg = kilp->ostiet[o1-1].badge[0];
@@ -740,7 +740,7 @@ static int inputkilp(kilptietue *kilp, int *osuus, int addfl)
 		 case '+'      : if((kilp->kilpno < minkilpno) ||
 						   (kilp->kilpno > maxkilpno)) {
 						   sprintf(msg,
-							  "Anna kilp.numero v‰lilt‰ : %d ... %d",
+							  "Anna kilp.numero v√§lilt√§ : %d ... %d",
 							  minkilpno, maxkilpno);
 						   writeerror(msg,0);
 						   tc = '0';
@@ -769,7 +769,7 @@ static void tarra(kilptietue *kilp, int osuus)
    int  wf[20];
 
    if (!tarfl) {
-      writeerror("Tarratulostus ei k‰ytˆss‰ t‰ll‰ koneella", 2000);
+      writeerror("Tarratulostus ei k√§yt√∂ss√§ t√§ll√§ koneella", 2000);
       return;
       }
    if (!eiltarra && (kilp->ostiet[osuus].keskhyl == 'E' || 
@@ -1043,7 +1043,7 @@ int find(int *d, kilptietue *kilp, int *osuus)
       fljj = 1;
       }
    clrln(ySize-3);
-   vidspmsg(ySize-3,0,7,0,"<Return> : Hyv‰ksy kentt‰,   <Esc> : Poistu,"
+   vidspmsg(ySize-3,0,7,0,"<Return> : Hyv√§ksy kentt√§,   <Esc> : Poistu,"
       "   <F4> : Testitarra");
    if (kno || !efile) {
       do {
@@ -1093,7 +1093,7 @@ int find(int *d, kilptietue *kilp, int *osuus)
             if (tc == 'A') {
                kno = seur_aukko(&aukko);
                if (kno < minkilpno) {
-                  writeerror("Ei lˆydy", 0);
+                  writeerror("Ei l√∂ydy", 0);
                   continue;
                   }
 			   }
@@ -1141,7 +1141,7 @@ int find(int *d, kilptietue *kilp, int *osuus)
                   dspjjline();
                   if (fljj) {
                      tc = 'H';
-                     selectopt("H)yv‰ksy joukkuenumero, N)imihaku, O)hita rivi",
+                     selectopt("H)yv√§ksy joukkuenumero, N)imihaku, O)hita rivi",
                         "HNO", &tc);
                      if (tc == 'N') {
                         kno = 0;
@@ -1155,7 +1155,7 @@ int find(int *d, kilptietue *kilp, int *osuus)
                      }
                   }
                }
-            else writeerror("EI L÷YDY!",2000); 
+            else writeerror("EI L√ñYDY!",2000); 
             }
          } while (*d == 0);
       }
@@ -1163,7 +1163,7 @@ int find(int *d, kilptietue *kilp, int *osuus)
       if( kno == 0 ) {
          clrln(ySize-3);
 		 vidspmsg(ySize-3,0,7,0,
-			"<Return> : Hyv‰ksy kentt‰,   <Esc> : Poistu");
+			"<Return> : Hyv√§ksy kentt√§,   <Esc> : Poistu");
          if (!fljj) {
             memset(str, 0, 31);
             while (!kbdrdy()) {
@@ -1215,10 +1215,10 @@ int find(int *d, kilptietue *kilp, int *osuus)
 				  listfl = TRUE;
 				  tc = 'H';
                   if (!efile)
-                     selectopt("Hae : S)euraava, E)dellinen, M)uu, H)yv‰ksy valinta,"
+                     selectopt("Hae : S)euraava, E)dellinen, M)uu, H)yv√§ksy valinta,"
                              " <Esc> : Poistu","SEMH\x1B",&tc);
                   else
-                     selectopt("Hae : S)eur., E)dell., M)uu, H)yv‰ksy valinta,"
+                     selectopt("Hae : S)eur., E)dell., M)uu, H)yv√§ksy valinta,"
                              " O)hita rivi  <Esc> : Poistu","SEOMH\x1B",&tc);
                   }
                switch(tc) {
@@ -1267,7 +1267,7 @@ void korjaa(int d, kilptietue *kilp, int *osuus, int tausta, kilptietue *entkilp
          if ((osuustulos(&ekilp,*osuus,0) <
             varkynnys[ekilp.sarja][*osuus]) ||
             (osuustulos(&ekilp, *osuus,0) > 12*TUNTI))
-            writeerror("Poikkeavan hyv‰ osuusaika",0);
+            writeerror("Poikkeavan hyv√§ osuusaika",0);
          }
       GETREC(&kilp1, d);
 	  if (!(*entkilp == kilp1)) {
@@ -1340,12 +1340,12 @@ static TMAALI maaliaika(TMAALI tmaali, int maikay, int maikax,
 lue:
    clrln(ySize-3);
    if (maikax == MAX) {
-      vidspmsg(ySize-3,0,7,0,"<Ret.> : Hyv. aika K)esk. H)yl. E)i l‰ht. N)yt "
+      vidspmsg(ySize-3,0,7,0,"<Ret.> : Hyv. aika K)esk. H)yl. E)i l√§ht. N)yt "
          "S)eur. aika  <Esc> : Poistu");
       vidspmsg(ySize-1,0,7,0,"PgUp, F6 : Edell. osuus, PgDn, F10 : Seur. osuus");
       }
    else
-      vidspmsg(ySize-3,0,7,0,"<Ret.> : Hyv‰ksy aika, Up Dn : Siirry,  "
+      vidspmsg(ySize-3,0,7,0,"<Ret.> : Hyv√§ksy aika, Up Dn : Siirry,  "
          "<Esc> : Poistu");
    sccurset(maikay,maikax+kilpparam.laika-1);
    i = 0;
@@ -1481,7 +1481,7 @@ lue:
          ABS(tmaali - tmaali0) > 15*MINUUTTI && ntulost[ma_kilp->sarja][0] > 0) {
          erbeep();
          ch = ' ';
-         selectopt("Maaliaika muuttunut yli 15 min - Hyv‰ksyt‰‰nkˆ (K/E)?",
+         selectopt("Maaliaika muuttunut yli 15 min - Hyv√§ksyt√§√§nk√∂ (K/E)?",
             "KE", &ch);
          if (ch == 'E') goto lue;
          }
@@ -1581,10 +1581,10 @@ seuraika:
 					{
 					if (ekilp.ostiet[os].lahtolaji > 0)
 						ylahto1 = ekilp.ostiet[os].ylahto;
-               viwrrect(YAY,YAX-20,YAY,YAX-2,"Yhteisl‰hdˆn aika :",7,0,0);
+               viwrrect(YAY,YAX-20,YAY,YAX-2,"Yhteisl√§hd√∂n aika :",7,0,0);
                INPUTAIKA(&ylahto1,t0,8,YAX,YAY,"+\r",&tc);
                cs = ' ';
-               selectopt("T)‰m‰ vai S)euraava osuus", "TS", &cs);
+               selectopt("T)√§m√§ vai S)euraava osuus", "TS", &cs);
                for (os = osuus+(cs == 'S'); os<Sarjat[ekilp.sarja].osuusluku;
                   os++) {
                   ekilp.ostiet[os].ylahto = ylahto1;
@@ -1593,7 +1593,7 @@ seuraika:
 					  break;
                   }
                }
-//           else writeerror("Yhteisl‰htˆautomatiikka k‰ytˆss‰", 0);
+//           else writeerror("Yhteisl√§ht√∂automatiikka k√§yt√∂ss√§", 0);
             kh = 0;
             }
 #if !defined(MAALI) && VAIKALUKU > 0
@@ -1615,23 +1615,23 @@ seuraika:
             if (ekilp.Maali(osuus, 0) != TMAALI0 &&
                 ekilp.Hyv(osuus)) {
                if (ntulos[ekilp.sarja][osuus][0] == 0)
-                  writeerror("Osuuden ensimm‰inen tulos",0);
+                  writeerror("Osuuden ensimm√§inen tulos",0);
                else if ((osuustulos(&ekilp,osuus,0) <
                   varkynnys[ekilp.sarja][osuus]) ||
                   (osuustulos(&ekilp, osuus,0) > 12*TUNTI))
-                  writeerror("Poikkeavan hyv‰ osuusaika",0);
+                  writeerror("Poikkeavan hyv√§ osuusaika",0);
                }
             cs = ' ';
 			if (aikajono[akttm] && aikajono[akttm]->aktrows > 0)
-               selectopt("+) hyv‰ksy, K)orjaa,   S)eur. aika, E)dell."
+               selectopt("+) hyv√§ksy, K)orjaa,   S)eur. aika, E)dell."
                   " aika, N)yt,  <Esc> : peruuta", "+KESN\x1B",&cs);
             else
-               selectopt("+) hyv‰ksy, K)orjaa, <Esc> : peruuta",
+               selectopt("+) hyv√§ksy, K)orjaa, <Esc> : peruuta",
                   "+KESN\x1B",&cs);
             switch(cs) {
                case 'K' :  clrln(ySize-3);
-                           vidspmsg(ySize-3,0,7,0,"<Return> : hyv‰ksy "
-                              "kentt‰,  + : hyv‰ksy korjaukset, "
+                           vidspmsg(ySize-3,0,7,0,"<Return> : hyv√§ksy "
+                              "kentt√§,  + : hyv√§ksy korjaukset, "
                               " <Esc> : peruuta ja poistu");
                            exfl = inputkilp(&ekilp,&osuus, 0);
                            break;
@@ -1667,7 +1667,7 @@ static void add(void)
    kilptietue kilp;
 
    do {
-      header=L"LISƒYS    ";
+      header=L"LIS√ÑYS    ";
       kehys(1);
       outform();
 	  kilp.nollaa();
@@ -1677,11 +1677,11 @@ static void add(void)
       exfl = inputkilp(&kilp,&osuus, 1);
       if( ! exfl ) {
          if (nilmt == maxrec-1)
-            writeerror("Kilpailijataulukko t‰yttyi. "
-            "Kilpailijam‰‰r‰‰ ei voi en‰‰ lis‰t‰",3000);
+            writeerror("Kilpailijataulukko t√§yttyi. "
+            "Kilpailijam√§√§r√§√§ ei voi en√§√§ lis√§t√§",3000);
          if (nilmt >= maxrec) {
             writeerror(
-               "Kilpailijataulukko t‰ynn‰ - lis‰yst‰ ei tallennettu",
+               "Kilpailijataulukko t√§ynn√§ - lis√§yst√§ ei tallennettu",
                   0);
             return;
             }
@@ -1716,7 +1716,7 @@ static void luejuoksujarj(void)
    if (nilmt <= 0) return;
    ct = ' ';
    selectopt("Tiedostossa E)i otsikoita, V)akio-otsikot, "
-      "M)uu edelt‰v‰ teksti", "EVM", &ct);
+      "M)uu edelt√§v√§ teksti", "EVM", &ct);
    switch (ct) {
       case 'E':
          tiedots = 0;
@@ -1755,7 +1755,7 @@ static void luejuoksujarj(void)
    if (tiedots == 1) {
       do {
          if (!fgets(line, 198, efile)) {
-            writeerror("Otsikkorivi‰ ==ILMOITTAUTUMISET ei lˆytynyt",0);
+            writeerror("Otsikkorivi√§ ==ILMOITTAUTUMISET ei l√∂ytynyt",0);
             fclose(efile);
             efile = NULL;
             return;
@@ -1767,13 +1767,13 @@ static void luejuoksujarj(void)
          } while (1);
       }
    if (lueuusirivi(MAXOSUUSLUKU+1)) {
-      writeerror("Tiedostosta ei lˆydy ilmoittautumisia",0);
+      writeerror("Tiedostosta ei l√∂ydy ilmoittautumisia",0);
       fclose(efile);
       efile = NULL;
       return;
       }
    ct = 'S';
-   selectopt("S)iirr‰ nimet pyyt‰m‰tt‰ vahvistuksia, V)ahvista jokainen siirto",
+   selectopt("S)iirr√§ nimet pyyt√§m√§tt√§ vahvistuksia, V)ahvista jokainen siirto",
          "SV\x1b", &cvahv);
    if (cvahv == 'S') {
 		selectopt("V)aihda etu- ja sukunimet, E)i vaihtoa", "VE", &ct);
@@ -1787,7 +1787,7 @@ static void luejuoksujarj(void)
 		  }
 	  else {
 	      if (find(&d,&kilp,&osuus)) break;
-		  selectopt("S)iirr‰ nimet suoraan, V)aihtaen etu- ja sukunimet, E)i siirtoa",
+		  selectopt("S)iirr√§ nimet suoraan, V)aihtaen etu- ja sukunimet, E)i siirtoa",
 			 "SVE", &ct);
 		  }
 	  entkilp = kilp;
@@ -1839,8 +1839,8 @@ static void deletekilp(void)
             if (kilp.Maali(osuus, va) != TMAALI0) break;
          if (va <= kilpparam.valuku || !kilp.Hyv(osuus)) {
             clrln(ySize-3);
-            vidspmsg(ySize-3,0,7,0,"Ei voi en‰‰ poistaa, merkitse ei "
-               "l‰ht.,  Paina <Return>");
+            vidspmsg(ySize-3,0,7,0,"Ei voi en√§√§ poistaa, merkitse ei "
+               "l√§ht.,  Paina <Return>");
             erbeep();
             do {} while (readkbd(&ch,TRUE,spoolfl) != KB_CR);
             goto nextkilp;
@@ -1865,7 +1865,7 @@ void korjaukset()
       prscr(&korjvalikko);
       listfl = TRUE;
       ch = ' ';
-      selectopt("L)is‰‰, K)orjaa, P)oista, J)uoksuj‰rjestys, .. T)iedostosta  <Esc> : poistu",
+      selectopt("L)is√§√§, K)orjaa, P)oista, J)uoksuj√§rjestys, .. T)iedostosta  <Esc> : poistu",
                                                    "LKPEJT\x1B",&ch);
       switch(ch) {
          case 'L' : add(); break;
@@ -1898,7 +1898,7 @@ static void haevirhe(void)
    for (r = aikajono[akttm]->rtime+1; ; r++) {
       if (r - aikajono[akttm]->aktrows >= 0) r = 0;
       if (r - aikajono[akttm]->rtime == 0) {
-         writeerror("Ei lˆydy", 0);
+         writeerror("Ei l√∂ydy", 0);
          break;
          }
 	  aikajono[akttm]->getAktTime(&pt, r);
@@ -2042,14 +2042,14 @@ static void naytarivi(int pt, int r, int r0,
 			  else {
 				  switch (kilp.Tark(ptosuus, true)) {
 				  case L'H':
-					  wmemcpy(line + 54, L"HYLƒTTY", 7);
+					  wmemcpy(line + 54, L"HYL√ÑTTY", 7);
 					  break;
 				  case L'K':
 					  wmemcpy(line + 54, L"KESKEYT", 7);
 					  break;
 				  case L'P':
 				  case L'E':
-					  wmemcpy(line + 54, L"EI LƒHT", 7);
+					  wmemcpy(line + 54, L"EI L√ÑHT", 7);
 					  break;
 				  case L'S':
 					  wmemcpy(line + 54, L"SULJ.  ", 7);
@@ -2076,19 +2076,19 @@ static void naytarivi(int pt, int r, int r0,
          switch (ptime.kno) {
             case 10000: wmemcpy(line+28,L"TAHDISTUSAIKA", 13);
                         break;
-            case 19998: wmemcpy(line+28,L"NOLLAUS - YLIMƒƒRƒINEN AIKA", 27);
+            case 19998: wmemcpy(line+28,L"NOLLAUS - YLIM√Ñ√ÑR√ÑINEN AIKA", 27);
                         break;
             case 19999: wmemcpy(line+28,L"NOLLAUKSEN LOPPU", 16);
                         break;
 			default:
 				if (ptime.kno > 30000 && ptime.kno <= 30000 + sarjaluku) {
 					wmemcpy(line + 16, L" S", 2);
-					wmemcpy(line + 23, L"1 L  Sarjal‰htˆ: ", 17);
+					wmemcpy(line + 23, L"1 L  Sarjal√§ht√∂: ", 17);
 					wmemcpy(line + 40, Sarjat[ptime.kno - 30001].Sarjanimi(), wcslen(Sarjat[ptime.kno - 30001].Sarjanimi()));
 					}
 				if (ptime.kno > 31000 && ptime.kno < 32000) {
 					wmemcpy(line + 16, L" R", 2);
-					wmemcpy(line + 23, L"1 L  Er‰l‰htˆ: ", 15);
+					wmemcpy(line + 23, L"1 L  Er√§l√§ht√∂: ", 15);
 					line[39] = L'0' + (ptime.kno % 1000) / 100;
 					line[40] = L'0' + (ptime.kno % 100) / 10;
 					line[41] = L'0' + (ptime.kno % 10);
@@ -2107,7 +2107,7 @@ static void naytarivi(int pt, int r, int r0,
 			  if (ptpiste > 9)
 				  line[24] = L'0' + (ptpiste / 10);
 		  }
-		  swprintf(line + 26, L" Bdg:%8d Port:%4d L‰hde:%4d", ptime.badge, (int)ptime.kanava, (int)ptime.lahde);
+		  swprintf(line + 26, L" Bdg:%8d Port:%4d L√§hde:%4d", ptime.badge, (int)ptime.kanava, (int)ptime.lahde);
 //         line[wcslen(line+27)] = L' ';
          }
       }
@@ -2237,7 +2237,7 @@ static void tulostamaali(void)
             sendwline(line,lsttulparam.lstf);
             }
          else if (ptm.badge) {
-            swprintf(line, L"Emit-koodi %7ld, L‰hde:%4hd", ptm.badge, ptm.lahde);
+            swprintf(line, L"Emit-koodi %7ld, L√§hde:%4hd", ptm.badge, ptm.lahde);
             sendwline(line,lsttulparam.lstf);
             }
          sendwline(L"\r\n",lsttulparam.lstf);
@@ -2306,13 +2306,13 @@ void lahetatestiajat(void)
 
    if (testi != 1)
       return;
-   selectopt("L‰het‰ A)ikatiedon hetkell‰, V)akiov‰lein", "AV", &ch);
+   selectopt("L√§het√§ A)ikatiedon hetkell√§, V)akiov√§lein", "AV", &ch);
    if (ch == 'V') {
       clrln(ySize-3);
-      vidspmsg(ySize-3, 0, 7, 0, "Anna aikav‰li sekunnin kymmenyksin‰");
+      vidspmsg(ySize-3, 0, 7, 0, "Anna aikav√§li sekunnin kymmenyksin√§");
       INPUTINT(&aikaaskel, 5, 37, ySize-3, "\r", &ch);
       clrln(ySize-3);
-      vidspmsg(ySize-3, 0, 7, 0, "Paina Esc keskeytt‰‰ksesi tallennus");
+      vidspmsg(ySize-3, 0, 7, 0, "Paina Esc keskeytt√§√§ksesi tallennus");
       }
    for (; aikajono[akttm]->rtime < aikajono[akttm]->aktrows; aikajono[akttm]->rtime++) {
 	   aikajono[akttm]->getAktTime(&rtm, aikajono[akttm]->rtime);
@@ -2370,7 +2370,7 @@ void ajanottoheader(int akttm, int ol_osuus, int va_mpiste)
 	else if (va_mpiste > 0)
 		swprintf(headerline+wcslen(headerline), L" - Piste %d", va_mpiste);
 	else if (va_mpiste == -1)
-		wcscat(headerline, L" - L‰htˆ");
+		wcscat(headerline, L" - L√§ht√∂");
 	else
 		wcscat(headerline, L" - Autopiste");
 	if (wcslen(headerline) < 30)
@@ -2416,7 +2416,7 @@ void ajanotto()
 	   inittimer();
    if (aikajono[0] == NULL || aikajono[0]->atime == NULL) {
       writeerror(
-         "Ajanottotoiminta ei k‰ytett‰viss‰, tarkista k‰ynnistysparametrit", 0);
+         "Ajanottotoiminta ei k√§ytett√§viss√§, tarkista k√§ynnistysparametrit", 0);
       return;
       }
    if (tarkfl < 2) x[0] -= 2;
@@ -2430,9 +2430,9 @@ void ajanotto()
       tc = 0;
 //      tall_osuus = -1;
       viwrrect(ySize-3,0,ySize-2,75,
-         "Up Dn PgUp PgDn Alt-R: vaihda rivi‰, "
-         "Tab : vaihda kentt‰‰, Ret : hyv‰ksy,   "
-         "F2/F3 : lis‰‰/poista rivi, F4 : testitarra"
+         "Up Dn PgUp PgDn Alt-R: vaihda rivi√§, "
+         "Tab : vaihda kentt√§√§, Ret : hyv√§ksy,   "
+         "F2/F3 : lis√§√§/poista rivi, F4 : testitarra"
          ", F6/F8 : ota seur./edell. kilpailija,",7,0,0);
 	  if (writeerrorOn == 0)
 		  viwrrect(ySize-1,0,ySize-1,38,"F10 : tulosta, Esc : peruuta ja poistu ",7,0,0);
@@ -2502,11 +2502,11 @@ void ajanotto()
 					  int srj1;
 					  clrln(ySize - 2);
 					  clrln(ySize - 1);
-					  vidspwmsg(ySize - 3, 0, 7, 0, L"Anna l‰htˆajan sarj                                       ");
+					  vidspwmsg(ySize - 3, 0, 7, 0, L"Anna l√§ht√∂ajan sarj                                       ");
 					  srj1 = luesarja(0, &ch);
 					  if (ch != ESC && srj1 >= 0) {
 						  ch = ' ';
-						  selectopt("Sarjan kaikkien joukkueiden l‰htˆaika vaihdetaan. Vahvista (K/E)", "KE", &ch);
+						  selectopt("Sarjan kaikkien joukkueiden l√§ht√∂aika vaihdetaan. Vahvista (K/E)", "KE", &ch);
 						  if (ch == 'K') {
 							  utime = vert_time;
 							  asetaSrjLahto(srj1, purajak(utime.t), false);
@@ -2525,11 +2525,11 @@ void ajanotto()
 				  if (tc == L'R') {
 					  int ryh = 0;
 
-					  vidspwmsg(r1 - r0 + 2, 17, 7, 0, L"     Er‰numero l‰htˆajalle     ");
+					  vidspwmsg(r1 - r0 + 2, 17, 7, 0, L"     Er√§numero l√§ht√∂ajalle     ");
 					  inputlong(&ryh, 4, 17, r1 - r0 + 2, "+\r\x1b", &ch);
 					  if (ch != ESC && ryh > 0) {
 						  ch = ' ';
-						  selectopt("Er‰n kaikkien joukkueiden l‰htˆaika vaihdetaan. Vahvista (K/E)", "KE", &ch);
+						  selectopt("Er√§n kaikkien joukkueiden l√§ht√∂aika vaihdetaan. Vahvista (K/E)", "KE", &ch);
 						  if (ch == 'K') {
 							  utime = vert_time;
 							  asetaEraLahto(ryh, purajak(utime.t));
@@ -2592,7 +2592,7 @@ void ajanotto()
 							if (haku == aikajono[akttm]->getAktTime(&ttm, htime)->kno)
 								break;
                      if (haku != ttm.kno)
-                        writeerror("EI L÷YDY",0);
+                        writeerror("EI L√ñYDY",0);
                      else aikajono[akttm]->rtime = htime;
                      tc = 0;
                      goto pois;
@@ -2628,7 +2628,7 @@ void ajanotto()
                         tc = L'V';
                      else
                         tc = L' ';
-                     wselectopt(L"V)alittu osuus, Y)l‰raja, A)nkkuri, E)i ankkuri, "
+                     wselectopt(L"V)alittu osuus, Y)l√§raja, A)nkkuri, E)i ankkuri, "
                         L"P)oista rajoitus", L"VAYEP", &tc);
                      clrln(ySize-3);
                         vidspmsg(ySize-3,0,7,0,"Anna osuus:");
@@ -2662,7 +2662,7 @@ void ajanotto()
                      }
                   if (valiajat && tc == 241) {           // Alt-P
                      clrln(ySize-3);
-                     vidspmsg(ySize-3,0,7,0,"Anna k‰sitelt‰v‰ piste:    A: Automaattinen");
+                     vidspmsg(ySize-3,0,7,0,"Anna k√§sitelt√§v√§ piste:    A: Automaattinen");
 					 INPUTINTW(&va_mpiste[akttm], 2, 24, ySize - 3, L"aAlLmM\r", &tc);
                      if (towupper(tc) == L'M') 
 						 va_mpiste[akttm] = 0;
@@ -2695,7 +2695,7 @@ void ajanotto()
                      }
                   if (tc == 252) {					// Alt-L
 					 clrscr();
-				     header = L"LƒHESTYJƒT";
+				     header = L"L√ÑHESTYJ√ÑT";
 					 kehys(1);
                      lahestyjat_on = 1;
                      continue;
@@ -2806,7 +2806,7 @@ void ajanotto()
                   else {
                      if ((d = getpos(kno)) <= 0) {
                         tc = L'\xff';
-                        writeerror("EI L÷YDY",2000);
+                        writeerror("EI L√ñYDY",2000);
                         }
                      }
                   } while (tc == 255);
@@ -2820,7 +2820,7 @@ void ajanotto()
 #ifdef HALIKKO
                   if (rtm.kno && rtm.kno != kno) {
                      ch = 'E';
-                     selectopt("Rivill‰ jo kilpailunumero - korvataanko (K/E)",
+                     selectopt("Rivill√§ jo kilpailunumero - korvataanko (K/E)",
                         "KE", &ch);
                      if (ch == 'E') {
                         tc = 0;
@@ -2856,7 +2856,7 @@ void ajanotto()
                                     }
                                  }
 						   if (!ol_osuus || muutoskysely) {
-	                           vidspmsg(ySize-3,0,0,7,"Hyv‰ksy tai valitse osuus.     "
+	                           vidspmsg(ySize-3,0,0,7,"Hyv√§ksy tai valitse osuus.     "
 		                          "<Esc>: Peruuta                               ");
 			                   do {
 								   int ossrj = 0;
@@ -2918,10 +2918,10 @@ void ajanotto()
                               strcpy(line, "KESKEYTT. ");
                               break;
                            case 'H':
-                              strcpy(line, "HYLƒTTY   ");
+                              strcpy(line, "HYL√ÑTTY   ");
                               break;
                            case 'E':
-                              strcpy(line, "EI LƒHT.  ");
+                              strcpy(line, "EI L√ÑHT.  ");
                               break;
                            case 'S':
                               strcpy(line, "SULJ.     ");
@@ -2933,7 +2933,7 @@ void ajanotto()
 						if (muutoskysely) {
 							if (kilp.Tark(os, false) == 'E') {
 							   ch = 'K';
-							   selectopt("Merkitty ei-l‰hteneeksi, kirjataanko"
+							   selectopt("Merkitty ei-l√§hteneeksi, kirjataanko"
 								  " aika (K/E)", "KE", &ch);
 							   }
 							else
@@ -2958,7 +2958,7 @@ void ajanotto()
                ch = ' ';
                if (!esta_tall && purajak(vert_time.t) == TMAALI0) {
                   vidspmsg(ySize-3,0,0,7, "Odottaa aikaa.     Paina <Esc> "
-                     "keskeytt‰‰ksesi odotus.");
+                     "keskeytt√§√§ksesi odotus.");
 #ifdef ENNAKOI
                   njono = 0;
                   jkno = 0;
@@ -3129,7 +3129,7 @@ void ajanotto()
                         }
                      else {
                         tall_rivi(akttm, &vert_time, &utime, NULL, 1, 0, 0);
-                        writeerror("EI L÷YDY!",2000);
+                        writeerror("EI L√ñYDY!",2000);
                         tc = 0;
                         }
                      }
@@ -3154,7 +3154,7 @@ void ajanotto()
                   piste = rtm.piste;
                   }
                else if (rtm.kno) {
-                  writeerror("KILPAILUNUMEROA EI L÷YDY!",2000);
+                  writeerror("KILPAILUNUMEROA EI L√ñYDY!",2000);
                   tc = 0;
                   break;
                   }
@@ -3180,10 +3180,10 @@ void ajanotto()
                      strcpy(line, "KESKEYTT. ");
                      break;
                   case L'H':
-                     strcpy(line, "HYLƒTTY   ");
+                     strcpy(line, "HYL√ÑTTY   ");
                      break;
                   case L'E':
-                     strcpy(line, "EI LƒHT.  ");
+                     strcpy(line, "EI L√ÑHT.  ");
                      break;
                   case KB_CR :
 					  if (d > 0) kilp.setMaali(os, piste, pyoristatls(tm, 1));
@@ -3326,7 +3326,7 @@ void lahestyjat(void)
 	if (!lahestyjat_on) 
 		return;
 	if ((va_mpiste[akttm] < 0 || ol_osuus < 0 || (va_mpiste[akttm] == 1 && ol_osuus < 1)) && lahestyjat_on) {
-		vidspmsg(ySize-3, 0, 7, 0, "Seurattavaa pistett‰ ei voida p‰‰tell‰. Paina Esc           ");
+		vidspmsg(ySize-3, 0, 7, 0, "Seurattavaa pistett√§ ei voida p√§√§tell√§. Paina Esc           ");
 		Sleep(2000);
 		lahestyjat_on = 0;
 		}
@@ -3339,7 +3339,7 @@ void lahestyjat(void)
 		kehys(1);
 		return;
 		}
-	vidspmsg(ySize-3, 0, 7, 0, "  Esc: palaa ajanotton‰ytˆlle                               ");
+	vidspmsg(ySize-3, 0, 7, 0, "  Esc: palaa ajanotton√§yt√∂lle                               ");
 	if (va_mpiste[akttm] == 1) {
 		os = ol_osuus - 2 ;
 		if (os < 0)

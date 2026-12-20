@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -79,7 +79,7 @@ void __fastcall TTapForm::FormSetup(TObject *Sender)
 		IkkParam.Ennatys = colCount2++;
 		if (IkkParam.ColW[14])
 			TapGrid->ColWidths[IkkParam.Ennatys] = IkkParam.ColW[14] * Screen->PixelsPerInch * lev / 960;
-		Cells[IkkParam.Ennatys][0].text = L"Enn‰tys";
+		Cells[IkkParam.Ennatys][0].text = L"Enn√§tys";
 		}
 	if (IkkParam.Tavoite) {
 		IkkParam.Tavoite = colCount2++;
@@ -426,7 +426,7 @@ void __fastcall TTapForm::Skaalaa(void)
 	if (IkkParam.Ennatys) {
 		IkkParam.Ennatys = colCount2++;
 		TapGrid->ColWidths[IkkParam.Ennatys] = IkkParam.ColW[14] * Screen->PixelsPerInch * lev / 960;
-		Cells[IkkParam.Ennatys][0].text = L"Enn‰tys";
+		Cells[IkkParam.Ennatys][0].text = L"Enn√§tys";
 		}
 	if (IkkParam.Tavoite) {
 		IkkParam.Tavoite = colCount2++;
@@ -456,9 +456,9 @@ void __fastcall TTapForm::FormShow(TObject *Sender)
 	PisteVal->Items->Add(L"Kaikki");
 	PisteVal->Items->Add(L"Maali");
 	if (kilpparam.maxvaluku > 0) {
-		PisteVal->Items->Add(L"Kaikki v‰liajat");
+		PisteVal->Items->Add(L"Kaikki v√§liajat");
 		for (int i = 1; i <= kilpparam.maxvaluku; i++) {
-			PisteVal->Items->Add(UnicodeString(i)+L". v‰liaika");
+			PisteVal->Items->Add(UnicodeString(i)+L". v√§liaika");
 			}
 		}
 	if (kilpparam.kilplaji == L'A')
@@ -596,7 +596,7 @@ void __fastcall TTapForm::Muumerkkikoko1Click(TObject *Sender)
 	int fnt;
 
 	fnt = IkkParam.FontSize;
-	inputint_prompt(&fnt, L"Valitse koko pistein‰", &ch, this);
+	inputint_prompt(&fnt, L"Valitse koko pistein√§", &ch, this);
 	if (ch == ESC)
 		return;
 	IkkParam.FontSize = fnt;

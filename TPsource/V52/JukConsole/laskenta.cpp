@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -32,7 +32,7 @@ void valikko(void)
    do {
       clrscr();
 	  status_on = 1;
-      header=L"PÄÄVALIKKO";
+      header=L"PÃ„Ã„VALIKKO";
       kehys(1);
       prscr(&paavalikko);
       listfl = TRUE;

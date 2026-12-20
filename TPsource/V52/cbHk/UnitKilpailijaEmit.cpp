@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -116,7 +116,7 @@ void __fastcall TFormKilpailijaEmit::naytaTiedot(void)
 				Tulos->Text = UnicodeString(L"EiAikaa");
 				break;
 			case L'E' :
-				Tulos->Text = UnicodeString(L"Eiläht.");
+				Tulos->Text = UnicodeString(L"EilÃ¤ht.");
 				break;
 			case L'B' :
 				Tulos->Text = UnicodeString(L"Havaittu");
@@ -188,7 +188,7 @@ void __fastcall TFormKilpailijaEmit::naytaTiedot(void)
 				EmitGrid->Cells[2][0] = UnicodeString(L"Aika");
 				EmitGrid->Cells[3][0] = UnicodeString(L"Ero/nop.");
 				EmitGrid->Cells[4][0] = UnicodeString(L"Sj/")+nradalla;
-				EmitGrid->Cells[5][0] = UnicodeString(L"R-väli");
+				EmitGrid->Cells[5][0] = UnicodeString(L"R-vÃ¤li");
 				EmitGrid->Cells[6][0] = UnicodeString(L"Suht rv.");
 				EmitGrid->Cells[7][0] = UnicodeString(L"Vert.aik");
 				EmitGrid->Cells[8][0] = UnicodeString(L"Ero/nop.");

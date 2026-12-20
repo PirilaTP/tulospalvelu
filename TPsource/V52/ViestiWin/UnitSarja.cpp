@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -148,23 +148,23 @@ void __fastcall TFormSarja::naytaOsuudet(void)
 	if (lisarivit0)
 		SG1->Cells[0][1] = L"Rinn.lkm.";
 	SG1->Cells[0][1+lisarivit0] = L"Matka (km)";
-	SG1->Cells[0][2+lisarivit0] = L"V‰liaikoja";
+	SG1->Cells[0][2+lisarivit0] = L"V√§liaikoja";
 	if (lisarivit1)
 		SG1->Cells[0][3+lisarivit0] = L"Sak/Tas-yks.";
 	if (lisarivit2)
 		SG1->Cells[0][3+lisarivit0+lisarivit1] = L"Sakkopaikat";
 	if (lisarivit2 == 2)
 		SG1->Cells[0][4+lisarivit0+lisarivit1] = L"Ammunnan sakko";
-	SG1->Cells[0][3+lisarivit0+lisarivit1+lisarivit2] = L"Yht.l‰htˆ";
+	SG1->Cells[0][3+lisarivit0+lisarivit1+lisarivit2] = L"Yht.l√§ht√∂";
 	SG1->Cells[0][4+lisarivit0+lisarivit1+lisarivit2] = L"Yht.l.kynnys";
 	if (lisarivit3)
-		SG1->Cells[0][5+lisarivit0+lisarivit1+lisarivit2] = L"L‰htˆv‰li";
+		SG1->Cells[0][5+lisarivit0+lisarivit1+lisarivit2] = L"L√§ht√∂v√§li";
 	for (int va = 0; va < valuku; va++) {
 		SG1->Cells[0][va+5+lisarivit0+lisarivit1+lisarivit2+lisarivit3] = UnicodeString(va+1)+L". va-matka";
 		}
 	if (lisarivit4) {
-		SG1->Cells[0][valuku+5+lisarivit0+lisarivit1+lisarivit2+lisarivit3] = L"Rinnakkaisosuuden tuloksen ratkaisee ensimm‰isen‰ maaliin tullut, muita ei tarvita (1=kyll‰)";
-		SG1->Cells[0][valuku+5+lisarivit0+lisarivit1+lisarivit2+lisarivit3+1] = L"Osuus l‰htee, kun edellisen rinnakkaisosuuden ensimm‰inen juoksija tulee maaliin (1=kyll‰)";
+		SG1->Cells[0][valuku+5+lisarivit0+lisarivit1+lisarivit2+lisarivit3] = L"Rinnakkaisosuuden tuloksen ratkaisee ensimm√§isen√§ maaliin tullut, muita ei tarvita (1=kyll√§)";
+		SG1->Cells[0][valuku+5+lisarivit0+lisarivit1+lisarivit2+lisarivit3+1] = L"Osuus l√§htee, kun edellisen rinnakkaisosuuden ensimm√§inen juoksija tulee maaliin (1=kyll√§)";
 		SG1->ColWidths[0] = 470 * Screen->PixelsPerInch / 96;   // pitkat rivin nimet (rinnakkaisosuuden saannot)
 		}
 	for (int os = 0; os < Sarja1.ntosuus; os++) {
@@ -265,7 +265,7 @@ void __fastcall TFormSarja::tallOsuudet(void)
 			}
 		}
 	if (osluku > kilpparam.n_os_akt) {
-		Application->MessageBoxW((UnicodeString(L"®Korjaa sarjan osuusluku, joka ylitt‰‰ kilpailun osuusluvun ")+
+		Application->MessageBoxW((UnicodeString(L"¬®Korjaa sarjan osuusluku, joka ylitt√§√§ kilpailun osuusluvun ")+
 			UnicodeString(kilpparam.n_os_akt)).c_str(), L"Virhe", MB_OK);
 		osluku = kilpparam.n_os_akt;
 		}
@@ -304,7 +304,7 @@ void __fastcall TFormSarja::Button4Click(TObject *Sender)
 			}
 		}
 	else {
-		Application->MessageBoxW(L"Sarjan numero ei k‰ytˆss‰", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Sarjan numero ei k√§yt√∂ss√§", L"Virhe", MB_OK);
 		}
 }
 //---------------------------------------------------------------------------
@@ -333,8 +333,8 @@ void __fastcall TFormSarja::Button1Click(TObject *Sender)
 	EdtSarja->Text = UnicodeString(srj+1);
 	if (SarjaNo == -1 || srj == sarjaluku) {
 		if (srj < sarjaluku) {
-			if (Application->MessageBoxW(L"Sarja lis‰t‰‰n annetun sarjanumeron paikalle. Vahvista",
-				L"Sarjan lis‰ys", MB_YESNO) != IDYES)
+			if (Application->MessageBoxW(L"Sarja lis√§t√§√§n annetun sarjanumeron paikalle. Vahvista",
+				L"Sarjan lis√§ys", MB_YESNO) != IDYES)
 				return;
 			memmove(&Sarjat[srj+1], &Sarjat[srj], (sarjaluku-srj)*sizeof(Sarjat[0]));
 			Sarjat[srj] = Sarja1;
@@ -342,15 +342,15 @@ void __fastcall TFormSarja::Button1Click(TObject *Sender)
 			vaihdakilpsrj(srj, sarjaluku-2, 1, true);
 			}
 		else {
-			if (Application->MessageBoxW(L"Sarja lis‰t‰‰n viimeiseksi. Vahvista",
-				L"Sarjan lis‰ys", MB_YESNO) != IDYES)
+			if (Application->MessageBoxW(L"Sarja lis√§t√§√§n viimeiseksi. Vahvista",
+				L"Sarjan lis√§ys", MB_YESNO) != IDYES)
 				return;
 			sarjaluku++;
 			Sarjat[srj] = Sarja1;
 			}
 		}
 	else if (srj != SarjaNo) {
-		if (Application->MessageBoxW(L"Sarja siirret‰‰n annetun sarjanumeron paikalle. Vahvista",
+		if (Application->MessageBoxW(L"Sarja siirret√§√§n annetun sarjanumeron paikalle. Vahvista",
 			L"Sarjan siirto", MB_YESNO) != IDYES)
 			return;
 		if (srj < SarjaNo) {

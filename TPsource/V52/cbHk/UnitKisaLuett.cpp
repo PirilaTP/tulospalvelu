@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -207,7 +207,7 @@ int TFormKisaLuett::lueKilpLuett(wchar_t *infname, kisaLuettTp *kisat, int *lkm)
 			lntype = nd.interpretXmlLine(line, tag);
 			nd.depth = depth;
 			for (int i = 0; i <= depth; i++)
-				nd.nodeno[i] = k[i];           // merkit‰‰n eri tasojen j‰rjestysnumerot solmuun
+				nd.nodeno[i] = k[i];           // merkit√§√§n eri tasojen j√§rjestysnumerot solmuun
 			if (lntype > 0)
 				nd.tagid = hae_tagid(nd.tag);
 			if (lntype == 1) {
@@ -232,13 +232,13 @@ int TFormKisaLuett::lueKilpLuett(wchar_t *infname, kisaLuettTp *kisat, int *lkm)
 					--depth;
 					}
 				}
-			else if (lntype == 8) {                  // sulkeva tag uudella rivill‰
+			else if (lntype == 8) {                  // sulkeva tag uudella rivill√§
 				int jnode;
 				depth--;
-				k[depth]++;                 // kasvatetaan tason laskuria sulkev‰n tagin tasolla
-				// Etsit‰‰n vastaava avaava tag aiemmasta ketjusta
+				k[depth]++;                 // kasvatetaan tason laskuria sulkev√§n tagin tasolla
+				// Etsit√§√§n vastaava avaava tag aiemmasta ketjusta
 				for (jnode = inode; jnode > 0 && tree.node[jnode].depth > depth; jnode--) ;
-				if (wcscmp(tag, tree.node[jnode].tag)) {      // Varmistetaan, ett‰ tagit ovat pari
+				if (wcscmp(tag, tree.node[jnode].tag)) {      // Varmistetaan, ett√§ tagit ovat pari
 					er = 1;
 					swprintf(msg, L"XML-tiedoston tulkinta ei onnnistu. Rivi %d, Tag: '%.30s', odotettu: '%.30s'",
 						rv, tag, tree.node[jnode].tag);
@@ -265,11 +265,11 @@ int TFormKisaLuett::lueKilpLuett(wchar_t *infname, kisaLuettTp *kisat, int *lkm)
 	delete infile;
 	if (depth) {
 		er = 1;
-		swprintf(msg, L"XML-tiedosto %s p‰‰ttyi rivill‰ %d tasolla %d", infname, rv, depth);
+		swprintf(msg, L"XML-tiedosto %s p√§√§ttyi rivill√§ %d tasolla %d", infname, rv, depth);
 		}
 	if (er) {
 		if (!msg[0]) {
-			swprintf(msg, L"Tiedostossa %s virhe rivill‰ %d tai aikaisemmin", infname, rv);
+			swprintf(msg, L"Tiedostossa %s virhe rivill√§ %d tai aikaisemmin", infname, rv);
 			}
 		writeerror_w(msg, 0);
 		}

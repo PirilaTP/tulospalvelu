@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila
 
 // This program is free software: you can redistribute it and/or modify
@@ -135,7 +135,7 @@ void __fastcall TFormMaastossa::asetaSarakkeet(void)
 	int nva = MaastossaMaxNva(srjVal);
 	static const wchar_t *kiint[] = {
 		L"No", L"Os", L"Sarja", L"Nimi", L"Seura", L"Status",
-		L"Lpaikka", L"Lähtö"
+		L"Lpaikka", L"LÃ¤htÃ¶"
 	};
 	int wkiint[] = {50, 40, 70, 180, 140, 110, 70, 80};
 	const int nkiint = 8;

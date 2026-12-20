@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -133,12 +133,12 @@ static void lehdisto(void)
    char *buf;
 
    if ((buf = (char *) malloc(LBUFL)) == 0) {
-      writeerror("Muisti ei riit‰",0);
+      writeerror("Muisti ei riit√§",0);
       return;
       }
-   header=L"LEHDIST÷TULOSTEN EDITOINTI";
+   header=L"LEHDIST√ñTULOSTEN EDITOINTI";
    ch = vaihda ? 'K' : 'E';
-   selectopt("Vaihdetaanko etu- ja sukunimien j‰rjestys (K/E)","KE",&ch);
+   selectopt("Vaihdetaanko etu- ja sukunimien j√§rjestys (K/E)","KE",&ch);
    vaihda = (ch == 'K');
    srj = 0;
    np = 5;
@@ -148,7 +148,7 @@ static void lehdisto(void)
       do {
          if (sarjaluku > 1) {
             vidspmsg(ySize-3,0,7,0,"       Anna sarja :             " 
-               "  <Esc> : Poistu p‰‰valintaan");
+               "  <Esc> : Poistu p√§√§valintaan");
             srj = luesarja("", &tc);
             if (tc == ESC) goto escape;
             }
@@ -161,7 +161,7 @@ static void lehdisto(void)
          if (tc == ESC) goto escape;
          np = min(np, ntulos[srj][osv][0]);
          if( np <= 0 ) {
-            writeerror("Ei tulostettavia, tyhj‰ sarja ?",0);
+            writeerror("Ei tulostettavia, tyhj√§ sarja ?",0);
             if (sarjaluku == 1) goto escape;
             }
          } while (np <= 0);
@@ -177,7 +177,7 @@ static void lehdisto(void)
             l += 2;
             }
          }
-      vidspmsg(ySize-3,0,7,0," + : Hyv‰ksy,   <Esc> : Peruuta sarja,   "
+      vidspmsg(ySize-3,0,7,0," + : Hyv√§ksy,   <Esc> : Peruuta sarja,   "
          "<Ret.> : Uusi rivi (ruudulla |)");
       clrln(ySize-2);
       vidspmsg(ySize-2,0,7,0,"\x1A  \x1B      Ctrl-\x1A  Ctrl-\x1B  Home  "
@@ -274,7 +274,7 @@ static void lehdisto(void)
          clrln(ySize-2);
 		 if (enssarja) {
             cr += '1';
-            selectopt("Tulostuksen riviv‰li 1) vai 2)", "12", &cr);
+            selectopt("Tulostuksen riviv√§li 1) vai 2)", "12", &cr);
             cr -= '1';
             clrln(ySize-3);
             enssarja = 0;
@@ -334,7 +334,7 @@ INT avaa_tiedosto(tulostusparamtp *tulprm)
 		tulprm->merkit = L'A';
    else {
 		ch = L' ';
-		wselectopt(L"U)TF-8 vai I)SO-8858-1 merkistˆ", L"UI", &ch);
+		wselectopt(L"U)TF-8 vai I)SO-8858-1 merkist√∂", L"UI", &ch);
 		tulprm->merkit = (ch == L'I' ? L'A' : L'U');
 		}
 
@@ -374,7 +374,7 @@ static int tulostettavat(tulostusparamtp *tulprm)
 			ch = L'V';
 		else
 			ch = tulprm->rajaus;
-		wselectopt(L"I)lmoitt., L)opett., H)yv‰ks.,"
+		wselectopt(L"I)lmoitt., L)opett., H)yv√§ks.,"
 			L" P)arh., hY)l., K)esk., E)il., A)v., V)alitut", L"ILHPYKEAV-",&ch);
 #ifdef LUENTA
 		if (ch == L'A') {
@@ -392,7 +392,7 @@ static int tulostettavat(tulostusparamtp *tulprm)
 				cn = L'S';
 			if (tulprm->hajontatulokset) 
 				cn = L'R';
-			wselectopt(L"Y)hteisl‰hdot, T)arkastamatta, S)euroittaiset, P)iireitt‰iset"
+			wselectopt(L"Y)hteisl√§hdot, T)arkastamatta, S)euroittaiset, P)iireitt√§iset"
 				, L"YTSP", &cn);
 //				L", R)atakohtaiset", L"YTSPR", &cn);
 			switch (cn) {
@@ -422,7 +422,7 @@ static int tulostettavat(tulostusparamtp *tulprm)
 		INPUTINTW(&tulprm->enssija,4,17,ySize-3,L"\xD\x26",&cn);
 		if (tulprm->enssija < 1)
 			tulprm->enssija = 1;
-		vidspmsg(ySize-3,24,7,0,"P‰‰ttyen sijaan :");
+		vidspmsg(ySize-3,24,7,0,"P√§√§ttyen sijaan :");
 		INPUTINTW(&tulprm->viimsija,4,42,ySize-3,L"\xD\x26",&cn);
 		if (tulprm->viimsija < tulprm->enssija) 
 			erbeep();
@@ -493,13 +493,13 @@ static void afasetukset(void)
       clrln(ySize-1);
       }
    afosuus++;
-   vidspmsg(ySize-3,0,7,0,"Osuus     V‰liaika     (0 : osuuden loppu)");
+   vidspmsg(ySize-3,0,7,0,"Osuus     V√§liaika     (0 : osuuden loppu)");
    INPUTINTW(&afosuus, 1, 6, ySize-3, L"\r", &ch);
    afosuus--;
 #ifndef LANGSV_K
-   vidspwmsg(ySize-3,0,7,0,L"Tulostusv‰li       sek");
+   vidspwmsg(ySize-3,0,7,0,L"Tulostusv√§li       sek");
 #else // LANGSV_K
-   vidspwmsg(ySize-3,0,7,0,L"Tulostusv‰li       sek");
+   vidspwmsg(ySize-3,0,7,0,L"Tulostusv√§li       sek");
 #endif // LANGSV_K
    vali = autofileparam.afvali / SEK;
    INPUTINTW(&vali, 4, 13, ySize-3, L"\r", &ch);
@@ -533,7 +533,7 @@ static void autotulasetukset(void)
 #endif
    co = L'K';
 #ifndef LANGSV_K
-   wselectopt(L"K)‰ynnist‰, L)opeta automaattinen tulostus",L"KL",&co);
+   wselectopt(L"K)√§ynnist√§, L)opeta automaattinen tulostus",L"KL",&co);
 #else
    wselectopt(L"S)tarta, sL)uta automatisk utskrift",L"SL",&co);
    wtransl(L"S", L"K", &co);
@@ -553,7 +553,7 @@ static void autotulasetukset(void)
 	  if (!autotulostusparam.lstf)
 		  autotulostusparam = lsttulparam;
 	  if (!autotulostusparam.lstf) {
-		  writeerror_w(L"Kirjoitinta ei m‰‰ritelty", 0);
+		  writeerror_w(L"Kirjoitinta ei m√§√§ritelty", 0);
 		  return;
 		  }
 	  autotulostusparam.kohde = L'P';
@@ -573,7 +573,7 @@ static void autotulasetukset(void)
          autotulostusparam.automaali[i] = 0;
          }
       *p = 0;
-      vidspwmsg(ySize-5,0,7,0,L"Anna tulostettavat maalinumerot yhten‰ numerosarjana :");
+      vidspwmsg(ySize-5,0,7,0,L"Anna tulostettavat maalinumerot yhten√§ numerosarjana :");
       inputwstr(maalistr, 9, 55, ySize-5,L"\r", &co, TRUE);
       for (p = maalistr; *p; p++)
          if (*p > L'0' && *p <= L'9') autotulostusparam.automaali[*p - L'1'] = 1;
@@ -590,8 +590,8 @@ static void editkoodi(wchar_t *s, wchar_t *nimi)
    clrln(ySize-3);
    nml = wcslen(nimi);
    viwrrectw(ySize-3,0,ySize-3,nml-1,nimi,7,0,0);
-   vidspwmsg(ySize-1,0,7,0,L"Ascii-arvot huutomerkkien v‰liin "
-      L"(Esim. ESC: !27!), Ei v‰lilyˆntej‰");
+   vidspwmsg(ySize-1,0,7,0,L"Ascii-arvot huutomerkkien v√§liin "
+      L"(Esim. ESC: !27!), Ei v√§lily√∂ntej√§");
    len = *s;
    p = ss;
    for (i = 1; i <= len; i++) {
@@ -656,26 +656,26 @@ static void near hpkoodit(void)
       tulkhp(initfont_emva, NULL, vaas, NULL, NULL, &mlj[3],
          &mtasm[3], &mkoko[3], &mrivi[3]);
 #endif
-   vidspwmsg(4,0,7,0,L"Mahdollinen lis‰initialisointi (ESC = \x1b) :");
-   vidspwmsg(6,10,7,0,L"Merkkilaji  t‰smennys  koko (pistett‰)   riviv‰li (1/48 tuumaa)");
+   vidspwmsg(4,0,7,0,L"Mahdollinen lis√§initialisointi (ESC = \x1b) :");
+   vidspwmsg(6,10,7,0,L"Merkkilaji  t√§smennys  koko (pistett√§)   riviv√§li (1/48 tuumaa)");
    viwrrectw(7,0,9,9,L"perus     "
-                     L"p‰‰otsikko"
+                     L"p√§√§otsikko"
                      L"alaotsikot" , 7, 0, 0);
 #ifdef EMITLEIMAT
-   vidspwmsg(10,0,7,0,L"emitv‰liajat");
+   vidspwmsg(10,0,7,0,L"emitv√§liajat");
    vidspwmsg(10,62,7,0,L"Asento");
    vidspwmsg(10,70,7,0,vaas);
 #endif
    vidspwmsg(12,0,7,0, L"Merkkilajeja. 4099: Courier, 4101: Times, 4113: Omega, "
       L"4148: Univers");
-   vidspwmsg(13,0,7,0, L"Merkkilajit‰smennys: 1: lihav., 2: italic, "
+   vidspwmsg(13,0,7,0, L"Merkkilajit√§smennys: 1: lihav., 2: italic, "
       L"3: lihav. italic, 8: kapea");
    vidspwmsg(15,0,7,0,
-      L"Siirry:  Tab Shift-Tab   Hyv‰ksy muutokset : +  Peruuta : Esc"); 
+      L"Siirry:  Tab Shift-Tab   Hyv√§ksy muutokset : +  Peruuta : Esc"); 
    i = 0;
    j = 0;
    do {
-      swprintf(st, L"Paperikoko %2.2s   asento (P/V) %1.1s  merkistˆ "
+      swprintf(st, L"Paperikoko %2.2s   asento (P/V) %1.1s  merkist√∂ "
          L"(PC-8/Roman-8) %1.1s", pap, as, msto);
       vidspwmsg(3,0,7,0, st);
       clrtxt(4, 43, 63);
@@ -708,7 +708,7 @@ static void near hpkoodit(void)
             break;
          case 3:
             clrln(ySize-3);
-            editkoodi(extra, L"Lis‰initialisointi");
+            editkoodi(extra, L"Lis√§initialisointi");
             break;
          case 4:
          case 5:
@@ -829,16 +829,16 @@ static void GDIfontit(void)
 	fnt[1] = BoldFnt;
 	fnt[2] = SmallFnt;
 	fnt[3] = CourFnt;
-   vidspmsg(6,10,7,0,"Merkkilaji  t‰smennys  koko (pistett‰)   riviv‰li (1/72 tuumaa)");
+   vidspmsg(6,10,7,0,"Merkkilaji  t√§smennys  koko (pistett√§)   riviv√§li (1/72 tuumaa)");
    viwrrect(7,0,10,9, "perus     "
 					 "lihavoitu "
 					 "pieni     "
 							"vakiolev. ", 7, 0, 0);
    vidspmsg(12,0,7,0, "Merkkilajeja. 0: CourierNew, 1: TimesNewRoman, 2: Arial, ");
-   vidspmsg(13,0,7,0, "Merkkilajit‰smennys: 1: lihav., 2: italic, "
+   vidspmsg(13,0,7,0, "Merkkilajit√§smennys: 1: lihav., 2: italic, "
 	  "3: lihav. italic");
    vidspmsg(15,0,7,0,
-	  "Siirry: .. Tab Shift-Tab   Hyv‰ksy muutokset : +  Peruuta : Esc");
+	  "Siirry: .. Tab Shift-Tab   Hyv√§ksy muutokset : +  Peruuta : Esc");
    i = 0;
    j = 0;
    for (k = 0; k < nr; k++) {
@@ -916,7 +916,7 @@ int luemuotoilu(int kysy)
 
    if (kysy) {
 	  ch = ' ';
-	  selectopt("Luetaanko muotoilu levylt‰ (K/E)", "KE", &ch);
+	  selectopt("Luetaanko muotoilu levylt√§ (K/E)", "KE", &ch);
 	  clrln(ySize-3);
 	  if (ch == 'K') {
 		 vidspmsg(ySize-3,0,7,0,"Tiedoston nimi:");
@@ -926,7 +926,7 @@ int luemuotoilu(int kysy)
 			if (ch == ESC) break;
 			if ((luetfmtf = _wfopen(luetfnm,L"rt")) == NULL) {
 			   erbeep();
-			   vidspmsg(ySize-1,0,0,7,"EI L÷YDY!");
+			   vidspmsg(ySize-1,0,0,7,"EI L√ñYDY!");
 			   }
 			else break;
 			}
@@ -940,7 +940,7 @@ int luemuotoilu(int kysy)
    else {
 	  if ((luetfmtf = _wfopen(luetfnm,L"rt")) == NULL) {
 		 erbeep();
-		 writeerror("Tulostusmuotoilutiedostoa ei lˆydy!",0);
+		 writeerror("Tulostusmuotoilutiedostoa ei l√∂ydy!",0);
 		 return(0);
 		 }
 	  }
@@ -968,7 +968,7 @@ static void muotoilu(void)
    if (luemuotoilu(1)) return;
 #ifdef WIN32
 	if (lsttulparam.printer == GDIPRINTER) {
-		vidspmsg(12,0,7,0,"K‰ytˆss‰ Windowsin kirjoitinajurit. Kohdistus rivin tuhannesosina");
+		vidspmsg(12,0,7,0,"K√§yt√∂ss√§ Windowsin kirjoitinajurit. Kohdistus rivin tuhannesosina");
 		}
 	else
 #endif
@@ -977,11 +977,11 @@ static void muotoilu(void)
 		viwrrect(13,4,17,51,
 			"1 : Merkkipohjainen kohdistus                   "
 			"2 : Matriisikirjoitintyyppinen tabulaattori     "
-			"3 : HP Laserjet kohdistus yksikˆiss‰ 1/72 tuumaa"
-			"4 : Postscript kohdistus yksikˆiss‰ 1/72 tuumaa "
-			"5 : Proprinteremulointi, yksikˆiss‰ 1 merkki    "
+			"3 : HP Laserjet kohdistus yksik√∂iss√§ 1/72 tuumaa"
+			"4 : Postscript kohdistus yksik√∂iss√§ 1/72 tuumaa "
+			"5 : Proprinteremulointi, yksik√∂iss√§ 1 merkki    "
 			,7,0,0);
-	//      "6 : Canon laser kohdistus yksikˆiss‰ 1/72 tuumaa"
+	//      "6 : Canon laser kohdistus yksik√∂iss√§ 1/72 tuumaa"
 		ch = lsttulparam.printer + '1';
 		if (lsttulparam.printer == 1 && !tulosmuot.tabs) ch = '1';
 		selectopt("Valitse kohdistustapa 1, 2, 3, 4 tai 5", "123456", &ch);
@@ -1013,13 +1013,13 @@ static void muotoilu(void)
 				break;
 			}
 		}
-   viwrrect(2,0,2,21,"Sivun pituus      rivi‰",7,0,0);
+   viwrrect(2,0,2,21,"Sivun pituus      rivi√§",7,0,0);
    vidint(2,13,4,tulosmuot.sivpit);
    viwrrect(3,0,4,64,
-      "P‰‰otsikko tulostetaan kerran erikseen pyydett‰v‰n tulosluettelon"
+      "P√§√§otsikko tulostetaan kerran erikseen pyydett√§v√§n tulosluettelon"
       "alussa.  Toistettava otsikko tulostetaan jokaisen sarjan alussa. ",
       7,0,0);
-   viwrrect(6,0,6,12,"P‰‰otsikko :",7,0,0);
+   viwrrect(6,0,6,12,"P√§√§otsikko :",7,0,0);
    vidspwmsg(7,0,7,0,paaots);
    viwrrect(9,0,9,21,"Toistettava otsikko :",7,0,0);
    vidspwmsg(10,0,7,0,kilpailu);
@@ -1030,13 +1030,13 @@ static void muotoilu(void)
    selectopt("Tulostetaanko jokainen sarja uudelle sivulle (K/E)", "KE", &ch);
    tulosmuot.uusisivu = (ch == 'K');
    ch = tulosmuot.tpvafl ? 'K' : 'E';
-   selectopt("Tulostetaanko otsikkotiedoissa tulostusp‰iv‰ (K/E)", "KE", &ch);
+   selectopt("Tulostetaanko otsikkotiedoissa tulostusp√§iv√§ (K/E)", "KE", &ch);
    tulosmuot.tpvafl = (ch == 'K');
    ch = tulosmuot.tklofl ? 'K' : 'E';
    selectopt("Tulostetaanko otsikkotiedoissa kellonaika (K/E)", "KE", &ch);
    tulosmuot.tklofl = (ch == 'K');
    //av = '0' + tulosmuot.aikapari;
-   //selectopt("1: aika ja os.-aika, 2: aika ja ero k‰rkeen, 3: ero ja "
+   //selectopt("1: aika ja os.-aika, 2: aika ja ero k√§rkeen, 3: ero ja "
    //   "os.-aika", "123", &av);
    //tulosmuot.aikapari = av - '0';
    ch = tulosmuot.knofl ? 'K' : 'E';
@@ -1044,7 +1044,7 @@ static void muotoilu(void)
 	  &ch);
    tulosmuot.knofl = (ch == 'K');
    ch = ' ';
-   selectopt("Muutetaanko fonttien tai tiiviin lopputuloslistauksen m‰‰rittelyj‰ (K/E)",
+   selectopt("Muutetaanko fonttien tai tiiviin lopputuloslistauksen m√§√§rittelyj√§ (K/E)",
       "KE", &ch);
    if (ch == 'K') {
       clrln(ySize-3);
@@ -1081,14 +1081,14 @@ static void muotoilu(void)
       "sijainnit");
 #ifdef WIN32
 	if (lsttulparam.printer == GDIPRINTER)
-		strcpy(sline,"Sijainti 1/1000 rivist‰, leveys merkkein‰");
+		strcpy(sline,"Sijainti 1/1000 rivist√§, leveys merkkein√§");
 	else
 #endif
-	   sprintf(sline,"Sijainti %s, leveys merkkein‰",
-		   (lsttulparam.printer == LJETII || lsttulparam.printer == POSTSCRIPT) ? "yksikˆiss‰ 1/72 in" :
-			"merkkein‰");
+	   sprintf(sline,"Sijainti %s, leveys merkkein√§",
+		   (lsttulparam.printer == LJETII || lsttulparam.printer == POSTSCRIPT) ? "yksik√∂iss√§ 1/72 in" :
+			"merkkein√§");
    vidspmsg(18,0,7,0, sline);
-   vidspmsg(4,3,7,0,"Kentt‰     Sijainti Leveys Tasaus");
+   vidspmsg(4,3,7,0,"Kentt√§     Sijainti Leveys Tasaus");
    for (i = 0; i < 3; i++) {
       for (j = 0; j < 15; j++) {
          if (j < n_fld[i]) {
@@ -1110,7 +1110,7 @@ static void muotoilu(void)
          }
       if (ch == ESC) break;
       if (i == 0) {
-         vidspmsg(2,0,7,0,"Anna osuuksittaisen n‰yttˆtulostuksen"
+         vidspmsg(2,0,7,0,"Anna osuuksittaisen n√§ytt√∂tulostuksen"
             " kenttien sijainnit");
          fld = dspflds;
          clrln(ySize-5);
@@ -1162,7 +1162,7 @@ static void pisteet(int os, char co)
    clrln(ySize-3);
    pistetaul = (pistetp *) calloc(MAXNSEURA, sizeof(pistetp));
    if (!pistetaul) {
-      writeerror("Muisti ei riit‰", 0);
+      writeerror("Muisti ei riit√§", 0);
       return;
       }
    srafl = fopen("PISTESRA.LST", "rt");
@@ -1248,7 +1248,7 @@ static void pisteet(int os, char co)
             if (pscr) sendline("(",lstf);
             sendline("   Pistetilanne       ", lstf);
             if (os < kilpparam.ntosuus-1) {
-               sprintf(line, "%d osuuden j‰lkeen  ", os+1);
+               sprintf(line, "%d osuuden j√§lkeen  ", os+1);
                sendline(line,lstf);
                }
             sendline(kello(),lstf);
@@ -1287,18 +1287,18 @@ int xmlvalinnat(tulostusparamtp *tulprm)
 
 #ifdef EMITXML
 	if (emitfl || kilpparam.maxvaluku)
-		wselectopt(L"Kirjoitetaanko E)mitv‰liajat, M)uut v‰liajat, I)lman v‰liaikoja", L"EMI", &xmlva);
+		wselectopt(L"Kirjoitetaanko E)mitv√§liajat, M)uut v√§liajat, I)lman v√§liaikoja", L"EMI", &xmlva);
 	else
 		xmlva = L'I';
 #else
 	if (kilpparam.maxvaluku)
-		wselectopt(L"Kirjoitetaanko V)‰liajoin, I)lman v‰liaikoja", L"VI", &xmlva);
+		wselectopt(L"Kirjoitetaanko V)√§liajoin, I)lman v√§liaikoja", L"VI", &xmlva);
 	else
 		xmlva = L'I';
 	wtransl(L"V", L"M", &xmlva);
 #endif
     ch = L' ';
-    wselectopt(L"U)TF-8 vai I)SO-8858-1 merkistˆ", L"UI", &ch);
+    wselectopt(L"U)TF-8 vai I)SO-8858-1 merkist√∂", L"UI", &ch);
     tulprm->merkit = (ch == L'I' ? L'A' : L'U');
 	clrln(ySize-3);
 	vidspwmsg(ySize-3, 0, 7, 0, L"Anna tiedoston nimi ");
@@ -1329,7 +1329,7 @@ static void tiedostovalinnat(tulostusparamtp *tulostusparam)
 	wchar_t ch, opts[12], msg[90], co = L' ';
 
 	if (emitfl) {
-		wcscpy(msg, L"Tulokset T)eksti, C)SV, H)TML, X)ML, E)mit-v‰liajat (myˆs XML)");
+		wcscpy(msg, L"Tulokset T)eksti, C)SV, H)TML, X)ML, E)mit-v√§liajat (my√∂s XML)");
 		wcscpy(opts, L"TCHXE");
 		}
 	else {
@@ -1404,7 +1404,7 @@ int valitsekohde(wchar_t *co)
    wchar_t msg[90];
    wchar_t opts[20];
 
-      wcscpy(msg, L"N)‰yttˆ, P)aperi, A)utomaattinen, M)uotoilu, "
+      wcscpy(msg, L"N)√§ytt√∂, P)aperi, A)utomaattinen, M)uotoilu, "
          L"tI)edostoon");
       wcscpy(opts, L"NPAMI\x1b");
       if (taulu_com) {
@@ -1414,13 +1414,13 @@ int valitsekohde(wchar_t *co)
       wselectopt(msg, opts, co);
 #else
       if (spoolfl)
-         wselectopt(L"N)‰ytˆlle, P)aperille, A)utomaattinen, M)uotoilu, "
+         wselectopt(L"N)√§yt√∂lle, P)aperille, A)utomaattinen, M)uotoilu, "
             L"tI)edostoon", L"NPAMI\x1b",co);
       else {
 #if defined(TCPSIIRTO)
 		  if (aftulparam.kohde == L'X' && autofileparam.afvali == 0 && autofileparam.afname[0]) {
-            wselectopt(L"N)‰ytˆlle, P)aperille, A)utomaattinen, M)uotoilu"
-               L", tI)edostoon, L)‰het‰",L"NPAMIL\x1b",co);
+            wselectopt(L"N)√§yt√∂lle, P)aperille, A)utomaattinen, M)uotoilu"
+               L", tI)edostoon, L)√§het√§",L"NPAMIL\x1b",co);
             if (*co == L'L') {
                autofile();
 			   *co = ESC;
@@ -1429,7 +1429,7 @@ int valitsekohde(wchar_t *co)
             }
          else
 #endif
-            wselectopt(L"N)‰ytˆlle, P)aperille, A)utomaattinen, M)uotoilu"
+            wselectopt(L"N)√§yt√∂lle, P)aperille, A)utomaattinen, M)uotoilu"
                L", tI)edostoon",L"NPAMI\x1b",co);
          }
 #endif
@@ -1448,7 +1448,7 @@ int valitsesisalto(int oikaise, tulostusparamtp *tulprm)
 		wcscpy(msg, L"J)oukkueet, O)suus");
 		wcscpy(opts, L"\x1BJO");
 		if (valiajat) {
-			wcscat(msg, L", V)‰liajat");
+			wcscat(msg, L", V)√§liajat");
 			wcscat(opts, L"V");
 			}
 		}
@@ -1463,7 +1463,7 @@ int valitsesisalto(int oikaise, tulostusparamtp *tulprm)
 			}
 		}
 	if (valiajat && tulprm->kohde != L'I') {
-		wcscat(msg, L", V)‰liajat");
+		wcscat(msg, L", V)√§liajat");
 		wcscat(opts, L"V");
 		}
 	if (tulprm->kohde == L'N' || tulprm->kohde == L'P' || tulprm->kohde == L'I') {
@@ -1471,7 +1471,7 @@ int valitsesisalto(int oikaise, tulostusparamtp *tulprm)
 		wcscat(opts, L"Y");
 		}
 	if (emitfl && tulprm->kohde == L'I') {
-		wcscat(msg, L", M)ets‰ss‰");
+		wcscat(msg, L", M)ets√§ss√§");
 		wcscat(opts, L"M");
 		}
 	if (tulprm->kohde == L'I') {
@@ -1595,7 +1595,7 @@ void tulostus(int oikaise)
 	if (kohde != L'P')
 		tulprm.lstf = NULL;
 	else if (tulprm.lstf == NULL) {
-		writeerror_w(L"Tulostinta ei ole m‰‰ritelty", 0);
+		writeerror_w(L"Tulostinta ei ole m√§√§ritelty", 0);
 		return;
 		}
 
@@ -1684,7 +1684,7 @@ void tulostus(int oikaise)
 				break;
 			default:
 				che = tulprm.ixjarj == 11 ? L'N' : L'T';
-				wselectopt(L"N)umeroj‰rjestys vai T)ulosj‰rjestys", L"NT", &che);
+				wselectopt(L"N)umeroj√§rjestys vai T)ulosj√§rjestys", L"NT", &che);
 				tulprm.ixjarj = (che == L'N' ? 11 : 0);
 			}
 		}
@@ -1734,7 +1734,7 @@ void tulostus(int oikaise)
 				}
          if (tulprm.tulostettava == L'V' &&  kilpparam.maxvaluku) {
 			 clrln(ySize-3);
-		    vidspwmsg(ySize-3, 0, 7, 0, L"Anna v‰liaikapisteen no     ");
+		    vidspwmsg(ySize-3, 0, 7, 0, L"Anna v√§liaikapisteen no     ");
 			INPUTINTW(&va, 3, 24, ySize-3, L"\x1b\r", &ch);
             }
          else va = 0;
@@ -1845,7 +1845,7 @@ void tulostus(int oikaise)
                   vidspmsg(r+2,34,7,0,piirinimi[r+18]);
                   }
                vidspmsg(ySize-3,0,7,0,"Luettele piirien numerot ("
-                  "Lopuksi 0)     Esc : keskeyt‰");
+                  "Lopuksi 0)     Esc : keskeyt√§");
                r = 0;
                do {
                   INPUTINT(&piiri, 2, 37, ySize-3,"\r\x1B", &ch);
@@ -1865,7 +1865,7 @@ void tulostus(int oikaise)
                break;
                }
             clrln(ySize-3);
-            viwrrect(ySize-3,0,ySize-3,16,"Tulostaa piiri‰ :", 7, 0, 0);
+            viwrrect(ySize-3,0,ySize-3,16,"Tulostaa piiri√§ :", 7, 0, 0);
             if (ss == 'K') vidspmsg(ySize-3,18,7,0,piirinimi[piiri-1]);
             }
          if (ct == 'S' || ct == 'D') {
@@ -1888,7 +1888,7 @@ void tulostus(int oikaise)
 				if (sarjaluku > 1) {
 					ch = L' ';
 					if (tulprm.kohde == L'P' && tulprm.tulostettava == L'X') {
-						wselectopt(L"Tulostetaanko sarjat yhdess‰ (K/E)", L"KE\x1b", &ch);
+						wselectopt(L"Tulostetaanko sarjat yhdess√§ (K/E)", L"KE\x1b", &ch);
 						}
 					clrln(ySize-3);
 					if (ch == L'K') {
@@ -1896,8 +1896,8 @@ void tulostus(int oikaise)
 						vsrj = -2;
 						}
 					else {
-						vidspmsg(ySize-3,0,7,0,"Ensimm‰inen sarja :               "
-						"<F2>:Alusta, <F4>:Yhdistelm‰, <Esc>:Poistu");
+						vidspmsg(ySize-3,0,7,0,"Ensimm√§inen sarja :               "
+						"<F2>:Alusta, <F4>:Yhdistelm√§, <Esc>:Poistu");
 						srj = luesarja("", &tc);
 						}
 					if( tc == ESC ) break;
@@ -1920,7 +1920,7 @@ void tulostus(int oikaise)
 						if (sarjaluku > 1) {
 							clrln(ySize-3);
 							vidspmsg(ySize-3,0,7,0,"Viimeinen sarja :               " 
-								"<F2>: Loppuun, <Esc>: Poistu p‰‰valintaan");
+								"<F2>: Loppuun, <Esc>: Poistu p√§√§valintaan");
 							vsrj = luesarja(Sarjat[srj].sarjanimi, &tc);
 							if (tc == 202) 
 								vsrj = sarjaluku - 1;

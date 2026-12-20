@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -137,7 +137,7 @@ FILE *TFormComfile::avaacomfile(wchar_t *obfilename)
 		fseek(obfile, 0, SEEK_END);
 		fgetpos(obfile, &len);
 		if (len < combufsize) {
-			Application->MessageBoxW(L"Tiedosto tyhj‰ tai liian lyhyt", L"", MB_OK);
+			Application->MessageBoxW(L"Tiedosto tyhj√§ tai liian lyhyt", L"", MB_OK);
 			fclose(obfile);
 			return(0);
 			}
@@ -275,7 +275,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 		SGSanoma->Cells[0][2] = L"Status";
 		SGSanoma->Cells[0][3] = L"Pos";
 		SGSanoma->Cells[0][4] = L"EntNo";
-		SGSanoma->Cells[0][5] = L"L‰hetetty";
+		SGSanoma->Cells[0][5] = L"L√§hetetty";
 		SGSanoma->Cells[0][6] = L"KilpNo";
 		SGSanoma->Cells[0][7] = L"Sukunimi";
 		SGSanoma->Cells[0][8] = L"Etunimi";
@@ -304,12 +304,12 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 		SGSanoma->RowCount = 12;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
 		SGSanoma->Cells[0][2] = L"Pos";
-		SGSanoma->Cells[0][3] = L"L‰hetetty";
+		SGSanoma->Cells[0][3] = L"L√§hetetty";
 		SGSanoma->Cells[0][4] = L"Vaihe";
 		SGSanoma->Cells[0][5] = L"Sarja";
 		SGSanoma->Cells[0][6] = L"Bib";
 		SGSanoma->Cells[0][7] = L"Badge";
-		SGSanoma->Cells[0][8] = L"L‰htˆ";
+		SGSanoma->Cells[0][8] = L"L√§ht√∂";
 		SGSanoma->Cells[0][9] = L"Tark";
 		SGSanoma->Cells[0][10] = L"Sakko";
 		SGSanoma->Cells[0][11] = L"Ammunta";
@@ -329,7 +329,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 		SGSanoma->RowCount = 8;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
 		SGSanoma->Cells[0][2] = L"Pos";
-		SGSanoma->Cells[0][3] = L"L‰hetetty";
+		SGSanoma->Cells[0][3] = L"L√§hetetty";
 		SGSanoma->Cells[0][4] = L"Bib";
 		SGSanoma->Cells[0][5] = L"Vaihe";
 		SGSanoma->Cells[0][6] = L"Piste";
@@ -345,7 +345,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 	if (ComBuf.pkgclass == 4) {
 		SGSanoma->RowCount = 15;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
-		SGSanoma->Cells[0][2] = L"L‰hetetty";
+		SGSanoma->Cells[0][2] = L"L√§hetetty";
 		SGSanoma->Cells[0][3] = L"Aika";
 		SGSanoma->Cells[0][4] = L"Bib";
 		SGSanoma->Cells[0][5] = L"Piste";
@@ -378,7 +378,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 	if (ComBuf.pkgclass == 6) {
 		SGSanoma->RowCount = 58;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
-		SGSanoma->Cells[0][2] = L"L‰hetetty";
+		SGSanoma->Cells[0][2] = L"L√§hetetty";
 		SGSanoma->Cells[0][3] = L"Badge";
 		SGSanoma->Cells[0][4] = L"Bib";
 		SGSanoma->Cells[0][5] = L"Maali";
@@ -413,14 +413,14 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 	if (ComBuf.pkgclass == 13) {
 		SGSanoma->RowCount = 10 + ComBuf.d.emva.rastiluku;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
-		SGSanoma->Cells[0][2] = L"L‰hetetty";
+		SGSanoma->Cells[0][2] = L"L√§hetetty";
 		SGSanoma->Cells[0][3] = L"Badge";
 		SGSanoma->Cells[0][4] = L"Bib";
 		SGSanoma->Cells[0][5] = L"Tulos";
 		SGSanoma->Cells[0][6] = L"OK";
 		SGSanoma->Cells[0][7] = L"Rastiluku";
 		SGSanoma->Cells[0][8] = L"Rata";
-		SGSanoma->Cells[1][1] = L"Emitv‰liajat";
+		SGSanoma->Cells[1][1] = L"Emitv√§liajat";
 		SGSanoma->Cells[1][2] = UnicodeString(aikatowstr_cols_n(st, tl, t0, 0, 11));
 		SGSanoma->Cells[1][3] = UnicodeString(ComBuf.d.emva.badge);
 		SGSanoma->Cells[1][4] = UnicodeString(ComBuf.d.emva.kilpno);
@@ -438,7 +438,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 		SGSanoma->RowCount = 8;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
 		SGSanoma->Cells[0][2] = L"Pos";
-		SGSanoma->Cells[0][3] = L"L‰hetetty";
+		SGSanoma->Cells[0][3] = L"L√§hetetty";
 		SGSanoma->Cells[0][4] = L"Arvo 1";
 		SGSanoma->Cells[0][5] = L"Arvo 2";
 		SGSanoma->Cells[0][6] = L"Arvo 3";
@@ -471,7 +471,7 @@ void __fastcall TFormComfile::lataaJono(int jono)
 	SGJono->ColWidths[10] = 65 * Screen->PixelsPerInch / 96;
 	SGJono->Cells[0][0] = L"Rivi";
 	SGJono->Cells[1][0] = L"Class";
-	SGJono->Cells[2][0] = L"L‰hetetty";
+	SGJono->Cells[2][0] = L"L√§hetetty";
 	SGJono->Cells[3][0] = L"Pit";
 	SGJono->Cells[4][0] = L"Pos";
 	SGJono->Cells[5][0] = L"Entno";
@@ -705,7 +705,7 @@ void __fastcall TFormComfile::cbufout(TextFl *outtxt, char *cbuf)
 	static int r;
 
 	if (cbuf == 0) {
-		wcscpy(line, L"Rivi\tClass\tL‰hetetty\tPit\tPos\tEntno\tBib\tBadge\tVaihe\tPiste\tAika\n");
+		wcscpy(line, L"Rivi\tClass\tL√§hetetty\tPit\tPos\tEntno\tBib\tBadge\tVaihe\tPiste\tAika\n");
 		r = 0;
 		}
 	else {
@@ -927,7 +927,7 @@ void __fastcall TFormComfile::BtnLahetaClick(TObject *Sender)
 		if (sendtestparam.ComFile) {
 			LahComFile = sendtestparam.ComFile;
 			if (LahComFile != ComFile)
-				Application->MessageBoxW(L"L‰hetett‰vien sanomien tiedosto on jo avattu ja poikkeaa kaavakkeen tiedostosta", L"Varoitus", MB_OK);
+				Application->MessageBoxW(L"L√§hetett√§vien sanomien tiedosto on jo avattu ja poikkeaa kaavakkeen tiedostosta", L"Varoitus", MB_OK);
 			}
 		else
 			LahComFile = ComFile;
@@ -940,7 +940,7 @@ void __fastcall TFormComfile::BtnLahetaClick(TObject *Sender)
 	GBLahetys->Visible = true;
 	FormResize(Sender);
 	if (sendtestparam.inSendCopy) {
-		BtnLahVal->Caption = L"Keskeyt‰ l‰hett‰minen";
+		BtnLahVal->Caption = L"Keskeyt√§ l√§hett√§minen";
     }
 }
 //---------------------------------------------------------------------------
@@ -953,7 +953,7 @@ void __fastcall TFormComfile::RGValitClick(TObject *Sender)
 		EdtAloitus->EditLabel->Caption = L"Vertailuaika";
 		}
 	else {
-		EdtValit->EditLabel->Caption = L"Sanomav‰li";
+		EdtValit->EditLabel->Caption = L"Sanomav√§li";
 		EdtAloitus->EditLabel->Caption = L"Aloitushetki";
 		}
 	if (EdtLahAlku->Text.Length() == 0 || _wtoi(EdtLahAlku->Text.c_str()) == 0)
@@ -998,7 +998,7 @@ void __fastcall TFormComfile::BtnLahValClick(TObject *Sender)
 	if (sendtestparam.inSendCopy) {
 		sendtestparam.inSendCopy = false;
 		Button1->Enabled = true;
-		BtnLahVal->Caption = L"L‰het‰t‰ valintojen mukaan";
+		BtnLahVal->Caption = L"L√§het√§t√§ valintojen mukaan";
 		return;
 		}
 	sendtestparam.inSendCopy = true;
@@ -1035,7 +1035,7 @@ void __fastcall TFormComfile::BtnLahValClick(TObject *Sender)
 		}
 
 	_beginthread(SendCopyThread, 10240, NULL);
-	BtnLahVal->Caption = L"Keskeyt‰ l‰hett‰minen";
+	BtnLahVal->Caption = L"Keskeyt√§ l√§hett√§minen";
 }
 //---------------------------------------------------------------------------
 
@@ -1062,7 +1062,7 @@ void sendTestLopetus(void)
 {
 	if (FormComfile && FormComfile->Visible) {
 		FormComfile->EdtLahAlku->Text = sendtestparam.LahRivi;
-		FormComfile->BtnLahVal->Caption = L"L‰het‰ valintojen mukaan";
+		FormComfile->BtnLahVal->Caption = L"L√§het√§ valintojen mukaan";
 		}
 }
 

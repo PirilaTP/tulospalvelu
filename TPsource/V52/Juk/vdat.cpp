@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -108,7 +108,7 @@ void kilptietue::unpack(char *buf)
 		memmove(ostiet+os, buf + kilpparam.kilprecsize0 +
 			os * (kilpparam.osrecsize0 + (kilpparam.valuku+1) * kilpparam.vatpsize),
 			kilpparam.osrecsize0 + (kilpparam.valuku+1) * kilpparam.vatpsize);
-		// Vanhat CSV-tuonnit tallensivat tyhjän etunimen erottimen "|" nimen loppuun
+		// Vanhat CSV-tuonnit tallensivat tyhjÃ¤n etunimen erottimen "|" nimen loppuun
 		size_t l = strlen(ostiet[os].nimi);
 		if (l > 0 && ostiet[os].nimi[l-1] == '|')
 			ostiet[os].nimi[l-1] = 0;
@@ -544,7 +544,7 @@ void tallenna(kilptietue *ekilp, int d, int comtarfl, int kielto,
 		}
 
    //  Tarkastetaan osuuksittain, ovatko tiedot muuttuneet.
-   // struktuuri erot kertoo löydetyt poikkeamat
+   // struktuuri erot kertoo lÃ¶ydetyt poikkeamat
 
    muutt = kilpcomp(ekilp, entkilp, &erot);
 
@@ -589,7 +589,7 @@ void tallenna(kilptietue *ekilp, int d, int comtarfl, int kielto,
 
 	if (muutt) {
 
-		// Aseta flag lahaika pois, jos aika on viimeisin ajanoton aika eivätkä osuuden perustiedot ole muuttunnet
+		// Aseta flag lahaika pois, jos aika on viimeisin ajanoton aika eivÃ¤tkÃ¤ osuuden perustiedot ole muuttunnet
 
 		if (!erot.os[viim_time.osuus].perustiedot && erot.os[viim_time.osuus].ero &&
 			abs((int) NORMKELLO(purajak(viim_time.t) - ekilp->Maali(viim_time.osuus, viim_time.piste))) < kilpparam.pyor[1] &&
@@ -637,8 +637,8 @@ void tallenna(kilptietue *ekilp, int d, int comtarfl, int kielto,
 								}
 							}
 						}
-					// Hae muutokseen liittyvä emit-tietue.
-					// Tämä edellyttää, että emitjarr-linkkiä ei ole purettu aiemmin.
+					// Hae muutokseen liittyvÃ¤ emit-tietue.
+					// TÃ¤mÃ¤ edellyttÃ¤Ã¤, ettÃ¤ emitjarr-linkkiÃ¤ ei ole purettu aiemmin.
 					if (emitfl > 0 && ibdg == 0)
 						ep = getem(&em, kilp.kilpno, os);
 					else
@@ -649,12 +649,12 @@ void tallenna(kilptietue *ekilp, int d, int comtarfl, int kielto,
 								(kilp.kilpno == ekilp->kilpno && ekilp->ostiet[os1].badge[ibdg] == kilp.ostiet[os].badge[ibdg]))
 								break;
 							}
-						// Poista vanha koodi, jos se esiintyy vain yhdellä osuudella
+						// Poista vanha koodi, jos se esiintyy vain yhdellÃ¤ osuudella
 						if (os1 == Sarjat[ekilp->sarja].osuusluku) {
 							rembadge(kilp.kilpno, os, ibdg, d);
 
 							if (ekilp->ostiet[os].badge[ibdg] == 0 && ep >= 0) {
-								// Tee muutos myös emittietueeseen, jos on löydetty
+								// Tee muutos myÃ¶s emittietueeseen, jos on lÃ¶ydetty
 								em.badge = 0;
 								setEmitJarr(kilp.kilpno, os, -1);
 								em.kilpno = 0;
@@ -664,11 +664,11 @@ void tallenna(kilptietue *ekilp, int d, int comtarfl, int kielto,
 							}
 						}
 					if (ekilp->ostiet[os].badge[ibdg]) {
-						// Lisää uusi koodi/kilpno taulukkoon
+						// LisÃ¤Ã¤ uusi koodi/kilpno taulukkoon
 						if (addbadge(ekilp->ostiet[os].badge[ibdg], ekilp->kilpno, d, ibdg, kysyfl))
 							{
-							// Peruuta koodimuutos, jos taulukkoon lisääminen ei onnistu
-							// Näin käy, jos koodi on jo toisella joukkueella
+							// Peruuta koodimuutos, jos taulukkoon lisÃ¤Ã¤minen ei onnistu
+							// NÃ¤in kÃ¤y, jos koodi on jo toisella joukkueella
 							ekilp->ostiet[os].badge[ibdg] = ebadge[ibdg];
 							if (ebadge[ibdg])
 								addbadge(ebadge[ibdg], kilp.kilpno, d, ibdg, kysyfl);
@@ -677,10 +677,10 @@ void tallenna(kilptietue *ekilp, int d, int comtarfl, int kielto,
 							}
 						else if (ep >= 0)
 							{
-							// Taulukon päivitys onnistui. Tee muutos myös emittietueeseen, jos on löydetty
+							// Taulukon pÃ¤ivitys onnistui. Tee muutos myÃ¶s emittietueeseen, jos on lÃ¶ydetty
 							em.badge = ekilp->ostiet[os].badge[0];
 							if (kilp.kilpno != ekilp->kilpno) {
-								// Päivitä myös linkki kilpno -> tietue, jos kilpailijan numero vaihtuu
+								// PÃ¤ivitÃ¤ myÃ¶s linkki kilpno -> tietue, jos kilpailijan numero vaihtuu
 								setEmitJarr(kilp.kilpno, os, -1);
 								setEmitJarr(ekilp->kilpno, os, ep);
 								em.kilpno = ekilp->kilpno;
@@ -785,10 +785,10 @@ void tallenna(kilptietue *ekilp, int d, int comtarfl, int kielto,
 
 						bool addtap = false;
 
-					// luokka ==  1,   tietoja ei lähetetä koneelle, jolle
-					//                   lähetään aikataulukko; muuten vain aika
-					// luokka == 2,     lähetään aika
-					// luokka & 4,     lähetään muut osuustiedot, koodit sisältää sisältömaskin
+					// luokka ==  1,   tietoja ei lÃ¤hetetÃ¤ koneelle, jolle
+					//                   lÃ¤hetÃ¤Ã¤n aikataulukko; muuten vain aika
+					// luokka == 2,     lÃ¤hetÃ¤Ã¤n aika
+					// luokka & 4,     lÃ¤hetÃ¤Ã¤n muut osuustiedot, koodit sisÃ¤ltÃ¤Ã¤ sisÃ¤ltÃ¶maskin
 
 						if (erot.os[os].perustiedot) {
 							luokka = 4 + 16 * erot.os[os].ero;
@@ -854,11 +854,11 @@ void tallenna(kilptietue *ekilp, int d, int comtarfl, int kielto,
    LeaveCriticalSection(&tall_CriticalSection);
    }
 
-// addtall: lisää AINA uuden tietueen (kilp) joukkuerekisteriin — tarkoitettu
+// addtall: lisÃ¤Ã¤ AINA uuden tietueen (kilp) joukkuerekisteriin â€” tarkoitettu
 // vain uusien joukkueiden kirjoitukseen, ei olemassa olevan muokkaukseen
 // (siihen on kilptietue::Tallenna). *dataf on output: addfrec() asettaa siihen
-// varatun position (tiedoston loppu tai kierrätetty poistettu paikka). Emit-
-// koodit validoidaan ja hylätyt nollataan ennen tietueen kirjoitusta.
+// varatun position (tiedoston loppu tai kierrÃ¤tetty poistettu paikka). Emit-
+// koodit validoidaan ja hylÃ¤tyt nollataan ennen tietueen kirjoitusta.
 void addtall(kilptietue *kilp, int *dataf, int kielto)
    {
    int  os, kno = 0;
@@ -871,10 +871,10 @@ void addtall(kilptietue *kilp, int *dataf, int kielto)
    EnterCriticalSection(&tall_CriticalSection);
 //   siirra_tila(kilp->sarja, sarjaluku-1);
    // addbadge() tarvitsee nollasta poikkeavan position ohittaakseen vartion, joka
-   // muuten hylkäisi koodin (joukkuetta ei vielä löydy datasta). *dataf on tässä
-   // vielä 0 ja saa arvonsa vasta alla olevassa addfrec()-kutsussa, joten annetaan
-   // filelen. HUOM: tämä ei ole välttämättä tietueen lopullinen positio — newrec()
-   // voi kierrättää poistetun paikan — mutta addbadge käyttää arvoa vain !=0 -lippuna.
+   // muuten hylkÃ¤isi koodin (joukkuetta ei vielÃ¤ lÃ¶ydy datasta). *dataf on tÃ¤ssÃ¤
+   // vielÃ¤ 0 ja saa arvonsa vasta alla olevassa addfrec()-kutsussa, joten annetaan
+   // filelen. HUOM: tÃ¤mÃ¤ ei ole vÃ¤lttÃ¤mÃ¤ttÃ¤ tietueen lopullinen positio â€” newrec()
+   // voi kierrÃ¤ttÃ¤Ã¤ poistetun paikan â€” mutta addbadge kÃ¤yttÃ¤Ã¤ arvoa vain !=0 -lippuna.
    int uusiPos = filelen(&datf2);
 #if defined(EMIT) && defined(MAALI)
    if (emitfl || sisaanluenta) {
@@ -883,7 +883,7 @@ void addtall(kilptietue *kilp, int *dataf, int kielto)
 			 if (kilp->ostiet[os].badge[ibdg]) {
 				if (addbadge(kilp->ostiet[os].badge[ibdg],
 				   kilp->kilpno, uusiPos, ibdg, 1)) {
-				   sprintf(msg,"Emit-koodi %ld jo käytössä. Koodia ei tallennettu",
+				   sprintf(msg,"Emit-koodi %ld jo kÃ¤ytÃ¶ssÃ¤. Koodia ei tallennettu",
 					  kilp->ostiet[os].badge[ibdg]);
 				   kilp->ostiet[os].badge[ibdg] = 0;
 				   writeerror(msg, 0);

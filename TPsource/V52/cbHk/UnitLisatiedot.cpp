@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -93,16 +93,16 @@ void __fastcall TFormLisatiedot::SiirraTiedot(int sellaisinaan)
 		vpv = epv;
 		}
 	if (TunnSar <= 0 || TietoSar <= 0 || TunnSar == TietoSar) {
-		Application->MessageBoxW(L"M‰‰rittele sarakkeet", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"M√§√§rittele sarakkeet", L"Virhe", MB_OK);
 		return;
 		}
 	if (Tunniste < 0 || Tieto < 0) {
-		Application->MessageBoxW(L"Valitse molemmat kent‰t", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Valitse molemmat kent√§t", L"Virhe", MB_OK);
 		return;
 		}
 	if ((Tunniste == 1 || Tunniste == 7 || Tunniste == 9) && kilpparam.n_pv_akt > 1
 		&& TunnPv < 0) {
-		Application->MessageBoxW(L"Valitse rintanumeron tai koodin p‰iv‰", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Valitse rintanumeron tai koodin p√§iv√§", L"Virhe", MB_OK);
 		return;
 		}
 	if (TietoPv < -1 && kilpparam.n_pv_akt > 1 && monivaiheTieto[Tieto] > '0') {
@@ -110,7 +110,7 @@ void __fastcall TFormLisatiedot::SiirraTiedot(int sellaisinaan)
 		return;
 		}
 	if (Tunniste > 3 && Tunniste < 7 && Tieto < 7) {
-		Application->MessageBoxW(L"Mahdoton yhdistelm‰", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Mahdoton yhdistelm√§", L"Virhe", MB_OK);
 		return;
 		}
 	if (!kilpparam.bibvaihtelee && Tieto < 2 && TietoPv >= 0) {
@@ -118,12 +118,12 @@ void __fastcall TFormLisatiedot::SiirraTiedot(int sellaisinaan)
 		return;
 		}
 	if (!kilpparam.bibvaihtelee && Tunniste == 1) {
-		if (Application->MessageBoxW(L"K‰yt‰ valintaan perusnumeroa, kun rintanumero ei vaihtele. K‰ytet‰‰nkˆ poikkeavasti vaiheen tietoa?", L"Huomautus", MB_YESNO) == IDNO)
+		if (Application->MessageBoxW(L"K√§yt√§ valintaan perusnumeroa, kun rintanumero ei vaihtele. K√§ytet√§√§nk√∂ poikkeavasti vaiheen tietoa?", L"Huomautus", MB_YESNO) == IDNO)
 			return;
 		}
 	if (ToimintaTila == 2 && ((Tieto == 0 && !kilpparam.bibvaihtelee) ||
 		(Tieto == 1 && epv <= k_pv && vpv >= k_pv))) {
-		if (Application->MessageBoxW(L"T‰ss‰ vaiheessa k‰ytˆss‰ olevia numeroita koskeva siirto toimii ennustettavasti "
+		if (Application->MessageBoxW(L"T√§ss√§ vaiheessa k√§yt√∂ss√§ olevia numeroita koskeva siirto toimii ennustettavasti "
 			L"vain, jos numeroiden kohdealue on kokonaisuudessaan vapaa. Toteutetaanko siirto silti?",
 			L"Varoitus", MB_YESNO) == IDNO)
 			return;
@@ -212,7 +212,7 @@ void __fastcall TFormLisatiedot::SiirraTiedot(int sellaisinaan)
 					nrv = FormTietoTulk->tietolkm;
 					}
 				if (nrv == 0) {
-					Application->MessageBoxW(L"Ei siirret‰v‰‰ tietoa", L"Virhe", MB_OK);
+					Application->MessageBoxW(L"Ei siirret√§v√§√§ tietoa", L"Virhe", MB_OK);
 					delete InFile;
 					return;
 					}
@@ -656,7 +656,7 @@ void __fastcall TFormLisatiedot::SiirraTiedot(int sellaisinaan)
 			}
 		}
 	LeaveCriticalSection(&tall_CriticalSection);
-	Application->MessageBoxW((UnicodeString(L"K‰sitelty ")+UnicodeString(nrv)+
+	Application->MessageBoxW((UnicodeString(L"K√§sitelty ")+UnicodeString(nrv)+
 		L" siirto-ohjetta, siirretty "+UnicodeString(nsiirr)+L" tietoa").c_str(),
 		L"Valmis", MB_OK);
 	if (nton)
@@ -678,7 +678,7 @@ void __fastcall TFormLisatiedot::FormClose(TObject *Sender, TCloseAction &Action
 
 void __fastcall TFormLisatiedot::BitBtn1Click(TObject *Sender)
 {
-	Application->HelpKeyword(L"Lis‰tietojen siirto");
+	Application->HelpKeyword(L"Lis√§tietojen siirto");
 }
 //---------------------------------------------------------------------------
 
@@ -752,12 +752,12 @@ void __fastcall TFormLisatiedot::Button3Click(TObject *Sender)
 		vpv = epv;
 		}
 	if (Tunniste < 0 || Tieto < 0) {
-		Application->MessageBoxW(L"Valitse molemmat kent‰t", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Valitse molemmat kent√§t", L"Virhe", MB_OK);
 		return;
 		}
 	if ((Tunniste == 1 || Tunniste == 7 || Tunniste == 9) && kilpparam.n_pv_akt > 1
 		&& TunnPv < 0) {
-		Application->MessageBoxW(L"Valitse rintanumeron tai koodin p‰iv‰", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Valitse rintanumeron tai koodin p√§iv√§", L"Virhe", MB_OK);
 		return;
 		}
 	if (TietoPv < -1 && kilpparam.n_pv_akt > 1 && monivaiheTieto[Tieto] > '0') {
@@ -765,11 +765,11 @@ void __fastcall TFormLisatiedot::Button3Click(TObject *Sender)
 		return;
 		}
 	if (Tunniste > 3 && Tunniste < 7 && Tieto < 7) {
-		Application->MessageBoxW(L"Mahdoton yhdistelm‰", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Mahdoton yhdistelm√§", L"Virhe", MB_OK);
 		return;
 		}
 	if (!kilpparam.bibvaihtelee && Tunniste == 1) {
-		if (Application->MessageBoxW(L"K‰yt‰ valintaan perusnumeroa, kun rintanumero ei vaihtele. K‰ytet‰‰nkˆ poikkeavasti vaiheen tietoa?", L"Huomautus", MB_YESNO) == IDNO)
+		if (Application->MessageBoxW(L"K√§yt√§ valintaan perusnumeroa, kun rintanumero ei vaihtele. K√§ytet√§√§nk√∂ poikkeavasti vaiheen tietoa?", L"Huomautus", MB_YESNO) == IDNO)
 			return;
 		}
 	TulkEhdot();
@@ -1191,14 +1191,14 @@ void __fastcall TFormLisatiedot::RGTietoClick(TObject *Sender)
 		LblKerroin->Visible = false;
 		}
 	if (RGTunniste->ItemIndex == sarjaTunniste && RGTieto->ItemIndex == sarjaTieto)
-		Application->MessageBoxW(L"Sarjatietoja voidaan siirt‰‰ myˆs omalla kaavakkeellaan", L"Vihje", MB_OK);
+		Application->MessageBoxW(L"Sarjatietoja voidaan siirt√§√§ my√∂s omalla kaavakkeellaan", L"Vihje", MB_OK);
 }
 //---------------------------------------------------------------------------
 
 void __fastcall TFormLisatiedot::RGTunnisteClick(TObject *Sender)
 {
 	if (RGTunniste->ItemIndex == sarjaTunniste && RGTieto->ItemIndex == sarjaTieto)
-		Application->MessageBoxW(L"Sarjatietoja voidaan siirt‰‰ myˆs omalla kaavakkeellaan", L"Vihje", MB_OK);
+		Application->MessageBoxW(L"Sarjatietoja voidaan siirt√§√§ my√∂s omalla kaavakkeellaan", L"Vihje", MB_OK);
 }
 //---------------------------------------------------------------------------
 

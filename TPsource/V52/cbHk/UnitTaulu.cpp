@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -757,7 +757,7 @@ void TFormTaulu::PaivLEDsivu(void)
 				CBCPTieto[it][ir]->Width = CBCPTieto[0][0]->Width;
 				CBCPTieto[it][ir]->Items->Add(L"Vain os.");
 				CBCPTieto[it][ir]->Items->Add(L"Sija");
-				CBCPTieto[it][ir]->Items->Add(L"Ero k‰rkeen");
+				CBCPTieto[it][ir]->Items->Add(L"Ero k√§rkeen");
 				CBCPTieto[it][ir]->Items->Add(L"Ero txt-ajasta");
 				CBCPTieto[it][ir]->Items->Add(L"Teksti");
 				CBCPTieto[it][ir]->Items->Add(L"Kello");
@@ -1097,11 +1097,11 @@ void __fastcall TFormTaulu::BtnAvaaYhtClick(TObject *Sender)
 		return;
 		}
 	if (SGTaulut->Cells[0][y+1].Length() == 0 || (ny = SGTaulut->Cells[0][y+1].ToInt() - 1) < 0 || ny >= NREGNLY) {
-		Application->MessageBoxW(L"Rivill‰ ei hyv‰ksytt‰v‰‰ yhteyden numeroa", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Rivill√§ ei hyv√§ksytt√§v√§√§ yhteyden numeroa", L"Virhe", MB_OK);
 		return;
 		}
 	if (regnly_open[ny]) {
-		Application->MessageBoxW((UnicodeString(L"Laiteyhteys ") + UnicodeString(ny+1) + L" avattuna k‰yttˆˆn").c_str(),
+		Application->MessageBoxW((UnicodeString(L"Laiteyhteys ") + UnicodeString(ny+1) + L" avattuna k√§ytt√∂√∂n").c_str(),
 			L"Este", MB_OK);
 		return;
 		}
@@ -1124,7 +1124,7 @@ void __fastcall TFormTaulu::BtnAvaaYhtClick(TObject *Sender)
 		TauluParam[ny].Korkeus = SGTaulut->Cells[9][y+1].ToInt();
 		}
 	else {
-		Application->MessageBoxW((UnicodeString(L"Laitetyyppi ") + SGTaulut->Cells[1][y+1] + L" ei k‰ytett‰viss‰").c_str(),
+		Application->MessageBoxW((UnicodeString(L"Laitetyyppi ") + SGTaulut->Cells[1][y+1] + L" ei k√§ytett√§viss√§").c_str(),
 			L"Este", MB_OK);
 		return;
 		}
@@ -1145,7 +1145,7 @@ void __fastcall TFormTaulu::BtnAvaaYhtClick(TObject *Sender)
 		ipparam[cn_regnly[ny]].destport = (USHORT) _wtoi(SGTaulut->Cells[5][y+1].c_str());
 		}
 	else {
-		Application->MessageBoxW((UnicodeString(L"Yhteyslaji ") + SGTaulut->Cells[2][y+1] + L" ei k‰ytett‰viss‰").c_str(),
+		Application->MessageBoxW((UnicodeString(L"Yhteyslaji ") + SGTaulut->Cells[2][y+1] + L" ei k√§ytett√§viss√§").c_str(),
 			L"Este", MB_OK);
 		return;
 		}
@@ -1166,7 +1166,7 @@ void __fastcall TFormTaulu::BtnSuljeYhtClick(TObject *Sender)
 		}
 	if (SGTaulut->Cells[0][SGTaulut->Row].Length() == 0 ||
 		(ny = SGTaulut->Cells[0][SGTaulut->Row].ToInt() - 1) < 0 || ny >= NREGNLY) {
-		Application->MessageBoxW(L"Rivill‰ ei hyv‰ksytt‰v‰‰ yhteyden numeroa", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Rivill√§ ei hyv√§ksytt√§v√§√§ yhteyden numeroa", L"Virhe", MB_OK);
 		return;
 		}
 	if (!regnly_open[ny]) {
@@ -1175,7 +1175,7 @@ void __fastcall TFormTaulu::BtnSuljeYhtClick(TObject *Sender)
 		return;
 		}
 	if (IntInList(regnly[ny], L"23") < 0) {
-		Application->MessageBoxW((UnicodeString(L"Yhteyden ") + UnicodeString(ny+1) + L" laite ei ole GAZ eik‰ LED-taulu").c_str(),
+		Application->MessageBoxW((UnicodeString(L"Yhteyden ") + UnicodeString(ny+1) + L" laite ei ole GAZ eik√§ LED-taulu").c_str(),
 			L"Este", MB_OK);
 		return;
 		}
@@ -1279,7 +1279,7 @@ void __fastcall TFormTaulu::Button2Click(TObject *Sender)
 		if (regnly[ny] == LID_RTNM)
 			break;
 	if (ny == NREGNLY) {
-		Application->MessageBoxW(L"Ei yhteytt‰ D-RTNM-tauluun", L"Este", MB_OK);
+		Application->MessageBoxW(L"Ei yhteytt√§ D-RTNM-tauluun", L"Este", MB_OK);
 		return;
 		}
 	memset(buf, 0, sizeof(buf));

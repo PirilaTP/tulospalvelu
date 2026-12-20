@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 //
 // ZebraReader-toteutus: Zebra FX9600 -lukija LLRP-protokollalla (portti 5084),
 // projektin oman raa'an TCP-kerroksen (wincom.h) paalla, ilman ulkoisia
@@ -69,7 +69,7 @@ int ZebraGpiPort = 1;
 #define LLRP_SET_READER_CONFIG          3
 #define LLRP_GET_READER_CONFIG          2
 #define LLRP_GET_READER_CONFIG_RESPONSE 12
-// FX9600-diagnostiikkalokitus (kytkett‰viss‰ loki-lipulla): komentovastausten tyypit
+// FX9600-diagnostiikkalokitus (kytkett√§viss√§ loki-lipulla): komentovastausten tyypit
 #define LLRP_ADD_ROSPEC_RESPONSE       30
 #define LLRP_DELETE_ROSPEC_RESPONSE    31
 #define LLRP_ENABLE_ROSPEC_RESPONSE    34
@@ -239,8 +239,8 @@ static void setGpo(int cn, bool on)
 static const unsigned char *findTLV(const unsigned char *buf, int len,
 	unsigned want, int *vlen);
 
-// === FX9600-DIAGNOSTIIKKALOKITUS (kytkett‰viss‰ loki-lipulla) ===
-// Paljasti IoT Connector -vian kev‰t 2026, j‰tetty paikalleen pysyv‰ksi tyˆkaluksi.
+// === FX9600-DIAGNOSTIIKKALOKITUS (kytkett√§viss√§ loki-lipulla) ===
+// Paljasti IoT Connector -vian kev√§t 2026, j√§tetty paikalleen pysyv√§ksi ty√∂kaluksi.
 // Nama funktiot vain HAVANNOIVAT (lukevat ja kirjaavat lokiin), eivat muuta
 // luennan toimintaa. Vaativat etta loki on paalla (loki != 0). Eivat kosketa
 // SIRIT-polkua. Tarkoitus: paljastaa onnistuuko vanhan ROSpecin poisto ja onko

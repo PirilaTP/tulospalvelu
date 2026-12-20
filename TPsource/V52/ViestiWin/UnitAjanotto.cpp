@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -105,7 +105,7 @@ void __fastcall TFormAjanotto::FormCreate(TObject *Sender)
 	CBOsVal->ItemIndex = kilpparam.partio != 0 ? 1 : 0;
 	CBPisteVal->Clear();
 	CBPisteVal->Items->Add(L"Auto");
-	CBPisteVal->Items->Add(L"L‰htˆ");
+	CBPisteVal->Items->Add(L"L√§ht√∂");
 	CBPisteVal->Items->Add(L"Maali");
 	for (int ip = 1; ip <= kilpparam.valuku; ip++)
 		CBPisteVal->Items->Add(ip);
@@ -335,7 +335,7 @@ void __fastcall TFormAjanotto::naytaRivi(int grid, int r, int rw, int jono)
 		}
 	if (IkkParam.SyottoTila && grid == 0 && r == aktRivi1 && vertRiviMuutt()) {
 		if (memcmp(&pt, &eAika, sizeof(aikatp))) {
-			Application->MessageBoxW(L"Ylim‰‰r‰inen aika tai vastaanotettu muutos muokattavaan riviin", L"Muutos", MB_OK);
+			Application->MessageBoxW(L"Ylim√§√§r√§inen aika tai vastaanotettu muutos muokattavaan riviin", L"Muutos", MB_OK);
 			eAika = pt;
 			}
 		}
@@ -378,10 +378,10 @@ void __fastcall TFormAjanotto::naytaRivi(int grid, int r, int rw, int jono)
 	else if (pt.kno > 30000) {
 		as[0] = 0;
 		if (pt.kno > 30000 && pt.kno <= 30000 + sarjaluku) {
-			swprintf(as, L"Sarjan %s l‰htˆ", Sarjat[pt.kno-30001].Sarjanimi());
+			swprintf(as, L"Sarjan %s l√§ht√∂", Sarjat[pt.kno-30001].Sarjanimi());
 			}
 		if (pt.kno > 31000 && pt.kno < 32000) {
-			swprintf(as, L"Er‰n %d l‰htˆ", pt.kno-31000);
+			swprintf(as, L"Er√§n %d l√§ht√∂", pt.kno-31000);
 			}
 		Cells[grid][r][cJk].text = as;
 		Cells[grid][r][cNimi].text = L"";
@@ -392,7 +392,7 @@ void __fastcall TFormAjanotto::naytaRivi(int grid, int r, int rw, int jono)
 		}
 	else {
 		if (rw < aikajono[jono]->aktrows)
-			swprintf(as, L"Badge: %d, Portti: %d L‰hde: %d", pt.badge, (int) pt.kanava, pt.lahde);
+			swprintf(as, L"Badge: %d, Portti: %d L√§hde: %d", pt.badge, (int) pt.kanava, pt.lahde);
 		else
 			as[0] = 0;
 		Cells[grid][r][cJk].text = as;
@@ -846,10 +846,10 @@ void __fastcall TFormAjanotto::SarjaLahto(int row, wchar_t val)
 	if (row < 1 || (r = _wtoi(Cells[0][row][cRivi].text.c_str())) == 0)
 		return;
 	if (val == L'S') {
-		vast = select3(3, L"L‰htˆajat voidaan antaa joko sarjan l‰htˆaikana tai "
-			L"sarjan kaikkien joukkueiden 1. osuuden henkilˆkohtaisina l‰htˆaikoina",
-			L"Valitse menettely", L"Aseta sarjan l‰htˆaika",
-			L"Aseta yksilˆlliset l‰htˆajat", L"Peruuta", this);
+		vast = select3(3, L"L√§ht√∂ajat voidaan antaa joko sarjan l√§ht√∂aikana tai "
+			L"sarjan kaikkien joukkueiden 1. osuuden henkil√∂kohtaisina l√§ht√∂aikoina",
+			L"Valitse menettely", L"Aseta sarjan l√§ht√∂aika",
+			L"Aseta yksil√∂lliset l√§ht√∂ajat", L"Peruuta", this);
 		if (vast == 3)
 			return;
 		}
@@ -878,7 +878,7 @@ void __fastcall TFormAjanotto::SarjaLahto(int row, wchar_t val)
 	if (val == L'R') {
 		int era = 0;
 		wchar_t ch;
-		inputint_prompt(&era, L"Anna er‰n numero", &ch, this);
+		inputint_prompt(&era, L"Anna er√§n numero", &ch, this);
 		if (era >= 0 && ch != ESC) {
 			asetaEraLahto(era, purajak(pt.t));
 			upt.kno = 31000+era;
@@ -903,7 +903,7 @@ void __fastcall TFormAjanotto::emiTagohjaus1Click(TObject *Sender)
 void __fastcall TFormAjanotto::RGSyottoClick(TObject *Sender)
 {
 	if (RGSyotto->ItemIndex == 3 && emitfl == 0) {
-		Application->MessageBoxW(L"Tunnistinkoodit eiv‰t ole k‰ytˆss‰", L"Este", MB_OK);
+		Application->MessageBoxW(L"Tunnistinkoodit eiv√§t ole k√§yt√∂ss√§", L"Este", MB_OK);
 		RGSyotto->ItemIndex = IkkParam.SyottoTila;
 		return;
 		}
@@ -1200,7 +1200,7 @@ void __fastcall TFormAjanotto::DGajat1KeyPress(TObject *Sender, System::WideChar
 					DGajat1->Refresh();
 					}
 
-				int vast = select3(3, L"Kilpailijalla jo rivill‰ n‰ytetty tulos, valitse jatko", L"Valitse", L"Peruuta muutos",
+				int vast = select3(3, L"Kilpailijalla jo rivill√§ n√§ytetty tulos, valitse jatko", L"Valitse", L"Peruuta muutos",
 					L"Tallenna numero, mutta ei tulosta", L"Tallenna numero ja uusi tulos", this);
 				if (vast == 1) {
 					DGajat1->Col = cKno;
@@ -1351,7 +1351,7 @@ void __fastcall TFormAjanotto::Kaavakkeenoletuspiste1Click(TObject *Sender)
 		st[0] = L"ALM"[va_mpiste[Jono]+2];
 	else
 		_itow(va_mpiste[Jono], st, 10);
-	inputstr_prompt(st, 3, L"Anna pisteen tunnus M, L tai A tai v‰liaikapisteen numero", &ch, this);
+	inputstr_prompt(st, 3, L"Anna pisteen tunnus M, L tai A tai v√§liaikapisteen numero", &ch, this);
 	if (ch != ESC) {
 		elimwbl(st);
 		switch(towupper(st[0])) {
@@ -1559,7 +1559,7 @@ void __fastcall TFormAjanotto::Lueaikojatekstitiedostosta1Click(TObject *Sender)
 	static wchar_t fname[200] = L"ajat.txt";
 	int vast;
 
-	vast = Application->MessageBoxW(L"Luetaanko myˆs kilpailijan numero, osuus ja piste (Kyll‰), vai vain ajat (Ei)",
+	vast = Application->MessageBoxW(L"Luetaanko my√∂s kilpailijan numero, osuus ja piste (Kyll√§), vai vain ajat (Ei)",
 		L"Valitse", MB_YESNOCANCEL);
 	if (vast == IDCANCEL)
 		return;

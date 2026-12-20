@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 *  BUTIL.H    Header file for Turbo C TOOLS Utility functions
 *

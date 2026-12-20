@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -88,7 +88,7 @@ void TTulosteForm::enumPrinters(TComboBox *CBkirj)
 	  )) {
 	  wchar_t msg[80];
 	  DWORD ec = GetLastError();
-	  swprintf(msg, L"Kirjoitinten luettelointi ep‰onnistui, koodi %d", ec);
+	  swprintf(msg, L"Kirjoitinten luettelointi ep√§onnistui, koodi %d", ec);
 	  writeerror_w(msg, 0);
 	  return;
 	  }
@@ -120,7 +120,7 @@ void TTulosteForm::enumPrinters(TComboBox *CBkirj)
 			if (!GetDefaultPrinterW(wPrinterName, &bufSz)) {
 			   err = GetLastError();
 			   if (err == ERROR_INSUFFICIENT_BUFFER)
-				  writeerror_w(L"Oletuskirjoittimen nimi liian pitk‰ (yli 119 merkki‰)", 0, true);
+				  writeerror_w(L"Oletuskirjoittimen nimi liian pitk√§ (yli 119 merkki√§)", 0, true);
 			   }
 			else
 			   oletuskirjoitin = 1;
@@ -136,7 +136,7 @@ void TTulosteForm::enumPrinters(TComboBox *CBkirj)
 
 			   // If given buffer too small, set required size and fail...
 			   if ((DWORD)wcslen(wcBuffer) >= 120) {
-				  writeerror_w(L"Oletuskirjoittimen nimi liian pitk‰ (yli 119 merkki‰)", 0, true);
+				  writeerror_w(L"Oletuskirjoittimen nimi liian pitk√§ (yli 119 merkki√§)", 0, true);
 				  }
 			   else {
 				  wcscpy(wPrinterName, wcBuffer);
@@ -215,8 +215,8 @@ void __fastcall TTulosteForm::FormCreate(TObject *Sender)
 		CBSisalto->Clear();
 		CBSisalto->Items->Add(L"Tulokset");
 		CBSisalto->Items->Add(L"Osanottajat ilman tulostietoa");
-		CBSisalto->Items->Add(L"V‰liajat");
-		CBSisalto->Items->Add(L"Tulokset ja v‰liaikoja");
+		CBSisalto->Items->Add(L"V√§liajat");
+		CBSisalto->Items->Add(L"Tulokset ja v√§liaikoja");
 		CBSisalto->Items->Add(L"Pisteet (tuloksista lasketut)");
 		wcscpy(tulostettava, L"TOVYP");
 		CBSisalto->ItemIndex = 0;
@@ -243,7 +243,7 @@ void __fastcall TTulosteForm::FormCreate(TObject *Sender)
 
 	LblLisaTekstiOo = new TLabel(this);
 	LblLisaTekstiOo->Parent = TabSheetOottajat;
-	LblLisaTekstiOo->Caption = L"Lis‰teksti:";
+	LblLisaTekstiOo->Caption = L"Lis√§teksti:";
 	LblLisaTekstiOo->Left = 8;
 	LblLisaTekstiOo->Top = 163;
 
@@ -257,7 +257,7 @@ void __fastcall TTulosteForm::FormCreate(TObject *Sender)
 	int dpi = Screen->PixelsPerInch;
 	LblLisaTekstiTul = new TLabel(this);
 	LblLisaTekstiTul->Parent = TabSheetTulokset;
-	LblLisaTekstiTul->Caption = L"Lis‰teksti:";
+	LblLisaTekstiTul->Caption = L"Lis√§teksti:";
 	LblLisaTekstiTul->Left = MulDiv(8, dpi, 96);
 	LblLisaTekstiTul->Top = MulDiv(360, dpi, 96);
 
@@ -277,12 +277,12 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 void yhtveto(wchar_t kohde, wchar_t tiedlaji, wchar_t yvlaji, wchar_t *listflnm, wchar_t merkit,
 	wchar_t erotin);
 
-/* ---------- Optioiden k‰yttˆ
+/* ---------- Optioiden k√§ytt√∂
 
 0x00000001	LL Vapaarivit tai vakantit
 0x00000004	LL Lainakortit
-0x00000008	LL Vaadilahtij‰
-0x00000010	LL L‰htˆkello lajiin A
+0x00000008	LL Vaadilahtij√§
+0x00000010	LL L√§ht√∂kello lajiin A
 0x00000060 	LL VaadiTark
 0x00400000	VaadiKvId
 0x00200000	XML oma
@@ -292,11 +292,11 @@ void yhtveto(wchar_t kohde, wchar_t tiedlaji, wchar_t yvlaji, wchar_t *listflnm,
 
 0x00000001	TL SarjatErikseen
 0x00000004	TL pisteet
-0x00000018  TL osasijoitusten n‰yttˆ
+0x00000018  TL osasijoitusten n√§ytt√∂
 0x00000038	TL Sijoitukset
 0x000000
 0x00001000	TL Piirisijat tai EiAikaa
-0x0002E000	TL k‰rjest‰
+0x0002E000	TL k√§rjest√§
 0x00100000	LehdErot
 0x00200000	LehdEtuEnsin
 0x00040000	LehdPitkat
@@ -310,11 +310,11 @@ void yhtveto(wchar_t kohde, wchar_t tiedlaji, wchar_t yvlaji, wchar_t *listflnm,
 0x08000000	Maa seuralistan osana
 0x10000000	LangUK
 0x20000000	SHLohita
-0x40000000	SHL Yhdist‰sarjat
+0x40000000	SHL Yhdist√§sarjat
 0x80000000	Uusisivu
 
 0x00000003	Pistedesimaalit
-0x01000000  VA keskeytt‰neille  Options2
+0x01000000  VA keskeytt√§neille  Options2
 
 Joukkuetul (P)
 0x000001C0	koko
@@ -331,14 +331,14 @@ Joukkuetul (J)
 0x00000010 * koko  Options2
 0x00001000 * minkoko  Options2
 
--------------- Optioien k‰yttˆ */
+-------------- Optioien k√§ytt√∂ */
 
 void __fastcall TTulosteForm::ButtonTulostaClick(TObject *Sender)
 {
 	wchar_t *ctx = NULL;
 	int alaraja = 0, ylaraja = 999999, KohdeIndex, SisaltoIndex, err = 0;
 	int RiviLuku = 0, kopioita = 1;
-	bool tehty = false;		// tuloste n‰ytet‰‰n selaimessa vain, jos se laadittiin
+	bool tehty = false;		// tuloste n√§ytet√§√§n selaimessa vain, jos se laadittiin
 	UINT32 Options = 0, Options2 = 0;
 #if MAXSARJALUKU+MAXYHD > 255
 	INT16 sarjat[MAXSARJALUKU+MAXYHD+1];
@@ -446,8 +446,8 @@ void __fastcall TTulosteForm::ButtonTulostaClick(TObject *Sender)
 
 			Paivat = CBLlPaivat->ItemIndex;
 			if (KohdeIndex == 1 && wcswcind(tiedTyyppi, L"RIHMBAX") < 0) {
-				Application->MessageBoxW(L"L‰htˆluettelon sallitut tiedostotyypit ovat"
-					L" 'kent‰t erotettuina', 'kent‰t kohdistettuina', HTML, 'HTML mobiililaitteelle', 'WebScorer',"
+				Application->MessageBoxW(L"L√§ht√∂luettelon sallitut tiedostotyypit ovat"
+					L" 'kent√§t erotettuina', 'kent√§t kohdistettuina', HTML, 'HTML mobiililaitteelle', 'WebScorer',"
 					L" 'IOF standardi V 3.0' ja 'Takaa-ajon ajat kellolle'", L"Rajoitus", MB_OK);
 				break;
 				}
@@ -457,10 +457,10 @@ void __fastcall TTulosteForm::ButtonTulostaClick(TObject *Sender)
 					err = 1;
 					break;
 					}
-				// IOF XML vaatii p‰iv‰m‰‰r‰n (Event/StartTime/Date, l‰htˆajat p‰iv‰m‰‰rineen)
+				// IOF XML vaatii p√§iv√§m√§√§r√§n (Event/StartTime/Date, l√§ht√∂ajat p√§iv√§m√§√§rineen)
 				if (tiedTyyppi == L'X' && pvparam[Paivat-1].Date <= 0) {
-					Application->MessageBoxW(L"Vaiheen p‰iv‰m‰‰r‰ puuttuu. IOF XML -tiedostoon tarvitaan p‰iv‰m‰‰r‰:"
-						L" anna se kohdassa Vaihekohtaiset m‰‰ritykset.", L"Virhe", MB_OK);
+					Application->MessageBoxW(L"Vaiheen p√§iv√§m√§√§r√§ puuttuu. IOF XML -tiedostoon tarvitaan p√§iv√§m√§√§r√§:"
+						L" anna se kohdassa Vaihekohtaiset m√§√§ritykset.", L"Virhe", MB_OK);
 					err = 1;
 					break;
 					}
@@ -487,7 +487,7 @@ void __fastcall TTulosteForm::ButtonTulostaClick(TObject *Sender)
 							if (i < 256)
 								sarjat[i] = 1;
 							else {
-								Application->MessageBoxW(L"L‰htˆnumeron on oltava v‰lill‰ 1 - 255", L"Rajoitus", MB_OK);
+								Application->MessageBoxW(L"L√§ht√∂numeron on oltava v√§lill√§ 1 - 255", L"Rajoitus", MB_OK);
 								err = 1;
 								break;
 								}
@@ -499,7 +499,7 @@ void __fastcall TTulosteForm::ButtonTulostaClick(TObject *Sender)
 /*
 			else if (ToimintaTila == 2 && kilpparam.n_pv_akt > 1 && CBLlJarjPv->ItemIndex == 0) {
 				if (Application->MessageBoxW(L"Tulospalvelutilassa voi jossain vaiheessa poissaolevaksi"
-					L" merkittyj‰ j‰‰d‰ pois kaikkien vaiheiden tulosteesta. Laaditaanko tuloste silti?",
+					L" merkittyj√§ j√§√§d√§ pois kaikkien vaiheiden tulosteesta. Laaditaanko tuloste silti?",
 					L"Varoitus", MB_YESNO) != IDYES)
 					return;
 				}
@@ -555,10 +555,10 @@ void __fastcall TTulosteForm::ButtonTulostaClick(TObject *Sender)
 			}
 
 		while (SisaltoIndex == 1) {
-			// IOF XML vaatii p‰iv‰m‰‰r‰n (Event/StartTime/Date, l‰htˆ- ja maaliajat p‰iv‰m‰‰rineen)
+			// IOF XML vaatii p√§iv√§m√§√§r√§n (Event/StartTime/Date, l√§ht√∂- ja maaliajat p√§iv√§m√§√§rineen)
 			if (KohdeIndex == 1 && tiedTyyppi == L'X' && pvparam[k_pv].Date <= 0) {
-				Application->MessageBoxW(L"Vaiheen p‰iv‰m‰‰r‰ puuttuu. IOF XML -tiedostoon tarvitaan p‰iv‰m‰‰r‰:"
-					L" anna se kohdassa Vaihekohtaiset m‰‰ritykset.", L"Virhe", MB_OK);
+				Application->MessageBoxW(L"Vaiheen p√§iv√§m√§√§r√§ puuttuu. IOF XML -tiedostoon tarvitaan p√§iv√§m√§√§r√§:"
+					L" anna se kohdassa Vaihekohtaiset m√§√§ritykset.", L"Virhe", MB_OK);
 				err = 1;
 				break;
 				}
@@ -594,7 +594,7 @@ void __fastcall TTulosteForm::ButtonTulostaClick(TObject *Sender)
 				wchar_t *p, buf[500];
 				buf[499] = 0;
 				if (kohde[KohdeIndex] == L'P') {
-					Application->MessageBoxW(L"Tulostettavan tiedon vaihtoehto ei k‰ytett‰viss‰ kirjoitintulosteissa",
+					Application->MessageBoxW(L"Tulostettavan tiedon vaihtoehto ei k√§ytett√§viss√§ kirjoitintulosteissa",
 						L"Rajoitus", MB_OK);
 						break;
 					}
@@ -616,13 +616,13 @@ void __fastcall TTulosteForm::ButtonTulostaClick(TObject *Sender)
 				if (PisteLista[0] == 0)
 					break;
 				}
-			// Tulokset ja emit-v‰liajat: HTML 1. vaiheessa (kuten ennen), IOF XML 3.0 (X)
-			// kaikissa vaiheissa, koska vienti k‰ytt‰‰ vain kyseisen vaiheen emit-tietoja
+			// Tulokset ja emit-v√§liajat: HTML 1. vaiheessa (kuten ennen), IOF XML 3.0 (X)
+			// kaikissa vaiheissa, koska vienti k√§ytt√§√§ vain kyseisen vaiheen emit-tietoja
 			if (tulostettava[CBSisalto->ItemIndex] == L'F' &&
 				(kohde[KohdeIndex] != L'I' ||
 				 (tiedTyyppi != L'H' && tiedTyyppi != L'M' && tiedTyyppi != L'X') ||
 				 (k_pv > 0 && tiedTyyppi != L'X'))) {
-				Application->MessageBoxW(L"Pyydetty tulosteyhdistelm‰ ei k‰ytett‰viss‰ t‰h‰n tulosteeseen",
+				Application->MessageBoxW(L"Pyydetty tulosteyhdistelm√§ ei k√§ytett√§viss√§ t√§h√§n tulosteeseen",
 					L"Rajoitus", MB_OK);
 				break;
 				}
@@ -654,7 +654,7 @@ void __fastcall TTulosteForm::ButtonTulostaClick(TObject *Sender)
 				else {
 					Tulostettava = L'J';
 					if (CBJkTunnus->ItemIndex > 3) {
-						Application->MessageBoxW(L"Piiri‰ ei voi valita tunnukseksi n‰ille pisteille",
+						Application->MessageBoxW(L"Piiri√§ ei voi valita tunnukseksi n√§ille pisteille",
 							L"Rajoitus", MB_OK);
 						break;
 						}
@@ -765,7 +765,7 @@ void __fastcall TTulosteForm::ButtonTulostaClick(TObject *Sender)
 				}
 			if (RiviLuku)
 				Application->MessageBoxW((UnicodeString(L"Pyydetty tuloste laadittu. ")+
-				UnicodeString(RiviLuku)+ " rivi‰ kirjoitettu").c_str(), L"Valmis", MB_OK);
+				UnicodeString(RiviLuku)+ " rivi√§ kirjoitettu").c_str(), L"Valmis", MB_OK);
 			else
 				Application->MessageBoxW(L"Pyydetty tuloste laadittu", L"Valmis", MB_OK);
 			tulostus_lisateksti_tul[0] = 0;
@@ -856,12 +856,12 @@ void __fastcall TTulosteForm::BtnLisaaLhtSarjatClick(TObject *Sender)
 
 	if (kilpparam.n_pv_akt > 1) {
 		i_pv++;
-		inputint_prompt(&i_pv, L"Anna vaiheen j‰rjestysnumero", &ch, this);
+		inputint_prompt(&i_pv, L"Anna vaiheen j√§rjestysnumero", &ch, this);
 		if (ch == ESC || i_pv < 1 || i_pv > kilpparam.n_pv_akt)
 			return;
 		i_pv--;
 		}
-	inputint_prompt(&lno, L"Anna l‰hdˆn numero", &ch, this);
+	inputint_prompt(&lno, L"Anna l√§hd√∂n numero", &ch, this);
 	if (ch == ESC)
 		return;
 	for (int srj = 0; srj < sarjaluku; srj++) {
@@ -971,7 +971,7 @@ void __fastcall TTulosteForm::CBSisaltoChange(TObject *Sender)
 				if (kilpparam.kilplaji == L'H' && kilpparam.alalaji == L'S') {
 					LblPistevalinta->Caption = L"Tulostettavat vaiheet";
 					PisteVal->Clear();
-					PisteVal->Items->Add(L"T‰m‰n vaiheen tulos");
+					PisteVal->Items->Add(L"T√§m√§n vaiheen tulos");
 					PisteVal->Items->Add(L"Yhteissijat");
 					PisteVal->Items->Add(L"Tulosyhteenveto");
 					wcscpy(vaiheet, L"TYK");
@@ -988,30 +988,30 @@ void __fastcall TTulosteForm::CBSisaltoChange(TObject *Sender)
 			else {
 				LblPistevalinta->Caption = L"Tulostettavat vaiheet";
 				PisteVal->Clear();
-				PisteVal->Items->Add(L"T‰m‰n vaiheen tulos");
+				PisteVal->Items->Add(L"T√§m√§n vaiheen tulos");
 				PisteVal->Items->Add(L"Yhteistulos");
 				PisteVal->Items->Add(L"Yhteistulos ja vaiheen tulos");
 				PisteVal->Items->Add(L"Vaiheen tulos ja yhteistulos");
 				PisteVal->Items->Add(L"Kaikki vaiheet");
-				CBJarj->Items->Add(L"Paremmuus - t‰m‰ vaihe");
+				CBJarj->Items->Add(L"Paremmuus - t√§m√§ vaihe");
 				CBJarj->Items->Add(L"Paremmuus - yhteistilanne");
 				wcscpy(jarj, L"TYAN");
 				wcscpy(vaiheet, L"TYZUK");
 				}
-			CBJarj->Items->Add(L"Sarjoittain aakkosj‰rjestyksess‰");
-			CBJarj->Items->Add(L"Sarjoittain numeroj‰rjestyksess‰");
+			CBJarj->Items->Add(L"Sarjoittain aakkosj√§rjestyksess√§");
+			CBJarj->Items->Add(L"Sarjoittain numeroj√§rjestyksess√§");
 
 			PisteVal->ItemIndex = 0;
 			CBJarj->ItemIndex = 0;
 			break;
 		case L'V':
 			CBSijoitukset->Visible = true;
-			LblPistevalinta->Caption = L"Tulostettava v‰liaika";
+			LblPistevalinta->Caption = L"Tulostettava v√§liaika";
 			PisteVal->Clear();
-			PisteVal->Items->Add(L"Kaikki v‰liajat");
+			PisteVal->Items->Add(L"Kaikki v√§liajat");
 			vaiheet[0] = L'0';
 			for (int Va = 1; Va <= kilpparam.valuku; Va++) {
-				PisteVal->Items->Add(UnicodeString(Va)+L". v‰liaika");
+				PisteVal->Items->Add(UnicodeString(Va)+L". v√§liaika");
 				vaiheet[Va] = L'0'+Va;
 				}
 			vaiheet[kilpparam.valuku+1] = 0;
@@ -1033,7 +1033,7 @@ void __fastcall TTulosteForm::CBSisaltoChange(TObject *Sender)
 			CBJarj->Items->Add(L"Lopputulos");
 			jarj[0] = L'0';
 			for (int Va = 1; Va <= kilpparam.valuku; Va++) {
-				CBJarj->Items->Add(UnicodeString(Va)+L". v‰liaika");
+				CBJarj->Items->Add(UnicodeString(Va)+L". v√§liaika");
 				jarj[Va] = L'0'+Va;
 				}
 			jarj[kilpparam.valuku+1] = 0;
@@ -1050,13 +1050,13 @@ void __fastcall TTulosteForm::CBSisaltoChange(TObject *Sender)
 			LblPistevalinta->Caption = L"Tulostettavat taulukot";
 			PisteVal->Clear();
 			PisteVal->Items->Add(L"Ajat rasteille");
-			PisteVal->Items->Add(L"Rastiv‰lien ajat");
+			PisteVal->Items->Add(L"Rastiv√§lien ajat");
 			PisteVal->Items->Add(L"Molemmat eri taulukkoon");
 			PisteVal->Items->Add(L"Molemmat samaaan taulukkoon");
 			PisteVal->Items->Add(L"Siirtotiedosto");
 			PisteVal->ItemIndex = 0;
 			CBJarj->Clear();
-			CBJarj->Items->Add(L"Paremmuus - t‰m‰ vaihe");
+			CBJarj->Items->Add(L"Paremmuus - t√§m√§ vaihe");
 			CBJarj->Enabled = false;
 			CBJarj->ItemIndex = 0;
 			wcscpy(jarj, L"TANBMLP");
@@ -1068,14 +1068,14 @@ void __fastcall TTulosteForm::CBSisaltoChange(TObject *Sender)
 //			CBKaikkiSijoitukset->Visible = true;
 //			CBKaikkiSijoitukset->Caption = L"Jaa pisteet sadalla";
 			PisteVal->Clear();
-			PisteVal->Items->Add(L"T‰m‰n vaiheen pisteet");
+			PisteVal->Items->Add(L"T√§m√§n vaiheen pisteet");
 			PisteVal->Items->Add(L"Kokonaispisteet");
 			PisteVal->Items->Add(L"Kaikki vaiheet ja kok.pisteet");
-			PisteVal->Items->Add(L"L‰htˆtietojen rankipisteet");
+			PisteVal->Items->Add(L"L√§ht√∂tietojen rankipisteet");
 			PisteVal->ItemIndex = 0;
 			CBJarj->Clear();
-			CBJarj->Items->Add(L"Sarjoittain aakkosj‰rjestyksess‰");
-			CBJarj->Items->Add(L"Sarjoittain numeroj‰rjestyksess‰");
+			CBJarj->Items->Add(L"Sarjoittain aakkosj√§rjestyksess√§");
+			CBJarj->Items->Add(L"Sarjoittain numeroj√§rjestyksess√§");
 			CBJarj->Items->Add(L"Pisteet (laskevat, suurin paras)");
 			CBJarj->Items->Add(L"Pisteet (nousevat, 0p: ei mukana)");
 			CBJarj->Items->Add(L"Pisteet (nousevat, 0p: paras)");
@@ -1138,7 +1138,7 @@ void __fastcall TTulosteForm::CBTiedLajiChange(TObject *Sender)
 		case L'I':								// I    teksti
 			wcscpy(TiedDefault, L"txt");
 			break;
-		case L'E':								// E    lehdistˆ
+		case L'E':								// E    lehdist√∂
 			wcscpy(TiedDefault, L"txt");
 			break;
 		case L'H':								// H    html
@@ -1167,7 +1167,7 @@ void __fastcall TTulosteForm::CBTiedLajiChange(TObject *Sender)
 			CBMerkisto->ItemIndex = 1;
 			wcscpy(TiedDefault, L"txt");
 			break;
-		case L'A':							// A   Algen l‰htˆkellolle
+		case L'A':							// A   Algen l√§ht√∂kellolle
 			CBMerkisto->ItemIndex = 2;
 			wcscpy(TiedDefault, L"csv");
 			break;
@@ -1177,7 +1177,7 @@ void __fastcall TTulosteForm::CBTiedLajiChange(TObject *Sender)
 	CBxmlStand->Enabled = wcswcind(tiedtyyppi[CBTiedLaji->ItemIndex], L"X") >= 0;
 	Label8->Visible = CBErotin->Visible || CBxmlStand->Visible;
 	CBvaadiKvId->Visible = wcswcind(tiedtyyppi[CBTiedLaji->ItemIndex], L"X") >= 0;
-	Label8->Caption = CBErotin->Visible ? UnicodeString(L"Kentt‰erotin") : UnicodeString(L"XML-standardi");
+	Label8->Caption = CBErotin->Visible ? UnicodeString(L"Kentt√§erotin") : UnicodeString(L"XML-standardi");
 	CBMerkisto->Enabled = wcswcind(tiedtyyppi[CBTiedLaji->ItemIndex], L"RIEHMX") >= 0 &&
 		CBTiedLaji->ItemIndex != 9;
 	GBhtml->Visible = wcswcind(tiedtyyppi[CBTiedLaji->ItemIndex], L"IHM") >= 0;
@@ -1366,12 +1366,12 @@ void __fastcall TTulosteForm::Automaattinentulostus1Click(TObject *Sender)
 		return;
 		}
 	if (autotulostusparam.rajaus != 0) {
-		vast = select3(3, L"K‰ynnist‰ automaattinen tulostus", L"Automaattinen tulostus",
-			L"Aiempien valintojen mukaan", L"Kaavakkeen valintojen mukaan", L"Ei k‰ynnistet‰", this);
+		vast = select3(3, L"K√§ynnist√§ automaattinen tulostus", L"Automaattinen tulostus",
+			L"Aiempien valintojen mukaan", L"Kaavakkeen valintojen mukaan", L"Ei k√§ynnistet√§", this);
 		}
 	else {
-		vast = select3(2, L"K‰ynnist‰ automaattinen tulostus", L"Automaattinen tulostus",
-			L"Kaavakkeen valintojen mukaan", L"Ei k‰ynnistet‰", L"", this) + 1;
+		vast = select3(2, L"K√§ynnist√§ automaattinen tulostus", L"Automaattinen tulostus",
+			L"Kaavakkeen valintojen mukaan", L"Ei k√§ynnistet√§", L"", this) + 1;
 		}
 	if (vast == 2) {
 		autotulostusparam.tulmuot = tulosmuot;
@@ -1399,7 +1399,7 @@ void __fastcall TTulosteForm::Automaattinentulostus1Click(TObject *Sender)
 			autotulostusparam.automaali[i] = 0;
 			}
 		*p = 0;
-		inputstr_prompt(maalistr, 9, L"Anna tulostettavat maalinumerot yhten‰ numerosarjana", &co, this);
+		inputstr_prompt(maalistr, 9, L"Anna tulostettavat maalinumerot yhten√§ numerosarjana", &co, this);
 		for (p = maalistr; *p; p++)
 			if (*p > L'0' && *p <= L'9') autotulostusparam.automaali[*p - L'1'] = 1;
 		}
@@ -1493,7 +1493,7 @@ void __fastcall TTulosteForm::CBLisaTekstiClick(TObject *Sender)
 
 void __fastcall TTulosteForm::BitBtn2Click(TObject *Sender)
 {
-	Application->HelpKeyword(L"L‰htˆluettelot");
+	Application->HelpKeyword(L"L√§ht√∂luettelot");
 }
 //---------------------------------------------------------------------------
 
@@ -1610,7 +1610,7 @@ void __fastcall TTulosteForm::CBJarjClick(TObject *Sender)
 void __fastcall TTulosteForm::CBLlJarjPvChange(TObject *Sender)
 {
 	if (CBLlPaivat->ItemIndex == 0 && CBLlJarjPv->ItemIndex > 0)
-		Application->MessageBoxW(L"Kun j‰rjestys on yhden vaiheen mukainen, ei t‰st‰ vaiheesta poissaolevia tulosteta.",
+		Application->MessageBoxW(L"Kun j√§rjestys on yhden vaiheen mukainen, ei t√§st√§ vaiheesta poissaolevia tulosteta.",
 			L"Varoitus", MB_OK);
 }
 //---------------------------------------------------------------------------

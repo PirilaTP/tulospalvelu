@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -51,17 +51,17 @@ void __fastcall TFormSeuratoimet::Button2Click(TObject *Sender)
 			return;
 			}
 		if (CBMaa->Checked == !FormSeurat->Maakooditkytss1->Checked) {
-			Application->MessageBoxW(L"Maakoodit eivät käytössä seuraluettelossa", L"Este", MB_OK);
+			Application->MessageBoxW(L"Maakoodit eivÃ¤t kÃ¤ytÃ¶ssÃ¤ seuraluettelossa", L"Este", MB_OK);
 			return;
 			}
 		}
 	else {
 		if (CBPiiri->Checked) {
-			Application->MessageBoxW(L"Piiri siirrettävissä vain seuraluettelosta", L"Este", MB_OK);
+			Application->MessageBoxW(L"Piiri siirrettÃ¤vissÃ¤ vain seuraluettelosta", L"Este", MB_OK);
 			return;
 			}
 		if (CBMaa->Checked) {
-			Application->MessageBoxW(L"Maa siirrettävissä vain seuraluettelosta", L"Este", MB_OK);
+			Application->MessageBoxW(L"Maa siirrettÃ¤vissÃ¤ vain seuraluettelosta", L"Este", MB_OK);
 			return;
 			}
 		}

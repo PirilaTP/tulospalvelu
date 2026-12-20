@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -69,7 +69,7 @@ void __fastcall TFormAmpPaikat::DG1DrawCell(TObject *Sender, int ACol, int ARow,
 			pBitmap->Canvas->Brush->Color = clYellow;  //clYellow;
 			break;
 		case 3:
-//			pBitmap->Canvas->Brush->Color = TColor(0xc0ffc0);  //vihre‰
+//			pBitmap->Canvas->Brush->Color = TColor(0xc0ffc0);  //vihre√§
 			pBitmap->Canvas->Brush->Color = clGreen;
 			pBitmap->Canvas->Font->Style << fsBold;
 			break;
@@ -87,7 +87,7 @@ void __fastcall TFormAmpPaikat::DG1DrawCell(TObject *Sender, int ACol, int ARow,
 			pBitmap->Canvas->Font->Style << fsBold;
 			break;
 		case 9:
-			pBitmap->Canvas->Brush->Color = TColor(0xc0ffc0);  //vihre‰;
+			pBitmap->Canvas->Brush->Color = TColor(0xc0ffc0);  //vihre√§;
 			break;
 		 }
 	  }

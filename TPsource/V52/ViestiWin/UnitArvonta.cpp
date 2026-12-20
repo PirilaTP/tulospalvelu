@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -79,14 +79,14 @@ int tarkNumeroVapaus(int srj, int siirto)
 		if (kilp.kilpstatus != 0 || kilp.sarja != srj)
 			continue;
 		if ((kno = kilp.kilpno + siirto) < minkilpno || kno > maxkilpno) {
-			Application->MessageBoxW(L"Siirto johtaisi liian pieneen tai liian suureen numeroon. Ei siirret‰",
+			Application->MessageBoxW(L"Siirto johtaisi liian pieneen tai liian suureen numeroon. Ei siirret√§",
 				L"Este", MB_OK);
 			return(1);
 			}
 		if ((dd = getpos(kno)) > 0) {
 			kilp.getrec(dd);
 			if (kilp.kilpstatus == 0 && kilp.sarja != srj) {
-				Application->MessageBoxW(L"Siirto johtaisi samaan numeroon kahdella kilpailijalla. Ei siirret‰",
+				Application->MessageBoxW(L"Siirto johtaisi samaan numeroon kahdella kilpailijalla. Ei siirret√§",
 					L"Este", MB_OK);
 				return(1);
 				}
@@ -124,7 +124,7 @@ int tarkNumerotila(bool kerro)
 			if (n1 == 0)
 				continue;
 			if (sa <= sa1 && sa1 <= sl) {
-				swprintf(msg+wcslen(msg), L"Sarjojen %s ja %s numeroalueet p‰‰llekk‰iset\n",
+				swprintf(msg+wcslen(msg), L"Sarjojen %s ja %s numeroalueet p√§√§llekk√§iset\n",
 					Sarjat[i].sarjanimi, Sarjat[j].sarjanimi);
 				}
 			if (wcslen(msg) > sizeof(msg)/2 - 100)
@@ -138,7 +138,7 @@ int tarkNumerotila(bool kerro)
 		return(1);
 		}
 	else if(kerro)
-		Application->MessageBoxW(L"Ei p‰‰llekk‰isyyksi‰", L"OK", MB_OK);
+		Application->MessageBoxW(L"Ei p√§√§llekk√§isyyksi√§", L"OK", MB_OK);
 	return(0);
 }
 //---------------------------------------------------------------------------
@@ -394,7 +394,7 @@ void __fastcall TFormArvonta::BtnNumeroiClick(TObject *Sender)
 			}
 		else {
 			if (Application->MessageBoxW(L"Varoitus: Toteuta muutos vain, jos olet varma, "
-				L"ett‰ siirto ei johda tilap‰isestik‰‰n kahdelle joukkueelle samaan numeroon. Toteutetaanko?",
+				L"ett√§ siirto ei johda tilap√§isestik√§√§n kahdelle joukkueelle samaan numeroon. Toteutetaanko?",
 				L"Varoitus", MB_YESNO) != IDYES)
 				return;
 			}
@@ -403,7 +403,7 @@ void __fastcall TFormArvonta::BtnNumeroiClick(TObject *Sender)
 		if (!SarjaValittu(srj))
 			continue;
 		switch (Toiminto) {
-			case 0:                    // Numerointi sarjoittain aakkosj‰rjestykss‰
+			case 0:                    // Numerointi sarjoittain aakkosj√§rjestykss√§
 				kno = Sarjat[srj].sarjaalku;
 				d = -1;
 				EnterCriticalSection(&tall_CriticalSection);
@@ -423,9 +423,9 @@ void __fastcall TFormArvonta::BtnNumeroiClick(TObject *Sender)
 					} while(d > 0);
 				LeaveCriticalSection(&tall_CriticalSection);
 				break;
-			case 1:                    // Numerointi sarjoittain tallennusj‰rjestykss‰
+			case 1:                    // Numerointi sarjoittain tallennusj√§rjestykss√§
 			case 2:                    // Arvo numerot
-			case 3:                    // Rankisummaj‰rjestys
+			case 3:                    // Rankisummaj√§rjestys
 			case 4:                    // Numeroiden muuttaminen
 				UINT16 nums[10000];
 				if (Toiminto == 2) {

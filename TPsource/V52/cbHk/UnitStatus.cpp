@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -171,7 +171,7 @@ void naytayhteydet(void)
 	YhteysGrid->Cells[2][0] = UnicodeString(L"I/O");
 	YhteysGrid->Cells[3][0] = UnicodeString(L"Tila");
 	YhteysGrid->Cells[4][0] = UnicodeString(L"Jonossa");
-	YhteysGrid->Cells[5][0] = UnicodeString(L"Lähetetty");
+	YhteysGrid->Cells[5][0] = UnicodeString(L"LÃ¤hetetty");
 	YhteysGrid->ColCount = 6;
 	YhteysGrid->RowCount = YhtLkm > 1 ? YhtLkm+1 : 2;
 	jonossa = 0;
@@ -673,7 +673,7 @@ void __fastcall TFormStatus::LkmGridDblClick(TObject *Sender)
 		srj = LkmGrid->Row-2;
 		if (palkJaettu[srj] && lsttulparam.lstf && lsttulparam.printer == GDIPRINTER) {
 			wchar_t ch;
-			inputint_prompt(&lkm, L"Tulostettavien lukumäärä", &ch, this);
+			inputint_prompt(&lkm, L"Tulostettavien lukumÃ¤Ã¤rÃ¤", &ch, this);
 			if (ch != ESC && lkm > 0)
 				tulostaParhaat(srj, lkm);
 			}
@@ -701,7 +701,7 @@ void __fastcall TFormStatus::Tuloskirjoitin1Click(TObject *Sender)
 	lsttulparam.printer = GDIPRINTER;
 	if ((lsttulparam.lstf = openprfile(LstKirjoitin, 1, TRUE, FALSE, 0, FALSE))
 		== NULL) {
-		Application->MessageBoxW(L"Kirjoittimen käyttö ei onnistu", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Kirjoittimen kÃ¤yttÃ¶ ei onnistu", L"Virhe", MB_OK);
 		return;
 		}
 	if (lsttulparam.lstf && lsttulparam.lstf->prno == 2)

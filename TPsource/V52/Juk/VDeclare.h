@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -408,7 +408,7 @@ extern	 bool ProsEmitOn;
 extern   wchar_t sulkusalasana[12];
 extern   INT  max_lahportti, max_portti;
 extern   int lahcomserver[];
-extern   int keyclose[];                   /* K‰ytt‰j‰ sulkenut portin */
+extern   int keyclose[];                   /* K√§ytt√§j√§ sulkenut portin */
 extern   char tyhjarivi[];
 extern   int kaynnistysvaihe;
 extern   int chkstk;

@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -148,14 +148,14 @@ seurIkkParamClass::seurIkkParamClass(void)
 	ColW[8] = 40;		// Maa
 	ColW[9] = 65;		// Tulos
 	ColW[10] = 65;		// Ero
-	ColW[11] = 80;		// L‰htˆ
+	ColW[11] = 80;		// L√§ht√∂
 	ColW[12] = 80;		// Tulos
 	ColW[13] = 45;		// Sakot
 	ColW[14] = 45;		// Kierr.
 	ColW[15] = 65;		// Y-tulos
 	ColW[16] = 65;		// Y-ero
 	ColW[17] = 36;		// Y-sija
-	ColW[18] = 55;		// Enn‰tys
+	ColW[18] = 55;		// Enn√§tys
 	ColW[19] = 55;		// Tavoite
 }
 
@@ -515,7 +515,7 @@ void __fastcall TTilanneForm::PaivitaGrid(bool scroll)
 		LA = 0;
 		Caption = UnicodeString(Sarjat[Sarja].sarjanimi) +
 			(Va == YTulVal-1 ? UnicodeString(L" - Yhteistulokset") :
-			(UnicodeString(L" - ") + Va + L". v‰liaika " + Sarjat[Sarja].va_matka[k_pv][Va-1] + L" km"));
+			(UnicodeString(L" - ") + Va + L". v√§liaika " + Sarjat[Sarja].va_matka[k_pv][Va-1] + L" km"));
 		}
 	else if (Va < 0) {
 //		alkuVa = kilpparam.valuku + 5 + 5 * (k_pv > 0);
@@ -524,9 +524,9 @@ void __fastcall TTilanneForm::PaivitaGrid(bool scroll)
 		Va = kilpparam.valuku + 2;
 		edEnn = IkkParam.AaniLkm*SEK;
 		LA = 1;
-		Caption = UnicodeString(Sarjat[Sarja].sarjanimi) + L" - L‰htˆajat";
+		Caption = UnicodeString(Sarjat[Sarja].sarjanimi) + L" - L√§ht√∂ajat";
 		if (IkkParam.vainjarj)
-			OtsCells[CTulos].text = UnicodeString(L"L‰htˆ");
+			OtsCells[CTulos].text = UnicodeString(L"L√§ht√∂");
 		}
 	else {
 		alkuVa = Va;
@@ -1187,10 +1187,10 @@ void __fastcall TTilanneForm::FormSetup(bool pakota, bool paivitaLeveys)
 	if (PisteVal->ItemIndex == YTulVal)
 		pVal = 9999;
 	PisteVal->Items->Clear();
-	PisteVal->Items->Add(L"L‰htˆ");
+	PisteVal->Items->Add(L"L√§ht√∂");
 	PisteVal->Items->Add(L"Maali");
 	for (int p = 0; p < Sarjat[IkkParam.Sarja].valuku[k_pv]; p++)
-		PisteVal->Items->Add(UnicodeString(p+1)+UnicodeString(L". v‰liaika"));
+		PisteVal->Items->Add(UnicodeString(p+1)+UnicodeString(L". v√§liaika"));
 //	YTulVal = Sarjat[Sarja].valuku[k_pv] + 2;
 	YTulVal = PisteVal->Items->Count;
 	if (Sarjat[IkkParam.Sarja].luonne[k_pv] > 0 && k_pv > Sarjat[IkkParam.Sarja].enspv) {
@@ -1314,7 +1314,7 @@ void __fastcall TTilanneForm::FormSetup(bool pakota, bool paivitaLeveys)
 		OtsCells[CMaa].justify = 0;
 		}
 	if (CEnn) {
-		OtsCells[CEnn].text = UnicodeString(L"Enn‰tys");
+		OtsCells[CEnn].text = UnicodeString(L"Enn√§tys");
 		OtsCells[CEnn].justify = 1;
 		TulosGrid->ColWidths[CEnn] = IkkParam.ColW[18] * lev * Screen->PixelsPerInch/960;
 		}
@@ -1339,7 +1339,7 @@ void __fastcall TTilanneForm::FormSetup(bool pakota, bool paivitaLeveys)
 		if (IkkParam.lahtoaika) {
 			TulosGrid->ColWidths[CTulos] = IkkParam.ColW[11] * lev * Screen->PixelsPerInch/960;
 			ColLj[11] = CTulos+1;
-			OtsCells[CTulos].text = UnicodeString(L"L‰htˆ");
+			OtsCells[CTulos].text = UnicodeString(L"L√§ht√∂");
 			OtsCells[CTulos].justify = 1;
 			}
 		for (int iva = 0; iva < npiste; iva++) {
@@ -1358,7 +1358,7 @@ void __fastcall TTilanneForm::FormSetup(bool pakota, bool paivitaLeveys)
 		OtsCells[TulosGrid->ColCount-1].text = UnicodeString(L"Sakot");
 		}
 	if ((pVal == 0 && IkkParam.EraVal) || wcswcind(kilpparam.kilplaji, L"U") >= 0) {
-		OtsCells[CEro].text = UnicodeString(L"Er‰");
+		OtsCells[CEro].text = UnicodeString(L"Er√§");
 		OtsCells[CEro+1].text = UnicodeString(L"Rata");
 		OtsCells[CEro+1].justify = 1;
 		}
@@ -1497,7 +1497,7 @@ void __fastcall TTilanneForm::Muumerkkikoko1Click(TObject *Sender)
 	int fnt;
 
 	fnt = IkkParam.FontSize;
-	inputint_prompt(&fnt, L"Valitse koko pistein‰", &ch, this);
+	inputint_prompt(&fnt, L"Valitse koko pistein√§", &ch, this);
 	if (ch == ESC)
 		return;
 	IkkParam.FontSize = fnt;
@@ -1564,10 +1564,10 @@ void __fastcall TTilanneForm::FormShow(TObject *Sender)
 //		}
 	SrjVal->ItemIndex = 0;
 	PisteVal->Items->Clear();
-	PisteVal->Items->Add(L"L‰htˆ");
+	PisteVal->Items->Add(L"L√§ht√∂");
 	PisteVal->Items->Add(L"Maali");
 	for (int p = 0; p < kilpparam.valuku; p++)
-		PisteVal->Items->Add(UnicodeString(p+1)+UnicodeString(L". v‰liaika"));
+		PisteVal->Items->Add(UnicodeString(p+1)+UnicodeString(L". v√§liaika"));
 	if (k_pv)
 		PisteVal->Items->Add(L"Yhteistulos");
 	PisteVal->ItemIndex = 1;
@@ -2028,7 +2028,7 @@ void __fastcall TTilanneForm::Skrollaa1Click(TObject *Sender)
 		IkkParam.ScrollOn = false;
 	if (ScrollViive > 0) {
 		if (IkkParam.ScrollSarjat[0] <= 0)
-			IkkParam.ScrollSarjat[0] = IkkParam.Sarja+1;           //  Mik‰ on t‰m‰n tarkoitus ?
+			IkkParam.ScrollSarjat[0] = IkkParam.Sarja+1;           //  Mik√§ on t√§m√§n tarkoitus ?
 		kScrollSarja = 0;
 		_beginthread(ScrollThread, 20480, (LPVOID)&TilanneFormNo);
 		}
@@ -2064,7 +2064,7 @@ void __fastcall TTilanneForm::aukosarjanptteeksi1Click(TObject *Sender)
 	wchar_t ch;
 
 	IkkParam.ScrollVali = IkkParam.ScrollVali/1000;
-	inputint_prompt(&IkkParam.ScrollVali, L"Tuloksen n‰ytˆn minimikesto (sek)", &ch, this);
+	inputint_prompt(&IkkParam.ScrollVali, L"Tuloksen n√§yt√∂n minimikesto (sek)", &ch, this);
 	IkkParam.ScrollVali = IkkParam.ScrollVali*1000;
 }
 //---------------------------------------------------------------------------
@@ -2074,7 +2074,7 @@ void __fastcall TTilanneForm::Sarjanminimikesto1Click(TObject *Sender)
 	wchar_t ch;
 
 	IkkParam.ScrollRiviKesto = IkkParam.ScrollRiviKesto/100;
-	inputint_prompt(&IkkParam.ScrollRiviKesto, L"N‰ytˆn lis‰kesto 10 rivi‰ kohti (sek)", &ch, this);
+	inputint_prompt(&IkkParam.ScrollRiviKesto, L"N√§yt√∂n lis√§kesto 10 rivi√§ kohti (sek)", &ch, this);
 	IkkParam.ScrollRiviKesto = IkkParam.ScrollRiviKesto*100;
 	ScrollViive = IkkParam.ScrollRiviKesto / TulosGrid->DefaultRowHeight;
 }
@@ -2431,7 +2431,7 @@ void __fastcall TTilanneForm::Er1Click(TObject *Sender)
 	wchar_t vast;
 
 	arvo = IkkParam.EraVal;
-	inputint_prompt(&arvo, L"Anna er‰n numero, 0: ei rajausta, -1: automaattinen valinta", &vast, this);
+	inputint_prompt(&arvo, L"Anna er√§n numero, 0: ei rajausta, -1: automaattinen valinta", &vast, this);
 	if (vast != ESC)
 		IkkParam.EraVal = arvo;
 	if (IkkParam.EraVal >= 0)
@@ -2504,7 +2504,7 @@ void __fastcall TTilanneForm::Nytkierrosaika1Click(TObject *Sender)
 		wchar_t ch;
 		if (IkkParam.kierrosaika <= 0)
 		   IkkParam.kierrosaika = 1 - IkkParam.kierrosaika;
-		inputint_prompt(&IkkParam.kierrosaika, L"Kierroksen aikojen lukum‰‰r‰", &ch, this);
+		inputint_prompt(&IkkParam.kierrosaika, L"Kierroksen aikojen lukum√§√§r√§", &ch, this);
 		}
 	else if (IkkParam.kierrosaika > 0) {
 		IkkParam.kierrosaika = 1 - IkkParam.kierrosaika;
@@ -2556,7 +2556,7 @@ void __fastcall TTilanneForm::Sallikaikkiensarakkeidenst1Click(TObject *Sender)
 void __fastcall TTilanneForm::Lhdnnimerkki1Click(TObject *Sender)
 {
 	wchar_t ch;
-	inputint_prompt(&IkkParam.AaniLkm, L"Anna piippausten lukum‰‰r‰, 0: ei piippausta", &ch, this);
+	inputint_prompt(&IkkParam.AaniLkm, L"Anna piippausten lukum√§√§r√§, 0: ei piippausta", &ch, this);
 }
 //---------------------------------------------------------------------------
 

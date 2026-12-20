@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -86,7 +86,7 @@ void __fastcall TFormAvausMaar::Button2Click(TObject *Sender)
 
 		switch (RadioGroup1->ItemIndex) {
 			case 0:
-				InitFile->WriteLine(L"PÄÄVALIKKOON\n");
+				InitFile->WriteLine(L"PÃ„Ã„VALIKKOON\n");
 				if (!CBLuettValinta->Checked)
 					InitFile->WriteLine((UnicodeString(L"CFG=")+Edit1->Text+UnicodeString(L"\n")).c_str());
 				break;

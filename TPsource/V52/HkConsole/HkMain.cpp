@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -57,7 +57,7 @@ void valikko(void)
    extern scr paavalikko;
 #ifdef MAKI
 	if (k_pv == makipv)
-		paavalikko.l[1].t = L"M)äki           Mäkikilpailun tulospalvelu";
+		paavalikko.l[1].t = L"M)Ã¤ki           MÃ¤kikilpailun tulospalvelu";
 #endif
 	if (bootfl & 8) {
 		int jj = (bootfl / 16) & 15;
@@ -67,7 +67,7 @@ void valikko(void)
 		}
 	do {
       clearscreen();
-      header=L"PÄÄVALIKKO";
+      header=L"PÃ„Ã„VALIKKO";
       ajat_on = 0;
       status_on = 1;
       kehys(1);
@@ -82,7 +82,7 @@ void valikko(void)
 #ifdef MAKI
       if (bootfl < 2) {
 			if (k_pv == makipv)
-				wselectopt(L"M)äki, K)orjaa, S)elost., T)ulos, taU)lu, A)setus, Y)hteys, "
+				wselectopt(L"M)Ã¤ki, K)orjaa, S)elost., T)ulos, taU)lu, A)setus, Y)hteys, "
 					L"B)ackup, P)ois", L"MKSTOAUYPB", &ch);
 			else
 				wselectopt(L"M)aali, K)orjaa, S)elost., T)ulos, taU)lu, A)setus, Y)hteys, "
@@ -163,7 +163,7 @@ void valikko(void)
 		if (ch == L'P') {
          ch = L' ';
 #if LANG == SV
-         wselectopt(L"Sluta och stänga av? (J/N)",
+         wselectopt(L"Sluta och stÃ¤nga av? (J/N)",
             L"JN", &ch);
          if (ch == L'J') ch = L'P';
 #else

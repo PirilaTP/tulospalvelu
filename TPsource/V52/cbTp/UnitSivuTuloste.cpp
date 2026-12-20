@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -260,7 +260,7 @@ int __fastcall TFormSivuTuloste::LueValinnat(wchar_t *MuotFile)
 				continue;
 			nd.depth = depth;
 			for (int i = 0; i <= depth; i++)
-				nd.nodeno[i] = k[i];           // merkitään eri tasojen järjestysnumerot solmuun
+				nd.nodeno[i] = k[i];           // merkitÃ¤Ã¤n eri tasojen jÃ¤rjestysnumerot solmuun
 			if (lntype > 0)
 				nd.tagid = XMLhae_tagid(nd.tag, FrmTags, nFrmTags);
 			if (lntype == 1) {
@@ -285,13 +285,13 @@ int __fastcall TFormSivuTuloste::LueValinnat(wchar_t *MuotFile)
 					--depth;
 					}
 				}
-			else if (lntype == 8) {                  // sulkeva tag uudella rivillä
+			else if (lntype == 8) {                  // sulkeva tag uudella rivillÃ¤
 				int jnode;
 				depth--;
-				k[depth]++;                 // kasvatetaan tason laskuria sulkevän tagin tasolla
-				// Etsitään vastaava avaava tag aiemmasta ketjusta
+				k[depth]++;                 // kasvatetaan tason laskuria sulkevÃ¤n tagin tasolla
+				// EtsitÃ¤Ã¤n vastaava avaava tag aiemmasta ketjusta
 				for (jnode = inode; jnode > 0 && tree.node[jnode].depth > depth; jnode--) ;
-				if (wcscmp(tag, tree.node[jnode].tag)) {      // Varmistetaan, että tagit ovat pari
+				if (wcscmp(tag, tree.node[jnode].tag)) {      // Varmistetaan, ettÃ¤ tagit ovat pari
 					er = 1;
 					swprintf(msg, L"XML-muotoilun tulkinta ei onnnistu. Rivi %d, Tag: '%.30s', odotettu: '%.30s'",
 						rv, tag, tree.node[jnode].tag);
@@ -317,11 +317,11 @@ int __fastcall TFormSivuTuloste::LueValinnat(wchar_t *MuotFile)
 	delete infile;
 	if (depth) {
 		er = 1;
-		swprintf(msg, L"XML-tiedosto %s päättyi rivillä %d tasolla %d", MuotFile, rv, depth);
+		swprintf(msg, L"XML-tiedosto %s pÃ¤Ã¤ttyi rivillÃ¤ %d tasolla %d", MuotFile, rv, depth);
 		}
 	if (er) {
 		if (!msg[0]) {
-			swprintf(msg, L"Tiedostossa %s virhe rivillä %d tai aikaisemmin", MuotFile, rv);
+			swprintf(msg, L"Tiedostossa %s virhe rivillÃ¤ %d tai aikaisemmin", MuotFile, rv);
 			}
 		writeerror_w(msg, 0, true);
 		}
@@ -381,7 +381,7 @@ void __fastcall TFormSivuTuloste::NaytaValinnat(void)
 void __fastcall TFormSivuTuloste::FormCreate(TObject *Sender)
 {
 	SG1->ColWidths[0] = 60 * Screen->PixelsPerInch / 96;
-	SG1->Cells[0][0] = L"Kenttä";
+	SG1->Cells[0][0] = L"KenttÃ¤";
 	SG1->Cells[1][0] = L"X-pos";
 	SG1->Cells[2][0] = L"Y-pos";
 	SG1->Cells[3][0] = L"Pituus";
@@ -391,7 +391,7 @@ void __fastcall TFormSivuTuloste::FormCreate(TObject *Sender)
 	NaytaValinnat();
 	CBJatkuva->Checked = lisaToimetOn;
 	CBValinta->Clear();
-	CBValinta->Items->Add(L"Kaikki läsnäolevat");
+	CBValinta->Items->Add(L"Kaikki lÃ¤snÃ¤olevat");
 	CBValinta->Items->Add(L"Oheinen numero");
 	for (int srj = 0; srj < sarjaluku+nsarjayhd; srj++) {
 		CBValinta->Items->Add(Sarjat[srj].sarjanimi);

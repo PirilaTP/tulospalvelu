@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -388,7 +388,7 @@ void __fastcall TFormASakot::FormCreate(TObject *Sender)
 void __fastcall TFormASakot::FormShow(TObject *Sender)
 {
 	if (wcswcind(kilpparam.kilplaji, L"NP") >= 0)
-		FormASakot->Caption = L"Sakkojen ja pisteiden syˆttˆ";
+		FormASakot->Caption = L"Sakkojen ja pisteiden sy√∂tt√∂";
 }
 //---------------------------------------------------------------------------
 

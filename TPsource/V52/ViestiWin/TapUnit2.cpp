@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -456,7 +456,7 @@ void __fastcall TTapForm::Muumerkkikoko1Click(TObject *Sender)
 	int fnt;
 
 	fnt = IkkParam.FontSize;
-	inputint_prompt(&fnt, L"Valitse koko pisteinä", &ch, this);
+	inputint_prompt(&fnt, L"Valitse koko pisteinÃ¤", &ch, this);
 	if (ch == ESC)
 		return;
 	IkkParam.FontSize = fnt;
@@ -509,11 +509,11 @@ void __fastcall TTapForm::FormCreate(TObject *Sender)
 	applyParams();
 	PisteVal->Clear();
 	if (kierrokset)
-		PisteVal->Items->Add("Yhteensä");
+		PisteVal->Items->Add("YhteensÃ¤");
 	PisteVal->Items->Add("Kaikki");
 	PisteVal->Items->Add("Maali");
 	for (int i = 1; i <= kilpparam.maxvaluku; i++) {
-		PisteVal->Items->Add(AnsiString(i)+". väliaika");
+		PisteVal->Items->Add(AnsiString(i)+". vÃ¤liaika");
 		}
 	PisteVal->ItemIndex = 0;
 	Valittu = 0;

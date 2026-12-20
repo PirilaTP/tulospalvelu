@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -551,7 +551,7 @@ void __fastcall TFormExport::Button1Click(TObject *Sender)
 		if (!FormMySQL)
 			FormMySQL = new TFormMySQL(FormMain);
 		if (!FormMySQL->SQLConnection1->Connected) {
-			Application->MessageBoxW(L"Tiedonsiirto käynnistyy, kun SQL-määritysikkuna suljetaan", L"", MB_OK);
+			Application->MessageBoxW(L"Tiedonsiirto kÃ¤ynnistyy, kun SQL-mÃ¤Ã¤ritysikkuna suljetaan", L"", MB_OK);
 			FormMySQL->ShowModal();
 			}
 		if (FormMySQL->SQLConnection1->Connected) {

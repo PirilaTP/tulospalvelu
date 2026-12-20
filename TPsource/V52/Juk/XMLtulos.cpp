@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -329,13 +329,13 @@ void xmltulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 			if (tulprm->language > 0)
 				wcscpy(as, L"DidNotFinish");
 			else
-				wcscpy(as, L"Keskeytt‰nyt");
+				wcscpy(as, L"Keskeytt√§nyt");
 			for (os = os_ala; os <= os_yla; os++) {
 				if (kilp.Tark(os, 1) == L'H') {
 					if (tulprm->language > 0)
 						wcscpy(as, L"Disqualified");
 					else
-						wcscpy(as, L"Hyl‰tty");
+						wcscpy(as, L"Hyl√§tty");
 					break;
 					}
 				}
@@ -433,7 +433,7 @@ void xmltulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 							if (tulprm->language > 0)
 								wcscpy(as, L"DQ");
 							else
-								wcscpy(as, L"Hyl‰tty");
+								wcscpy(as, L"Hyl√§tty");
 							break;
 						case L'K':
 							if (tulprm->language > 0)

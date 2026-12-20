@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -77,7 +77,7 @@ void __fastcall TFormLisaTietue::Button1Click(TObject *Sender)
 				kno = bdg2kno(bdg);
 			ip = getEmitJarr(kno, NULL);
 			if (ip < 0) {
-				Application->MessageBoxW(L"Aiempaa tietuetta ei lˆydy", L"Virhe", MB_OK);
+				Application->MessageBoxW(L"Aiempaa tietuetta ei l√∂ydy", L"Virhe", MB_OK);
 				return;
 				}
 			em.get(ip);
@@ -94,7 +94,7 @@ void __fastcall TFormLisaTietue::Button1Click(TObject *Sender)
 					}
 				}
 			if (getEmitJarr(bdg2kno(em.badge), NULL) >= 0) {
-				Application->MessageBoxW(L"Uutta emit-koodia vastaava tietue jo olemassa. Lis‰ys peruttu.", L"Este", MB_OK);
+				Application->MessageBoxW(L"Uutta emit-koodia vastaava tietue jo olemassa. Lis√§ys peruttu.", L"Este", MB_OK);
 				return;
 				}
 			em.kilpno = 0;

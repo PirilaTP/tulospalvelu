@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -58,7 +58,7 @@ void __fastcall TFormAikakorjaus::FormShow(TObject *Sender)
 #ifndef MAXOSUUSLUKU
 	else if (lajatfl) {
 		CBJono->Items->Add(L"Aika");
-		CBJono->Items->Add(L"L‰htˆ");
+		CBJono->Items->Add(L"L√§ht√∂");
 		}
 #endif
 	else {
