@@ -97,6 +97,10 @@ SI10/SI11:n leimalohkojen määrä (1–4) luetaan lohkon 0 tavusta 22 (leimamä
   sellaisenaan, koska PTD on jo ratkaissut aamun ja illan ja kutsujat käyttävät kellonaikaa
   modulo 24 h. Aiemmin +12 h lisättiin aina, ja puolenyön jälkeinen leima 00:02:11 näkyi
   muodossa 12:02:11 (korjaus 19.12.2026, yksikkötesti oikealla kortilla 579671).
+- Tyhjä leimapaikka on koodi 0 ja aika 0 yhdessä. Aika 0 yksin on oikea aika: 00:00:00 (SI5: 12:00:00).
+  `tulkExtLeimat`, SI5-haara ja `siEmitLeimat` pitivät aiemmin pelkkää aikaa 0 tyhjänä, jolloin
+  tasan sekunnilla 00:00:00 tehty leima jäi ilman puolenyön korjausta ja nollahetken valintaa ja sen
+  väliaika oli väärin (rekisterin havainto H-181, korjaus 20.12.2026; ketjutesti `TulkSITest.cpp`).
 - SI5:n aamu/ilta-valinta tehdään lukuhetken perusteella (`tulkSI5Puolipaiva`);
   leimasimen kello saa olla enintään tunnin PC:n edellä.
 - Tyhjä aika on 0xEEEE (61166) tai tavu 0xEE; ne muutetaan arvoksi `TMAALI0`.
@@ -205,7 +209,7 @@ Puhtaat moduulit testataan doctest-kehyksellä (`Tests/`, ks. `Tests/README.md`)
 
 | Testi | Kohde |
 |---|---|
-| `TulkSITest.cpp` | `tulkSI`, `siEmitLeimat`, `siEnnakko`, `siLuku*`, badge-askel, toistuvat leimat, puolenyön ylitys (kortit 579671 ja 229401) |
+| `TulkSITest.cpp` | `tulkSI`, `siEmitLeimat`, `siEnnakko`, `siLuku*`, badge-askel, toistuvat leimat, puolenyön ylitys (kortit 579671 ja 229401); ketjutesti kortti - leimat - ennakko - väliaika kaikilla korttityypeillä tunnetuista ajoista, kaksi oikeaa korttia (1009090, 2170603), leima 00:00:00 |
 | `SID3PunchTest.cpp` | D3-purku, kehyksen haku, kaksoisleimat |
 | `SICenterJsonTest.cpp` | JSON-jäsennys, `siResolvePunch`, `siAikaSaaTallentaa`, `siPunchPolku` |
 | `EmitBadgeTest.cpp` | badge-numeron yhdistäminen |

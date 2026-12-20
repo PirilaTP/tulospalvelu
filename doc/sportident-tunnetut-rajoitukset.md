@@ -21,6 +21,13 @@ ei ole korjattu; ne on kirjattu tähän, jotta ne eivät huku.
   SI-sanomille.
 - **Tekemättä:** kokeile tarkistus oikealla asemalla (kortti pois kesken luennan, kaksi
   korttia peräkkäin, kaikki korttityypit) ja harkitse CRC-tarkistusta D3-sanomille.
+- **Ei lähtö- eikä nollausleimaa:** jos kortilla ei ole lähtöleimaa eikä tarkistus- tai nollausleimaa,
+  nollahetki on kortin ensimmäinen leima. Ennakko eli kilpailijan lähtöaika suhteessa nollahetkeen
+  rajataan välille -3 h ... +12 h (sama laskenta kuin Emit-kortilla, `haeennakko`). Jos lähtöaika on
+  yli 3 h ennen ensimmäistä leimaa, ennakoksi tulee 0 ja väliajat ovat aikaa ensimmäisestä leimasta,
+  ei lähdöstä; mitään ilmoitusta ei näytetä. Yksikkötesti kattaa lähtöajat 3 h sisällä; oikealla
+  kortilla ei ole kokeiltu. Ensimmäisen rastin leima tasan 00:00:00 on tässä tapauksessa nollahetki;
+  HK:n ja releen rata hyväksyy sen (koodin luku, ei ajettu).
 - **Kortilla ei maalileimaa:** jos radan maali on viimeinen rasti (`maalilaji` > 1), viimeinen
   rasti toimii maalina. Tulos ja maaliaika lasketaan sen leimasta, eikä rastia viedä IOF XML 3.0
   -tiedoston `SplitTime`-elementiksi (`Hk/HkXml_IOF30.cpp`). Tulosjärjestelmä, joka odottaa
