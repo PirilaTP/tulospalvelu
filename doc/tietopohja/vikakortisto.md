@@ -313,7 +313,7 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `f899080`.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `87bb422`.
 - Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` d5ba58d9f40a; `riskiarvio.csv` d00db7da2d3c; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 6639d04dd02e; `korjauskokonaisuudet.csv` 8d6b4ac23ff2.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
@@ -961,7 +961,7 @@ ovat oikein molemmilla kääntäjillä. OP-9 koskee kokonaisuuden muita osia (H-
 | Juurisyy | JS-15 Kaksi kääntäjää ilman siirrettävyyskäytäntöä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
-| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (avoin) |
+| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
@@ -1139,7 +1139,7 @@ objektivertailu. Hyväksymiskriteeri: käyttöliittymän tekstit ovat oikein mol
 | Juurisyy | JS-15 Kaksi kääntäjää ilman siirrettävyyskäytäntöä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
-| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (avoin) |
+| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | Q7 (ratkaistu) |
 | Liittyvät havainnot | - |
@@ -14632,7 +14632,7 @@ kokonaisuutta; aineisto ei kytke niitä H-080:een.
 | Ohjelmat | HkKisaWin ViestiWin (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Tp/TpApu.cpp:98-123`; `cbHk/UnitAjanotto.cpp:523`, `:627`; `Hk/HkAjat.cpp:494-496`; `Juk/vajat.cpp:471` |
@@ -14797,7 +14797,7 @@ OP-9 (1) odotetaan päätöstä ennen kuin korjaustapa voidaan valita.
 | Ohjelmat | HkKisaWin HkMaali (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | Q60 (omistajan_paatos) |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkIV.cpp:1663-1673`; `Hk/HkInit.cpp:796-803`; `RADStudio10/HkKisaWin.cbproj:181` |
@@ -33315,7 +33315,7 @@ toimenpidettä. Kokonaisuuden testit ovat objektivertailu ja merkkijonojen tavuv
 | Juurisyy | JS-15 Kaksi kääntäjää ilman siirrettävyyskäytäntöä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
-| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (avoin) |
+| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
@@ -34183,7 +34183,7 @@ T-016:lle; OP-15 ja OP-9 koskevat kokonaisuutta.
 | Ohjelmat | HkKisaWin ViestiWin (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `include/tputil.h:27-29`; `tputilv2/AIKATOSH.cpp:20`; `RADStudio10/HkKisaWin.cbproj` |
@@ -34831,7 +34831,7 @@ odottavia osia ei ole kirjattu T-023:lle; OP-15 ja OP-9 koskevat kokonaisuutta.
 | Ohjelmat | HkKisaWin ViestiWin (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | Q62 (ratkaistu) |
 | Liittyvät havainnot | T-016 |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `include/tputil.h:27-29`; `cbHk/UnitEmitMuutokset.h:103`; `cbTp/UnitNappain.h:54`; `Hk/HkEnnTav.cpp`; `Hk/HkInit.cpp:141-211`; `Juk/VInit.cpp:116-423`; `tputilv2/upcasesc.cpp:28-32` |
@@ -34977,7 +34977,7 @@ kokonaisuutta, eivät erikseen T-025:tä.
 | Ohjelmat | HkKisaWin HkMaali (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | OP-18 Korjausjulkaisujen käytäntö (avoin) |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | Q57 (ratkaistu) |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Tp/TpApu.cpp:66-69`; `Hk/BuildNo.h:17`; `Hk/HkIV.cpp:4026`, `:4116`; `cbHk/WinHk.cpp:198`; `Hk/HkSrj.cpp:111-114` |
@@ -35176,7 +35176,7 @@ lisäämisen ilman päätöstä. Kokonaisuuden testit: merkkijonojen tavuvertail
 | Juurisyy | JS-15 Kaksi kääntäjää ilman siirrettävyyskäytäntöä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
-| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (avoin) |
+| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |

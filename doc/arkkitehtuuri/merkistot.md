@@ -3,7 +3,160 @@
 Polut ovat suhteessa hakemistoon `TPsource/V52/`.
 Paths are relative to `TPsource/V52/`.
 
-## Tilanne / Current state
+## Sääntö / The rule
+
+**Jokainen C- ja C++-lähdetiedosto (`.c`, `.cpp`, `.h`, `.hpp`) on UTF-8-muodossa ja alkaa
+BOMilla (tavut `EF BB BF`).** CI tarkistaa tämän jokaisesta muutoksesta
+(`.github/workflows/build.yml`, työ *Source encoding*), ja saman tarkistuksen voi ajaa itse
+repon juuresta:
+
+**Every C and C++ source file (`.c`, `.cpp`, `.h`, `.hpp`) is UTF-8 and starts with a BOM
+(bytes `EF BB BF`).** CI checks this on every change (`.github/workflows/build.yml`, job
+*Source encoding*), and the same check can be run from the repository root:
+
+```
+python -I doc/arkkitehtuuri/tyokalut/merkistot.py tarkista
+```
+
+Sääntö tuli voimaan 2026-12-20 (omistajan päätös OP-15). Sitä ennen puussa oli sekaisin kolmea
+merkistöä; luku "Tilanne ennen muunnosta" kuvaa sen tilan ja syyn muutokseen.
+
+The rule took effect on 2026-12-20 (owner decision OP-15). Before that the tree mixed three
+encodings; the section "State before the conversion" describes that state and the reason for
+the change.
+
+### Miksi BOM / Why a BOM
+
+Sekä MSVC että klassinen `bcc32` lukevat BOMittoman tiedoston käännöskoneen ANSI-koodisivuna
+ja BOMillisen UTF-8:na (taulukko alla, mitattu erässä C-5). MSVC:n valitsin `/utf-8` ei auta,
+koska `bcc32`:ssa ei ole vastaavaa. BOM on siis ainoa UTF-8-muoto, jonka molemmat kääntäjät
+lukevat oikein, ja BOMillinen tiedosto kääntyy samoiksi tavuiksi kuin cp1252-tiedosto.
+
+Both MSVC and classic `bcc32` read a file without a BOM as the build machine's ANSI code page
+and a file with a BOM as UTF-8 (table below, measured in batch C-5). The MSVC switch `/utf-8`
+does not help because `bcc32` has no equivalent. The BOM is therefore the only form of UTF-8
+that both compilers read correctly, and a file with a BOM compiles to the same bytes as the
+cp1252 file did.
+
+### Muokkaussäännöt / Editing rules
+
+1. **Älä poista BOMia äläkä vaihda merkistöä.** Uusi lähdetiedosto tallennetaan UTF-8:na
+   BOMilla. `.editorconfig` asettaa tämän editoreille, jotka sitä tukevat (Visual Studio;
+   VS Code EditorConfig-laajennuksella). Muuten: Visual Studiossa *Save with Encoding* →
+   *Unicode (UTF-8 with signature)*, VS Codessa *UTF-8 with BOM*, C++Builderin editorissa
+   pikavalikon *File Format* → *UTF8*.
+2. **Älä muuta rivinvaihtoja.** Tiedostoissa on edelleen sekaisin CRLF:ää ja LF:ää.
+   `git diff --stat` ei saa näyttää koko tiedoston muuttuneen.
+3. **Kapeassa merkkijonossa (`"..."`, `'...'`) saa olla vain cp1252:n merkkejä.** Kääntäjä
+   muuntaa kapean merkkijonon käännöskoneen ANSI-koodisivulle; muut merkit korvautuvat.
+   Leveässä merkkijonossa (`L"..."`) käy mikä tahansa merkki.
+4. **Tavu, joka ei ole tekstiä, kirjoitetaan escape-jaksona.** DOS-koodisivun (cp437/cp850)
+   merkit näppäin- ja lajittelutaulukoissa ja vanhoissa konsoliteksteissä ovat muodossa
+   `'\x8F'`. Älä muuta niitä kirjaimiksi: arvo on tavu, ei merkki.
+5. **Skriptit.** PowerShell 5.1:n `Set-Content` ja `Out-File` pudottavat BOMin tai vaihtavat
+   merkistön; älä käytä niitä lähdekoodiin. Python lukee lähteet koodauksella `utf-8-sig`.
+6. **Kommentit** kirjoitetaan englanniksi (`CONTRIBUTING.md`); Pekka Pirilän alkuperäisiä
+   kommentteja ei käännetä eikä kirjoiteta uudelleen.
+
+1. **Do not remove the BOM or change the encoding.** Save a new source file as UTF-8 with a
+   BOM. `.editorconfig` sets this for editors that support it (Visual Studio; VS Code with the
+   EditorConfig extension). Otherwise: Visual Studio *Save with Encoding* → *Unicode (UTF-8
+   with signature)*, VS Code *UTF-8 with BOM*, the C++Builder editor context menu *File
+   Format* → *UTF8*.
+2. **Do not change line endings.** Files still mix CRLF and LF. `git diff --stat` must not
+   show the whole file as changed.
+3. **A narrow literal (`"..."`, `'...'`) may hold only cp1252 characters.** The compiler
+   converts a narrow literal to the build machine's ANSI code page; other characters are
+   replaced. A wide literal (`L"..."`) may hold any character.
+4. **A byte that is not text is written as an escape sequence.** The DOS code page
+   (cp437/cp850) characters in the keyboard and sort tables and in old console texts are
+   written as `'\x8F'`. Do not turn them into letters: the value is a byte, not a character.
+5. **Scripts.** PowerShell 5.1 `Set-Content` and `Out-File` drop the BOM or change the
+   encoding; do not use them on source. Python reads sources with the `utf-8-sig` codec.
+6. **Comments** are written in English (`CONTRIBUTING.md`); Pekka Pirilä's original comments
+   are not translated or rewritten.
+
+### Mitä tarkistus hylkää / What the check rejects
+
+`merkistot.py tarkista` hylkää tiedoston, jos siinä ei ole BOMia, se ei ole kelvollista
+UTF-8:aa, siinä on U+FFFD-merkki (väärän muunnoksen tuhoama teksti), kahteen kertaan koodattua
+tekstiä (`Ã¤`), C1-ohjausmerkki U+0080–U+009F (kirjoita escape-jaksona) tai kapeassa
+merkkijonossa merkki, jota cp1252:ssa ei ole. Työkalun testit: `tyokalut/test_merkistot.py`.
+
+`merkistot.py tarkista` rejects a file that has no BOM, is not valid UTF-8, contains U+FFFD
+(text destroyed by a wrong conversion), double-encoded text (`Ã¤`), a C1 control character
+U+0080–U+009F (write it as an escape sequence) or, in a narrow literal, a character that
+cp1252 does not have. Tests of the tool: `tyokalut/test_merkistot.py`.
+
+### Poikkeukset / Exceptions
+
+| Tiedosto / File | Syy / Reason |
+|---|---|
+| `Tests/doctest.h` | Kolmannen osapuolen tiedosto, pidetään julkaisun mukaisena / third party, kept as released |
+| `cbTp/UnitRadat.h`, `cbHk/TulostusUnit2.h`, `ViestiWin/TulostusUnit2.h` | Edelleen cp1252. Julkaistun VCL-kentän nimessä on ääkkösiä (`Lähtö`, `Sisältö`), ja lomakkeen lataus sitoo kentän nimen perusteella. Muunnetaan, kun on todennettu, että `bcc32` muodostaa BOMillisesta tiedostosta saman tunnisteen. / Still cp1252. A published VCL field name has non-ASCII letters and the form loader binds it by name. To be converted once it is verified that `bcc32` builds the same identifier from a file with a BOM. |
+
+Poikkeukset ovat työkalussa (`EXCLUDED`, `LEGACY_CP1252`). Näitä kolmea otsikkotiedostoa
+muokataan cp1252:na.
+
+The exceptions are listed in the tool (`EXCLUDED`, `LEGACY_CP1252`). Edit these three headers
+as cp1252.
+
+### Ennen muunnosta tehdyn haaran päivitys / Updating a branch made before the conversion
+
+Tavallinen `git merge main` tuottaa turhia ristiriitoja jokaiseen kohtaan, jossa haara on
+muokannut riviä uudelleenkoodatun rivin vieressä. Käytä yhdistämisajuria: se muuntaa tiedoston
+kaikki kolme versiota (yhteinen kanta, haara, `main`) ennen kolmisuuntaista yhdistämistä, jolloin
+jäljelle jäävät vain todelliset ristiriidat. Aja haarassa repon juuresta:
+
+A plain `git merge main` produces needless conflicts wherever the branch edited a line next to
+a re-encoded one. Use the merge driver: it converts all three versions of a file (common base,
+branch, `main`) before the three-way merge, so only real conflicts remain. Run on the branch
+from the repository root:
+
+```
+git fetch origin
+git show origin/main:doc/arkkitehtuuri/tyokalut/merkistot.py > .git/merkistot.py
+git config merge.merkistot.driver "python -I .git/merkistot.py yhdista %O %A %B %P"
+echo "TPsource/V52/** merge=merkistot" >> .git/info/attributes
+git merge origin/main
+```
+
+Ratkaise jäljelle jääneet ristiriidat tavalliseen tapaan. Muunna sitten tiedostot, jotka haara
+on itse lisännyt, ja tarkista tulos ennen yhdistämiscommitia:
+
+Resolve the remaining conflicts as usual. Then convert the files that the branch itself added
+and check the result before the merge commit:
+
+```
+python -I doc/arkkitehtuuri/tyokalut/merkistot.py escapet --kirjoita
+python -I doc/arkkitehtuuri/tyokalut/merkistot.py muunna --kirjoita
+python -I doc/arkkitehtuuri/tyokalut/merkistot.py tarkista
+```
+
+Sama ajuri toimii myös `git rebase`- ja `git cherry-pick` -komennoissa. Erillisessä työpuussa
+(`git worktree`) korvaa `.git` komennon `git rev-parse --git-common-dir` tulosteella. Älä aja
+`muunna`-komentoa haarassa ennen yhdistämistä: silloin molemmat puolet ovat muuttaneet samoja
+rivejä ja ristiriitoja tulee enemmän.
+
+The same driver also works with `git rebase` and `git cherry-pick`. In a linked worktree
+(`git worktree`) replace `.git` with the output of `git rev-parse --git-common-dir`. Do not run
+`muunna` on the branch before merging: both sides would then have changed the same lines and
+there would be more conflicts.
+
+Kokeiltu kuudella avoimella haaralla 2026-12-20: ajurilla ristiriitoja jäi yhtä monta kuin
+haaralla oli ennestään `main`ia vasten (lähdetiedostoissa ei yhtään muunnoksen aiheuttamaa);
+ilman ajuria enimmillään 18 lisää.
+
+Tried on six open branches on 2026-12-20: with the driver as many conflicts remained as the
+branch already had against `main` (none caused by the conversion in source files); without it
+up to 18 more.
+
+## Tilanne ennen muunnosta / State before the conversion
+
+*Tämä luku ja kaksi seuraavaa kuvaavat auditoinnin aikaista tilaa (marraskuu 2026, revisio
+`f7fe553`). Ne on säilytetty, koska ne perustelevat säännön. / This section and the next two
+describe the state at audit time (November 2026, revision `f7fe553`). They are kept because
+they give the reasons for the rule.*
 
 631 lähdetiedostosta 275 on pelkkää ASCII:ta, 204 Windows-1252:ta (cp1252), 148
 UTF-8:aa ilman BOMia, 2 UTF-8:aa BOMin kanssa ja 2 sekoitettuja
@@ -117,41 +270,59 @@ texts are in commit `50db2f8`. The same files also have commented-out text with
 U+FFFD (about 37 lines in total). The defect is recorded separately:
 `issue-drafts/04`.
 
-## Turvallinen muokkausmenettely / Safe editing procedure
+## Muunnos 2026-12-20 / The conversion of 2026-12-20
 
-Säännöt kaikille lähdekoodimuutoksille:
+Muunnos tehtiin työkalulla `tyokalut/merkistot.py` kolmessa vaiheessa, kukin omana
+commitinaan:
 
-1. **Uudet kommentit vain ASCII-merkein ja englanniksi.** Silloin kommentti on
-   oikein kaikissa merkistöissä ja editoreissa.
-2. **Älä muuta tiedoston merkistöä.** Muokkaa tavuina: lue ja kirjoita samalla
-   merkistöllä, jolla tiedosto on (tarkista `inventaario.py`:n tuloksesta).
-   PowerShell 5.1:n `Set-Content` ja `Out-File` vaihtavat merkistön; älä käytä
-   niitä lähdekoodiin.
-3. **Älä lisää BOMia äläkä poista sitä.**
-4. **Älä muuta rivinvaihtoja.** Tiedostoissa on sekaisin CRLF:ää ja LF:ää.
-5. **Älä koske merkkijonoihin ja merkkivakioihin** kommentointimuutoksissa.
-6. **Editorit:** VS Codessa aseta `"files.encoding": "windows1252"` ja
-   `"files.autoGuessEncoding": true` (paikallisesti, ei repoon). C++Builderissa
-   rivinvaihtoasetus "Preserve".
+1. **Escape-jaksot** (`escapet`): 14 tiedostossa oli merkkijonoissa DOS-koodisivun tavuja
+   0x80–0x9F, joista viittä (81, 8D, 8F, 90, 9D) ei ole cp1252:ssa lainkaan. Ne kirjoitettiin
+   muotoon `\xNN`; tiedostot pysyivät cp1252:na ja käännetty tavu samana. Lisäksi
+   `tputilv2/drawlines.cpp`:n kaksi viivanpiirtomerkkijonoa käsin.
+2. **Muunnos** (`muunna`): 654 tiedostoa. 308 ASCII- ja 148 UTF-8-tiedostoon lisättiin vain
+   BOM; 198 cp1252- tai sekatiedostoa koodattiin uudelleen (3874 riviä). Kommenttien
+   DOS-kirjaimet (35 riviä, esim. `lis<84>ys`) luettiin kirjaimina (`lisäys`).
+3. **H-004:n tekstit** palautettiin revisiosta `50db2f8` (37 riviä tiedostoissa `Hk/HkAjat.cpp`
+   ja `Juk/vajat.cpp`).
 
-Rules for all source changes:
+The conversion was done with `tyokalut/merkistot.py` in three steps, each its own commit:
 
-1. **New comments in ASCII and English only.** Such a comment is correct in every
-   encoding and editor.
-2. **Do not change a file's encoding.** Edit as bytes: read and write in the
-   file's own encoding (check the output of `inventaario.py`). PowerShell 5.1
-   `Set-Content` and `Out-File` change the encoding; do not use them on source.
-3. **Do not add or remove a BOM.**
-4. **Do not change line endings.** Files mix CRLF and LF.
-5. **Do not touch string literals or character constants** in commenting changes.
-6. **Editors:** in VS Code set `"files.encoding": "windows1252"` and
-   `"files.autoGuessEncoding": true` (locally, not in the repo). In C++Builder set
-   line endings to "Preserve".
+1. **Escape sequences** (`escapet`): 14 files had DOS code page bytes 0x80–0x9F in literals,
+   five of which (81, 8D, 8F, 90, 9D) do not exist in cp1252 at all. They were written as
+   `\xNN`; the files stayed cp1252 and the compiled byte the same. In addition the two
+   box-drawing strings of `tputilv2/drawlines.cpp` by hand.
+2. **Conversion** (`muunna`): 654 files. 308 ASCII and 148 UTF-8 files only got the BOM; 198
+   cp1252 or mixed files were re-encoded (3874 lines). DOS letters in comments (35 lines, e.g.
+   `lis<84>ys`) were read as letters (`lisäys`).
+3. **The H-004 texts** were restored from revision `50db2f8` (37 lines in `Hk/HkAjat.cpp` and
+   `Juk/vajat.cpp`).
+
+Käännettyyn koodiin muunnoksen pitää vaikuttaa vain H-005:n 36 merkkijonossa (29
+`Tp/TpLaitteet.cpp`, 4 `Juk/vajat.cpp`, 3 `Hk/HkAjat.cpp`), jotka kääntyvät nyt oikein.
+Muunnoksen yhteydessä todennettiin tavutasolla, että kommenttien ulkopuolinen sisältö koodautuu
+takaisin alkuperäisiksi cp1252-tavuiksi. Objektivertailu (seuraava luku) kuuluu tehdä
+molemmilla kääntäjillä.
+
+The conversion should affect compiled code only in the 36 literals of H-005 (29 in
+`Tp/TpLaitteet.cpp`, 4 in `Juk/vajat.cpp`, 3 in `Hk/HkAjat.cpp`), which now compile correctly.
+At conversion time it was verified at byte level that everything outside comments encodes back
+to the original cp1252 bytes. The object comparison (next section) is to be done with both
+compilers.
+
+Avoimeksi jäi / left open:
+
+- Ruotsinkielisissä leveissä merkkijonoissa on DOS-tavuja, jotka näkyvät väärin (esim.
+  `HkConsole/HkCons2.cpp:216` `M†l`, `Juk/VIv.cpp:2724` `M\x8FL`; tarkoitus `Mål`, `MÅL`).
+  Käytös on ennallaan; korjaus on erillinen muutos. / Swedish wide literals contain DOS bytes
+  that display wrong; behaviour unchanged, the fix is a separate change.
+- Kapea suoritusmerkistö riippuu edelleen käännöskoneen ANSI-koodisivusta (T-027). / The narrow
+  execution character set still depends on the build machine's ANSI code page (T-027).
+- Rivinvaihtojen yhtenäistäminen. / Unifying line endings.
 
 ## Todennus: muuttiko muutos koodia? / Verification: did a change alter code?
 
-Kommentointimuutoksen pitää jättää käännetty koodi ennalleen. Se voidaan todistaa
-MSVC:llä:
+Kommentointi- tai merkistömuutoksen pitää jättää käännetty koodi ennalleen. Se voidaan
+todistaa MSVC:llä:
 
 1. Käännä muutosta edeltävä versio: ympäristömuuttuja `CL=/Brepro` ja MSBuild-
    parametri `/p:DebugInformationFormat=None`. Kopioi `.obj`-tiedostot talteen.
@@ -161,8 +332,8 @@ MSVC:llä:
    lähdetiedoston tarkistussumma ja polkuja. Koodi-, data-, relokaatio- ja
    symbolitietojen pitää olla identtiset.
 
-A commenting change must leave the compiled code unchanged. This can be proved
-with MSVC:
+A commenting or encoding change must leave the compiled code unchanged. This can be
+proved with MSVC:
 
 1. Build the version before the change with the environment variable `CL=/Brepro`
    and the MSBuild parameter `/p:DebugInformationFormat=None`. Save the `.obj`

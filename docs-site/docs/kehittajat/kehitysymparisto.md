@@ -38,9 +38,12 @@ uudelleenkäynnistys.
 
 ## Lähdekoodin merkistöt
 
-Tärkein yksittäinen sääntö: **älä muuta tiedoston merkistöä, BOMia tai rivinvaihtoja**. Tiedostot
-ovat cp1252-, UTF-8- tai ASCII-muotoisia, ja MSVC ja `bcc32` tulkitsevat BOMittoman UTF-8:n eri
-tavoin. Editorin automaattinen muunnos rikkoo käyttöliittymän ääkköset. Lue
+Tärkein yksittäinen sääntö: **lähdetiedostot ovat UTF-8-muodossa ja alkavat BOMilla; älä poista
+BOMia äläkä muuta merkistöä tai rivinvaihtoja**. MSVC ja `bcc32` lukevat BOMittoman tiedoston
+käännöskoneen ANSI-koodisivuna, jolloin käyttöliittymän ääkköset rikkoutuvat. Tallenna uusi
+lähdetiedosto UTF-8:na BOMilla (repon `.editorconfig` tekee tämän Visual Studiossa). CI:n työ
+*Source encoding* tarkistaa säännön, ja saman voi ajaa itse:
+`python -I doc/arkkitehtuuri/tyokalut/merkistot.py tarkista`. Lue
 [Merkistöt](arkkitehtuuri/merkistot.md) ja [Kääntäjäerot](arkkitehtuuri/kaantajaerot.md).
 
 ## Käännösvalitsimet ja asetukset
@@ -51,8 +54,8 @@ tulkinta: [Asetukset ja käännösvalitsimet](arkkitehtuuri/ominaisuusvalitsimet
 
 ## CI ja julkaisut
 
-`.github/workflows/build.yml` kääntää konsoliohjelmat GitHubin Windows-koneella ja GUI-ohjelmat
-omalla Windows-ajokoneella. Tagi `v*` käynnistää julkaisun (`release.yml`). Dokumentaatiosivusto
+`.github/workflows/build.yml` tarkistaa lähdetiedostojen merkistön ja kääntää konsoliohjelmat
+GitHubin Windows-koneella ja GUI-ohjelmat omalla Windows-ajokoneella. Tagi `v*` käynnistää julkaisun (`release.yml`). Dokumentaatiosivusto
 rakennetaan erillisellä työnkululla `docs.yml`, joka ei käännä eikä julkaise ohjelmia.
 
 ## Dokumentaatiosivusto paikallisesti
