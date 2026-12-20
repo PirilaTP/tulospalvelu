@@ -2721,7 +2721,7 @@ void initajat(int ino, int vaihda)
 			wselectopt(L"AJANOTTOTOIMINNON KƒYNNISTYS - Luetaanko aiemmat "
 			   L"tiedot levylt‰ (K/E)", L"KE", &ch);
 #else
-			wselectopt(L"STARTEN AV FUNKTIONEN MèL - Skall tidigare data  "
+			wselectopt(L"STARTEN AV FUNKTIONEN M\x8FL - Skall tidigare data  "
 			   L"l‰sas frÂn fil (J/E)", L"JE", &ch);
 			wtransl(L"J", L"K", &ch);
 #endif

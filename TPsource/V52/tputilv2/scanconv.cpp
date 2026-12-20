@@ -22,41 +22,41 @@ char *scanconv(char *line0)
       switch (*line) {
          case '\x5b':
          case '\xc4':
-            *line = '';
+            *line = '\x8E';
             break;
          case '\x5c':
          case '\xd6':
-            *line = '™';
+            *line = '\x99';
             break;
          case '\x5d':
          case '\xc5':
-            *line = '';
+            *line = '\x8F';
             break;
          case '\x5e':
          case '\xdc':
-            *line = 'š';
+            *line = '\x9A';
             break;
          case '\xc9':
-            *line = '';
+            *line = '\x90';
             break;
          case '\x7b':
          case '\xe4':
-            *line = '„';
+            *line = '\x84';
             break;
          case '\x7c':
          case '\xf6':
-            *line = '”';
+            *line = '\x94';
             break;
          case '\x7d':
          case '\xe5':
-            *line = '†';
+            *line = '\x86';
             break;
          case '\x7e':
          case '\xfc':
-            *line = '';
+            *line = '\x81';
             break;
          case '\xe9':
-            *line = '‚';
+            *line = '\x82';
             break;
          }
       }

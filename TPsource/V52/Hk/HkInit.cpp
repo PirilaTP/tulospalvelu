@@ -144,25 +144,25 @@ void merkisto(wchar_t merkit)
    switch (merkit) {
 	  case L'A' : utrlate['Ä'] = 91;
 				 utrlate['Ö'] = 92;
-				 utrlate[''] = 93;
+				 utrlate['\x8F'] = 93;
 				 utrlate['Ü'] = 94;
-				 utrlate[''] = L'E';
+				 utrlate['\x90'] = L'E';
 				 utrlate['ä'] = 123;
 				 utrlate['ö'] = 124;
 				 utrlate['å'] = 125;
-				 utrlate[''] = 126;
-				 utrlate['‚'] = L'e';
+				 utrlate['\x81'] = 126;
+				 utrlate['\x82'] = L'e';
 				 break;
 	  case L'R' : utrlate['Ä'] = 216;
 				 utrlate['Ö'] = 218;
-				 utrlate[''] = 208;
+				 utrlate['\x8F'] = 208;
 				 utrlate['Ü'] = 219;
-				 utrlate[''] = 220;
+				 utrlate['\x90'] = 220;
 				 utrlate['ä'] = 204;
 				 utrlate['ö'] = 206;
 				 utrlate['å'] = 212;
-				 utrlate[''] = 207;
-				 utrlate['‚'] = 197;
+				 utrlate['\x81'] = 207;
+				 utrlate['\x82'] = 197;
 #if defined(EMITLEIMAT)
 				 wcscpy(initfont_emrap+wcslen(initfont_emrap)-3, L"8U");
 				 initfont_emrap[0]--;
@@ -201,14 +201,14 @@ void merkisto(wchar_t merkit)
 	  case L'G' :                    // myös 'P' jatkuu
 				 utrlate['Ä'] = 196;
 				 utrlate['Ö'] = 214;
-				 utrlate[''] = 197;
+				 utrlate['\x8F'] = 197;
 				 utrlate['Ü'] = 220;
-				 utrlate[''] = 201;
+				 utrlate['\x90'] = 201;
 				 utrlate['ä'] = 228;
 				 utrlate['ö'] = 246;
 				 utrlate['å'] = 229;
-				 utrlate[''] = 252;
-				 utrlate['‚'] = 233;
+				 utrlate['\x81'] = 252;
+				 utrlate['\x82'] = 233;
 				 utrlate['_'] = 32;
 				 break;
 	  }
@@ -601,7 +601,7 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 						*p = L'ö';
 						break;
 					case 197 :
-						*p = L'';
+						*p = L'\x8F';
 						break;
 					case 229 :
 					case 213 :

@@ -1709,7 +1709,7 @@ int seuratulval_pohja(wchar_t *ss, int *ssrj, tulostusparamtp *tulostusparam)
 			L"YLK\x1B", ss);
 #else
 		wtransl(L"YLK", L"ELA", ss);
-		wselectopt(L"E)n, L)ista, A)lla föreningar,  <Esc> : ngra",
+		wselectopt(L"E)n, L)ista, A)lla föreningar,  <Esc> : \x8Fngra",
 			L"ELA\x1B", &ss);
 		wtransl(L"ELA", L"YLK", ss);
 #endif

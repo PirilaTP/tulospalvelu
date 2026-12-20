@@ -26,7 +26,7 @@ void khtostr(char kh, char *str)
 			strcpy(str, "Hyl.");
 		break;
 		case 'E' :
-			strcpy(str, "Ei l„ht.");
+			strcpy(str, "Ei l\x84ht.");
 		break;
 		case 'P' :
 			strcpy(str, "Poissa");

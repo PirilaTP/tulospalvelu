@@ -925,7 +925,7 @@ void TFormCfg::TulkitseTiedot(bool tyhjenna)
 					  *p = L'ö';
 					  break;
 				   case 197 :
-					  *p = L'';
+					  *p = L'\x8F';
 					  break;
 				   case 229 :
 					case 213 :

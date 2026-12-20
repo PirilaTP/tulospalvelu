@@ -299,7 +299,7 @@ void algetaulu(void)
    long t;
 
    if (!taulu_com && !udptaulu) {
-      writeerror("Tiedonsiirtoa ei m„„ritelty", 0);
+      writeerror("Tiedonsiirtoa ei m\x84\x84ritelty", 0);
       return;
       }
    clrscr();   
@@ -317,11 +317,11 @@ void algetaulu(void)
          sprintf(msg, "%d. taulu   ", k+1);
          vidspmsg(11+k, 1, 7, 0, msg);
          strcpy(st, AIKATOSTR(tkarki[tosuus[k]-1], t0));
-         sprintf(msg, "%d. osuus   K„rki: %8.8s", tosuus[k], st);
+         sprintf(msg, "%d. osuus   K\x84rki: %8.8s", tosuus[k], st);
          vidspmsg(11+k, 11, 7, 0, msg);
          }
       ch = nosuus + '0';
-      selectopt("Anna n„ytett„vien osuuksien lukum„„r„ (0 : Ei n„ytet„)  Esc: Poistu valinnoista", "012345\x1b", &ch);
+      selectopt("Anna n\x84ytett\x84vien osuuksien lukum\x84\x84r\x84 (0 : Ei n\x84ytet\x84)  Esc: Poistu valinnoista", "012345\x1b", &ch);
       if (ch == ESC) {
          break;
          }
@@ -339,15 +339,15 @@ void algetaulu(void)
 			lkmaikana[k] = 0;
 		 else {
 	         cv = lkmaikana[k] ? 'K' : 'E';
-		     selectopt("Kirjoitentaanko lukum„„r„ aikakent„„n (K/E)", "KE", &cv);
+		     selectopt("Kirjoitentaanko lukum\x84\x84r\x84 aikakent\x84\x84n (K/E)", "KE", &cv);
 			 lkmaikana[k] = cv == 'K';
 			 }
          if (!lkmaikana[k]) {
             cv = 'E';
-            selectopt("Muutetaanko osuuden k„rkiajan k„sittely„ (K/E)", "KE", &cv);
+            selectopt("Muutetaanko osuuden k\x84rkiajan k\x84sittely\x84 (K/E)", "KE", &cv);
             if (cv == 'K') {
                cv = ' ';
-               selectopt("K„rkiaika T)uloslaskennasta, N)yt, S)y”t„", "TNS", &cv);
+               selectopt("K\x84rkiaika T)uloslaskennasta, N)yt, S)y\x94t\x84", "TNS", &cv);
                clrln(ySize-3);
                t = tkarki[tosuus[k]-1];
                switch (cv) {
@@ -359,7 +359,7 @@ void algetaulu(void)
                   case 'N' :
                      t = t_time_l(biostime(0,0));
                   case 'S' :
-                     vidspmsg(ySize-3,0,7,0,"Vahvista tai sy”t„ aika, Esc: aikaa ei muuteta");
+                     vidspmsg(ySize-3,0,7,0,"Vahvista tai sy\x94t\x84 aika, Esc: aikaa ei muuteta");
                      inputaika_l(&t, t0, 8, 48, ySize-3, "\r\x1b", &ch);
                      if (ch == '\r')
                         tkarki[tosuus[k]-1] = t;

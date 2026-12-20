@@ -360,27 +360,27 @@ void merkisto(char merkit)
 
    for (i = 0; i < 256; i++) trlate[i] = i;
    switch (merkit) {
-      case 'A' : trlate['Ž'] = 91;
-                 trlate['™'] = 92;
-                 trlate[''] = 93;
-                 trlate['š'] = 94;
-                 trlate[''] = 'E';
-                 trlate['„'] = 123;
-                 trlate['”'] = 124;
-				 trlate['†'] = 125;
-				 trlate[''] = 126;
-                 trlate['‚'] = 'e';
+      case 'A' : trlate['\x8E'] = 91;
+                 trlate['\x99'] = 92;
+                 trlate['\x8F'] = 93;
+                 trlate['\x9A'] = 94;
+                 trlate['\x90'] = 'E';
+                 trlate['\x84'] = 123;
+                 trlate['\x94'] = 124;
+				 trlate['\x86'] = 125;
+				 trlate['\x81'] = 126;
+                 trlate['\x82'] = 'e';
                  break;
-      case 'R' : trlate['Ž'] = 216;
-                 trlate['™'] = 218;
-                 trlate[''] = 208;
-                 trlate['š'] = 219;
-                 trlate[''] = 220;
-                 trlate['„'] = 204;
-				 trlate['”'] = 206;
-                 trlate['†'] = 212;
-                 trlate[''] = 207;
-                 trlate['‚'] = 197;
+      case 'R' : trlate['\x8E'] = 216;
+                 trlate['\x99'] = 218;
+                 trlate['\x8F'] = 208;
+                 trlate['\x9A'] = 219;
+                 trlate['\x90'] = 220;
+                 trlate['\x84'] = 204;
+				 trlate['\x94'] = 206;
+                 trlate['\x86'] = 212;
+                 trlate['\x81'] = 207;
+                 trlate['\x82'] = 197;
                  break;
       case 'L' : if ((mf = fopen(merkfname, "rt")) != NULL) {
                     while (!feof(mf)) {
@@ -411,16 +411,16 @@ void merkisto(char merkit)
                  pscr = 1;
       case 'W' :                    // myös 'P' jatkuu
       case 'G' :
-                 trlate['Ž'] = 196;
-                 trlate['™'] = 214;
-                 trlate[''] = 197;
-                 trlate['š'] = 220;
-                 trlate[''] = 201;
-				 trlate['„'] = 228;
-				 trlate['”'] = 246;
-                 trlate['†'] = 229;
-				 trlate[''] = 252;
-                 trlate['‚'] = 233;
+                 trlate['\x8E'] = 196;
+                 trlate['\x99'] = 214;
+                 trlate['\x8F'] = 197;
+                 trlate['\x9A'] = 220;
+                 trlate['\x90'] = 201;
+				 trlate['\x84'] = 228;
+				 trlate['\x94'] = 246;
+                 trlate['\x86'] = 229;
+				 trlate['\x81'] = 252;
+                 trlate['\x82'] = 233;
 				 trlate['_'] = 32;
                  break;
       }

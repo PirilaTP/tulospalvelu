@@ -1067,7 +1067,7 @@ int teejarj(void)
    kilptietue vkilp,kilp;
    char ch, st[80], prs[100];
    char *ip;
-   char ppnimi[] = "Odjj`Ohqhkƒ";
+   char ppnimi[] = "Odjj`Ohqhk\x83";
    INT32 bdg;
    int ok = 1;
 

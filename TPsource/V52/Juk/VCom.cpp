@@ -598,7 +598,7 @@ static void tark_kilp(int cn)
 	  writeerror(
 		 "Okonsistent data mellan datorer",0);
 	  writeerror("Avsluta program, kopiera KILP.DAT"
-		 "fr†n den sändande dator till denna dator",0);
+		 "fr\x86n den sändande dator till denna dator",0);
 #endif // LANGSV_K
 	  }
    }
@@ -672,7 +672,7 @@ static void tark_osuus(int cn)
 	  writeerror(
 		 "Okonsistent data mellan datorer",0);
 	  writeerror("Avsluta program, kopiera KILP.DAT"
-		 "fr†n den sändande dator till denna dator",0);
+		 "fr\x86n den sändande dator till denna dator",0);
 #endif // LANGSV_K
 	  }
    }
@@ -714,7 +714,7 @@ static void tark_trk(int cn)
 	  writeerror(
 		 "Okonsistent data mellan datorer",0);
 	  writeerror("Avsluta program, kopiera KILP.DAT"
-		 "fr†n den sändande dator till denna dator",0);
+		 "fr\x86n den sändande dator till denna dator",0);
 #endif // LANGSV_K
 	  }
    }
@@ -752,7 +752,7 @@ static void tark_tls(int cn)
 	  writeerror(
 		 "Okonsistent data mellan datorer",0);
 	  writeerror("Avsluta program, kopiera KILP.DAT"
-		 "fr†n den sändande dator till denna dator",0);
+		 "fr\x86n den sändande dator till denna dator",0);
 #endif // LANGSV_K
 	  }
    }

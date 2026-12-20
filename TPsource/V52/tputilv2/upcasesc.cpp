@@ -25,11 +25,11 @@ char upcasesc(char ch)
    char c;
 
    switch(ch) {
-      case 130 :  return('');
-      case 132 :  return('');
-      case 148 :  return('™');
-      case 134 :  return('');
-      case 129 :  return('š');
+      case 130 :  return('\x90');
+      case 132 :  return('\x8E');
+      case 148 :  return('\x99');
+      case 134 :  return('\x8F');
+      case 129 :  return('\x9A');
    }
    i = ch;
    c = toupper(i);
