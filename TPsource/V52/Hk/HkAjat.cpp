@@ -101,14 +101,14 @@ __int64 datetime64(aikatp *tm)
 // INT tall_rivi(INT ino, aikatp *utm, aikatp *vtm, aikatp_ptr *uptr, INT kysy,
 //    INT kielto, INT pakota_lah)
 //
-//    ino      ajanottojonon numero (1 : l�ht�ajat, 0: muu)
+//    ino      ajanottojonon numero (1 : lähtöajat, 0: muu)
 //    utm      osoitin uuteen aikatietueeseen
 //    vtm      osoitin korvattavaan aikatietueeseen
-//    uptr     t�ss� palautetaan uusi osoitin aktiiviseen aikatietueeseen
-//    kysy     ilmoittaa, ett� on kysytt�v� vahvistusta. kysy == 1, jos
-//             tietoja sy�tet��n ko. tietokoneelta
+//    uptr     tässä palautetaan uusi osoitin aktiiviseen aikatietueeseen
+//    kysy     ilmoittaa, että on kysyttävä vahvistusta. kysy == 1, jos
+//             tietoja syötetään ko. tietokoneelta
 //    kielto   sen yhteyden numero, josta sanoma on tullut (kielto = 1 ... 3)
-//    pakota_lah  l�het� rivi, vaikka ei muutosta
+//    pakota_lah  lähetä rivi, vaikka ei muutosta
 //
 
 INT tall_rivi(INT ino, aikatp *utm, aikatp *vtm, INT *uptr, INT kysy,
@@ -156,11 +156,11 @@ INT tall_rivi(INT ino, aikatp *utm, aikatp *vtm, INT *uptr, INT kysy,
 		wkirjloki(line);
 	  }
 
-   // Seuraava lohko k�sitell��n, jos vanhoja tietoja poistetaan tai korvataan
+   // Seuraava lohko käsitellään, jos vanhoja tietoja poistetaan tai korvataan
 
    if (vtm && vtm->t != TMAALI0*AIKAJAK) {
 
-	  // Seuraavassa etsit��n korvattava rivi alkaen viimeisest�
+	  // Seuraavassa etsitään korvattava rivi alkaen viimeisestä
 	  it1 = datetime64(vtm);
 	  for (rtm = aikajono[ino]->rwtime-1; rtm >= 0 &&
 		 (it2 = datetime64(gettm(rtm, &tm, ino))) >= it1; rtm--) {
@@ -171,8 +171,8 @@ INT tall_rivi(INT ino, aikatp *utm, aikatp *vtm, INT *uptr, INT kysy,
 
 #ifdef _CONSOLE
 
-		  // T�ss� on l�ydetty tietue, jossa aika, kilpailija ja piste oikeat
-		  // Jos L'kysy' voimassa ja rivi vaihtuu kysyt��n vahvistusta
+		  // Tässä on löydetty tietue, jossa aika, kilpailija ja piste oikeat
+		  // Jos L'kysy' voimassa ja rivi vaihtuu kysytään vahvistusta
 
 				if (kysy && utm && utm->t != TMAALI0*AIKAJAK && (
 				  (
@@ -188,7 +188,7 @@ INT tall_rivi(INT ino, aikatp *utm, aikatp *vtm, INT *uptr, INT kysy,
 				  )
 			   ) {
 				ch = L' ';
-				wselectopt(L"Aika ei vastaa rivi� - vahvista tallennus (K/E)",
+				wselectopt(L"Aika ei vastaa riviä - vahvista tallennus (K/E)",
 					L"KE", &ch);
 				if (ch == L'E') {
 					if (loki)
@@ -211,7 +211,7 @@ INT tall_rivi(INT ino, aikatp *utm, aikatp *vtm, INT *uptr, INT kysy,
 			}
 		 }
 
-		// T�h�n tullaan, jos looppi on k�yty loppuun l�yt�m�tt� oikeaa rivi�
+		// Tähän tullaan, jos looppi on käyty loppuun löytämättä oikeaa riviä
 
 	  if (!kielto) {
 		 writeerror_w(L"Tallennus ei onnistu. Aikataulukkoon tullut mahdollisesti "
@@ -226,13 +226,13 @@ INT tall_rivi(INT ino, aikatp *utm, aikatp *vtm, INT *uptr, INT kysy,
 	  }
    jatka:
 
-   // Seuraava lohko k�sitell��n, jos kirjataan uusia tietoja
+   // Seuraava lohko käsitellään, jos kirjataan uusia tietoja
 
 	if (utm && utm->t != TMAALI0*AIKAJAK) {
 		utm->t = NORMKELLO_A(utm->t);
 	  if((aikajono[ino]->rwtime - aikajono[ino]->mxtime) >= 0) {
-			writeerror_w(L"AIKATAULUKKO T�YSI",0);
-		 if (loki) wkirjloki(L"Aikataulukko t�ysi, tallennus peruutettu");
+			writeerror_w(L"AIKATAULUKKO TÄYSI",0);
+		 if (loki) wkirjloki(L"Aikataulukko täysi, tallennus peruutettu");
 		 errret = 1;
 		 goto poistu;
 			}
@@ -248,12 +248,12 @@ INT tall_rivi(INT ino, aikatp *utm, aikatp *vtm, INT *uptr, INT kysy,
 
 		//  Nyt on joko it2 < it1 tai aika on sama ja (uusi kilpailunumero on pienempi tai badge vahvistaa tiedon samaksi)
 
-		//  Tallenna uusi tietue, ellei sit� tulkita aiemman tiedon toistoksi
+		//  Tallenna uusi tietue, ellei sitä tulkita aiemman tiedon toistoksi
 
 		if (it2 != it1 || tm.kno != utm->kno || tm.badge != utm->badge ||
 			(tm.kno == 0 && tm.badge == 0 && memcmp(&tm, utm, sizeof(aikatp)))) {
 
-			// varmista, ett� aika poikkeaa aiemmista ajoista kasvattamalla aikaa, jos se on sama kuin aiemmin tallennettu
+			// varmista, että aika poikkeaa aiemmista ajoista kasvattamalla aikaa, jos se on sama kuin aiemmin tallennettu
 			while (it1 == it2) {
 				utm->t++;
 				it1 = datetime64(utm);
@@ -265,7 +265,7 @@ INT tall_rivi(INT ino, aikatp *utm, aikatp *vtm, INT *uptr, INT kysy,
 			lisaarivi(rtm, (aikatp *)utm, ino);
 			muutos = 1;
 			}
-	  //  Ilmoita, mink� rivin tulee j��d� aktiiviseksi
+	  //  Ilmoita, minkä rivin tulee jäädä aktiiviseksi
 
 	  if (uptr) {
 		 if (kysy) *uptr = rtm;
@@ -275,11 +275,11 @@ INT tall_rivi(INT ino, aikatp *utm, aikatp *vtm, INT *uptr, INT kysy,
 		 aikajono[ino]->fp1 = rtm;
 		}
 
-   // N�yt� p�ivitetty aikataulukko
+   // Näytä päivitetty aikataulukko
 
    writeajat();
 
-   // L�het� muutostieto toisille tietokoneille
+   // Lähetä muutostieto toisille tietokoneille
 
 	if (muutos) {
 		aikajono[ino]->haeAktAjat();
