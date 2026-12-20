@@ -1628,3 +1628,422 @@ TEST_CASE("siTarkistaKehykset: virheellinen kehys hylataan")
 	ekstKehys(k + n1, 0xEF, 1, 0x20);
 	CHECK(siTarkistaKehykset(k, n1 + 20, &puute) == SIKEHYS_CRC);
 }
+
+// ===========================================================================
+// The whole chain from the bytes of a card to a split time:
+// tulkSI -> siEmitLeimat -> siEnnakko -> split = ctrltime - enn.
+//
+// The two real bugs of the SportIdent reader (12 h added to punches after midnight,
+// every split 1 s too late) were both born between two stages, so each stage passed
+// its own unit test. This sweep builds cards from known true times and compares the
+// split of every punch with the exact answer, for every EXT card type, with all start
+// times of the day (so many cards cross midnight) and random read moments (tenths
+// of a second come from the BIOS clock ticks like in lue_SI).
+//
+// Truth: the competitor starts at S (time of day), the zero moment of the card is Z
+// (start punch if there is one, otherwise the check/clear punch). The advance enn must
+// be S - Z and the split of a punch at time P must be P - S, all in whole seconds.
+// ===========================================================================
+
+struct KetjuTyyppi {
+	int type, len, checkOff, startOff, finishOff, punchOff, punchStep, maxPunch;
+	bool ext6;
+};
+
+static const KetjuTyyppi ketjuTyypit[] = {
+	{  7, 256,  8, 12, 16,  56, 4, 40, false },   // SI9
+	{  8, 256,  8, 12, 16, 128, 4, 30, false },   // SI10/11
+	{  9, 256,  8, 12, 16, 136, 4, 30, false },   // SI8
+	{ 10, 256,  8, 12, 16, 176, 4, 20, false },   // pCard
+	{ 11, 256,  8, 12, 16,  56, 8, 25, false },   // tCard
+	{ 12, 512, 28, 24, 20, 256, 4, 60, true  } }; // SI6 through the EXT protocol
+#define N_KETJUTYYPIT ((int) (sizeof(ketjuTyypit)/sizeof(ketjuTyypit[0])))
+
+static unsigned int ketjuRnd(unsigned int *s)
+{
+	*s ^= *s << 13;
+	*s ^= *s >> 17;
+	*s ^= *s << 5;
+	return *s;
+}
+
+// time of day in seconds, 0..86399
+static long ketjuPv(long x)
+{
+	return ((x % 86400L) + 86400L) % 86400L;
+}
+
+// PTD bit 0 = afternoon, the time field = seconds within the 12 h half
+static void ketjuPunch(unsigned char *b, int off, unsigned char cn, long s)
+{
+	setPunch(b, off, (unsigned char) (s >= 43200L ? 1 : 0), cn, (unsigned) (s % 43200L));
+}
+
+// The advance as haeennakko calculated it before the 1 s fix (two separately truncated terms).
+static long ketjuEnnVanha(long tlahto, long emtime, long ctlukija)
+{
+	long enn = (tlahto - KSEK*emtime)/SEK + ctlukija;
+	enn = (enn + 51L*3600L) % (24L*3600L) - 3L*3600L;
+	if (enn > 12L*3600L)
+		enn = 0;
+	return enn;
+}
+
+// Runs count random cards of one type through the chain. Returns the number of cards
+// with a wrong split or advance; the first failure is described in first. oldEnn = true
+// uses the old advance formula (to show that the sweep notices that bug). *wrapped counts
+// the cards whose punches cross midnight, *tenths the cards read at a non-whole second.
+static int ketjuSweep(const KetjuTyyppi *ty, unsigned int seed, int count, bool oldEnn,
+	int *wrapped, int *tenths, char *first, int firstSize)
+{
+	unsigned int s = seed;
+	int bad = 0, it;
+
+	*wrapped = *tenths = 0;
+	first[0] = 0;
+	for (it = 0; it < count; it++) {
+		unsigned char buf[512];
+		SIResultTp result;
+		unsigned char cc[50];
+		UINT16 ct[50];
+		long lukuaika, S, Z, C, e, off[40], P[40], F = -1, offF = 0, offR, Rs, tlahto, enn, implied;
+		char detail[160];
+		int mode = it % 3, t0 = (int) (ketjuRnd(&s) % 24), n, i, lkja = -1, wrong = 0, wrap = 0;
+		INT32 SIt;
+		double frac;
+
+		detail[0] = 0;
+		// half of the cards start in the two hours before midnight
+		S = (it & 1) ? 79200L + (long) (ketjuRnd(&s) % 7200UL) : (long) (ketjuRnd(&s) % 86400UL);
+		n = 1 + (int) (ketjuRnd(&s) % (unsigned) (ty->maxPunch < 20 ? ty->maxPunch : 20));
+		if (mode == 1) {
+			// start punch at the real start (jitter +-60 s), check punch earlier
+			e = -60L + (long) (ketjuRnd(&s) % 121UL);
+			Z = ketjuPv(S - e);
+			C = ketjuPv(Z - 10L - (long) (ketjuRnd(&s) % 3000UL));
+			}
+		else {
+			// no start punch: the check punch is the zero moment, from 3 h after the
+			// start to 11 h before it
+			e = -10800L + (long) (ketjuRnd(&s) % 51800UL);
+			Z = C = ketjuPv(S - e);
+			}
+		off[0] = (e > 0 ? e : 0) + 70L + (long) (ketjuRnd(&s) % 300UL);
+		for (i = 1; i < n; i++)
+			off[i] = off[i-1] + 5L + (long) (ketjuRnd(&s) % 400UL);
+		if (mode != 2) {
+			offF = off[n-1] + 5L + (long) (ketjuRnd(&s) % 300UL);
+			F = ketjuPv(Z + offF);
+			}
+		offR = (mode != 2 ? offF : off[n-1]) + 60L + (long) (ketjuRnd(&s) % 39600UL);
+		if (offR > 60000L)
+			offR = 60000L;
+		Rs = ketjuPv(Z + offR);
+
+		memset(buf, 0xEE, sizeof(buf));
+		if (ty->ext6) {
+			buf[10] = 0; buf[11] = 0x08; buf[12] = 0xD8; buf[13] = 0x57;
+			}
+		else
+			buildBlock(buf, ty->len, 1009090UL);
+		ketjuPunch(buf, ty->checkOff, 3, C);
+		if (mode == 1)
+			ketjuPunch(buf, ty->startOff, 1, Z);
+		if (F >= 0)
+			ketjuPunch(buf, ty->finishOff, 2, F);
+		for (i = 0; i < n; i++) {
+			P[i] = ketjuPv(Z + off[i]);
+			ketjuPunch(buf, ty->punchOff + i*ty->punchStep, (unsigned char) (31 + i), P[i]);
+			if (i && P[i] < P[i-1])
+				wrap = 1;
+			}
+		if (wrap)
+			(*wrapped)++;
+		frac = (double) (ketjuRnd(&s) % 1000UL) / 1000.0;
+		SIt = (INT32) (((double) Rs + frac) * 1573040.0 / 86400.0);
+		tulkSI((char *) buf, &result, SIt, ty->type, ty->len, t0);
+		if (result.lukija % 10)
+			(*tenths)++;
+		// the read moment as the BIOS clock gave it must be the intended one (+-1 s)
+		implied = (long) (((result.lukija + ((INT32) t0 + 48) * 36000L + 24L*36000L) %
+			(24L*36000L)) / 10);
+		if (ketjuPv(implied - Rs + 1) > 2)
+			wrong = 100;
+		siEmitLeimat(&result, t0, cc, ct, 50, &lukuaika);
+		for (i = 1; i < 50; i++)
+			if (cc[i] == 250)
+				lkja = i;
+		tlahto = ketjuPv(S - 3600L*t0) * 1000L;
+		if (lkja < 0)
+			wrong |= 1;
+		else {
+			enn = oldEnn ? ketjuEnnVanha(tlahto, result.lukija, ct[lkja]) :
+				siEnnakko(tlahto, result.lukija, ct[lkja]);
+			if (enn != e)
+				wrong |= 2;
+			for (i = 0; i < n; i++) {
+				if (cc[i+1] != 31 + i || (long) ct[i+1] - enn != off[i] - e) {
+					if (!(wrong & 4))
+						sprintf(detail, " punch %d: code %d ct %ld want %ld (card %02X %02X time %ld)", i, (int) cc[i+1],
+							(long) ct[i+1] - enn, off[i] - e, (int) (unsigned char) result.cc[i+1], 0, (long) result.ct[i+1]);
+					wrong |= 4;
+					}
+				}
+			if (F >= 0 && (cc[n+1] != 240 || (long) ct[n+1] - enn != offF - e))
+				wrong |= 8;
+			}
+		if (wrong) {
+			if (!bad)
+				sprintf(first, "type %d seed %u card %d mode %d t0 %d: S=%ld Z=%ld e=%ld enn=%ld lukija=%ld flags=%d%s",
+					ty->type, seed, it, mode, t0, S, Z, e, lkja < 0 ? 0L : enn, (long) result.lukija, wrong, detail);
+			bad++;
+			}
+		}
+	return bad;
+}
+
+TEST_CASE("Ketju kortti -> leimat -> ennakko -> valiaika: oikea aika joka korttityypilla ja kellonajalla")
+{
+	int k;
+
+	for (k = 0; k < N_KETJUTYYPIT; k++) {
+		char first[400];
+		int wrapped, tenths, bad;
+
+		bad = ketjuSweep(&ketjuTyypit[k], 12345u + k, 3000, false, &wrapped, &tenths, first, sizeof(first));
+		INFO(first);
+		CHECK(bad == 0);
+		// the sweep must really exercise midnight and the tenths of the read moment
+		CHECK(wrapped > 100);
+		CHECK(tenths > 1000);
+		}
+}
+
+TEST_CASE("Ketju: sama pyyhkaisy loytaa vanhan 1 s virheen (testin herkkyys)")
+{
+	// The old formula is wrong by exactly one second whenever the reader row has lost
+	// tenths, which is nearly always. If this ever passes with 0 mistakes the sweep
+	// above is no longer able to see the bug.
+	char first[400];
+	int wrapped, tenths, bad;
+
+	bad = ketjuSweep(&ketjuTyypit[0], 777u, 3000, true, &wrapped, &tenths, first, sizeof(first));
+	CHECK(bad > 2000);
+}
+
+
+// ---------------------------------------------------------------------------
+// Real cards read with SI Config 2026-12-19 00:34 (controls 31..55 punched 22:56 -> 00:02,
+// the last two punches after midnight). Block 0 and block 1 of the card memory (128 bytes
+// each, without the protocol header) are the buffer of tulkSI. The start times and the
+// read moments are those of the competition data and the log; the expected values are
+// not what the program printed but punch time minus start time, calculated from the
+// raw bytes by hand: split = ctrltime - enn must be exactly that for every punch. The
+// competitor data field of the card (bytes 32..55, name and club) is blanked.
+// ---------------------------------------------------------------------------
+
+static const unsigned char kulta1009090[256] = {
+	0x67,0xF4,0xA7,0x71,0xEA,0xEA,0xEA,0xEA,0x0B,0xFF,0x99,0xD2,0xEE,0xEE,0xEE,0xEE,
+	0xEE,0xEE,0xEE,0xEE,0x00,0x37,0x19,0xEF,0x01,0x0F,0x65,0xC2,0x0C,0xFF,0x74,0x24,
+	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
+	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x0B,0x1F,0x99,0xF4,0x0B,0x20,0x9A,0x23,
+	0x0B,0x21,0x9A,0x39,0x0B,0x22,0x9A,0x4F,0x0B,0x23,0x9A,0x68,0x0B,0x24,0x9A,0x80,
+	0x0B,0x25,0x9A,0x95,0x0B,0x26,0x9A,0xAF,0x0B,0x27,0x9A,0xC8,0x0B,0x28,0x9A,0xDD,
+	0x0B,0x29,0x9A,0xF8,0x0B,0x2A,0x9B,0x0E,0x0B,0x2B,0x9B,0x27,0x0B,0x2C,0x9B,0x40,
+	0x0B,0x2D,0x9B,0x58,0x0B,0x2E,0x9B,0x74,0x0B,0x2F,0x9B,0x8E,0x0B,0x30,0x9B,0xA6,
+	0x0B,0x31,0x9B,0xBE,0x0B,0x32,0x9B,0xD9,0x0B,0x33,0x9B,0xF7,0x0B,0x34,0xA7,0xA3,
+	0x0B,0x35,0xA7,0xBF,0x0C,0x36,0x00,0x20,0x0C,0x37,0x00,0x8D,0xEE,0xEE,0xEE,0xEE,
+	0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,
+	0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,
+	0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,
+	0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,
+	0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,
+	0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE
+	};
+static const long kultaVali1009090[25] = {
+	1372, 1419, 1441, 1463, 1488, 1512, 1533, 1559,
+	1584, 1605, 1632, 1654, 1679, 1704, 1728, 1756,
+	1782, 1806, 1830, 1857, 1887, 4875, 4903, 5192,
+	5301
+	};
+
+static const unsigned char kulta2170603[256] = {
+	0xC5,0xED,0x80,0x9A,0xEA,0xEA,0xEA,0xEA,0x0B,0xFF,0x99,0xD0,0xEE,0xEE,0xEE,0xEE,
+	0xEE,0xEE,0xEE,0xEE,0x00,0x37,0x19,0xD8,0x02,0x21,0x1E,0xEB,0xFF,0xFF,0xB7,0x35,
+	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
+	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
+	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
+	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
+	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
+	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
+	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x0B,0x1F,0x99,0xF2,0x0B,0x20,0x9A,0x21,
+	0x0B,0x21,0x9A,0x36,0x0B,0x22,0x9A,0x4D,0x0B,0x23,0x9A,0x65,0x0B,0x24,0x9A,0x7D,
+	0x0B,0x25,0x9A,0x92,0x0B,0x26,0x9A,0xAC,0x0B,0x27,0x9A,0xC6,0x0B,0x28,0x9A,0xDB,
+	0x0B,0x29,0x9A,0xF5,0x0B,0x2A,0x9B,0x0C,0x0B,0x2B,0x9B,0x24,0x0B,0x2C,0x9B,0x3D,
+	0x0B,0x2D,0x9B,0x56,0x0B,0x2E,0x9B,0x71,0x0B,0x2F,0x9B,0x8B,0x0B,0x30,0x9B,0xA3,
+	0x0B,0x31,0x9B,0xBB,0x0B,0x32,0x9B,0xD5,0x0B,0x33,0x9B,0xF2,0x0B,0x34,0xA7,0xA0,
+	0x0B,0x35,0xA7,0xBB,0x0C,0x36,0x00,0x1A,0x0C,0x37,0x00,0x88,0xEE,0xEE,0xEE,0xEE,
+	0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE,0xEE
+	};
+static const long kultaVali2170603[25] = {
+	1490, 1537, 1558, 1581, 1605, 1629, 1650, 1676,
+	1702, 1723, 1749, 1772, 1796, 1821, 1846, 1873,
+	1899, 1923, 1947, 1973, 2002, 4992, 5019, 5306,
+	5416
+	};
+
+// Runs the chain for one real card: lukija is the read moment (tenths relative to t0 = 12,
+// em->time), tlahto the start in ms relative to t0, ctlukija the reader row seen in the log.
+static void ketjuKulta(const unsigned char *raw, int type, long badge, long tlahto, long lukija,
+	long ctlukija, long ennOdotus, const long *vali, int n)
+{
+	unsigned char cc[50];
+	UINT16 ct[50];
+	long lukuaika, enn;
+	SIResultTp result;
+	int i, lkja = -1;
+
+	tulkSI((char *) raw, &result, 0, type, 256, 12);
+	CHECK(result.badge == badge);
+	result.lukija = (INT32) lukija;
+	siEmitLeimat(&result, 12, cc, ct, 50, &lukuaika);
+	for (i = 1; i < 50; i++)
+		if (cc[i] == 250)
+			lkja = i;
+	REQUIRE(lkja == n + 1);
+	CHECK(ct[lkja] == ctlukija);
+	enn = siEnnakko(tlahto, lukija, ct[lkja]);
+	CHECK(enn == ennOdotus);
+	for (i = 0; i < n; i++) {
+		CHECK((int) cc[i+1] == 31 + i);
+		CHECK((long) ct[i+1] - enn == vali[i]);
+		}
+}
+
+TEST_CASE("Ketju: oikea SI9-kortti 1009090, leimat puolenyon yli, valiajat tasmalleen")
+{
+	ketjuKulta(kulta1009090, 7, 1009090L, 37920000L + 120000L, -416327L, 5389L, -1338L, kultaVali1009090, 25);
+}
+
+TEST_CASE("Ketju: oikea SI8-kortti 2170603, leimat puolenyon yli, valiajat tasmalleen")
+{
+	ketjuKulta(kulta2170603, 9, 2170603L, 37920000L, -416368L, 5387L, -1456L, kultaVali2170603, 25);
+}
+
+TEST_CASE("Ketju: leima tasan kello 00:00:00 ei katoa (aika 0 on oikea aika, ei tyhja paikka)")
+{
+	// SI9 card, cleared 23:59:00, punches 23:59:58, 00:00:00 and 00:00:03. The middle one has
+	// the time 0, which used to be read as an empty slot: it kept the time 0 instead of 60 s
+	// from the zero moment.
+	unsigned char buf[256];
+	SIResultTp result;
+	unsigned char cc[50];
+	UINT16 ct[50];
+	long lukuaika;
+
+	buildBlock(buf, 256, 1009090UL);
+	ketjuPunch(buf, 8, 3, 86340L);               // check 23:59:00
+	ketjuPunch(buf, 56, 31, 86398L);             // 23:59:58
+	ketjuPunch(buf, 60, 32, 0L);                 // 00:00:00
+	ketjuPunch(buf, 64, 33, 3L);                 // 00:00:03
+	tulkSI((char *) buf, &result, 0, 7, 256, 0);
+	CHECK(result.ct[1] == 86398L);
+	CHECK(result.ct[2] == 0L);
+	CHECK(result.ct[3] == 3L);
+	siEmitLeimat(&result, 0, cc, ct, 50, &lukuaika);
+	CHECK(cc[1] == 31); CHECK(ct[1] == 58);
+	CHECK(cc[2] == 32); CHECK(ct[2] == 60);
+	CHECK(cc[3] == 33); CHECK(ct[3] == 63);
+}
+
+TEST_CASE("Ketju: ensimmainen leima tasan 00:00:00 on nollahetki, kun lahtoa ja nollausta ei ole")
+{
+	SIResultTp r;
+	unsigned char cc[50];
+	UINT16 ct[50];
+	long lukuaika;
+
+	tyhjaTulos(&r);
+	r.cc[1] = 31; r.ct[1] = 0;                   // 00:00:00, a real time
+	r.cc[2] = 32; r.ct[2] = 100;
+	r.lukija = lukijaT(500);
+	siEmitLeimat(&r, 0, cc, ct, 50, &lukuaika);
+	CHECK(ct[1] == 0);
+	CHECK(ct[2] == 100);
+	CHECK(cc[3] == 250); CHECK(ct[3] == 500);
+}
+
+TEST_CASE("SI5: leima tallentunut aikana 0 (12:00:00) kaannetaan +12 h kuten muutkin")
+{
+	// 11:59:59 and then a punch stored as 0 = 12:00:00 (SI5 has only a 12 h clock).
+	SI5tp tp;
+	SIResultTp result;
+
+	memset(&tp, 0, sizeof(tp));
+	tp.row[0].c[0].cc = 31;
+	tp.row[0].c[0].ct[0] = (char) (43199 >> 8); tp.row[0].c[0].ct[1] = (char) 43199;
+	tp.row[0].c[1].cc = 32;
+	tp.row[0].c[1].ct[0] = 0; tp.row[0].c[1].ct[1] = 0;
+	tulkSI((char *) &tp, &result, siTics(12, 30, 0), 5, sizeof(tp), 0);
+	CHECK(result.ct[1] == 43199L);
+	CHECK(result.ct[2] == 43200L);
+}
+
+// ---------------------------------------------------------------------------
+// A card with no start punch and no check/clear punch, whose first control is punched at
+// exactly 00:00:00. The first punch is then the zero moment, so its relative time
+// ctrltime is 0 - the same value as an empty slot. HK (tarkista in HkEmit.cpp) accepts
+// the first course control whatever its time ("i == 0 ||"), and the relay version
+// (VEmit.cpp) has no time test there at all. This test pins what can be tested in the unit
+// test project: the control code and time survive, and split = ctrltime - enn is exact.
+// ---------------------------------------------------------------------------
+
+TEST_CASE("Ketju: ei lahtoa eika nollausta, ensimmainen rasti tasan 00:00:00 (nollahetki), kaikki korttityypit")
+{
+	static const long offs[3] = { 0L, 70L, 150L };          // control 1 at the zero moment
+	static const long starts[4] = { -600L, -45L, -7200L, -10000L }; // start before 00:00:00 (siEnnakko range: -3 h..+12 h)
+	size_t t;
+	int si, k;
+
+	for (t = 0; t < sizeof(ketjuTyypit)/sizeof(ketjuTyypit[0]); t++) {
+		const KetjuTyyppi *ty = &ketjuTyypit[t];
+		for (si = 0; si < 4; si++) {
+			unsigned char buf[512], cc[50];
+			UINT16 ct[50];
+			SIResultTp result;
+			long lukuaika, S = starts[si], Rs = 900L, tlahto, enn;
+			int lkja = -1;
+			INT32 SIt;
+
+			memset(buf, 0xEE, sizeof(buf));
+			if (ty->ext6) {
+				buf[10] = 0; buf[11] = 0x08; buf[12] = 0xD8; buf[13] = 0x57;
+				}
+			else
+				buildBlock(buf, ty->len, 1009090UL);
+			// no check, start or finish punch: the 0xEE fill of the card means "none"
+			for (k = 0; k < 3; k++)
+				ketjuPunch(buf, ty->punchOff + k*ty->punchStep, (unsigned char) (31 + k), offs[k]);
+			SIt = (INT32) ((double) Rs * 1573040.0 / 86400.0 + 0.5);
+			tulkSI((char *) buf, &result, SIt, ty->type, ty->len, 0);
+			CHECK(result.cc[1] == 31);
+			CHECK(result.ct[1] == 0L);                    // 00:00:00 survived the card reading
+			CHECK(result.ct[2] == 70L);
+			CHECK(result.ct[3] == 150L);
+			siEmitLeimat(&result, 0, cc, ct, 50, &lukuaika);
+			CHECK(cc[1] == 31); CHECK(ct[1] == 0);        // zero moment = first punch
+			CHECK(cc[2] == 32); CHECK(ct[2] == 70);
+			CHECK(cc[3] == 33); CHECK(ct[3] == 150);
+			for (k = 1; k < 50; k++)
+				if (cc[k] == 250)
+					lkja = k;
+			REQUIRE(lkja > 0);
+			tlahto = (((S % 86400L) + 86400L) % 86400L) * 1000L;
+			enn = siEnnakko(tlahto, result.lukija, ct[lkja]);
+			CHECK(enn == S);                              // start - zero moment
+			CHECK((long) ct[1] - enn == offs[0] - S);     // split of control 1 from the start
+			CHECK((long) ct[2] - enn == offs[1] - S);
+			CHECK((long) ct[3] - enn == offs[2] - S);
+			}
+		}
+}

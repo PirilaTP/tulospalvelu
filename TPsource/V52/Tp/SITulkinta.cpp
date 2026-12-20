@@ -120,12 +120,14 @@ static void tulkExtLeimat(const unsigned char *b, SIResultTp *result, int start,
 			// makes the time reach the previous one: a time that is still before
 			// it after +12 h has crossed midnight (e.g. 23:55 -> 00:02), and the
 			// time of day modulo 24 h is correct as it is.
+			// (Time 0 = 00:00:00 is a real time: a missing start is TMAALI0, and a
+			// previous punch exists whenever r > 1.)
 			if (r == 1) {
-				if (result->start && pt < result->start && pt + 43200L >= result->start)
+				if (pt < result->start && pt + 43200L >= result->start)
 					pt += 43200L;
 				}
 			else {
-				if (result->ct[r-1] && pt < result->ct[r-1] && pt + 43200L >= result->ct[r-1])
+				if (pt < result->ct[r-1] && pt + 43200L >= result->ct[r-1])
 					pt += 43200L;
 				}
 			result->ct[r] = pt;
@@ -233,13 +235,11 @@ int tulkSI(char *buf, SIResultTp *result, INT32 SIt, int SItype, int buflen, int
 					if (r+i == 0) {
 						// 61166 = 0xEEEE (ST[0]=ST[1]=0xEE): the SI5 counterpart of
 						// the 0xEE sentinel of the EXT protocol ("no start").
-						if (result->start != 61166L && result->ct[1] &&
-							result->ct[1] < result->start)
+						if (result->start != 61166L && result->ct[1] < result->start)
 							result->ct[1] += 43200L;
 						}
 					else {
-						if (result->ct[1+i+5*r] &&
-							result->ct[1+i+5*r] < result->ct[i+5*r])
+						if (result->ct[1+i+5*r] < result->ct[i+5*r])
 							result->ct[1+i+5*r] += 43200L;
 						}
 					}
@@ -553,16 +553,16 @@ void siEmitLeimat(const SIResultTp *r, int t0, unsigned char *ctrlcode,
 	// No start punch: the reset/check punch, if it is before the first
 	// punch and at most 12 h earlier; otherwise the first punch (below).
 	if (start == TMAALI0 && check != TMAALI0) {
-		for (i = 1; i < maxn && !r->ct[i]; i++) ;
+		for (i = 1; i < maxn && !r->cc[i] && !r->ct[i]; i++) ;
 		if (i >= maxn || (r->ct[i] - check + 86400L) % 86400L <= 43200L)
 			start = check;
 		}
 	for (i = 0; i < maxn-2; i++) {
 		ctrlcode[i] = (unsigned char) r->cc[i];
 		ctrltime[i] = (UINT16) r->ct[i];
-		if (start == TMAALI0 && r->ct[i])
+		if (start == TMAALI0 && (r->cc[i] || r->ct[i]))
 			start = r->ct[i];
-		if (r->ct[i] && start != TMAALI0)
+		if ((r->cc[i] || r->ct[i]) && start != TMAALI0)
 			ctrltime[i] = (UINT16) ((r->ct[i] - start + 86400L) % 86400L);
 		}
 	for (i = maxn; i > 1; i--)
