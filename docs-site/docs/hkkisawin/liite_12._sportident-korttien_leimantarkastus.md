@@ -131,6 +131,17 @@ Ohjelma vertaa kortin leimauksia ratatietoihin tallennettuihin SI-asemanumeroihi
 Rastikoodit konfiguroidaan ohjelman ratakaavakkeella (*Radat / Rastien leimasinkoodit*,
 kts. luku 13.3).
 
+**Nollaus-, tarkastus-, lähtö- ja maaliasemien koodit**
+
+Ohjelma lukee kortin lähtö-, maali- sekä nollaus- ja tarkastuskentät niiden koodista välittämättä: lähtö- ja
+maaliaika otetaan suoraan kentistä, joten asemalle asetetun koodin arvolla ei ole väliä. Koodin pitää kuitenkin
+olla sellainen, ettei mikään radan rasti käytä sitä. Jos esimerkiksi lähtöasemalla on koodi 31 ja radalla on rasti 31,
+lähtöleima on kortilla lähtökentässä eikä rastileimana, ja ohjelma voi ilmoittaa rastin 31 puuttuvaksi.
+
+Aseta lähtö- tai tarkastusasema, ettei ensimmäisen rastin väliaika puutu (kts. kohta A12.7), ja valitse asemien koodit
+radan rastikoodien ulkopuolelta. SportIdent Center -kyselyssä (SIGPRS) lähtökoodi kerrotaan ohjelmalle asetuksella
+`SISTARTKOODI=`.
+
 ### A12.6 Leimantarkastuksen käyttö
 
 Kun konfigurointi on tehty ja ohjelma käynnistetty:
