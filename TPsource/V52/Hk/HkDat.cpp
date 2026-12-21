@@ -719,7 +719,7 @@ void kilptietue::addtall(INT *dataf, INT kielto)
 	if (id() >= minkilpno && id() <= maxkilpno)
 		setpos(id(), *dataf);
 	keyaak(this, keyn, nameindex.keyl, 0);
-//	keyfromwname(keyn, nimi(st,sizeof(st)/2,false), NIMIINDL);
+//	keyfromwname(keyn, nimi(st,sizeof(st)/sizeof(wchar_t),false), NIMIINDL);
 	addix(&nameindex, keyn, *dataf);
 	addjarjarr(this, *dataf, 0, &keskeyta);
 	if (emitfl && Badge(k_pv, 0))
@@ -759,7 +759,7 @@ void deltall(INT d, INT kielto)
 	if (kilp.id() >= minkilpno && kilp.id() <= maxkilpno)
 		setpos(kilp.id(), 0);
 	keyaak(&kilp, keyn, nameindex.keyl, 0);
-//	keyfromwname(keyn, kilp.nimi(st, sizeof(st)/2, false), NIMIINDL);
+//	keyfromwname(keyn, kilp.nimi(st, sizeof(st)/sizeof(wchar_t), false), NIMIINDL);
 	delix(&nameindex, keyn, d);
 	delfrec(d);
 //	deleterec(d);
@@ -1030,10 +1030,10 @@ void kilptietue::tallenna(INT d, INT comtarfl, INT kielto, INT pakota_lah, kilpt
 
 		if (wcscmp(sukunimi, kilp.sukunimi) || wcscmp(etunimi, kilp.etunimi)) {
 			keyaak(&kilp, keyn, nameindex.keyl, 0);
-//				keyfromwname(keyn, kilp.nimi(st, sizeof(st)/2, false), NIMIINDL);
+//				keyfromwname(keyn, kilp.nimi(st, sizeof(st)/sizeof(wchar_t), false), NIMIINDL);
 			delix(&nameindex,keyn,d);
 			keyaak((kilptietue *)this, keyn, nameindex.keyl, 0);
-//				keyfromwname(keyn, nimi(st, sizeof(st)/2, false), NIMIINDL);
+//				keyfromwname(keyn, nimi(st, sizeof(st)/sizeof(wchar_t), false), NIMIINDL);
 			addix(&nameindex,keyn, d);
 			}
 
@@ -1362,7 +1362,7 @@ void kilptietue::tallenna(INT d, INT comtarfl, INT kielto, INT pakota_lah, kilpt
 			st1[pvparam[k_pv].laika] = 0;
 			ss[pvparam[k_pv].laika] = 0;
 			swprintf(line, L"     %10.10s %c %4d %-20.20s %-10.10s %-10.10s %8s %c",
-				st1,ch_piste[piste+2],id(),nimi(st,sizeof(st)/2,false),seuratieto(0),
+				st1,ch_piste[piste+2],id(),nimi(st,sizeof(st)/sizeof(wchar_t),false),seuratieto(0),
 				Sarjat[Sarja()].sarjanimi,ss,tark(k_pv));
 			wkirjloki(line);
 			if (keskeyta) {

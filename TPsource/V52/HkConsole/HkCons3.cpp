@@ -1427,7 +1427,7 @@ loppu:
                switch (lsttulparam.printer) {
                   case POSTSCRIPT:
                      wcscpy(pots_on, L"\x03pf ");
-                     memcpy(pots_pois, init_fnt, 2*PRKOODIPIT);
+                     memcpy(pots_pois, init_fnt, sizeof(wchar_t)*PRKOODIPIT);
                      break;
                   case EPSON:
                      break;
@@ -1438,7 +1438,7 @@ loppu:
                switch (lsttulparam.printer) {
                   case POSTSCRIPT:
                      wcscpy(aots_on, L"\x03of ");
-                     memcpy(aots_pois, init_fnt, 2*PRKOODIPIT);
+                     memcpy(aots_pois, init_fnt, sizeof(wchar_t)*PRKOODIPIT);
                      break;
                   case EPSON:
                      break;
@@ -1571,7 +1571,7 @@ void seuralista(void)
 			delete sralstf;
             return;
             }
-         if ((buf = (wchar_t *) calloc(CBUFL, 2)) == 0)
+         if ((buf = (wchar_t *) calloc(CBUFL, sizeof(wchar_t))) == 0)
             return;
          p = buf;
          *p = 0;

@@ -330,7 +330,7 @@ void xmltulos(kilptietue& kilp, int sarja, int sj, tulostusparamtp *tulprm)
 				tul_tied->put_wxml_d(tag_order, xmlorder++, 0);
 				tul_tied->put_wxml_s(tag_fnm, kilp.sukunimi, 0);
 				tul_tied->put_wxml_s(tag_gnm, kilp.etunimi, 0);
-				tul_tied->put_wxml_s(tag_nm, kilp.nimi(ln, sizeof(ln)/2, tulprm->tulmuot.vaihdanimet != 0), 0);
+				tul_tied->put_wxml_s(tag_nm, kilp.nimi(ln, sizeof(ln)/sizeof(wchar_t), tulprm->tulmuot.vaihdanimet != 0), 0);
 				}
 			else {
 				tul_tied->put_wtag(tag_nm, 0);

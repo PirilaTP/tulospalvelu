@@ -456,16 +456,16 @@ static int loadEventData(xml_node *node, int nnode)
 			haara = 0;
 			switch (node[inode].tagid) {
 				case TAGEventCode :
-					node[inode].gettext(kilpparam.kilpkoodi, sizeof(kilpparam.kilpkoodi)/2);
+					node[inode].gettext(kilpparam.kilpkoodi, sizeof(kilpparam.kilpkoodi)/sizeof(wchar_t));
 					break;
 				case TAGName :
-					node[inode].gettext(kilpparam.Name, sizeof(kilpparam.Name)/2);
+					node[inode].gettext(kilpparam.Name, sizeof(kilpparam.Name)/sizeof(wchar_t));
 					break;
 				case TAGDate :
-					node[inode].gettext(kilpparam.Date, sizeof(kilpparam.Date)/2);
+					node[inode].gettext(kilpparam.Date, sizeof(kilpparam.Date)/sizeof(wchar_t));
 					break;
 				case TAGTitle :
-					node[inode].gettext(kilpailu, sizeof(kilpailu)/2);
+					node[inode].gettext(kilpailu, sizeof(kilpailu)/sizeof(wchar_t));
 					break;
 				case TAGSport :
 					haara = 2;
@@ -480,7 +480,7 @@ static int loadEventData(xml_node *node, int nnode)
 					node[inode].gettext_int(&sarjaluku);
 					break;
 				case TAGBadge :
-					if (node[inode].gettext(ln, sizeof(ln)/2)) {
+					if (node[inode].gettext(ln, sizeof(ln)/sizeof(wchar_t))) {
 						if ((p = wcsstr(ln, L"*2")) != 0) {
 							kilpparam.kaksibadge = 1;
 							*p = 0;
@@ -498,7 +498,7 @@ static int loadEventData(xml_node *node, int nnode)
 			if (haara == 1) {
 				switch (node[inode].tagid) {
 					case TAGInternal :
-						if (node[inode].gettext(ln, sizeof(ln)/2)) {
+						if (node[inode].gettext(ln, sizeof(ln)/sizeof(wchar_t))) {
 							if (wcslen(ln) > 2)
 								kilpparam.pyor[1] = SEK/powi(10, (wcslen(ln)-2));
 							else
@@ -507,7 +507,7 @@ static int loadEventData(xml_node *node, int nnode)
 							}
 						break;
 					case TAGRank :
-						if (node[inode].gettext(ln, sizeof(ln)/2)) {
+						if (node[inode].gettext(ln, sizeof(ln)/sizeof(wchar_t))) {
 							if (wcslen(ln) > 2)
 								kilpparam.pyor[2] = SEK/powi(10, (wcslen(ln)-2));
 							else
@@ -516,7 +516,7 @@ static int loadEventData(xml_node *node, int nnode)
 							}
 						break;
 					case TAGResults :
-						if (node[inode].gettext(ln, sizeof(ln)/2)) {
+						if (node[inode].gettext(ln, sizeof(ln)/sizeof(wchar_t))) {
 							if (wcslen(ln) > 2)
 								kilpparam.pyor[3] = SEK/powi(10, (wcslen(ln)-2));
 							else
@@ -525,7 +525,7 @@ static int loadEventData(xml_node *node, int nnode)
 							}
 						break;
 					case TAGIntermediary :
-						if (node[inode].gettext(ln, sizeof(ln)/2)) {
+						if (node[inode].gettext(ln, sizeof(ln)/sizeof(wchar_t))) {
 							if (wcslen(ln) > 2)
 								kilpparam.pyor[4] = SEK/powi(10, (wcslen(ln)-2));
 							else
@@ -539,12 +539,12 @@ static int loadEventData(xml_node *node, int nnode)
 			if (haara == 2) {
 				switch (node[inode].tagid) {
 					case TAGDiscipline :
-						if (node[inode].gettext(ln, sizeof(ln)/2))
+						if (node[inode].gettext(ln, sizeof(ln)/sizeof(wchar_t)))
 							kilpparam.kilplaji = haetunnus(ln, Dis, DisSt,
 								sizeof(DisSt)/sizeof(DisSt[0]));
 						break;
 					case TAGSubtype :
-						if (node[inode].gettext(ln, sizeof(ln)/2))
+						if (node[inode].gettext(ln, sizeof(ln)/sizeof(wchar_t)))
 							kilpparam.alalaji = haetunnus(ln, Sub, SubSt,
 								sizeof(SubSt)/sizeof(SubSt[0]));
 						break;
@@ -624,12 +624,12 @@ static int loadClassLegData(sarjatietue *Sarja, xml_node *node, int *inode, int 
 					haara = 1;
 					break;
 				case TAGMassStart :
-					if (node[*inode].gettext(ln, sizeof(ln)/2))
+					if (node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t)))
 						Sarja->ylahto[i_os] = wstrtoaika_vap(ln, t0);
 					break;
 				case TAGMassStartThreshold :
 				case OldTAGMassStartThreshold :
-					if (node[*inode].gettext(ln, sizeof(ln)/2))
+					if (node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t)))
 						Sarja->ylkynnys[i_os] = wstrtoaika_vap(ln, t0);
 					break;
 				case TAGStartInterval :
@@ -639,7 +639,7 @@ static int loadClassLegData(sarjatietue *Sarja, xml_node *node, int *inode, int 
 					node[*inode].gettext_int(&Sarja->paikat[i_os]);
 					break;
 				case TAGPenaltyUnit :
-					node[*inode].getparam_text(L"type", ln, sizeof(ln)/2);
+					node[*inode].getparam_text(L"type", ln, sizeof(ln)/sizeof(wchar_t));
 					if (wcscmp(ln, SakLaji[0]) == 0)
 						node[*inode].gettext_int(&Sarja->amptsak[i_os]);
 					else
@@ -649,7 +649,7 @@ static int loadClassLegData(sarjatietue *Sarja, xml_node *node, int *inode, int 
 					haara = 2;
 					break;
 				case TAGEmitToSplits :
-					node[*inode].gettext(ln, sizeof(ln)/2-1);
+					node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t)-1);
 					Sarja->tulkMTB(ln, i_os);
 					break;
 				case TAGLeg :
@@ -699,7 +699,7 @@ static int loadClassLegData(sarjatietue *Sarja, xml_node *node, int *inode, int 
 						node[*inode].gettext_int(&Sarja->va_koodi[i_os][i_va]);
 						break;
 					case TAGPublic :
-						node[*inode].gettext(ln, sizeof(ln)/2-1);
+						node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t)-1);
 						if (towupper(ln[0]) == L'Y')
 							Sarja->va_piilota[i_os][i_va] = 9;
 						else if (ln[wcslen(ln)-1] > L'0' && ln[wcslen(ln)-1] < L'9')
@@ -837,7 +837,7 @@ static int loadCourseControl(IOFCourseVariation *CVar, xml_node *node, int *inod
 					node[*inode].gettext_int(&CC.iPoint);
 					break;
 				case TAGControlCode :
-					node[*inode].gettext(CC.Code, sizeof(CC.Code)/2-1);
+					node[*inode].gettext(CC.Code, sizeof(CC.Code)/sizeof(wchar_t)-1);
 					break;
 				case TAGLegLength :
 					node[*inode].gettext_int(&CC.LegLength);
@@ -867,10 +867,10 @@ static int loadCourseVariation(IOFCourse *Cs, int iVar, xml_node *node, int *ino
 		if (node[*inode].depth == DepthIn) {
 			switch (node[*inode].tagid) {
 				case TAGName :
-					node[*inode].gettext(CVar.Name, sizeof(CVar.Name)/2-1);
+					node[*inode].gettext(CVar.Name, sizeof(CVar.Name)/sizeof(wchar_t)-1);
 					break;
 				case TAGCourseVariationId :
-					node[*inode].gettext(CVar.Id, sizeof(CVar.Id)/2-1);
+					node[*inode].gettext(CVar.Id, sizeof(CVar.Id)/sizeof(wchar_t)-1);
 					break;
 				case TAGCourseLength :
 					node[*inode].gettext_int(&CVar.Length);
@@ -879,10 +879,10 @@ static int loadCourseVariation(IOFCourse *Cs, int iVar, xml_node *node, int *ino
 					node[*inode].gettext_int(&CVar.Climb);
 					break;
 				case TAGStartPointCode :
-					node[*inode].gettext(CVar.Start, sizeof(CVar.Start)/2-1);
+					node[*inode].gettext(CVar.Start, sizeof(CVar.Start)/sizeof(wchar_t)-1);
 					break;
 				case TAGFinishPointCode :
-					node[*inode].gettext(CVar.Finish, sizeof(CVar.Finish)/2-1);
+					node[*inode].gettext(CVar.Finish, sizeof(CVar.Finish)/sizeof(wchar_t)-1);
 					break;
 				case TAGDistanceToFinish :
 					node[*inode].gettext_int(&CVar.FinLeg);
@@ -891,7 +891,7 @@ static int loadCourseVariation(IOFCourse *Cs, int iVar, xml_node *node, int *ino
 					node[*inode].gettext_int(&CVar.ennakko);
 					break;
 				case TAGAutoResult :
-					node[*inode].gettext(ln, sizeof(ln)/2-1);
+					node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t)-1);
 					break;
 				case TAGCourseControl :
 					if ((er = loadCourseControl(&CVar, node, inode, nnode)) != 0)
@@ -926,16 +926,16 @@ static int loadCourse(IOFCourseData *CseData, int *icourse, xml_node *node, int 
 		if (node[*inode].depth == DepthIn) {
 			switch (node[*inode].tagid) {
 				case TAGCourseName :
-					node[*inode].gettext(Cs.Name, sizeof(Cs.Name)/2-1);
+					node[*inode].gettext(Cs.Name, sizeof(Cs.Name)/sizeof(wchar_t)-1);
 					break;
 				case TAGCourseId :
-					node[*inode].gettext(Cs.Id, sizeof(Cs.Id)/2-1);
+					node[*inode].gettext(Cs.Id, sizeof(Cs.Id)/sizeof(wchar_t)-1);
 					break;
 				case TAGClassShortName :
 					for (ic = 0; ic < (int)(sizeof(Cs.ShortName)/sizeof(Cs.ShortName[0])) &&
 						Cs.ShortName[ic][0]; ic++) ;
 					if (ic < (int)(sizeof(Cs.ShortName)/sizeof(Cs.ShortName[0])))
-						node[*inode].gettext(Cs.ShortName[ic], sizeof(Cs.ShortName[0])/2-1);
+						node[*inode].gettext(Cs.ShortName[ic], sizeof(Cs.ShortName[0])/sizeof(wchar_t)-1);
 					break;
 				case TAGCourseVariation :
 					if ((er = loadCourseVariation(&Cs, iVar, node, inode, nnode)) != 0)
@@ -961,10 +961,10 @@ static int loadCourse(IOFCourseData *CseData, int *icourse, xml_node *node, int 
 					node[*inode].gettext_int(&CVar.Climb);
 					break;
 				case TAGStartPointCode :
-					node[*inode].gettext(CVar.Start, sizeof(CVar.Start)/2-1);
+					node[*inode].gettext(CVar.Start, sizeof(CVar.Start)/sizeof(wchar_t)-1);
 					break;
 				case TAGFinishPointCode :
-					node[*inode].gettext(CVar.Finish, sizeof(CVar.Finish)/2-1);
+					node[*inode].gettext(CVar.Finish, sizeof(CVar.Finish)/sizeof(wchar_t)-1);
 					break;
 				case TAGDistanceToFinish :
 					node[*inode].gettext_int(&CVar.FinLeg);
@@ -973,7 +973,7 @@ static int loadCourse(IOFCourseData *CseData, int *icourse, xml_node *node, int 
 					node[*inode].gettext_int(&CVar.ennakko);
 					break;
 				case TAGAutoResult :
-					node[*inode].gettext(ln, sizeof(ln)/2-1);
+					node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t)-1);
 					break;
 				case TAGCourseControl :
 					if ((er = loadCourseControl(&CVar, node, inode, nnode)) != 0)
@@ -1002,15 +1002,15 @@ static int loadPointData(IOFCourseData *CseData, int ipoint, xml_node *node, int
 			switch (node[*inode].tagid) {
 				case TAGStartPointCode :
 					Pt.PointType = L'S';
-					node[*inode].gettext(Pt.Code, sizeof(Pt.Code)/2-1);
+					node[*inode].gettext(Pt.Code, sizeof(Pt.Code)/sizeof(wchar_t)-1);
 					break;
 				case TAGControlCode :
 					Pt.PointType = L'C';
-					node[*inode].gettext(Pt.Code, sizeof(Pt.Code)/2-1);
+					node[*inode].gettext(Pt.Code, sizeof(Pt.Code)/sizeof(wchar_t)-1);
 					break;
 				case TAGFinishPointCode :
 					Pt.PointType = L'F';
-					node[*inode].gettext(Pt.Code, sizeof(Pt.Code)/2-1);
+					node[*inode].gettext(Pt.Code, sizeof(Pt.Code)/sizeof(wchar_t)-1);
 					break;
 				case TAGControlPosition :
 					node[*inode].getparam_double(L"y", &Pt.CY);
@@ -1086,10 +1086,10 @@ static int loadCourseData(xml_node *node, int nnode, IOFCourseData *CseData)
 			if (haara == 1) {
 				switch (node[inode].tagid) {
 					case TAGDate :
-						node[inode].gettext(CseData->ModifyDate, sizeof(CseData->ModifyDate)/2-1);
+						node[inode].gettext(CseData->ModifyDate, sizeof(CseData->ModifyDate)/sizeof(wchar_t)-1);
 						break;
 					case TAGClock :
-						node[inode].gettext(CseData->ModifyTime, sizeof(CseData->ModifyTime)/2-1);
+						node[inode].gettext(CseData->ModifyTime, sizeof(CseData->ModifyTime)/sizeof(wchar_t)-1);
 						break;
 					}
 				continue;
@@ -1152,30 +1152,30 @@ static int loadParticipantRaceData(kilppvtp *Pv, int *ipv, xml_node *node, int *
 						Pv->badge[1] = i;
 					break;
 				case TAGClassId :
-					node[*inode].gettext(ln, sizeof(ln)/2);
+					node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t));
 					Pv->sarja = haesarja_w(ln, false);
 					break;
 				case TAGCourse :
-					node[*inode].gettext(Pv->rata, sizeof(Pv->rata)/2);
+					node[*inode].gettext(Pv->rata, sizeof(Pv->rata)/sizeof(wchar_t));
 					break;
 				case TAGStartTime :
-					if (node[*inode].gettext(ln, sizeof(ln)/2)) {
+					if (node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t))) {
 						Pv->tlahto = wstrtoaika_vap(ln, t0);
 						Pv->va[0].vatulos = Pv->tlahto;
 						}
 					break;
 				case TAGStartGateTime :
-					if (node[*inode].gettext(ln, sizeof(ln)/2))
+					if (node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t)))
 						Pv->va[0].vatulos = wstrtoaika_vap(ln, t0);
 					break;
 				case TAGResult :
-					if (node[*inode].gettext(ln, sizeof(ln)/2))
+					if (node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t)))
 						Pv->va[1].vatulos = wstrtoaika_vap(ln, 0);
 					break;
 				case TAGRank :
 					break;
 				case TAGStatus :
-					if (node[*inode].gettext(ln, sizeof(ln)/2))
+					if (node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t)))
 						Pv->keskhyl = haetunnus(ln, Stat, StatSt,
 							sizeof(StatSt)/sizeof(StatSt[0]));
 					break;
@@ -1200,7 +1200,7 @@ static int loadParticipantRaceData(kilppvtp *Pv, int *ipv, xml_node *node, int *
 			if (haara == 1) {
 				switch (node[*inode].tagid) {
 					case TAGBiathlon :
-						if (node[*inode].gettext(Pv->asakot, sizeof(Pv->asakot)/2))
+						if (node[*inode].gettext(Pv->asakot, sizeof(Pv->asakot)/sizeof(wchar_t)))
 						break;
 					case TAGSecs :
 						node[*inode].gettext_int(&i);
@@ -1222,7 +1222,7 @@ static int loadParticipantRaceData(kilppvtp *Pv, int *ipv, xml_node *node, int *
 			if (haara2 > 10 && haara2 <= kilpparam.valuku+10) {
 				switch (node[*inode].tagid) {
 					case TAGResult :
-						if (node[*inode].gettext(ln, sizeof(ln)/2))
+						if (node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t)))
 							Pv->va[haara2-9].vatulos = wstrtoaika_vap(ln, 0);
 						break;
 					case TAGRank :
@@ -1271,10 +1271,10 @@ static int loadParticipantData(xml_node *node, int nnode)
 					Kilp.lisno[1] = i;
 					break;
 				case TAGPersonIdTxt :
-					node[inode].gettext(Kilp.wrkoodi, sizeof(Kilp.wrkoodi)/2);
+					node[inode].gettext(Kilp.wrkoodi, sizeof(Kilp.wrkoodi)/sizeof(wchar_t));
 					break;
 				case TAGClassId :
-					node[inode].gettext(ln, sizeof(ln)/2);
+					node[inode].gettext(ln, sizeof(ln)/sizeof(wchar_t));
 					Kilp.sarja = haesarja_w(ln, false);
 					if (Kilp.sarja < 0)
 						Kilp.sarja = 0;
@@ -1378,7 +1378,7 @@ int lueVainRadatXml(wchar_t *filename, IOFCourseData *CseData)
 	if (infile->IsOpen()) {
 		for (int i = 0; i < MAXXMLDEPTH; i++) {
 			txtbuf[i] = new wchar_t[XMLTXTBUFLEN+1];
-			memset(txtbuf[i], 0, 2*(XMLTXTBUFLEN+1));
+			memset(txtbuf[i], 0, sizeof(wchar_t)*(XMLTXTBUFLEN+1));
 			}
 		tree.node = new xml_node[ntag];
 		tree.maxnode = ntag;
@@ -1411,7 +1411,7 @@ int lueVainRadatXml(wchar_t *filename, IOFCourseData *CseData)
 					switch (nd.tagid) {
 						case TAGCourseData :
 							haara = 0;
-							tree.node[0].getparam_text(L"iofVersion", ln, sizeof(ln)/2);
+							tree.node[0].getparam_text(L"iofVersion", ln, sizeof(ln)/sizeof(wchar_t));
 							if (ln[0] == L'3') {
 								IOFVersion30 = true;
 								break;
@@ -1528,7 +1528,7 @@ int lueEventXml(wchar_t *filename, bool lueSarjat, bool lueRadat, bool lueOsanot
 	if (infile->IsOpen()) {
 		for (int i = 0; i < MAXXMLDEPTH; i++) {
 			txtbuf[i] = new wchar_t[XMLTXTBUFLEN+1];
-			memset(txtbuf[i], 0, 2*(XMLTXTBUFLEN+1));
+			memset(txtbuf[i], 0, sizeof(wchar_t)*(XMLTXTBUFLEN+1));
 			}
 		tree.node = new xml_node[ntag];
 		tree.maxnode = ntag;

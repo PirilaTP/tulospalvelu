@@ -187,7 +187,7 @@ void merkisto(wchar_t merkit)
 				mf = new TextFl(psfname, L"r");
 				if (mf->IsOpen()) {
 					len = mf->Length();
-					psinit = (wchar_t *) calloc(len+20, 2);
+					psinit = (wchar_t *) calloc(len+20, sizeof(wchar_t));
 					if (psinit) {
 						mf->ReadLine(psinit+2, len);
 					   *(UINT16  *) psinit = (UINT16) len;
@@ -225,7 +225,7 @@ void lueKorRajat(void)
    if (!korRaja)
 	   korRaja = (int (*)[2]) calloc(sarjaluku, 2*sizeof(int));
 	if (!vipLaji)
-	   vipLaji = (wchar_t *) calloc(maxrec+1, 2);
+	   vipLaji = (wchar_t *) calloc(maxrec+1, sizeof(wchar_t));
 	else
 		wmemset(vipLaji, 0, maxrec+1);
    for (srj = 0; srj < sarjaluku; srj++) {
@@ -235,7 +235,7 @@ void lueKorRajat(void)
    rajafl = new TextFl(rajaflnm, L"rt");
    if (rajafl->IsOpen()) {
 	  while (!rajafl->Feof()) {
-		 if (rajafl->ReadLine(buf, sizeof(buf)/2-2)) {
+		 if (rajafl->ReadLine(buf, sizeof(buf)/sizeof(wchar_t)-2)) {
 		   upcasewstr(buf);
 			if (swscanf(buf, L"%s %d %ud", srjnm, &rj1, &rj2) == 3) {
 			   if (!wcscmp(srjnm, L"VIP")) {
@@ -634,7 +634,7 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 				if(!wmemcmpU(fldn, L"IKKUNAO", 7)) {
 					p = wcsstr(fldn+6,L"=");
 					if (p) {
-						wcsncpy(ikkunaots, p+1, sizeof(ikkunaots)/2-1);
+						wcsncpy(ikkunaots, p+1, sizeof(ikkunaots)/sizeof(wchar_t)-1);
 						}
 					continue;
 					}
@@ -713,35 +713,35 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 		 if (!wmemcmpU(fldn, L"SQLDRIVER", 7)) {
 			p = wcsstr(fldn, L"=");
 			if (p) {
-				wcsncpy(sqlparam.drivername, p+1, sizeof(sqlparam.drivername)/2-1);
+				wcsncpy(sqlparam.drivername, p+1, sizeof(sqlparam.drivername)/sizeof(wchar_t)-1);
 				}
 			continue;
 			}
 		 if (!wmemcmpU(fldn, L"SQLHOST", 7)) {
 			p = wcsstr(fldn, L"=");
 			if (p) {
-				wcsncpy(sqlparam.hostname, p+1, sizeof(sqlparam.hostname)/2-1);
+				wcsncpy(sqlparam.hostname, p+1, sizeof(sqlparam.hostname)/sizeof(wchar_t)-1);
 				}
 			continue;
 			}
 		 if (!wmemcmpU(fldn, L"SQLDATABASE", 7)) {
 			p = wcsstr(fldn, L"=");
 			if (p) {
-				wcsncpy(sqlparam.database, p+1, sizeof(sqlparam.database)/2-1);
+				wcsncpy(sqlparam.database, p+1, sizeof(sqlparam.database)/sizeof(wchar_t)-1);
 				}
 			continue;
 			}
 		 if (!wmemcmpU(fldn, L"SQLUSER", 7)) {
 			p = wcsstr(fldn, L"=");
 			if (p) {
-				wcsncpy(sqlparam.User_Name, p+1, sizeof(sqlparam.User_Name)/2-1);
+				wcsncpy(sqlparam.User_Name, p+1, sizeof(sqlparam.User_Name)/sizeof(wchar_t)-1);
 				}
 			continue;
 			}
 		 if (!wmemcmpU(fldn, L"SQLPASSWORD", 7)) {
 			p = wcsstr(fldn, L"=");
 			if (p) {
-				wcsncpy(sqlparam.Password, p+1, sizeof(sqlparam.Password)/2-1);
+				wcsncpy(sqlparam.Password, p+1, sizeof(sqlparam.Password)/sizeof(wchar_t)-1);
 				}
 			continue;
 			}
@@ -772,7 +772,7 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 					if (!wcscmp(p+1, L"0") || !wcscmp(p+1, L"E") || !wcscmp(p+1, L"EI"))
 						NimiHTHaku = 0;
 					else {
-						wcsncpy(HenkTKantaNm, p+1, sizeof(HenkTKantaNm)/2-1);
+						wcsncpy(HenkTKantaNm, p+1, sizeof(HenkTKantaNm)/sizeof(wchar_t)-1);
 						}
 					}
 				continue;
@@ -780,7 +780,7 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 			 if(!wmemcmpU(fldn, L"SEURATIEDOSTO", 9)) {
 				seurahaku = 2;
 				if ((p = wcsstr(fldn, L"=")) != NULL) {
-					wcsncpy(seuraTiedNm, p+1, sizeof(seuraTiedNm)/2-1);
+					wcsncpy(seuraTiedNm, p+1, sizeof(seuraTiedNm)/sizeof(wchar_t)-1);
 					}
 				continue;
 				}
@@ -1020,7 +1020,7 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 		 if( !wmemcmpU(fldn, L"KOMENTO", 7)) {
 			p = wcsstr(fldn, L"=");
 			if (p && p[1]) {
-				wcsncpy(autofileparam.autokomento, p+1, sizeof(autofileparam.autokomento)/2-1);
+				wcsncpy(autofileparam.autokomento, p+1, sizeof(autofileparam.autokomento)/sizeof(wchar_t)-1);
 				autofileparam.autokomentolaji = 1;
 				}
 			continue;
@@ -1059,8 +1059,8 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 			continue;
 			}
 		 if( !wmemcmpU(fldn, L"AUTO", 4) && (!fldn[4] || fldn[4] == L'=')) {
-			   wcsncpy(autostr, fldn+4, sizeof(autostr)/2-2);
-				autostr[sizeof(autostr)/2-1] = L'1';
+			   wcsncpy(autostr, fldn+4, sizeof(autostr)/sizeof(wchar_t)-2);
+				autostr[sizeof(autostr)/sizeof(wchar_t)-1] = L'1';
 			continue;
 			}
 		 if( !wmemcmpU(fldn, L"PUSKUROI",8)) {
@@ -2202,7 +2202,7 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 					*p2 = 0;
 					}
 				if (p[0] != 0 && p[1] != 0) {
-					wcsncpy(lainafname, p+1, sizeof(lainafname)/2-1);
+					wcsncpy(lainafname, p+1, sizeof(lainafname)/sizeof(wchar_t)-1);
 					}
 				}
             continue;
@@ -2262,7 +2262,7 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 			continue;
 			}
 		 if( !wmemcmpU(fldn, L"KARTTA=",7)) {
-			wcsncpy(kilpparam.kartta, fldn+7, sizeof(kilpparam.kartta)/2-1);
+			wcsncpy(kilpparam.kartta, fldn+7, sizeof(kilpparam.kartta)/sizeof(wchar_t)-1);
 			continue;
 			}
 
@@ -2449,7 +2449,7 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 				}
 			if (!wmemcmpU(fldn, L"ETHOST=",7)) {
 				if ((p = wcstok(fldn+7, L":", &ctx)) != NULL) {
-					wcsncpy(eTParam.eThost, p, sizeof(eTParam.eThost)/2-1);
+					wcsncpy(eTParam.eThost, p, sizeof(eTParam.eThost)/sizeof(wchar_t)-1);
 					if ((p = wcstok(NULL, L":", &ctx)) != NULL)
 						eTParam.eTport = _wtoi(p);
 					}
@@ -2843,7 +2843,7 @@ void lueeratiedot(wchar_t *fname)
    erafl = new TextFl(fname, L"rt");
    if (erafl != NULL && erafl->IsOpen()) {
       while (!erafl->Feof()) {
-		  erafl->ReadLine(ln, sizeof(ln)/2-1);
+		  erafl->ReadLine(ln, sizeof(ln)/sizeof(wchar_t)-1);
           if (swscanf(ln, L"%d %d %d\n", &kno, &era, &rata) == 3) {
             if ((d = getpos(kno)) > 0) {
 			   kilp.GETREC(d);
@@ -3334,8 +3334,8 @@ int aloitus(int argc, wchar_t* argv[], wchar_t *cfgflname)
 		luesarjayhdistelmat();
 		}
 	if (kilpailu[0]) {
-		wcsncpy(paaots, kilpailu, sizeof(paaots)/2-1);
-		wcsncpy(sarjaots, kilpailu, sizeof(sarjaots)/2-1);
+		wcsncpy(paaots, kilpailu, sizeof(paaots)/sizeof(wchar_t)-1);
+		wcsncpy(sarjaots, kilpailu, sizeof(sarjaots)/sizeof(wchar_t)-1);
 		}
 #ifndef _CONSOLE
 	wcsncpy(llparam.luetots0, kilpailu, 82);
@@ -3386,8 +3386,8 @@ int aloitus(int argc, wchar_t* argv[], wchar_t *cfgflname)
 		k_pv = kilpparam.n_pv_akt-1;
 	for (i=0; i < sarjaluku + nsarjayhd; i++) {
 		prior0[i] = 1;
-		if ((int)sizeof(aktkilp->pv[k_pv].asakot)/2 - 1 < Sarjat[i].lsak[k_pv]) {
-			Sarjat[i].lsak[k_pv] = sizeof(aktkilp->pv[k_pv].asakot)/2 - 1;
+		if ((int)(sizeof(aktkilp->pv[k_pv].asakot)/sizeof(wchar_t)) - 1 < Sarjat[i].lsak[k_pv]) {
+			Sarjat[i].lsak[k_pv] = sizeof(aktkilp->pv[k_pv].asakot)/sizeof(wchar_t) - 1;
 			}
 		if (Sarjat[i].mno[k_pv] < 1)
 			Sarjat[i].mno[k_pv] = 1;
@@ -3412,7 +3412,7 @@ int aloitus(int argc, wchar_t* argv[], wchar_t *cfgflname)
 
 #if !defined(_CONSOLE)
 	if (!wcscmp(listfname, L"NUL")) {
-		if (autostr[sizeof(autostr)/2-1] == '1' || autorap)
+		if (autostr[sizeof(autostr)/sizeof(wchar_t)-1] == '1' || autorap)
 			wcscpy(listfname, L"PRN");
 		}
 #endif
@@ -3477,7 +3477,7 @@ int aloitus(int argc, wchar_t* argv[], wchar_t *cfgflname)
 	lsttulparam.tulmuot = tulosmuot;
     autotulostusparam = lsttulparam;
 	emittulparam = &lsttulparam;
-	if (autostr[sizeof(autostr)/2-1] == '1')
+	if (autostr[sizeof(autostr)/sizeof(wchar_t)-1] == '1')
 		autoalku(autostr);
 	if ((tmpfile = _wfopen(dataf2name, L"rb")) == NULL) {
 		writeerror_w(L"Tiedostoa KILP.DAT ei ole. Luodaan uusi tiedosto.", 0);

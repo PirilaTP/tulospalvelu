@@ -2879,7 +2879,7 @@ void inittimer(void)
 		if (maxjono > 0)
 			swprintf(aikajono[ino]->aikafname, L"ajat%d.lst", ino+1);
 		else
-			wcsncpy(aikajono[ino]->aikafname, aikaflname, sizeof(aikajono[ino]->aikafname)/2-1);
+			wcsncpy(aikajono[ino]->aikafname, aikaflname, sizeof(aikajono[ino]->aikafname)/sizeof(wchar_t)-1);
 		initajat(ino, -ajanottofl);
 	   if (ino == 0 && autokilp)
 		   seurkrivi = aikajono[ino]->rwtime;

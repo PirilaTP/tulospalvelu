@@ -181,7 +181,7 @@ int wmain(int argc, wchar_t* argv[])
 	SetConsoleOutputCP(850);
 	SetConsoleCP(850);
 	SetConsoleCtrlHandler((PHANDLER_ROUTINE)ExitHandler, TRUE);
-	GetCurrentDirectory(sizeof(WorkingDir) / 2, WorkingDir);
+	GetCurrentDirectory(sizeof(WorkingDir)/sizeof(wchar_t), WorkingDir);
 	kilpparam.kilplaji = L'S';
 	kilpparam.alalaji = L' ';
 	kilpparam.badgelaji = L'E';

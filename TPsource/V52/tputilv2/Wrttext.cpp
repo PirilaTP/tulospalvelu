@@ -949,7 +949,7 @@ static int SendWCharsToGDIPrinter(wchar_t *line, int len, PRFILE *pf)
 				}
 			if (!p[1])
 				break;
-			memmove(line, p+1, 2*(wcslen(p+1)+1));
+			memmove(line, p+1, sizeof(wchar_t)*(wcslen(p+1)+1));
 			p = line;
 			}
 		else

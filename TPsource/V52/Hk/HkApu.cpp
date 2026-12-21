@@ -54,8 +54,8 @@ wchar_t *otsTeksti(wchar_t *out, wchar_t *in, int len, int i_pv)
 
 	if (out == NULL) {
 		out = buf;
-		if (len > sizeof(buf)/2)
-			len = sizeof(buf)/2;
+		if (len > sizeof(buf)/sizeof(wchar_t))
+			len = sizeof(buf)/sizeof(wchar_t);
 		}
 	po = out;
 	for (pi = in; *pi && po - out < len - 1; ) {
@@ -669,7 +669,7 @@ int seuraLuettelo::lueSeurat(wchar_t *SraFName)
 {
 	EnterCriticalSection(&seura_CriticalSection);
 	if (SraFName[0]) {
-		wcsncpy(FName, SraFName, sizeof(FName)/2-1);
+		wcsncpy(FName, SraFName, sizeof(FName)/sizeof(wchar_t)-1);
 		TextFl *InFile = new TextFl(SraFName, L"t");
 		if (InFile->IsOpen()) {
 			wchar_t Buf[1000];

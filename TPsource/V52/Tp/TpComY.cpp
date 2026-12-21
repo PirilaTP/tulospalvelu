@@ -2792,7 +2792,7 @@ void yhteydet(void)
                   break;
                case comtpUDP :
                   wcsncpy(ipaddr, ipparam[cn].destaddr, 15);
-                  if (!memcmp(ipaddr, L"AUTO", 5) && (ipno = UDPaddr(hComm[cn])) != 0)
+                  if (!wmemcmp(ipaddr, L"AUT", 3) && (ipno = UDPaddr(hComm[cn])) != 0)
                      swprintf(ipaddr, L"%u.%u.%u.%u", ipno/16777216L, (ipno/65536L) & 255,
                         (ipno/256) & 255, ipno & 255);
                   ipaddr[15] = 0;
@@ -2980,7 +2980,7 @@ void tark_tiedosto(INT cn)
 			}
 		if (ibuf->d.fl.pos == -1) {
 			FileRcv[cn].koodi = ibuf->d.fl.koodi;
-			wcsncpy(FileRcv[cn].tiednimi, (wchar_t *)ibuf->d.fl.buf, sizeof(FileRcv[cn].tiednimi)/2-1);
+			wcsncpy(FileRcv[cn].tiednimi, (wchar_t *)ibuf->d.fl.buf, sizeof(FileRcv[cn].tiednimi)/sizeof(wchar_t)-1);
 			FileRcv[cn].tiedvast = _wfopen(FileRcv[cn].tiednimi, L"wb");
 			FileRcv[cn].pos = 0;
 			}

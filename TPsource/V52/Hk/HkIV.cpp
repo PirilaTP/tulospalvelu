@@ -1683,7 +1683,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 						kilp.set_tark(L'T', k_pv);
 						}
 					else if (autorata) {
-						wcsncpy(kilp.pv[k_pv].rata, rata[i].tunnus, sizeof(kilp.pv[k_pv].rata)/2-1);
+						wcsncpy(kilp.pv[k_pv].rata, rata[i].tunnus, sizeof(kilp.pv[k_pv].rata)/sizeof(wchar_t)-1);
 						kilp.set_tark(L'T', k_pv);
 						}
 					}
