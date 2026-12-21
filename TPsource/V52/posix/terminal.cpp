@@ -11,8 +11,9 @@
 //   program asks for it as a signal (ENABLE_PROCESSED_INPUT): then it, and
 //   SIGINT, go to the SetConsoleCtrlHandler handlers as CTRL_C_EVENT; SIGTERM and
 //   SIGHUP as CTRL_CLOSE_EVENT, after which the program ends, as on Windows.
-// - A smaller terminal shows the top left part of the console; a larger one
-//   leaves the rest empty.  Resizing redraws.
+// - A smaller terminal shows the top left part of the console and says on its
+//   last row how large the terminal must be; a larger one leaves the rest
+//   empty.  Resizing redraws.
 
 #include "console_backend.h"
 
@@ -162,7 +163,10 @@ void render(void)
 		shown_width = w;
 		shown_height = h;
 	}
-	int rows = h < term_rows ? h : term_rows;
+	// A terminal smaller than the console: the top left part is drawn and the
+	// last terminal row says how large the terminal must be.
+	bool too_small = h > term_rows || w > term_cols;
+	int rows = h < term_rows ? h : term_rows - (too_small ? 1 : 0);
 	int cols = w < term_cols ? w : term_cols;
 	int attr = -1;
 	for (int y = 0; y < rows; y++) {
@@ -190,6 +194,26 @@ void render(void)
 				*o = *c;
 			}
 		}
+	}
+	if (too_small && (full || !out.empty())) {
+		char msg[160];
+		snprintf(msg, sizeof(msg), " P\xC3\xA4\xC3\xA4te on %dx%d, ohjelma tarvitsee %dx%d: suurenna ikkunaa ",
+		         term_cols, term_rows, w, h);
+		std::string line = msg;
+		// cut to the terminal width (the message is UTF-8: count characters)
+		int chars = 0;
+		size_t cut = 0;
+		for (; cut < line.size() && chars < term_cols; cut++)
+			if ((line[cut] & 0xC0) != 0x80)
+				chars++;
+		while (cut < line.size() && (line[cut] & 0xC0) == 0x80)
+			cut++;
+		char pos[24];
+		snprintf(pos, sizeof(pos), "\033[%d;1H\033[0;7m", term_rows);
+		out += pos;
+		out += line.substr(0, cut);
+		out += "\033[0m\033[K";
+		attr = -1;
 	}
 	if (!out.empty() || cursor.X != shown_cursor.X || cursor.Y != shown_cursor.Y ||
 	    cursor_visible != shown_cursor_visible) {

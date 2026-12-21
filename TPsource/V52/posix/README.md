@@ -75,7 +75,8 @@ The back end (`console_stdio.cpp`) connects the console to the outside world:
   is put back when it ends, also through `_exit` (which the programs end with)
   and after a crash signal. A render thread draws only the cells that changed,
   in the 16 console colours, UTF-8. A smaller terminal shows the top left part of
-  the console (HkMaali uses 80 x 50); a larger one leaves the rest empty.
+  the console (HkMaali uses 80 x 50) and says on its last row how large it must
+  be; a larger one leaves the rest empty.
 - **Otherwise** the bytes of standard input become key events and the screen is
   not shown; `TP_CONSOLE=stdio` chooses this on a terminal too.
 

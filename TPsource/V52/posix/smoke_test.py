@@ -10,7 +10,8 @@ Windows format. JukMaali: start up to its opening screen.
 Terminal: HkMaali on a pseudo-terminal. A small VT emulator turns what the
 program writes into a screen, which must equal the console buffer; F1 in two
 escape sequence forms opens the help and Esc closes it; P)oistu, and in another
-run SIGTERM, ends the program and the terminal is restored.
+run SIGTERM, ends the program and the terminal is restored. On a 30-row
+terminal the last row must say how large the terminal must be.
 
 Usage: python3 -I posix/smoke_test.py [build/Linux]   (from TPsource/V52)
 Exit code 0 when every check passes. Standard library only.
@@ -290,6 +291,52 @@ def check_terminal(exe, work, stop):
         os.close(slave)
 
 
+def check_small_terminal(exe, work):
+    """A 30-row terminal: the program must say how large the terminal must be."""
+    import fcntl
+    import pty
+    import select
+    import struct
+    import termios
+    shutil.copy(os.path.join(V52, 'Tests', 'data', 'hk', 'run1_kilpsrj.xml'),
+                os.path.join(work, 'KilpSrj.xml'))
+    rows, cols = 30, 100
+    master, slave = pty.openpty()
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
+    proc = subprocess.Popen([exe], cwd=work, env=dict(os.environ, TERM='xterm'),
+                            stdin=slave, stdout=slave,
+                            stderr=open(os.path.join(work, 'stderr.txt'), 'wb'),
+                            start_new_session=True)
+    vt = Vt(rows, cols)
+    try:
+        def pump(seconds):
+            end = time.time() + seconds
+            while time.time() < end:
+                if select.select([master], [], [], 0.05)[0]:
+                    vt.feed(os.read(master, 65536))
+
+        pump(1.5)	# the opening screen is 80 x 25 and fits
+        if 'H)yväksy valinnat' not in vt.text():
+            raise AssertionError('opening screen not shown\n--- terminal ---\n%s' % vt.text())
+        os.write(master, b'H')	# then the program switches to 80 x 50
+        pump(1)
+        os.write(master, b'\r')	# "KILP.DAT is created"
+        want = 'Pääte on 100x30, ohjelma tarvitsee 80x50'
+        end = time.time() + TIMEOUT
+        while time.time() < end and want not in vt.text():
+            if select.select([master], [], [], 0.1)[0]:
+                vt.feed(os.read(master, 65536))
+        if want not in vt.text():
+            raise AssertionError('no size warning\n--- terminal ---\n%s' % vt.text())
+        if want not in vt.text().split('\n')[rows - 1]:
+            raise AssertionError('size warning not on the last row')
+    finally:
+        proc.kill()
+        proc.wait()
+        os.close(master)
+        os.close(slave)
+
+
 def main():
     build = os.path.join(V52, sys.argv[1] if len(sys.argv) > 1 else os.path.join('build', os.uname().sysname))
     failed = 0
@@ -298,7 +345,8 @@ def main():
                              ('HkMaali on a terminal, P)oistu', 'HkMaali',
                               lambda exe, work: check_terminal(exe, work, 'menu')),
                              ('HkMaali on a terminal, SIGTERM', 'HkMaali',
-                              lambda exe, work: check_terminal(exe, work, 'signal'))):
+                              lambda exe, work: check_terminal(exe, work, 'signal')),
+                             ('HkMaali on a small terminal', 'HkMaali', check_small_terminal)):
         work = tempfile.mkdtemp(prefix='tp-smoke-')
         try:
             check(os.path.join(build, exe), work)
