@@ -133,14 +133,27 @@ kts. luku 13.3).
 
 **Nollaus-, tarkastus-, lähtö- ja maaliasemien koodit**
 
-Ohjelma lukee kortin lähtö-, maali- sekä nollaus- ja tarkastuskentät niiden koodista välittämättä: lähtö- ja
-maaliaika otetaan suoraan kentistä, joten asemalle asetetun koodin arvolla ei ole väliä. Koodin pitää kuitenkin
-olla sellainen, ettei mikään radan rasti käytä sitä. Jos esimerkiksi lähtöasemalla on koodi 31 ja radalla on rasti 31,
-lähtöleima on kortilla lähtökentässä eikä rastileimana, ja ohjelma voi ilmoittaa rastin 31 puuttuvaksi.
+Ohjelma lukee kortin lähtö- sekä nollaus- ja tarkastuskentät niiden koodista välittämättä, joten näille asemille
+asetetun koodin arvolla ei ole väliä. Koodin pitää kuitenkin olla sellainen, ettei mikään radan rasti käytä sitä.
+Jos esimerkiksi lähtöasemalla on koodi 31 ja radalla on rasti 31, lähtöleima on kortilla lähtökentässä eikä
+rastileimana, ja ohjelma voi ilmoittaa rastin 31 puuttuvaksi.
+
+Kortilta laskettava maaliaika otetaan radan viimeisen rastin (maalirastin) leimasta kortin leimalistasta, ei kortin
+maalikentästä. Maaliviivan asema on siksi asetettava rastimoodiin, ja sen koodi annetaan radalla maalirastin
+leimasinkoodiksi. Maalimoodissa olevan aseman leima tallentuu kortin maalikenttään ilman koodia: se näkyy
+näkymässä rivinä 240, mutta sitä ei käytetä maaliaikana, eikä leimantarkistus löydä sillä radan maalirastia.
 
 Aseta lähtö- tai tarkastusasema, ettei ensimmäisen rastin väliaika puutu (kts. kohta A12.7), ja valitse asemien koodit
 radan rastikoodien ulkopuolelta. SportIdent Center -kyselyssä (SIGPRS) lähtökoodi kerrotaan ohjelmalle asetuksella
 `SISTARTKOODI=`.
+
+**Suositus: maaliviivan asema rastimoodiin**
+
+Käytä maaliviivalla SI-asemaa rastimoodissa. Valitse ratojen maaliasetukseksi *Maaliviivalla leimasin (tavallinen tai
+online)* ja lisää radalle maalirasti, jonka leimasinkoodi on aseman koodi. Maalimoodia (Finish) kannattaa käyttää vain,
+jos maaliaika tulee kokonaan muualta (esimerkiksi SRR-verkkoleimaus tai valokenno). Valitse silloin
+*Maaliviivalla ei leimasinta*: leimantarkistus ei tarkista maalin koodia, mutta se ei myöskään laske maaliaikaa
+kortilta. Kortin maalikentän aikaa ei käytetä maaliaikana. Katso myös luku 13.2.
 
 ### A12.6 Leimantarkastuksen käyttö
 
