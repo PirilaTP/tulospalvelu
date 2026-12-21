@@ -37,7 +37,7 @@ make smoke      # runs both programs (posix/smoke_test.py)
 
 Same sources; `TPsource/V52/posix/` stands in for the Windows API and the Makefile
 takes sources and defines from the Visual Studio projects. macOS needs Homebrew GCC
-(`make CXX=g++-14`). Read `TPsource/V52/posix/README.md` before changing anything there
+(`brew install gcc`; the Makefile finds it). Read `TPsource/V52/posix/README.md` before changing anything there
 or code that depends on the size of `wchar_t` (4 bytes on Linux and macOS, 2 on
 Windows). CI builds and runs them in the `posix` job of `.github/workflows/build.yml`.
 

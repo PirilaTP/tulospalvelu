@@ -11,8 +11,11 @@ make test            # unit tests, Tests/run.sh
 ```
 
 Needs g++ (GCC 9 or later) and Python 3. macOS needs GCC from Homebrew
-(`brew install gcc`, then `make CXX=g++-14`): Apple's clang cannot compile narrow
-string literals to Windows-1252 (`-fexec-charset`).
+(`brew install gcc`); the Makefile takes the newest `g++-NN` there. Apple's clang
+cannot compile narrow string literals to Windows-1252 (`-fexec-charset`).
+On macOS the programs link with `-no_fixup_chains`: their packed structures hold
+pointers at unaligned addresses, which the default format of the macOS linker
+refuses (arm64 reads them fine).
 
 ## How it is built
 

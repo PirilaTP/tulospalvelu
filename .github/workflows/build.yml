@@ -33,24 +33,23 @@ jobs:
         include:
           - name: Linux, g++
             os: ubuntu-latest
-            cxx: g++
           - name: macOS, g++
+            # The Makefile takes the newest Homebrew GCC: Apple clang cannot
+            # compile narrow literals to Windows-1252.
             os: macos-latest
-            # Apple clang cannot compile narrow literals to Windows-1252.
-            cxx: g++-14
     runs-on: ${{ matrix.os }}
 
     steps:
       - uses: actions/checkout@v4
 
       - name: Build HkMaali and JukMaali
-        run: make -C TPsource/V52 -j4 CXX=${{ matrix.cxx }}
+        run: make -C TPsource/V52 -j4
 
       - name: Unit tests
-        run: make -C TPsource/V52 test CXX=${{ matrix.cxx }}
+        run: make -C TPsource/V52 test
 
       - name: Smoke test
-        run: make -C TPsource/V52 smoke CXX=${{ matrix.cxx }}
+        run: make -C TPsource/V52 smoke
 
   console:
     name: Console programs (MSVC)

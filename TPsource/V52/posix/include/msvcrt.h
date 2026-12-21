@@ -120,7 +120,9 @@ static inline unsigned long _lrotr(unsigned long v, int n) { uint32_t x = (uint3
 void _swab(const char *from, char *to, int n);
 
 /* ---- Characters and time -------------------------------------------------- */
+#ifndef __APPLE__	/* macOS has it in wctype.h */
 static inline int iswascii(wint_t c) { return c < 0x80; }
+#endif
 static inline int localtime_s(struct tm *out, const time_t *t) { return localtime_r(t, out) ? 0 : errno; }
 static inline int gmtime_s(struct tm *out, const time_t *t) { return gmtime_r(t, out) ? 0 : errno; }
 

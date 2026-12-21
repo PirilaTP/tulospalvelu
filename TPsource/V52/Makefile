@@ -12,6 +12,16 @@
 # same way here.  posix/ stands in for the Windows API.
 
 UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+  # Apple's g++ is clang, which cannot compile narrow literals to Windows-1252:
+  # take the newest Homebrew GCC (g++-14, g++-16, ...) unless CXX is given.
+  ifeq ($(origin CXX),default)
+    CXX := $(shell ls $$(brew --prefix 2>/dev/null)/bin/g++-[0-9]* 2>/dev/null | sort -t- -k2 -n | tail -1)
+    ifeq ($(CXX),)
+      $(error No Homebrew GCC found: brew install gcc)
+    endif
+  endif
+endif
 CXX     ?= g++
 PYTHON  ?= python3
 BUILD   ?= build/$(UNAME_S)
@@ -25,8 +35,15 @@ OPT     ?= -O2 -g
 CXXFLAGS = -std=gnu++11 $(OPT) -w -fpermissive -fno-strict-aliasing \
            -finput-charset=UTF-8 -fexec-charset=CP1252 \
            -include posix/include/posix_prelude.h -Iposix/include -Iinclude
+LDFLAGS =
 ifeq ($(UNAME_S),Darwin)
   CXXFLAGS += -D__linux__
+  # Packed structures (#pragma pack(1)) of the programs hold pointers at odd
+  # addresses in initialised data.  The default "chained fixups" of the macOS
+  # linker require aligned pointers; the older relocation format does not, and
+  # arm64 reads unaligned pointers fine.  -w: the linker would warn about every
+  # one of them.
+  LDFLAGS += -Wl,-no_fixup_chains -Wl,-w
 endif
 LDLIBS = -lpthread
 
@@ -60,10 +77,10 @@ $(BUILD)/%.a:
 	@ar rcs $@ $^
 
 $(BUILD)/HkMaali: $(HK_OBJ) $(BUILD)/libtputil.a $(BUILD)/libdbbox.a
-	$(CXX) $(OPT) -o $@ $(HK_OBJ) $(BUILD)/libtputil.a $(BUILD)/libdbbox.a $(LDLIBS)
+	$(CXX) $(OPT) $(LDFLAGS) -o $@ $(HK_OBJ) $(BUILD)/libtputil.a $(BUILD)/libdbbox.a $(LDLIBS)
 
 $(BUILD)/JukMaali: $(JUK_OBJ) $(BUILD)/libtputil.a $(BUILD)/libdbbox.a
-	$(CXX) $(OPT) -o $@ $(JUK_OBJ) $(BUILD)/libtputil.a $(BUILD)/libdbbox.a $(LDLIBS)
+	$(CXX) $(OPT) $(LDFLAGS) -o $@ $(JUK_OBJ) $(BUILD)/libtputil.a $(BUILD)/libdbbox.a $(LDLIBS)
 
 $(BUILD)/tputil/%.o: %.cpp
 	@mkdir -p $(dir $@)
