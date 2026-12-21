@@ -138,22 +138,27 @@ asetetun koodin arvolla ei ole väliä. Koodin pitää kuitenkin olla sellainen,
 Jos esimerkiksi lähtöasemalla on koodi 31 ja radalla on rasti 31, lähtöleima on kortilla lähtökentässä eikä
 rastileimana, ja ohjelma voi ilmoittaa rastin 31 puuttuvaksi.
 
-Kortilta laskettava maaliaika otetaan radan viimeisen rastin (maalirastin) leimasta kortin leimalistasta, ei kortin
-maalikentästä. Maaliviivan asema on siksi asetettava rastimoodiin, ja sen koodi annetaan radalla maalirastin
-leimasinkoodiksi. Maalimoodissa olevan aseman leima tallentuu kortin maalikenttään ilman koodia: se näkyy
-näkymässä rivinä 240, mutta sitä ei käytetä maaliaikana, eikä leimantarkistus löydä sillä radan maalirastia.
+Kortilta laskettava maaliaika voi tulla kahdella tavalla. Jos maaliviivan asema on rastimoodissa, aika otetaan
+radan viimeisen rastin (maalirastin) leimasta kortin leimalistasta, ja aseman koodi annetaan radalla maalirastin
+leimasinkoodiksi. Jos asema on maalimoodissa (Finish), sen leima tallentuu kortin maalikenttään ilman koodia ja
+näkyy näkymässä rivinä 240. Kun radalla on maalirasti ja ratatiedoissa on valittu *Maaliviivalla leimasin
+(tavallinen tai online)*, ohjelma käyttää maalikentän aikaa maaliaikana ja pitää maalirastia leimattuna. Maalirastilla
+on oltava leimasinkoodi, mutta sen ei tarvitse olla maaliaseman koodi. Jos kortilla on sekä maalirastin leima että
+maalikentän aika, käytetään leimaa. Maalikentän aikaa ei käytetä, kun on valittu *Maaliviivalla ei leimasinta*.
 
 Aseta lähtö- tai tarkastusasema, ettei ensimmäisen rastin väliaika puutu (kts. kohta A6.7), ja valitse asemien koodit
 radan rastikoodien ulkopuolelta. SportIdent Center -kyselyssä (SIGPRS) lähtökoodi kerrotaan ohjelmalle asetuksella
 `SISTARTKOODI=`.
 
-**Suositus: maaliviivan asema rastimoodiin**
+**Maaliviivan aseman tila**
 
-Käytä maaliviivalla SI-asemaa rastimoodissa. Valitse ratojen maaliasetukseksi *Maaliviivalla leimasin (tavallinen tai
-online)* ja lisää radalle maalirasti, jonka leimasinkoodi on aseman koodi. Maalimoodia (Finish) kannattaa käyttää vain,
-jos maaliaika tulee kokonaan muualta (esimerkiksi SRR-verkkoleimaus tai valokenno). Valitse silloin
-*Maaliviivalla ei leimasinta*: leimantarkistus ei tarkista maalin koodia, mutta se ei myöskään laske maaliaikaa
-kortilta. Kortin maalikentän aikaa ei käytetä maaliaikana. Katso myös luku 13.2.
+Maaliviivalla voi käyttää SI-asemaa rastimoodissa tai maalimoodissa. Valitse molemmissa ratojen maaliasetukseksi
+*Maaliviivalla leimasin (tavallinen tai online)* ja lisää radalle maalirasti. Rastimoodi on varmempi: maaliaika on
+leimalistassa muiden leimojen kanssa, eikä kortilla voi olla vanhaa maalikentän aikaa. Maalimoodissa kortin maalikenttä
+tyhjenee normaalisti kortin nollauksessa. Jos kortti on jäänyt nollaamatta, ohjelma jättää maalikentän ajan pois, kun se on
+ennen viimeistä leimaa tai kortin lukuhetken jälkeen. Muuta tarkistusta ei ole, koska kortilla ei ole päivämäärää.
+Jos maaliaika tulee kokonaan muualta (esimerkiksi SRR-verkkoleimaus tai valokenno), valitse
+*Maaliviivalla ei leimasinta*. Katso myös luku 13.2.
 
 #### A6.6 Leimantarkastuksen käyttö
 
