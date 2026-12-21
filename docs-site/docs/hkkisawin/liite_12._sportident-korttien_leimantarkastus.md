@@ -184,6 +184,21 @@ Leimantarkastuskaavakkeen käytöstä tarkemmin kts. [luku 6.1](6.1_leimantarkas
   on kortin lukuhetki tietokoneen kellon mukaan. Jos korttia ei ole liitetty
   kilpailijaan, Kello-sarakkeessa näytetään sama aika kuin Korj.-sarakkeessa.
 
+**Rivit 240 ja 250 (maalikenttä ja lukijarivi)**
+
+Luentanäkymässä on kortin leimojen lisäksi kaksi ohjelman lisäämää riviä. Rivi 250 on lukijarivi eli kortin
+lukuhetki. Rivi 240 on kortin maalikenttä: maalimoodissa olevan aseman leiman aika, joka näytetään lukijarivin
+edellä. Kortin oma maalikoodi (esimerkiksi 100) ei tallennu riville, joten rivin koodi on aina 240. Rivi näkyy
+vain, kun maalikentässä on aika, joka on viimeisen leiman ja lukuhetken välissä. Muuten (esimerkiksi tyhjentämättömän
+kortin vanha aika) riviä ei muodosteta. Kun radalla on maalirasti ja valittuna on *Maaliviivalla leimasin*,
+leimantarkistus lukee rivin radan maalirastin leimaksi, ja sarakkeessa *Rasti* näkyy maalirastin järjestysnumero.
+
+**Rastikoodit**
+
+Käytä rasteille koodeja 1–239. Koodit 240, 243, 244 ja 250–253 ovat lukijakoodeja, ja ohjelma tulkitsee ne
+lukijaksi eikä rastiksi. Koodi 0 on tyhjä paikka, ja koodi 238 (tavu EE kortilla) lopettaa leimalistan, joten
+niitä ei pidä käyttää rastikoodeina. Kortilta luetaan koodi yhtenä tavuna, joten koodin enimmäisarvo on 255.
+
 **Kortin nollahetki (rivi 0)**
 
 Kortin ajat lasketaan nollahetkestä, joka valitaan seuraavasti:
