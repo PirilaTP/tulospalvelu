@@ -38,6 +38,7 @@
 #include "sitypes.h"
 #include "SITulkinta.h"
 #include "doctest.h"
+#include "fixtures/SiRealCards20261220.h"
 
 // Read moment in BIOS ticks like SIt of lue_SI (biostime, DAYTICKS = 1573040
 // ticks/day). SI5 needs the read moment to infer morning/afternoon
@@ -2111,6 +2112,55 @@ TEST_CASE("Ketju: ei lahtoa eika nollausta, ensimmainen rasti tasan 00:00:00 (no
 			CHECK((long) ct[1] - enn == offs[0] - S);     // split of control 1 from the start
 			CHECK((long) ct[2] - enn == offs[1] - S);
 			CHECK((long) ct[3] - enn == offs[2] - S);
+			}
+		}
+}
+
+
+// ===========================================================================
+// Real cards of 2026-12-20: start station code 31, controls 32 and 33, finish station 100
+// (SI Config log, six cards of different types). Raw bytes in the fixture header.
+// ===========================================================================
+
+static void siRealPuskuri(const SiRealCard20261220 *c, unsigned char *buf, int *buflen)
+{
+	memset(buf, c->type == 5 ? 0 : 0xEE, 640);
+	memcpy(buf, c->raw, c->len);
+	*buflen = (c->type == 5) ? (int) sizeof(SI5tp) : c->len;
+}
+
+TEST_CASE("Oikeat kortit 2026-12-20: lahto 31, rastit 32 ja 33, maali 100 - kentat ja rivit kaikilla korttityypeilla")
+{
+	int k, t0;
+
+	for (t0 = 0; t0 <= 12; t0 += 12) {
+		for (k = 0; k < 6; k++) {
+			const SiRealCard20261220 *c = &siRealCards20261220[k];
+			unsigned char buf[640], cc[50];
+			UINT16 ct[50];
+			SIResultTp result;
+			long lukuaika;
+			int buflen;
+
+			INFO("badge " << c->badge << " t0 " << t0);
+			siRealPuskuri(c, buf, &buflen);
+			tulkSI((char *) buf, &result, siTics(c->readH, c->readM, c->readS), c->type, buflen, t0);
+			CHECK(result.badge == c->badge);
+			CHECK(result.start == c->start);
+			CHECK(result.finish == c->finish);
+			CHECK((int) (unsigned char) result.cc[1] == 32);
+			CHECK(result.ct[1] == c->c32);
+			CHECK((int) (unsigned char) result.cc[2] == 33);
+			CHECK(result.ct[2] == c->c33);
+			CHECK((int) (unsigned char) result.cc[3] == 0);
+
+			// The zero moment is the start punch: the rows are the splits from the start.
+			siEmitLeimat(&result, t0, cc, ct, 50, &lukuaika);
+			CHECK((int) cc[1] == 32); CHECK((long) ct[1] == c->c32 - c->start);
+			CHECK((int) cc[2] == 33); CHECK((long) ct[2] == c->c33 - c->start);
+			CHECK((int) cc[3] == 240); CHECK((long) ct[3] == c->finish - c->start);
+			CHECK((int) cc[4] == 250); CHECK((long) ct[4] > (long) ct[3]);
+			CHECK(cc[5] == 0);
 			}
 		}
 }

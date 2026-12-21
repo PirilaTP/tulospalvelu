@@ -24,6 +24,9 @@
 #include "../fixtures/TpCore.h"
 #include "HkDeclare.h"
 #include "../fixtures/HkFixture.h"
+#include "sitypes.h"
+#include "SITulkinta.h"
+#include "../fixtures/SiRealCards20261220.h"
 
 TEST_CASE("TpCoreHk smoke: sandbox and build constants")
 {
@@ -415,4 +418,58 @@ TEST_CASE("SI finish field HK: EMIT card is not affected")
 	em.package = 0;
 	CHECK(tarkista(&em, &idx, 1, 0) != 0);
 	CHECK(e_maaliaika(&em, &kilp, 0) == TMAALI0);
+}
+
+// Six real cards of 2026-12-20 (SI Config log, raw bytes in Tests/fixtures/SiRealCards20261220.h):
+// start station code 31, controls 32 and 33, finish station code 100. Through the production
+// tulkSI and siEmitLeimat to the card of the program; the course is H21E (32, 33 and the finish
+// control 900 with the unit code 100). The finish station in finish mode gives the finish field
+// of the card (row 240), the finish time is the finish time of the card.
+static void siRealEmit(const SiRealCard20261220 *c, emittp *em)
+{
+	unsigned char buf[640], cc[50];
+	UINT16 ct[50];
+	SIResultTp result;
+	long lukuaika;
+	int i, lkja = 0, buflen;
+
+	memset(buf, c->type == 5 ? 0 : 0xEE, sizeof(buf));
+	memcpy(buf, c->raw, c->len);
+	buflen = (c->type == 5) ? (int) sizeof(SI5tp) : c->len;
+	// the read moment in BIOS ticks like SIt of lue_SI (needed by SI5 for morning/afternoon)
+	tulkSI((char *) buf, &result, (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 1573040.0 / 86400.0 + 0.5),
+		c->type, buflen, 0);
+	REQUIRE(result.start == c->start);
+	result.lukija = (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 10L);
+	siEmitLeimat(&result, 0, cc, ct, 50, &lukuaika);
+	memset(em, 0, sizeof(*em));
+	em->package = EMITPKG_SPORTIDENT + 1;
+	em->badge = c->badge;
+	for (i = 0; i < 50; i++) {
+		em->ctrlcode[i] = cc[i];
+		em->ctrltime[i] = ct[i];
+		if (cc[i] == 250)
+			lkja = i;
+		}
+	REQUIRE(lkja > 0);
+	// the read moment as the program has it: the start plus the reader row
+	em->time = (INT32) (10L * (c->start + ct[lkja]));
+}
+
+TEST_CASE("SI real cards 20261220 HK: finish field of six cards is the finish control and time")
+{
+	int k;
+
+	for (k = 0; k < 6; k++) {
+		const SiRealCard20261220 *c = &siRealCards20261220[k];
+		emittp em;
+		kilptietue kilp;
+		INT idx = 0;
+
+		INFO("badge " << c->badge);
+		setupSiRata(4, 1);
+		siRealEmit(c, &em);
+		CHECK(tarkista(&em, &idx, 1, 0) == 0);
+		CHECK(e_maaliaika(&em, &kilp, 0) == SEK*c->finish);
+		}
 }

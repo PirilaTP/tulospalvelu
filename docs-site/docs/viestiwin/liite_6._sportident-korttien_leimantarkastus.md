@@ -207,6 +207,14 @@ virallisesta lähtöajasta). Muuten ennakoksi tulee 0 ja väliajat lasketaan kor
 nollahetkestä. Kiinteällä ennakolla (0 tai enemmän) lähtöaika johdetaan kortin
 nollahetkestä ja ennakosta.
 
+**Lähtöaika kortilta (nollaus lähtöhetkellä)**
+
+Kun radalla on valittu *Nollaus lähtöhetkellä* (`ClearECard` = 0), kilpailijan lähtöaika on kortin nollahetki. Jos
+kortilla on lähtöleima, lähtöasema (lähtötila) antaa lähtöajan: aika on lähtökentän aika, ja aseman koodilla ei ole
+väliä, kunhan mikään radan rasti ei käytä sitä. Ilman lähtöleimaa lähtöaika on nollaus- tai tarkastusleiman aika, ja
+SI5-kortilla ensimmäisen rastileiman aika. Kun lähtöaikaa ei tule kortilta (*Nollausennakko vaihtelee*), käytetään
+lähtöluettelon lähtöaikaa.
+
 **Toistuvat leimat**
 
 Jos sama rasti on leimattu useita kertoja peräkkäin, rastin leimaksi
