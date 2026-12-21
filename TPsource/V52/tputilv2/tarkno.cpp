@@ -29,4 +29,3 @@ int tarkno(int kno)
 }
 
 
-

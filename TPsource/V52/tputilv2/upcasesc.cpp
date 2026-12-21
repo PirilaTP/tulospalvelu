@@ -48,4 +48,3 @@ wchar_t upcasewsc(wchar_t ch)
 	return(ch);
 }
 
-
