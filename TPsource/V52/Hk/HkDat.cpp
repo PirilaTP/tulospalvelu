@@ -35,6 +35,7 @@
 #include <sys/stat.h>
 #include <dos.h>
 #include "HkDeclare.h"
+#include <wtext16.h>
 #ifdef _BORLAND_
 #include "UnitMySQL.h"
 #endif
@@ -258,7 +259,7 @@ void kilppvtp::pack0(char *buf)
 	fld = pv_fields;
 	for (int i = 0; i < n_knt-1; i++, fld++) {
 		if (fld->size && !wcscmp(fld->name, L"txt"))
-			memcpy(buf + fld->bufpos, (char *) txt, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, txt, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"tav"))
 			memcpy(buf + fld->bufpos, (char *) &tav, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"enn"))
@@ -270,7 +271,7 @@ void kilppvtp::pack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"flags"))
 			memcpy(buf + fld->bufpos, (char *) flags, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"rata"))
-			memcpy(buf + fld->bufpos, (char *) rata, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, rata, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"sarja"))
 			memcpy(buf + fld->bufpos, (char *) &sarja, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"era"))
@@ -282,7 +283,7 @@ void kilppvtp::pack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"laina"))
 			memcpy(buf + fld->bufpos, (char *) laina, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"selitys"))
-			memcpy(buf + fld->bufpos, (char *) selitys, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, selitys, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"pvpisteet"))
 			memcpy(buf + fld->bufpos, (char *) pvpisteet, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"tlahto_arv"))
@@ -290,7 +291,7 @@ void kilppvtp::pack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"keskhyl"))
 			memcpy(buf + fld->bufpos, (char *) &keskhyl, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"ampsakot"))
-			memcpy(buf + fld->bufpos, (char *) asakot, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, asakot, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"tasoitus"))
 			memcpy(buf + fld->bufpos, (char *) &tasoitus, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"sakko"))
@@ -317,7 +318,7 @@ void kilppvtp::unpack0(char *buf)
 	fld = pv_fields;
 	for (int i = 0; i < n_knt-1; i++, fld++) {
 		if (fld->size && !wcscmp(fld->name, L"txt"))
-			memcpy((char *) txt, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(txt, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"tav"))
 			memcpy((char *) &tav, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"enn"))
@@ -329,7 +330,7 @@ void kilppvtp::unpack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"flags"))
 			memcpy((char *) &flags, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"rata"))
-			memcpy((char *) rata, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(rata, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"sarja"))
 			memcpy((char *) &sarja, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"era"))
@@ -341,7 +342,7 @@ void kilppvtp::unpack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"laina"))
 			memcpy((char *) laina, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"selitys"))
-			memcpy((char *) selitys, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(selitys, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"pvpisteet"))
 			memcpy((char *) pvpisteet, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"tlahto_arv"))
@@ -349,7 +350,7 @@ void kilppvtp::unpack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"keskhyl"))
 			memcpy((char *) &keskhyl, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"ampsakot"))
-			memcpy((char *) asakot, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(asakot, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"tasoitus"))
 			memcpy((char *) &tasoitus, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"sakko"))
@@ -383,7 +384,7 @@ void kilptietue::pack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"lisno"))
 			memcpy(buf + fld->bufpos, (char *) lisno, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"wrkoodi"))
-			memcpy(buf + fld->bufpos, (char *) wrkoodi, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, wrkoodi, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"ilmlista"))
 			memcpy(buf + fld->bufpos, (char *) &ilmlista, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"piiri"))
@@ -391,21 +392,21 @@ void kilptietue::pack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"piste"))
 			memcpy(buf + fld->bufpos, (char *) pisteet, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"sukunimi"))
-			memcpy(buf + fld->bufpos, (char *) sukunimi, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, sukunimi, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"etunimi"))
-			memcpy(buf + fld->bufpos, (char *) etunimi, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, etunimi, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"arvo"))
-			memcpy(buf + fld->bufpos, (char *) arvo, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, arvo, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"seura"))
-			memcpy(buf + fld->bufpos, (char *) seura, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, seura, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"seuralyh"))
-			memcpy(buf + fld->bufpos, (char *) seuralyh, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, seuralyh, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"yhdistys"))
-			memcpy(buf + fld->bufpos, (char *) yhdistys, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, yhdistys, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"joukkue"))
-			memcpy(buf + fld->bufpos, (char *) joukkue, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, joukkue, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"maa"))
-			memcpy(buf + fld->bufpos, (char *) maa, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, maa, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"sarja"))
 			memcpy(buf + fld->bufpos, (char *) &sarja, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"sukup"))
@@ -444,7 +445,7 @@ void kilptietue::unpack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"lisno"))
 			memcpy((char *) lisno, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"wrkoodi"))
-			memcpy((char *) wrkoodi, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(wrkoodi, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"ilmlista"))
 			memcpy((char *) &ilmlista, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"piiri"))
@@ -452,21 +453,21 @@ void kilptietue::unpack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"piste"))
 			memcpy((char *) pisteet, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"sukunimi"))
-			memcpy((char *) sukunimi, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(sukunimi, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"etunimi"))
-			memcpy((char *) etunimi, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(etunimi, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"arvo"))
-			memcpy((char *) arvo, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(arvo, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"seura"))
-			memcpy((char *) seura, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(seura, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"seuralyh"))
-			memcpy((char *) seuralyh, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(seuralyh, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"yhdistys"))
-			memcpy((char *) yhdistys, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(yhdistys, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"joukkue"))
-			memcpy((char *) joukkue, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(joukkue, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"maa"))
-			memcpy((char *) maa, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(maa, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"sarja"))
 			memcpy((char *) &sarja, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"sukup"))
