@@ -569,10 +569,18 @@ void siEmitLeimat(const SIResultTp *r, int t0, unsigned char *ctrlcode,
 		if (ctrlcode[i-1])
 			break;
 	if (i < maxn-1 && i > 1) {
+		// The finish field of the card is not cleared by the check: an old finish time of an
+		// uncleared card is left out. A valid finish is not before the last punch and not
+		// after the read moment (the reader row).
 		if (finish != TMAALI0 && start != TMAALI0) {
-			ctrlcode[i] = 240;
-			ctrltime[i] = (UINT16) ((finish - start + 86400L) % 86400L);
-			i++;
+			long fin = (finish - start + 86400L) % 86400L;
+
+			if (fin > 0 && fin >= (long) ctrltime[i-1] &&
+				fin <= (lukija_abs - start + 86400L) % 86400L) {
+				ctrlcode[i] = 240;
+				ctrltime[i] = (UINT16) fin;
+				i++;
+				}
 			}
 		ctrlcode[i] = 250;
 		if (start != TMAALI0)
@@ -625,6 +633,19 @@ int siMaaliToistoAlkuun(const unsigned char *ctrlcode, int n, int lk, int l)
 	while (l > 1 && ctrlcode[(lk+l-1)%n] == ctrlcode[(lk+l)%n])
 		l--;
 	return l;
+	}
+
+int siMaaliKentta(const unsigned char *ctrlcode, const UINT16 *ctrltime, int n, int lk, int k)
+	{
+	int l, p;
+
+	if (k < 2)
+		return -1;
+	l = k - 1;
+	p = (lk + l) % n;
+	if (ctrlcode[p] == 240 && ctrltime[p])
+		return l;
+	return -1;
 	}
 
 // ===========================================================================

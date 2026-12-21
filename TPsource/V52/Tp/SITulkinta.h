@@ -222,4 +222,10 @@ int siToistoAlkuun(const unsigned char *ctrlcode, int n, int j, int lukija,
 // first of consecutive finish punches of the same code (not below 1).
 int siMaaliToistoAlkuun(const unsigned char *ctrlcode, int n, int lk, int l);
 
+// e_maaliaika, SportIdent card with no punch of the finish control of the course: the finish
+// field of the card is the row with code 240 (siEmitLeimat), just before the row where
+// the search of e_maaliaika stopped. k = the stopping offset from lk (the reader row at
+// offset n). Returns the offset l of the row 240 from lk, or -1 if there is none.
+int siMaaliKentta(const unsigned char *ctrlcode, const UINT16 *ctrltime, int n, int lk, int k);
+
 #endif

@@ -137,6 +137,10 @@
     <ClCompile Include="..\..\Juk\vApu.cpp" />
     <ClCompile Include="..\..\Juk\VCom.cpp" />
     <ClCompile Include="..\..\Juk\VEmit.cpp" />
+    <ClCompile Include="..\..\Tp\SITulkinta.cpp" />
+    <ClCompile Include="..\..\Tp\SICenterJson.cpp" />
+    <ClCompile Include="..\..\Tp\SID3Punch.cpp" />
+    <ClCompile Include="..\..\Tp\EmitBadge.cpp" />
     <ClCompile Include="..\..\Juk\VEmitHtml.cpp" />
     <ClCompile Include="..\..\Juk\VGlobals.cpp" />
     <ClCompile Include="..\..\Juk\VInit.cpp" />

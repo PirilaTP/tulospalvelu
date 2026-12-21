@@ -581,6 +581,86 @@
           "dst": "KilpSrj.xml"
         }
       ]
+    },
+    {
+      "id": "si-finish-field-hk-a",
+      "program": "TpCoreHk",
+      "test_case": "SI finish field HK: row 240 is the finish control and the finish time",
+      "kind": "control",
+      "expected": "PASS: a card with the finish field only (finish unit in finish mode, maalilaji 4): tarkista finds all controls and e_maaliaika returns the start plus the finish field time",
+      "timeout": 30
+    },
+    {
+      "id": "si-finish-field-hk-b",
+      "program": "TpCoreHk",
+      "test_case": "SI finish field HK: no finish field leaves the finish control missing",
+      "kind": "control",
+      "expected": "PASS: without the finish field tarkista reports the finish control missing and e_maaliaika returns TMAALI0",
+      "timeout": 30
+    },
+    {
+      "id": "si-finish-field-hk-c",
+      "program": "TpCoreHk",
+      "test_case": "SI finish field HK: a punch of the finish control wins over row 240",
+      "kind": "control",
+      "expected": "PASS: with a punch of the finish control and a finish field the punch time is the finish time",
+      "timeout": 30
+    },
+    {
+      "id": "si-finish-field-hk-d",
+      "program": "TpCoreHk",
+      "test_case": "SI finish field HK: without a finish unit (maalilaji 1) row 240 is not used",
+      "kind": "control",
+      "expected": "PASS: with maalilaji 1 the finish field is not used as finish time",
+      "timeout": 30
+    },
+    {
+      "id": "si-finish-field-hk-e",
+      "program": "TpCoreHk",
+      "test_case": "SI finish field HK: EMIT card is not affected",
+      "kind": "control",
+      "expected": "PASS: row 240 of a non-SportIdent card is not read as the finish control",
+      "timeout": 30
+    },
+    {
+      "id": "si-finish-field-relay-a",
+      "program": "TpCoreJuk",
+      "test_case": "SI finish field relay: row 240 is the finish control and the finish time",
+      "kind": "control",
+      "expected": "PASS: a card with the finish field only (finish unit in finish mode, maalilaji 4): tarkista finds all controls and e_maaliaika returns the start plus the finish field time",
+      "timeout": 30
+    },
+    {
+      "id": "si-finish-field-relay-b",
+      "program": "TpCoreJuk",
+      "test_case": "SI finish field relay: no finish field leaves the finish control missing",
+      "kind": "control",
+      "expected": "PASS: without the finish field tarkista reports the finish control missing and e_maaliaika returns TMAALI0",
+      "timeout": 30
+    },
+    {
+      "id": "si-finish-field-relay-c",
+      "program": "TpCoreJuk",
+      "test_case": "SI finish field relay: a punch of the finish control wins over row 240",
+      "kind": "control",
+      "expected": "PASS: with a punch of the finish control and a finish field the punch time is the finish time",
+      "timeout": 30
+    },
+    {
+      "id": "si-finish-field-relay-d",
+      "program": "TpCoreJuk",
+      "test_case": "SI finish field relay: without a finish unit (maalilaji 1) row 240 is not used",
+      "kind": "control",
+      "expected": "PASS: with maalilaji 1 the finish field is not used as finish time",
+      "timeout": 30
+    },
+    {
+      "id": "si-finish-field-relay-e",
+      "program": "TpCoreJuk",
+      "test_case": "SI finish field relay: EMIT card is not affected",
+      "kind": "control",
+      "expected": "PASS: row 240 of a non-SportIdent card is not read as the finish control",
+      "timeout": 30
     }
   ]
 }

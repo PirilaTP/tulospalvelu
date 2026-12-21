@@ -231,3 +231,122 @@ TEST_CASE("H-042 relay XML counts above compile-time limits")
 			r, kilpparam.n_os, MAXOSUUSLUKU, kilpparam.n_os_akt, kilpparam.valuku, VAIKALUKU,
 			(int) tp::uiMessages().size(), (int) kilpparam.kilprecsize, (int) KILPRECSIZE));
 }
+
+
+// ---------------------------------------------------------------- SportIdent finish field
+// As the HK tests above: tarkista and e_maaliaika (Juk/VEmit.cpp) read row 240 (the finish
+// field of the card) as a punch of the finish control of the course (maalilaji > 1).
+extern ekditp *kuvio;
+extern INT nkuvio;
+
+static ratatp g_rata;
+static ekditp g_kuvio[8];
+
+static void setupSiRata(int maalilaji, int withFinish, kilptietue *kilp)
+{
+	tpv::initBase();
+	tpv::computeRecordSizes();
+	memset(&g_rata, 0, sizeof(g_rata));
+	wcscpy(g_rata.tunnus, L"H21E");
+	strcpy(g_rata.rata, "H21E");
+	g_rata.rastikoodi[0] = 32;
+	g_rata.rastikoodi[1] = 33;
+	g_rata.rastiluku = 2;
+	if (withFinish) {
+		g_rata.rastikoodi[2] = 900;
+		g_rata.rastiluku = 3;
+		}
+	g_rata.maalilaji = maalilaji;
+	g_rata.ennakko = -1;
+	g_kuvio[0].rasti = 32; g_kuvio[0].koodi = 32;
+	g_kuvio[1].rasti = 33; g_kuvio[1].koodi = 33;
+	g_kuvio[2].rasti = 900; g_kuvio[2].koodi = 100;
+	kuvio = g_kuvio;
+	nkuvio = 3;
+	rata = &g_rata;
+	nrata = 1;
+	strcpy(kilp->ostiet[0].hajonta, "H21E");
+}
+
+static void siCard579671(emittp *em, int row240, int punch100)
+{
+	int n = 1;
+
+	memset(em, 0, sizeof(*em));
+	em->package = EMITPKG_SPORTIDENT + 1;
+	em->badge = 579671;
+	em->osuus = 0;
+	em->time = 83000L * 10L;
+	em->ctrlcode[n] = 32;  em->ctrltime[n++] = 27;
+	em->ctrlcode[n] = 33;  em->ctrltime[n++] = 52;
+	if (punch100) {
+		em->ctrlcode[n] = 100; em->ctrltime[n++] = 79;
+		}
+	if (row240) {
+		em->ctrlcode[n] = 240; em->ctrltime[n++] = 79;
+		}
+	em->ctrlcode[n] = 250; em->ctrltime[n] = 146;
+}
+
+// The relay e_maaliaika folds the time into -12 h .. +12 h.
+static INT32 siMaali(void)
+{
+	return (INT32) ((SEK*(83000L - 146L + 79L) + 36*TUNTI) % (24*TUNTI) - 12*TUNTI);
+}
+
+TEST_CASE("SI finish field relay: row 240 is the finish control and the finish time")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(4, 1, &kilp);
+	siCard579671(&em, 1, 0);
+	CHECK(tarkista(&em, &kilp, 0, 0, 0) == 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == siMaali());
+}
+
+TEST_CASE("SI finish field relay: no finish field leaves the finish control missing")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(4, 1, &kilp);
+	siCard579671(&em, 0, 0);
+	CHECK(tarkista(&em, &kilp, 0, 0, 0) != 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == TMAALI0);
+}
+
+TEST_CASE("SI finish field relay: a punch of the finish control wins over row 240")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(4, 1, &kilp);
+	siCard579671(&em, 1, 1);
+	em.ctrltime[4] = 80;                                // the finish field a second later
+	CHECK(tarkista(&em, &kilp, 0, 0, 0) == 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == siMaali());
+}
+
+TEST_CASE("SI finish field relay: without a finish unit (maalilaji 1) row 240 is not used")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(1, 0, &kilp);
+	siCard579671(&em, 1, 0);
+	CHECK(tarkista(&em, &kilp, 0, 0, 0) == 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) != siMaali());
+}
+
+TEST_CASE("SI finish field relay: EMIT card is not affected")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(4, 1, &kilp);
+	siCard579671(&em, 1, 0);
+	em.package = 0;
+	CHECK(tarkista(&em, &kilp, 0, 0, 0) != 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == TMAALI0);
+}

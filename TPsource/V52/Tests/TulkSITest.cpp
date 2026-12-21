@@ -1341,6 +1341,56 @@ TEST_CASE("siEmitLeimat: yli 47 leimaa - maali- ja lukijarivi mahtuvat silti")
 	CHECK(cc[47] == 77); CHECK(cc[48] == 240); CHECK(cc[49] == 250);
 }
 
+TEST_CASE("siEmitLeimat: vanha maaliaika tyhjentamattomalta kortilta jatetaan pois")
+{
+	SIResultTp r;
+	unsigned char cc[50];
+	UINT16 ct[50];
+	long lukuaika;
+
+	// finish before the last punch (an old time of an uncleared card)
+	tyhjaTulos(&r);
+	r.start = 36000;
+	r.cc[1] = 31; r.ct[1] = 36100;
+	r.cc[2] = 32; r.ct[2] = 36200;
+	r.finish = 30000;
+	r.lukija = lukijaT(36500);
+	siEmitLeimat(&r, 0, cc, ct, 50, &lukuaika);
+	CHECK(cc[2] == 32);
+	CHECK(cc[3] == 250); CHECK(ct[3] == 500);           // no row 240
+	CHECK(lukuaika == 500);
+
+	// finish after the read moment
+	tyhjaTulos(&r);
+	r.start = 36000;
+	r.cc[1] = 31; r.ct[1] = 36100;
+	r.cc[2] = 32; r.ct[2] = 36200;
+	r.finish = 36600;
+	r.lukija = lukijaT(36500);
+	siEmitLeimat(&r, 0, cc, ct, 50, &lukuaika);
+	CHECK(cc[3] == 250);
+
+	// finish just after the last punch and at the read moment: kept
+	tyhjaTulos(&r);
+	r.start = 36000;
+	r.cc[1] = 31; r.ct[1] = 36100;
+	r.cc[2] = 32; r.ct[2] = 36200;
+	r.finish = 36200;
+	r.lukija = lukijaT(36200);
+	siEmitLeimat(&r, 0, cc, ct, 50, &lukuaika);
+	CHECK(cc[3] == 240); CHECK(ct[3] == 200);
+	CHECK(cc[4] == 250);
+
+	// across midnight
+	tyhjaTulos(&r);
+	r.start = 86000;
+	r.cc[1] = 31; r.ct[1] = 86100;
+	r.finish = 50;                                      // 00:00:50
+	r.lukija = lukijaT(100);
+	siEmitLeimat(&r, 0, cc, ct, 50, &lukuaika);
+	CHECK(cc[2] == 240); CHECK(ct[2] == 450);
+}
+
 TEST_CASE("siEmitLeimat: tyhja kortti - ei lukijarivia eika 12 h -varoitusta")
 {
 	SIResultTp r;
@@ -1416,6 +1466,23 @@ TEST_CASE("siMaaliToistoAlkuun: perakkaisista maalileimoista ensimmainen")
 
 	CHECK(siMaaliToistoAlkuun(c, 10, 0, 4) == 2);
 	CHECK(siMaaliToistoAlkuun(c, 10, 0, 2) == 2);      // no repeat
+}
+
+TEST_CASE("siMaaliKentta: maalikentan rivi 240 juuri ennen lukijarivia")
+{
+	unsigned char c[10] = {31, 32, 240, 250, 0, 0, 0, 0, 0, 0};
+	UINT16 t[10] = {0, 26, 77, 80, 0, 0, 0, 0, 0, 0};
+
+	// lk = reader row 3; the search stops at offset n (the reader row itself)
+	CHECK(siMaaliKentta(c, t, 10, 3, 10) == 9);
+	CHECK((3 + 9) % 10 == 2);
+	// no row 240 before the reader row
+	c[2] = 33;
+	CHECK(siMaaliKentta(c, t, 10, 3, 10) == -1);
+	// row 240 without a time
+	c[2] = 240; t[2] = 0;
+	CHECK(siMaaliKentta(c, t, 10, 3, 10) == -1);
+	CHECK(siMaaliKentta(c, t, 10, 3, 1) == -1);
 }
 
 TEST_CASE("siMaaliToistoAlkuun: ei mene alle 1:n")

@@ -288,3 +288,131 @@ TEST_CASE("H-031 refused stage change blocks a later allowed change")
 			r1, flagAfterRefusal ? 1 : 0, r2, k_pv, arv_pv, vaiheenvaihto ? 1 : 0, lah_alku[0],
 			(int) (tp::uiMessages().size() - m1)));
 }
+
+
+// ---------------------------------------------------------------- SportIdent finish field
+// Finish unit in finish mode (the finish is stored in the finish field of the card, row 240 of
+// siEmitLeimat, with no code): tarkista and e_maaliaika (Hk/HkEmit.cpp) read the row 240 as a
+// punch of the finish control of the course (maalilaji > 1). Card 579671 of the SI Config log
+// 2026-12-20, course H21E of the test folder: controls 32, 33 and the finish control 900 whose
+// unit code is 100.
+extern ekditp *kuvio;
+extern INT nkuvio;
+
+static ratatp g_rata;
+static ekditp g_kuvio[8];
+
+static void setupSiRata(int maalilaji, int withFinish)
+{
+	tph::initBase();
+	tph::setStages(1, 10);
+	memset(&g_rata, 0, sizeof(g_rata));
+	wcscpy(g_rata.tunnus, L"H21E");
+	g_rata.rastikoodi[0] = 32;
+	g_rata.rastikoodi[1] = 33;
+	g_rata.rastiluku = 2;
+	if (withFinish) {
+		g_rata.rastikoodi[2] = 900;
+		g_rata.rastiluku = 3;
+		}
+	g_rata.maalilaji = maalilaji;
+	g_rata.ennakko = -1;
+	g_kuvio[0].rasti = 32; g_kuvio[0].koodi = 32;
+	g_kuvio[1].rasti = 33; g_kuvio[1].koodi = 33;
+	g_kuvio[2].rasti = 900; g_kuvio[2].koodi = 100;
+	kuvio = g_kuvio;
+	nkuvio = 3;
+	rata = &g_rata;
+	nrata = 1;
+	wcscpy(Sarjat[0].rata[0], L"H21E");
+	k_pv = 0;
+}
+
+// Start 23:00:34, 32 at 23:01:01, 33 at 23:01:26, finish field 23:01:53, read 23:03:00.
+// Rows as siEmitLeimat makes them (seconds from the start): 32 @27, 33 @52, finish field
+// 240 @79, reader 250 @146.
+static void siCard579671(emittp *em, int row240, int punch100)
+{
+	int n = 1;
+
+	memset(em, 0, sizeof(*em));
+	em->package = EMITPKG_SPORTIDENT + 1;
+	em->badge = 579671;
+	em->time = 83000L * 10L;
+	em->ctrlcode[n] = 32;  em->ctrltime[n++] = 27;
+	em->ctrlcode[n] = 33;  em->ctrltime[n++] = 52;
+	if (punch100) {
+		em->ctrlcode[n] = 100; em->ctrltime[n++] = 79;
+		}
+	if (row240) {
+		em->ctrlcode[n] = 240; em->ctrltime[n++] = 79;
+		}
+	em->ctrlcode[n] = 250; em->ctrltime[n] = 146;
+}
+
+static INT32 siMaali(void)
+{
+	return (INT32) (SEK*(83000L - 146L + 79L));
+}
+
+TEST_CASE("SI finish field HK: row 240 is the finish control and the finish time")
+{
+	emittp em;
+	kilptietue kilp;
+	INT idx = 0;
+
+	setupSiRata(4, 1);
+	siCard579671(&em, 1, 0);
+	CHECK(tarkista(&em, &idx, 1, 0) == 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == siMaali());
+}
+
+TEST_CASE("SI finish field HK: no finish field leaves the finish control missing")
+{
+	emittp em;
+	kilptietue kilp;
+	INT idx = 0;
+
+	setupSiRata(4, 1);
+	siCard579671(&em, 0, 0);
+	CHECK(tarkista(&em, &idx, 1, 0) != 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == TMAALI0);
+}
+
+TEST_CASE("SI finish field HK: a punch of the finish control wins over row 240")
+{
+	emittp em;
+	kilptietue kilp;
+	INT idx = 0;
+
+	setupSiRata(4, 1);
+	siCard579671(&em, 1, 1);
+	em.ctrltime[4] = 80;                                // the finish field a second later
+	CHECK(tarkista(&em, &idx, 1, 0) == 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == siMaali());
+}
+
+TEST_CASE("SI finish field HK: without a finish unit (maalilaji 1) row 240 is not used")
+{
+	emittp em;
+	kilptietue kilp;
+	INT idx = 0;
+
+	setupSiRata(1, 0);
+	siCard579671(&em, 1, 0);
+	CHECK(tarkista(&em, &idx, 1, 0) == 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) != siMaali());
+}
+
+TEST_CASE("SI finish field HK: EMIT card is not affected")
+{
+	emittp em;
+	kilptietue kilp;
+	INT idx = 0;
+
+	setupSiRata(4, 1);
+	siCard579671(&em, 1, 0);
+	em.package = 0;
+	CHECK(tarkista(&em, &idx, 1, 0) != 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == TMAALI0);
+}
