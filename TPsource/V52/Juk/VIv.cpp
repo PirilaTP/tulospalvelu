@@ -219,7 +219,7 @@ void luelahdepisteet(void)
 		if (srj >= 0 && (p = wcstok(NULL, L" ;\t\n", &ctx)) != NULL) {
 			pst = _wtoi(p);
 			while (pst < kilpparam.valuku+2 && (p = wcstok(NULL, L" ;\t\n", &ctx)) != NULL) {
-				if ((p1 = wcsstr(p, L"-")) > NULL) {
+				if ((p1 = wcsstr(p, L"-")) != NULL) {
 					*p1 = 0;
 					kdi = _wtoi(p);
 					kdi2 = _wtoi(p1+1);
@@ -291,7 +291,7 @@ void luelahdepisteet(void)
 					pst = 0;
 				}
 			while (pst > 0 && (p = wcstok(NULL, L" ;\t\n", &ctx)) != NULL) {
-				if ((p1 = wcsstr(p, L"-")) > NULL) {
+				if ((p1 = wcsstr(p, L"-")) != NULL) {
 					*p1 = 0;
 					kdi = _wtoi(p);
 					kdi2 = _wtoi(p1+1);
@@ -416,7 +416,7 @@ void luelahdejonot(void)
 			if (pst > MAXJONO)
 				pst = 0;
 			while (pst > 0 && (p = wcstok(NULL, L" ;\t\n", &ctx)) != NULL) {
-				if ((p1 = wcsstr(p, L"-")) > NULL) {
+				if ((p1 = wcsstr(p, L"-")) != NULL) {
 					*p1 = 0;
 					kdi = _wtoi(p);
 					kdi2 = _wtoi(p1+1);
@@ -464,7 +464,7 @@ void luelahdejonot(void)
 				pst = 0;
 			while (pst > 0 && (p = wcstok(NULL, L" ;\t\n", &ctx)) != NULL) {
 				if ((kdi =_wtoi(p)) > 0) {
-					if ((p1 = wcsstr(p, L"-")) > NULL) {
+					if ((p1 = wcsstr(p, L"-")) != NULL) {
 						*p1 = 0;
 						kdi = _wtoi(p);
 						kdi2 = _wtoi(p1 + 1);

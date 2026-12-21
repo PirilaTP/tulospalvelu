@@ -484,22 +484,7 @@ extern	wchar_t sulkusalasana[12];
 extern   IV_KEY keytab[];
 extern  INT16 ySize, xSize;
 extern  int writeerrorOn;
-extern struct {
-	wchar_t afname[202];
-	int autokomentolaji;
-	wchar_t autokomento[202];
-	bool vainMuutt;
-	int afvali;
-	bool af_kaikki;
-	bool af_flag;
-	wchar_t af_xmlva;
-	wchar_t aflstnm[202];
-	wchar_t sanafname[202];
-	wchar_t sanafchars;
-	int kopiofl;
-	wchar_t wtitlea[202];
-	wchar_t wheadera[202];
-	} autofileparam;
+extern autofileparamtp autofileparam;
 extern  HANDLE hStdIn, hStdOut, hConIn, hConOut;
 extern   int UDPviive_lue, UDPviive_lah, UDPviive_ts, UDPCliWait;
 #ifdef EMITLEIMAT

@@ -16,7 +16,7 @@
 
 #define _WININET_
 #define WininetHPP
-#include <Windows.h>
+#include <windows.h>
 #include <WinHTTP.h>
 #include <stdio.h>
 #include <string.h>

@@ -22,7 +22,7 @@
 extern int myPuts(HANDLE hConsole, char *s);
 extern void showConAPIs(HANDLE hConsole);
 extern void putStatusLine(HANDLE hOut, char *buf);
-extern void perr(char *szFileName, int line, char *szApiName, DWORD dwError);
+extern void perr(char *szFileName, int line, char *szApiName, unsigned long dwError);
 extern void cls(HANDLE hConsole);
 extern char myGetchar(void);
 extern void setConTitle(char *szTitle);

@@ -322,8 +322,11 @@ INT maaraa_piste(kilptietue *kilp, INT32 t)
 	if (ol_piste == -2 && t > TMAALI0) {
 		tls = kilp->tulos1(0, t, 0);
 		if (pvparam[k_pv].hiihtolahto && (tls > 23 * TUNTI || (
-			(Sarjat[kilp->Sarja()].valuku == 0 && Sarjat[kilp->Sarja()].tul_raja[k_pv] && tls <  Sarjat[kilp->Sarja()].tul_raja[k_pv]*SEK) ||
-			(Sarjat[kilp->Sarja()].valuku > 0 && Sarjat[kilp->Sarja()].va_raja[k_pv][0] && tls <  Sarjat[kilp->Sarja()].va_raja[k_pv][0]*SEK)
+			// valuku is an array here, so as compiled by MSVC the first test is
+			// always false and the second always true; written out so that g++
+			// accepts it.  valuku[k_pv] was probably meant: a defect of its own.
+			(Sarjat[kilp->Sarja()].valuku == NULL && Sarjat[kilp->Sarja()].tul_raja[k_pv] && tls <  Sarjat[kilp->Sarja()].tul_raja[k_pv]*SEK) ||
+			(Sarjat[kilp->Sarja()].valuku != NULL && Sarjat[kilp->Sarja()].va_raja[k_pv][0] && tls <  Sarjat[kilp->Sarja()].va_raja[k_pv][0]*SEK)
 			))) {
 			piste = -1;
 			}

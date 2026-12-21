@@ -1523,4 +1523,21 @@ typedef struct {
 
 #pragma pack(pop)
 
+// Settings of the automatic result file (autofileparam).  The type has a name so
+// that the variable has one type in every translation unit, as g++ requires.
+typedef struct {
+	wchar_t afname[202];
+	int aflaji;
+	int autokomentolaji;
+	wchar_t autokomento[202];
+	bool vainMuutt;
+	int afvali;
+	bool af_flag;
+	wchar_t aflstnm[202];
+	wchar_t sanafname[202];
+	wchar_t sanafchars;
+	wchar_t wtitlea[202];
+	wchar_t wheadera[202];
+	} autofileparamtp;
+
 #endif  // !LASKDEFDEFINED

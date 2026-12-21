@@ -16,15 +16,10 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#ifndef __linux__
 #include <io.h>
 #include <process.h>
 #include <direct.h>
 #include <dos.h>
-#else
-#include <unistd.h>
-#include <sys/types.h>
-#endif
 #include <fcntl.h>
 #include <string.h>
 #include <errno.h>

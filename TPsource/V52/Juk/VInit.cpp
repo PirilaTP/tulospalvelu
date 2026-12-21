@@ -2726,8 +2726,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 	   FILE *fl;
 	   if ((fl = fopen(dataf2name, "rb")) != NULL) {
 		   fseek(fl, 0, SEEK_END);
-			fpos_t len;
-			fgetpos(fl, &len);
+			long len = ftell(fl);
 			if (len > kilpparam.kilprecsize) {
 				swprintf(msg,L"Tiedoston %s avaaminen ei onnistu. Tiedosto ei vastaa ohjelmaa.",
 					ansitowcs(st, dataf2name, 98));

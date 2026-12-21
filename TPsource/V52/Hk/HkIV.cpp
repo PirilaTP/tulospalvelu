@@ -236,7 +236,7 @@ int auto_lahtija(INT32 tlahto)
 			if (srj >= 0 && (p = wcstok(NULL, L" ;\t\n", &ctx)) != NULL) {
 				pst = _wtoi(p);
 				while (pst < kilpparam.valuku+2 && (p = wcstok(NULL, L" ;\t\n", &ctx)) != NULL) {
-					if ((p1 = wcsstr(p, L"-")) > NULL) {
+					if ((p1 = wcsstr(p, L"-")) != NULL) {
 						*p1 = 0;
 						kdi = _wtoi(p);
 						kdi2 = _wtoi(p1+1);
@@ -285,7 +285,7 @@ int auto_lahtija(INT32 tlahto)
 						pst = kilpparam.valuku+1;
 					}
 				while (pst > 0 && (p = wcstok(NULL, L" ;\t\n", &ctx)) != NULL) {
-					if ((p1 = wcsstr(p, L"-")) > NULL) {
+					if ((p1 = wcsstr(p, L"-")) != NULL) {
 						*p1 = 0;
 						kdi = _wtoi(p);
 						kdi2 = _wtoi(p1+1);
@@ -1169,11 +1169,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
    char ch;
    char che;
    wchar_t msg[121], as[16], wch, wch2, tark = L'-';
-#ifndef __linux__
    char *svscr = 0;
-#else
-   USHORT *svscr = 0;
-#endif
    char savebuf[65*(MAXRIVI-3)];
    emittp em;
    kilptietue kilp, entkilp;

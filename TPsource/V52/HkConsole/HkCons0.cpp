@@ -33,7 +33,7 @@
 #include <dos.h>
 #include "HkDeclare.h"
 #include "TpLaitteet.h"
-#include "console.h"
+#include "Console.h"
 
 void rem_pr(void);
 void kaynnistatesti(int k);

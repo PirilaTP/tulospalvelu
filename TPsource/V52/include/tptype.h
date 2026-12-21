@@ -20,13 +20,6 @@
 #define near
 #define huge
 #define far
-#ifdef __linux__
-#define cdecl
-#define O_BINARY 0
-typedef unsigned long DWORD;
-typedef int HANDLE;
-typedef void * LPVOID;
-#endif
 
 typedef unsigned char UCHAR;
 typedef int INT;

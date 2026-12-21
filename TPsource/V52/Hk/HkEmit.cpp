@@ -29,7 +29,7 @@
 #pragma hdrstop
 #include <conio.h>
 #include <dos.h>
-#include <sys\stat.h>
+#include <sys/stat.h>
 #include "HkDeclare.h"
 #include "HkMuotoilu.h"
 #include "TpLaitteet.h"

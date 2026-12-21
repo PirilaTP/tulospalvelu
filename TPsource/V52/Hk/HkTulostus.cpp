@@ -1550,7 +1550,7 @@ void init_ps(tulostusparamtp *tulprm)
 	  sendwline(L"\x04",tulprm->lstf);
 	  p = psinit+2;
 	  while (len) {
-		 n = (std::min)(len, sizeof(tulprm->sline)/2-1);
+		 n = (std::min)(len, (unsigned int)(sizeof(tulprm->sline)/2-1));
 		 wmemcpy(tulprm->sline, p, n);
 		 tulprm->sline[n] = 0;
 		 sendwline(tulprm->sline,tulprm->lstf);
