@@ -116,4 +116,15 @@ Kun ohjelma on käynnistetty ja ajanotto on aktiivisena:
 | Väärä korttinumero | Vanhentunut ohjelmaversio | Päivitä ohjelma SRR-tukea sisältävään versioon |
 | Leimoja ei tule muilla kuin SIAC-korteilla | Kortti ei lähetä radioleimauksia | Normaali toiminta: SRR vastaanottaa vain SIAC-korttien Air+-leimauksia |
 | Numero näkyy mutta nimi puuttuu | Kilpailijatiedostossa ei kyseistä korttia | Normaali toiminta tuntemattomille korteille |
+| SIAC-kortin leimaukset eivät enää näy | Kortin radio on voinut sammua (maalileimaus tai SIAC OFF -asema) | Katso kohta A11.7 |
 
+### A11.7 SIAC-kortin radion sammutus
+
+SportIdentin dokumentaation mukaan SIAC-kortin Air+-radio sammuu, kun kortilla leimataan maalissa (BC FIN) tai
+asemalla, joka on asetettu tilaan SIAC OFF. SIAC OFF on kenttäaseman tila, ja sen asetus tehdään aseman
+konfiguroinnissa (SPORTident Config+).
+
+Ohjelma ei lähetä lukijalle SIAC-kortin sammutuskomentoa, joten leimantarkistus ei sammuta korttia. Dokumentaatiosta ei
+löytynyt tietoa siitä, sammuttaako tavallinen lukuasema kortin luvun yhteydessä. Jos kortti ei näy SRR-donglessa luvun
+jälkeen, kokeile asiaa oikealla kortilla ennen kilpailua. Kun kortin leimaukset eivät näy donglessa, yksi mahdollinen syy on
+sammunut radio. Tarkista silloin ensin, onko kortilla leimattu maalissa tai SIAC OFF -asemalla.
