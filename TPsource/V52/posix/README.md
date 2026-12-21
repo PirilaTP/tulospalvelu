@@ -42,7 +42,7 @@ refuses (arm64 reads them fine).
 | Types, constants, A/W names | `include/windows.h` | `DWORD` and `LONG` are 32 bits as on Win32. Generic names (`CreateFile`) follow `UNICODE` |
 | Files, time, threads, locks, code pages, Winsock names | `win32compat.cpp` | `CRITICAL_SECTION` is a recursive mutex. File names: `\` becomes `/`, a name that does not exist as written is looked up without regard to case. Code pages: CP_ACP = 1252, CP_OEMCP = 850 |
 | C run-time extensions | `include/msvcrt.h`, `win32compat.cpp` | See "printf and scanf" below; two-argument `wcstok`; `_wfopen`, `_itow`, ... |
-| Console | `include/wincon.h`, `console.cpp`, `console_stdio.cpp` | See "Console" below |
+| Console | `include/wincon.h`, `console.cpp`, `console_stdio.cpp`, `terminal.cpp`, `keys.cpp` | See "Console" below |
 | `main` | `main.cpp` | Converts the arguments from UTF-8 and calls `wmain`, as on Windows |
 | Print spooler, GDI | `include/wingdi.h` | Declared only; printing to a Windows printer fails with an error, printing to a file works |
 | Serial ports, WinHTTP | `include/windows.h`, `include/WinHTTP.h` | Not available: opening `COMn` fails and the HTTP features report an error |
@@ -67,18 +67,44 @@ console code page, which the programs set to 850. `CHAR_INFO` is 4 bytes as on
 Windows (the character is UTF-16), because the programs size their screen save
 buffers as 4 bytes a cell.
 
-A back end connects the console to the outside world. `console_stdio.cpp` shows
-nothing and turns the bytes of standard input (UTF-8) into key events, one per
-character: Enter, Backspace, Tab, Esc and Ctrl+letter are recognised, function and
-arrow keys are not. With `TP_CONSOLE_DUMP=<file>` it writes the screen to that file
-as UTF-8 text after every change, so a script can drive a program and see what it
-shows:
+The back end (`console_stdio.cpp`) connects the console to the outside world:
+
+- **On a terminal** (standard input and output are terminals, `TERM` is not
+  `dumb`) `terminal.cpp` shows the console as the console window does on Windows.
+  The terminal is in raw mode on its alternate screen while the program runs and
+  is put back when it ends, also through `_exit` (which the programs end with)
+  and after a crash signal. A render thread draws only the cells that changed,
+  in the 16 console colours, UTF-8. A smaller terminal shows the top left part of
+  the console (HkMaali uses 80 x 50); a larger one leaves the rest empty.
+- **Otherwise** the bytes of standard input become key events and the screen is
+  not shown; `TP_CONSOLE=stdio` chooses this on a terminal too.
+
+Keys come from the bytes in both cases (`keys.cpp`): UTF-8 characters, Enter,
+Backspace, Tab, Esc, Ctrl+letter, Alt+character (Esc followed by it), and the
+escape sequences of xterm-compatible terminals for arrows, Home, End, Insert,
+Delete, PgUp, PgDn and F1-F12, with Shift, Ctrl and Alt. Esc alone is the Esc key
+when nothing follows within 30 ms (50 ms on a pipe). A script that sends Esc and
+then another key must wait in between.
+
+Ctrl-C is a key, as the programs ask for it (no `ENABLE_PROCESSED_INPUT`). When a
+program asks for it as a signal, Ctrl-C and SIGINT go to its
+`SetConsoleCtrlHandler` handlers as `CTRL_C_EVENT`. SIGTERM and SIGHUP go to them
+as `CTRL_CLOSE_EVENT`; HkMaali then closes its files and ends, as when its
+console window is closed on Windows.
+
+With `TP_CONSOLE_DUMP=<file>` the screen is also written to that file as UTF-8 text
+after every change, so a script can drive a program and see what it shows:
 
 ```sh
 mkdir /tmp/kisa && cp Tests/data/hk/run1_kilpsrj.xml /tmp/kisa/KilpSrj.xml
 cd /tmp/kisa && (sleep 1; printf 'H'; sleep 2) | \
     TP_CONSOLE_DUMP=screen.txt timeout 5 .../build/Linux/HkMaali; cat screen.txt
 ```
+
+`posix/smoke_test.py` (`make smoke`) does this, and runs HkMaali on a
+pseudo-terminal through a small VT emulator: the terminal must show what the
+console buffer holds, F1 and Esc must work as escape sequences, and the terminal
+must be back in its modes after the program ends.
 
 ## wchar_t is 4 bytes
 
@@ -122,6 +148,9 @@ programs too; the port keeps the Windows behaviour and does not fix them:
   pointers by one `wchar_t` instead of one element.
 - `HkConsole/HkCons0.cpp:433`: `memmove(jrj+l+1, jrj+l, 2*(...))` moves half of an
   `INT` array range.
+- `tputilv2/dbindex.cpp`, `searchix`: when the key is smaller than every key in
+  the index, `ip -= idx->recl` points before the array and 4 bytes are read from
+  there (adding a competitor to an empty KILP.DAT, AddressSanitizer).
 - AddressSanitizer stops at `tputilv2/xmlparser.cpp:41` (`new[]` released with
   `delete`) and `HkConsole/HkKilp.cpp:906` (`Sarjat[Sarja()]` with no class yet,
   index -1). Run with `ASAN_OPTIONS=alloc_dealloc_mismatch=0` to get past the first.

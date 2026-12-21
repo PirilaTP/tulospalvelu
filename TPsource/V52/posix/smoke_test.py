@@ -7,6 +7,11 @@ add a competitor whose names have Finnish letters, start again and read the
 competitor back; KILP.DAT must hold the names as UTF-16LE at the offsets of the
 Windows format. JukMaali: start up to its opening screen.
 
+Terminal: HkMaali on a pseudo-terminal. A small VT emulator turns what the
+program writes into a screen, which must equal the console buffer; F1 in two
+escape sequence forms opens the help and Esc closes it; P)oistu, and in another
+run SIGTERM, ends the program and the terminal is restored.
+
 Usage: python3 -I posix/smoke_test.py [build/Linux]   (from TPsource/V52)
 Exit code 0 when every check passes. Standard library only.
 """
@@ -133,13 +138,170 @@ def check_jukmaali(exe, work):
         p.stop()
 
 
+class Vt:
+    """The part of a VT/xterm screen that posix/terminal.cpp uses."""
+
+    def __init__(self, rows, cols):
+        self.rows, self.cols = rows, cols
+        self.grid = [[' '] * cols for _ in range(rows)]
+        self.y = self.x = 0
+        self.pending = b''
+        self.alternate = False
+
+    def feed(self, data):
+        data = self.pending + data
+        self.pending = b''
+        i = 0
+        while i < len(data):
+            b = data[i]
+            if b == 0x1B:
+                if i + 1 >= len(data):
+                    break
+                if data[i + 1] == ord('['):
+                    j = i + 2
+                    while j < len(data) and not (0x40 <= data[j] <= 0x7E):
+                        j += 1
+                    if j >= len(data):
+                        break
+                    self.csi(data[i + 2:j].decode(), chr(data[j]))
+                    i = j + 1
+                    continue
+                if data[i + 1] == ord(']'):
+                    j = data.find(b'\x07', i)
+                    if j < 0:
+                        break
+                    i = j + 1
+                    continue
+                i += 2
+                continue
+            n = 1 if b < 0x80 else 2 if b >> 5 == 6 else 3 if b >> 4 == 14 else 4
+            if i + n > len(data):
+                break
+            ch = data[i:i + n].decode('utf-8', 'replace')
+            if self.y < self.rows and self.x < self.cols:
+                self.grid[self.y][self.x] = ch
+            self.x += 1
+            i += n
+        self.pending = data[i:]
+
+    def csi(self, params, final):
+        if final == 'H':
+            parts = (params.split(';') + ['1', '1'])[:2]
+            self.y, self.x = int(parts[0] or 1) - 1, int(parts[1] or 1) - 1
+        elif final == 'J' and params == '2':
+            self.grid = [[' '] * self.cols for _ in range(self.rows)]
+        elif final in 'hl' and params == '?1049':
+            self.alternate = final == 'h'
+
+    def text(self):
+        return '\n'.join(''.join(r).rstrip() for r in self.grid).rstrip('\n')
+
+
+def check_terminal(exe, work, stop):
+    import fcntl
+    import pty
+    import signal
+    import struct
+    import termios
+    shutil.copy(os.path.join(V52, 'Tests', 'data', 'hk', 'run1_kilpsrj.xml'),
+                os.path.join(work, 'KilpSrj.xml'))
+    rows, cols = 50, 100
+    master, slave = pty.openpty()
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
+    before = termios.tcgetattr(slave)
+    dump = os.path.join(work, 'screen.txt')
+    env = dict(os.environ, TP_CONSOLE_DUMP=dump, TERM='xterm')
+    proc = subprocess.Popen([exe], cwd=work, env=env, stdin=slave, stdout=slave,
+                            stderr=open(os.path.join(work, 'stderr.txt'), 'wb'),
+                            start_new_session=True)
+    vt = Vt(rows, cols)
+
+    def pump(seconds):
+        end = time.time() + seconds
+        while time.time() < end:
+            import select
+            r, _, _ = select.select([master], [], [], 0.05)
+            if r:
+                try:
+                    vt.feed(os.read(master, 65536))
+                except OSError:
+                    return
+
+    def expect(text):
+        end = time.time() + TIMEOUT
+        while time.time() < end:
+            pump(0.1)
+            if text in vt.text():
+                return
+        raise AssertionError('not on terminal: %r\n--- terminal ---\n%s' % (text, vt.text()))
+
+    def keys(data):
+        os.write(master, data)
+
+    try:
+        expect('H)yväksy valinnat')
+        if not vt.alternate:
+            raise AssertionError('not on the alternate screen')
+        keys(b'H')
+        expect('Luodaan uusi tiedosto')
+        keys(b'\r')
+        expect('PÄÄVALIKKO')
+        pump(0.3)
+        console = open(dump, encoding='utf-8').read().rstrip('\n')
+        if vt.text() != '\n'.join(l.rstrip() for l in console.split('\n')):
+            raise AssertionError('terminal and console differ\n--- terminal ---\n%s\n--- console ---\n%s'
+                                 % (vt.text(), console))
+        keys(b'\x1bOP')			# F1, SS3 form
+        expect('Valitse sivu 1, 2, 3')
+        keys(b'\x1b')			# Esc alone
+        pump(0.3)
+        expect('Valitse toiminto painamalla')
+        if 'Valitse sivu' in vt.text():
+            raise AssertionError('Esc did not close the help')
+        keys(b'\x1b[11~')		# F1, VT220 form
+        expect('Valitse sivu 1, 2, 3')
+        keys(b'\x1b')
+        expect('Valitse toiminto painamalla')
+        if stop == 'menu':
+            keys(b'P')
+            expect('Haluatko varmasti poistua ohjelmasta')
+            keys(b'K')
+        else:
+            proc.send_signal(signal.SIGTERM)
+        end = time.time() + TIMEOUT
+        while proc.poll() is None and time.time() < end:
+            pump(0.1)
+        if proc.poll() is None:
+            raise AssertionError('the program did not end')
+        pump(0.3)
+        if vt.alternate:
+            raise AssertionError('alternate screen not left at exit')
+        after = termios.tcgetattr(slave)
+        # PENDIN is state, not a mode: macOS sets it when unread input is left
+        # as the terminal goes back to canonical mode.
+        pendin = getattr(termios, 'PENDIN', 0)
+        if after[3] & ~pendin != before[3] & ~pendin:
+            raise AssertionError('terminal modes not restored: lflag %o, was %o' % (after[3], before[3]))
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        os.close(master)
+        os.close(slave)
+
+
 def main():
     build = os.path.join(V52, sys.argv[1] if len(sys.argv) > 1 else os.path.join('build', os.uname().sysname))
     failed = 0
-    for name, check in (('HkMaali', check_hkmaali), ('JukMaali', check_jukmaali)):
+    for name, exe, check in (('HkMaali', 'HkMaali', check_hkmaali),
+                             ('JukMaali', 'JukMaali', check_jukmaali),
+                             ('HkMaali on a terminal, P)oistu', 'HkMaali',
+                              lambda exe, work: check_terminal(exe, work, 'menu')),
+                             ('HkMaali on a terminal, SIGTERM', 'HkMaali',
+                              lambda exe, work: check_terminal(exe, work, 'signal'))):
         work = tempfile.mkdtemp(prefix='tp-smoke-')
         try:
-            check(os.path.join(build, name), work)
+            check(os.path.join(build, exe), work)
             print('PASS', name)
         except Exception as e:
             failed += 1
