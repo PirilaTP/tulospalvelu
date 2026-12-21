@@ -1762,6 +1762,9 @@ INT pros_emit(wchar_t *msg1)
 		if (tallfl)
 			tallenna(&kilp,d,TRUE, 0, 0, &entkilp);
 		}
+	// SportIdent: the finish field of the card is stored as the finish control of the course
+	if (em.kilpno > 0 && d > 0 && kilp.kilpno == em.kilpno && os >= 0 && os < Sarjat[kilp.sarja].osuusluku)
+		emitMaaliKoodiRadalle(&em, getrata(kilp.ostiet[os].hajonta));
 	j = putem(&em, emithead2, 0);
 	if (em.badge && em.kilpno) {
 		if (!j) {

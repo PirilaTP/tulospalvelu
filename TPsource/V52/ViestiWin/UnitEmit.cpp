@@ -493,7 +493,14 @@ void __fastcall TFormEmit::NaytaEmit(void)
 		for (int i = 0; i < nc; i++) {
 			style = virhe ? 2 : 0;
 			Cells[0][i+1].text = i;
-			Cells[1][i+1].text = UnicodeString((short)Em.ctrlcode[i]);
+			short koodiNaytto = (short)Em.ctrlcode[i];
+			if (koodiNaytto == 240 && tulkinta[i] > 0) {
+				// the finish field of a SportIdent card: the code of the finish control of the course
+				INT nk = emitNaytaKoodi(&Em, haerata(&Kilp, Osuus), koodiNaytto, tulkinta[i]);
+				if (nk)
+					koodiNaytto = (short) nk;
+				}
+			Cells[1][i+1].text = UnicodeString(koodiNaytto);
 			if (Em.ctrlcode[i] == 99) {
 				on99 = true;
 				style = 2 - virhe;

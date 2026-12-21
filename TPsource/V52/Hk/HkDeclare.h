@@ -278,6 +278,8 @@ ratatp *haerata_sarja(int srj, int i_pv);
 int haeSeurVapaaBadge(int entbadge);
 
 INT32 e_maaliaika(emittp *em, kilptietue *kilp, INT32 *tlahto);
+INT emitNaytaKoodi(emittp *em, ratatp *rt, INT koodi, INT tulk);
+INT emitMaaliKoodiRadalle(emittp *em, ratatp *rt);
 void clrleimat(void);
 wchar_t outleimat(kilptietue *kilp, emittp *em, INT selaus, int loppuosa);
 INT naytatiedot(emittp *em, kilptietue *kilp, int loppuosa);

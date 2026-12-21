@@ -677,6 +677,38 @@
       "kind": "control",
       "expected": "PASS: six real cards (SI5, SI6-EXT, SI8, SI9, SI10/11, SIAC; start 31, controls 32 and 33, finish 100) through tulkSI and siEmitLeimat: tarkista finds all controls and e_maaliaika returns the finish field time",
       "timeout": 30
+    },
+    {
+      "id": "si-finish-field-hk-view",
+      "program": "TpCoreHk",
+      "test_case": "SI finish field HK: the view shows the code of the finish control of the course",
+      "kind": "control",
+      "expected": "PASS: row 240 read as the finish control is shown with the unit code of the finish control (100), other rows as they are",
+      "timeout": 30
+    },
+    {
+      "id": "si-finish-field-relay-view",
+      "program": "TpCoreJuk",
+      "test_case": "SI finish field relay: the view shows the code of the finish control of the course",
+      "kind": "control",
+      "expected": "PASS: row 240 read as the finish control is shown with the unit code of the finish control (100), other rows as they are",
+      "timeout": 30
+    },
+    {
+      "id": "si-finish-field-hk-store",
+      "program": "TpCoreHk",
+      "test_case": "SI finish field HK: the finish field is stored as the finish control of the course",
+      "kind": "control",
+      "expected": "PASS: row 240 of a card of a known competitor becomes the unit code of the finish control (100) and is then a normal punch; no change without a finish unit, for a non-SportIdent card or with a punch of the finish control",
+      "timeout": 30
+    },
+    {
+      "id": "si-finish-field-relay-store",
+      "program": "TpCoreJuk",
+      "test_case": "SI finish field relay: the finish field is stored as the finish control of the course",
+      "kind": "control",
+      "expected": "PASS: row 240 of a card of a known competitor becomes the unit code of the finish control (100) and is then a normal punch; no change without a finish unit, for a non-SportIdent card or with a punch of the finish control",
+      "timeout": 30
     }
   ]
 }

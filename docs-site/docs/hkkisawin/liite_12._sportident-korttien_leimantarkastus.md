@@ -141,7 +141,7 @@ rastileimana, ja ohjelma voi ilmoittaa rastin 31 puuttuvaksi.
 Kortilta laskettava maaliaika voi tulla kahdella tavalla. Jos maaliviivan asema on rastimoodissa, aika otetaan
 radan viimeisen rastin (maalirastin) leimasta kortin leimalistasta, ja aseman koodi annetaan radalla maalirastin
 leimasinkoodiksi. Jos asema on maalimoodissa (Finish), sen leima tallentuu kortin maalikenttään ilman koodia ja
-näkyy näkymässä rivinä 240. Kun radalla on maalirasti ja ratatiedoissa on valittu *Maaliviivalla leimasin
+tulee ohjelmassa riviksi 240 (ks. kohta A12.7). Kun radalla on maalirasti ja ratatiedoissa on valittu *Maaliviivalla leimasin
 (tavallinen tai online)*, ohjelma käyttää maalikentän aikaa maaliaikana ja pitää maalirastia leimattuna. Maalirastilla
 on oltava leimasinkoodi, mutta sen ei tarvitse olla maaliaseman koodi. Jos kortilla on sekä maalirastin leima että
 maalikentän aika, käytetään leimaa. Maalikentän aikaa ei käytetä, kun on valittu *Maaliviivalla ei leimasinta*.
@@ -188,10 +188,14 @@ Leimantarkastuskaavakkeen käytöstä tarkemmin kts. [luku 6.1](6.1_leimantarkas
 
 Luentanäkymässä on kortin leimojen lisäksi kaksi ohjelman lisäämää riviä. Rivi 250 on lukijarivi eli kortin
 lukuhetki. Rivi 240 on kortin maalikenttä: maalimoodissa olevan aseman leiman aika, joka näytetään lukijarivin
-edellä. Kortin oma maalikoodi (esimerkiksi 100) ei tallennu riville, joten rivin koodi on aina 240. Rivi näkyy
+edellä. Kortin oma maalikoodi ei tallennu riville, joten ohjelma merkitsee rivin koodilla 240. Kun kortti liitetään
+kilpailijaan, jonka radalla on maalirasti ja valittuna on *Maaliviivalla leimasin*, ohjelma tallentaa rivin
+koodiksi radan maalirastin leimasinkoodin ratatietojen mukaan (esimerkiksi 100), ja leimantarkistus lukee rivin
+tavallisena maalirastin leimana. Silloin sarakkeessa *Rasti* näkyy maalirastin järjestysnumero ja sarakkeessa
+*Koodi* maalirastin leimasinkoodi (100). Ennen liittämistä ja jos riviä ei voi lukea maalirastiksi, koodina näkyy
+240. Aiemmin tallennetuilla korteilla koodi on 240, mutta näkymä näyttää niilläkin maalirastin leimasinkoodin. Rivi näkyy
 vain, kun maalikentässä on aika, joka on viimeisen leiman ja lukuhetken välissä. Muuten (esimerkiksi tyhjentämättömän
-kortin vanha aika) riviä ei muodosteta. Kun radalla on maalirasti ja valittuna on *Maaliviivalla leimasin*,
-leimantarkistus lukee rivin radan maalirastin leimaksi, ja sarakkeessa *Rasti* näkyy maalirastin järjestysnumero.
+kortin vanha aika) riviä ei muodosteta.
 
 **Rastikoodit**
 

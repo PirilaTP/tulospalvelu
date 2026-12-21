@@ -240,6 +240,8 @@ INT getem(emittp *em, INT kilpno, INT os);
 INT putem(emittp *em, INT32 ep, int inCrSe);
 int haeVapaaKoodi(int badge);
 INT32 e_maaliaika(emittp *em, kilptietue *kilp, INT os);
+INT emitNaytaKoodi(emittp *em, ratatp *rt, INT koodi, INT tulk);
+INT emitMaaliKoodiRadalle(emittp *em, ratatp *rt);
 INT addbadge(INT32 badge, INT kno, INT d, int toinen, INT msgfl);
 INT rembadge(INT kno, INT os, int toinen, INT d);
 INT remjkbadge(INT kno, INT32 bdg);

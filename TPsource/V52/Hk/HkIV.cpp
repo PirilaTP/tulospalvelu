@@ -1893,6 +1893,9 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 			em.kilpno = 0;
 		}
 //   em.kirjaus = t_time_l(biostime(0,0), t0);
+   // SportIdent: the finish field of the card is stored as the finish control of the course
+   if (em.kilpno > 0 && kilp.id() == em.kilpno)
+	  emitMaaliKoodiRadalle(&em, haerata(&kilp));
    j = putem(&em, emithead2, 0);
    if (em.badge && em.kilpno && !j) {
 	  if (em.kilpno && em.badge)

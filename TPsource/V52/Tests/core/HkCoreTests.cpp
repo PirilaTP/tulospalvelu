@@ -473,3 +473,50 @@ TEST_CASE("SI real cards 20261220 HK: finish field of six cards is the finish co
 		CHECK(e_maaliaika(&em, &kilp, 0) == SEK*c->finish);
 		}
 }
+
+TEST_CASE("SI finish field HK: the view shows the code of the finish control of the course")
+{
+	emittp em;
+
+	setupSiRata(4, 1);
+	siCard579671(&em, 1, 0);
+	// row 240 read as the finish control (interpretation = rastiluku): the unit code 100
+	CHECK(emitNaytaKoodi(&em, &g_rata, 240, g_rata.rastiluku) == 100);
+	// not the finish control, not row 240, no finish unit (maalilaji 1) or not SportIdent: as is
+	CHECK(emitNaytaKoodi(&em, &g_rata, 240, 1) == 0);
+	CHECK(emitNaytaKoodi(&em, &g_rata, 32, g_rata.rastiluku) == 0);
+	g_rata.maalilaji = 1;
+	CHECK(emitNaytaKoodi(&em, &g_rata, 240, g_rata.rastiluku) == 0);
+	g_rata.maalilaji = 4;
+	em.package = 0;
+	CHECK(emitNaytaKoodi(&em, &g_rata, 240, g_rata.rastiluku) == 0);
+}
+
+TEST_CASE("SI finish field HK: the finish field is stored as the finish control of the course")
+{
+	emittp em;
+	kilptietue kilp;
+	INT idx = 0;
+
+	setupSiRata(4, 1);
+	siCard579671(&em, 1, 0);
+	CHECK(emitMaaliKoodiRadalle(&em, &g_rata) == 1);
+	CHECK((int) em.ctrlcode[3] == 100);                // the unit code of the finish control
+	CHECK((int) em.ctrlcode[4] == 250);                // the reader row is not changed
+	CHECK(tarkista(&em, &idx, 1, 0) == 0);             // now a normal punch of the finish control
+	CHECK(e_maaliaika(&em, &kilp, 0) == siMaali());
+	CHECK(emitMaaliKoodiRadalle(&em, &g_rata) == 0);   // no row 240 any more
+
+	// nothing to change: no finish unit (maalilaji 1), not SportIdent, a punch of the finish control
+	setupSiRata(1, 0);
+	siCard579671(&em, 1, 0);
+	CHECK(emitMaaliKoodiRadalle(&em, &g_rata) == 0);
+	CHECK((int) em.ctrlcode[3] == 240);
+	setupSiRata(4, 1);
+	siCard579671(&em, 1, 0);
+	em.package = 0;
+	CHECK(emitMaaliKoodiRadalle(&em, &g_rata) == 0);
+	siCard579671(&em, 1, 1);
+	CHECK(emitMaaliKoodiRadalle(&em, &g_rata) == 0);
+	CHECK((int) em.ctrlcode[4] == 240);
+}

@@ -2059,6 +2059,55 @@ static int maaliKenttaKoodi(emittp *em, ratatp *rt, INT lukija, INT *rivi, unsig
    return(0);
    }
 
+// The unit code of the finish control of the course (the first code of its unit in kuvio),
+// 0 if there is none.
+static INT maalirastinKoodi(ratatp *rt)
+   {
+   INT i, last;
+
+   if (!rt || rt->rastiluku < 1)
+	  return(0);
+   last = rt->rastiluku - 1;
+   for (i = 0; i < nkuvio; i++) {
+	  if (kuvio[i].rasti > rt->rastikoodi[last])
+		 break;
+	  if (kuvio[i].rasti == rt->rastikoodi[last] && kuvio[i].koodi > 2 && kuvio[i].koodi < 256)
+		 return(kuvio[i].koodi);
+	  }
+   return(0);
+   }
+
+// View of a SportIdent card: the finish field of the card (row 240) that is read as the finish
+// control of the course is shown with the code of that control as the course data (radat1.xml)
+// has it, not with 240. koodi = the code of the row, tulk = its interpretation of tarkista.
+// Returns the code to show, or 0 (show koodi).
+INT emitNaytaKoodi(emittp *em, ratatp *rt, INT koodi, INT tulk)
+   {
+   if (koodi != 240 || !em || !rt || !ON_SPORTIDENT_EM(em) || rt->maalilaji <= 1 ||
+	  tulk != rt->rastiluku)
+	  return(0);
+   return(maalirastinKoodi(rt));
+   }
+
+// A SportIdent card of a known competitor: the finish field (row 240) is stored as a punch of the
+// finish control of the course, with the code of its unit in the course data, when the card has
+// no punch of that control (maalilaji > 1). Returns 1 if the row was changed.
+INT emitMaaliKoodiRadalle(emittp *em, ratatp *rt)
+   {
+   INT lk, rivi;
+   unsigned char koodi;
+
+   if (!em || !rt)
+	  return(0);
+   lk = haelukija(em);
+   if (lk < 0 || lk > MAXNLEIMA-1)
+	  return(0);
+   if (!maaliKenttaKoodi(em, rt, lk, &rivi, &koodi))
+	  return(0);
+   em->ctrlcode[rivi] = koodi;
+   return(1);
+   }
+
 INT tarkista(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1)
    {
    ratatp *rt = 0;
