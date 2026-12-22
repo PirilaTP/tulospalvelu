@@ -958,6 +958,11 @@ static bool samatleimat(emittp *em1, emittp *em2, int regnlaji)
 //		return(memcmp(em1->ctrlcode, em2->ctrlcode,
 //			sizeof(em1->ctrlcode)+sizeof(em1->ctrltime)) == 0);
 
+#ifdef SPORTIDENT
+	// SportIdent: all rows are compared (also the codes of the reader range), see siSamaLeimalista
+	if (regnlaji == LID_SPORTIDENT)
+		return(siSamaLeimalista((unsigned char *) em1->ctrlcode, (unsigned char *) em2->ctrlcode, MAXNLEIMA));
+#endif
 	for (int i = 0; i < MAXNLEIMA; i++) {
 		if (((em1->ctrlcode[i] > 0 && em1->ctrlcode[i] < 240) ||
 			(em2->ctrlcode[i] > 0 && em2->ctrlcode[i] < 240)) &&

@@ -141,7 +141,7 @@ rastileimana, ja ohjelma voi ilmoittaa rastin 31 puuttuvaksi.
 Kortilta laskettava maaliaika voi tulla kahdella tavalla. Jos maaliviivan asema on rastimoodissa, aika otetaan
 radan viimeisen rastin (maalirastin) leimasta kortin leimalistasta, ja aseman koodi annetaan radalla maalirastin
 leimasinkoodiksi. Jos asema on maalimoodissa (Finish), sen leima tallentuu kortin maalikenttään ilman koodia ja
-tulee ohjelmassa riviksi 240 (ks. kohta A12.7). Kun radalla on maalirasti ja ratatiedoissa on valittu *Maaliviivalla leimasin
+näkyy ohjelmassa leimarivinä (ks. kohta A12.7). Kun radalla on maalirasti ja ratatiedoissa on valittu *Maaliviivalla leimasin
 (tavallinen tai online)*, ohjelma käyttää maalikentän aikaa maaliaikana ja pitää maalirastia leimattuna. Maalirastilla
 on oltava leimasinkoodi, mutta sen ei tarvitse olla maaliaseman koodi. Jos kortilla on sekä maalirastin leima että
 maalikentän aika, käytetään leimaa. Maalikentän aikaa ei käytetä, kun on valittu *Maaliviivalla ei leimasinta*.
@@ -157,6 +157,10 @@ Maaliviivalla voi käyttää SI-asemaa rastimoodissa tai maalimoodissa. Valitse 
 leimalistassa muiden leimojen kanssa, eikä kortilla voi olla vanhaa maalikentän aikaa. Maalimoodissa kortin maalikenttä
 tyhjenee normaalisti kortin nollauksessa. Jos kortti on jäänyt nollaamatta, ohjelma jättää maalikentän ajan pois, kun se on
 ennen viimeistä leimaa tai kortin lukuhetken jälkeen. Muuta tarkistusta ei ole, koska kortilla ei ole päivämäärää.
+
+Maaliaseman ja tietokoneen kellojen pitää olla täsmälleen samassa ajassa. Jos aseman kello on edellä tietokoneen
+kelloa, maalin aika voi olla kortin lukuhetken jälkeen. Silloin maalikentän aikaa ei käytetä, ja maali jää puuttumaan.
+Aseta kaikkien asemien kellot tietokoneen kellon mukaan ennen kilpailua.
 Jos maaliaika tulee kokonaan muualta (esimerkiksi SRR-verkkoleimaus tai valokenno), valitse
 *Maaliviivalla ei leimasinta*. Katso myös luku 13.2.
 
@@ -184,24 +188,22 @@ Leimantarkastuskaavakkeen käytöstä tarkemmin kts. [luku 6.1](6.1_leimantarkas
   on kortin lukuhetki tietokoneen kellon mukaan. Jos korttia ei ole liitetty
   kilpailijaan, Kello-sarakkeessa näytetään sama aika kuin Korj.-sarakkeessa.
 
-**Rivit 240 ja 250 (maalikenttä ja lukijarivi)**
+**Maalikenttä ja lukijarivi**
 
-Luentanäkymässä on kortin leimojen lisäksi kaksi ohjelman lisäämää riviä. Rivi 250 on lukijarivi eli kortin
-lukuhetki. Rivi 240 on kortin maalikenttä: maalimoodissa olevan aseman leiman aika, joka näytetään lukijarivin
-edellä. Kortin oma maalikoodi ei tallennu riville, joten ohjelma merkitsee rivin koodilla 240. Kun kortti liitetään
+Luentanäkymässä on kortin leimojen lisäksi kaksi ohjelman lisäämää riviä. Lukijarivi (koodi 250) on kortin
+lukuhetki. Maalimoodissa olevan aseman leima (kortin maalikenttä) näkyy lukijarivin edellä. Kun kortti liitetään
 kilpailijaan, jonka radalla on maalirasti ja valittuna on *Maaliviivalla leimasin*, ohjelma tallentaa rivin
 koodiksi radan maalirastin leimasinkoodin ratatietojen mukaan (esimerkiksi 100), ja leimantarkistus lukee rivin
 tavallisena maalirastin leimana. Silloin sarakkeessa *Rasti* näkyy maalirastin järjestysnumero ja sarakkeessa
-*Koodi* maalirastin leimasinkoodi (100). Ennen liittämistä ja jos riviä ei voi lukea maalirastiksi, koodina näkyy
-240. Aiemmin tallennetuilla korteilla koodi on 240, mutta näkymä näyttää niilläkin maalirastin leimasinkoodin. Rivi näkyy
-vain, kun maalikentässä on aika, joka on viimeisen leiman ja lukuhetken välissä. Muuten (esimerkiksi tyhjentämättömän
-kortin vanha aika) riviä ei muodosteta.
+*Koodi* maalirastin leimasinkoodi (100). Aiemmin tallennetuilla korteilla näkymä näyttää niilläkin maalirastin
+leimasinkoodin. Rivi näkyy vain, kun maalikentässä on aika, joka on viimeisen leiman ja lukuhetken välissä. Muuten
+(esimerkiksi tyhjentämättömän kortin vanha aika) riviä ei muodosteta.
 
 **Rastikoodit**
 
-Käytä rasteille koodeja 1–239. Koodit 240, 243, 244 ja 250–253 ovat lukijakoodeja, ja ohjelma tulkitsee ne
-lukijaksi eikä rastiksi. Koodi 0 on tyhjä paikka, ja koodi 238 (tavu EE kortilla) lopettaa leimalistan, joten
-niitä ei pidä käyttää rastikoodeina. Kortilta luetaan koodi yhtenä tavuna, joten koodin enimmäisarvo on 255.
+Käytä rasteille koodeja 1–239. Suuremmat koodit ovat lukijalaitteiden koodeja, ja ohjelma tulkitsee ne lukijaksi eikä
+rastiksi. Koodi 0 on tyhjä paikka, ja koodi 238 (tavu EE kortilla) lopettaa leimalistan, joten niitä ei pidä käyttää
+rastikoodeina. Kortilta luetaan koodi yhtenä tavuna, joten koodin enimmäisarvo on 255.
 
 **Kortin nollahetki (rivi 0)**
 

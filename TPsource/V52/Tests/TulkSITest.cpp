@@ -40,6 +40,7 @@
 #include "doctest.h"
 #include "fixtures/SiRealCards20261220.h"
 #include "fixtures/SiRealCards20261222.h"
+#include "fixtures/SiRealCards20261222B.h"
 
 // Read moment in BIOS ticks like SIt of lue_SI (biostime, DAYTICKS = 1573040
 // ticks/day). SI5 needs the read moment to infer morning/afternoon
@@ -2226,4 +2227,62 @@ TEST_CASE("siLukuRaja: oletus 5 s, 1-60 s sellaisenaan, rajat 1 ja 60")
 	CHECK(siLukuRaja(60) == 1092L);
 	CHECK(siLukuRaja(61) == 1092L);              // at most 60 s
 	CHECK(siLukuRaja(1000) == 1092L);
+}
+
+
+// ===========================================================================
+// Real cards of 2026-12-22 10:49: after the finish punch 100 an extra punch of the control 240 (a code
+// of the reader range). A repeated read of a card is recognised by the codes of all rows.
+// ===========================================================================
+
+static void siExtraRivit(const unsigned char *raw, const SiExtraCard20261222 *c, unsigned char *cc, UINT16 *ct)
+{
+	unsigned char buf[640];
+	SIResultTp result;
+	long lukuaika;
+	int buflen;
+
+	memset(buf, c->type == 5 ? 0 : 0xEE, 640);
+	memcpy(buf, raw, c->len);
+	buflen = (c->type == 5) ? (int) sizeof(SI5tp) : c->len;
+	tulkSI((char *) buf, &result, siTics(c->readH, c->readM, c->readS), c->type, buflen, 0);
+	siEmitLeimat(&result, 0, cc, ct, 50, &lukuaika);
+}
+
+TEST_CASE("siSamaLeimalista: lisaleima lukijakoodilla 240 tunnistetaan uudeksi luvuksi oikeilla korteilla")
+{
+	int k, i;
+
+	for (k = 0; k < 3; k++) {
+		const SiExtraCard20261222 *c = &siExtraCards20261222[k];
+		unsigned char cc1[50], cc2[50], cc3[50];
+		UINT16 ct1[50], ct2[50], ct3[50];
+
+		INFO("badge " << c->badge);
+		siExtraRivit(c->raw, c, cc1, ct1);                 // with the extra punch
+		siExtraRivit(c->base, c, cc2, ct2);                // without it
+		siExtraRivit(c->raw, c, cc3, ct3);                 // the same card read again
+		CHECK(siSamaLeimalista(cc1, cc3, 50));
+		CHECK(siSamaLeimalista(cc2, cc2, 50));
+		CHECK(!siSamaLeimalista(cc1, cc2, 50));            // the new punch of the code 240 is noticed
+		CHECK(!siSamaLeimalista(cc2, cc1, 50));
+		// the extra punch is a row of the code 240 before the reader row, the other rows are as without it
+		for (i = 1; i < 50 && cc2[i] != 250; i++)
+			CHECK(cc1[i] == cc2[i]);
+		CHECK(cc1[i] == 240);
+		CHECK(cc1[i+1] == 250);
+		}
+}
+
+TEST_CASE("siSamaLeimalista: yksikin eri koodi tai pituus erottaa luvut")
+{
+	unsigned char a[6] = {0, 31, 32, 250, 0, 0};
+	unsigned char b[6] = {0, 31, 32, 250, 0, 0};
+
+	CHECK(siSamaLeimalista(a, b, 6));
+	b[3] = 243;
+	CHECK(!siSamaLeimalista(a, b, 6));
+	b[3] = 250; b[4] = 240;
+	CHECK(!siSamaLeimalista(a, b, 6));
+	CHECK(siSamaLeimalista(a, b, 4));                      // only the first 4 rows are compared
 }

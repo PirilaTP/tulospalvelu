@@ -628,6 +628,16 @@ int siToistoAlkuun(const unsigned char *ctrlcode, int n, int j, int lukija,
 	return j;
 	}
 
+bool siSamaLeimalista(const unsigned char *koodit1, const unsigned char *koodit2, int n)
+	{
+	int i;
+
+	for (i = 0; i < n; i++)
+		if (koodit1[i] != koodit2[i])
+			return false;
+	return true;
+	}
+
 long siLukuRaja(int sekuntia)
 	{
 	if (sekuntia < 1)

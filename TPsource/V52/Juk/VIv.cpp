@@ -939,6 +939,11 @@ static int samatleimat(emittp *em1, emittp *em2, int regnlaji)
 {
 	int i;
 
+#ifdef SPORTIDENT
+	// SportIdent: all rows are compared (also the codes of the reader range), see siSamaLeimalista
+	if (regnlaji == LID_SPORTIDENT)
+		return(siSamaLeimalista((unsigned char *) em1->ctrlcode, (unsigned char *) em2->ctrlcode, 50) ? TRUE : FALSE);
+#endif
 	for (i = 0; i < 50; i++) {
 		if (((em1->ctrlcode[i] > 0 && em1->ctrlcode[i] < 240) ||
 			(em2->ctrlcode[i] > 0 && em2->ctrlcode[i] < 240)) &&

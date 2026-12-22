@@ -725,6 +725,22 @@
       "kind": "control",
       "expected": "PASS: six real cards with an extra control (31), a missing 32, 33 and 32 in the wrong order or 32 twice and the finish station in control mode: tarkista 1 (32 missing) for SI5, SI6-EXT, SI8 and SI9 and 0 for SI10/11 and SIAC; e_maaliaika is the time of the punch 100",
       "timeout": 30
+    },
+    {
+      "id": "si-real-cards-20261222b-hk",
+      "program": "TpCoreHk",
+      "test_case": "SI real cards 20261222B HK: an extra punch of the control 240 changes nothing",
+      "kind": "control",
+      "expected": "PASS: three real cards (SI5, SI6-EXT, SI8) with an extra punch of the control 240 after the finish punch: tarkista, e_maaliaika and the reader row are as for the same card without it, also with a finish field",
+      "timeout": 30
+    },
+    {
+      "id": "si-real-cards-20261222b-relay",
+      "program": "TpCoreJuk",
+      "test_case": "SI real cards 20261222B relay: an extra punch of the control 240 changes nothing",
+      "kind": "control",
+      "expected": "PASS: three real cards (SI5, SI6-EXT, SI8) with an extra punch of the control 240 after the finish punch: tarkista, e_maaliaika and the reader row are as for the same card without it, also with a finish field",
+      "timeout": 30
     }
   ]
 }

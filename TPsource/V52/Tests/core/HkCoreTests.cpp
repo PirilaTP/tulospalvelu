@@ -28,6 +28,7 @@
 #include "SITulkinta.h"
 #include "../fixtures/SiRealCards20261220.h"
 #include "../fixtures/SiRealCards20261222.h"
+#include "../fixtures/SiRealCards20261222B.h"
 
 TEST_CASE("TpCoreHk smoke: sandbox and build constants")
 {
@@ -571,5 +572,69 @@ TEST_CASE("SI real cards 20261222 HK: extra missing and wrong order controls of 
 		CHECK(tarkista(&em, &idx, 1, 0) == c->tarkista);
 		// the finish station is in control mode: the finish time is the punch 100, the last one
 		CHECK(e_maaliaika(&em, &kilp, 0) == SEK*c->time[c->n-1]);
+		}
+}
+
+// Real cards of 2026-12-22 10:49 (raw bytes in Tests/fixtures/SiRealCards20261222B.h): the course H21E (32 33 and
+// the finish control 100) and after the finish punch an extra punch of the control 240 (a code of the reader
+// range). The extra punch changes nothing: the check, the finish time and the reader row are as for the same
+// card without it (siX...b).
+INT haelukija(emittp *em);
+
+static void siExtraEmit(const unsigned char *raw, const SiExtraCard20261222 *c, emittp *em, int finishField)
+{
+	unsigned char buf[640], cc[50];
+	UINT16 ct[50];
+	SIResultTp result;
+	long lukuaika;
+	int i, lkja = 0, buflen;
+
+	memset(buf, c->type == 5 ? 0 : 0xEE, sizeof(buf));
+	memcpy(buf, raw, c->len);
+	buflen = (c->type == 5) ? (int) sizeof(SI5tp) : c->len;
+	tulkSI((char *) buf, &result, (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 1573040.0 / 86400.0 + 0.5),
+		c->type, buflen, 0);
+	if (finishField)
+		result.finish = c->zero + 6000;                   // a finish field after the last punch
+	result.lukija = (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 10L);
+	siEmitLeimat(&result, 0, cc, ct, 50, &lukuaika);
+	memset(em, 0, sizeof(*em));
+	em->package = EMITPKG_SPORTIDENT + 1;
+	em->badge = c->badge;
+	for (i = 0; i < 50; i++) {
+		em->ctrlcode[i] = cc[i];
+		em->ctrltime[i] = ct[i];
+		if (cc[i] == 250)
+			lkja = i;
+		}
+	REQUIRE(lkja > 0);
+	em->time = (INT32) (10L * (c->zero + ct[lkja]));
+}
+
+TEST_CASE("SI real cards 20261222B HK: an extra punch of the control 240 changes nothing")
+{
+	int k;
+
+	for (k = 0; k < 3; k++) {
+		const SiExtraCard20261222 *c = &siExtraCards20261222[k];
+		emittp a, b, f, g;
+		kilptietue kilp;
+		INT idxa = 0, idxb = 0, idxf = 0, idxg = 0;
+
+		INFO("badge " << c->badge);
+		setupSiRata(4, 1);
+		siExtraEmit(c->raw, c, &a, 0);       // with the extra punch
+		siExtraEmit(c->base, c, &b, 0);      // the same card without it
+		CHECK(tarkista(&a, &idxa, 1, 0) == tarkista(&b, &idxb, 1, 0));
+		CHECK(e_maaliaika(&a, &kilp, 0) == e_maaliaika(&b, &kilp, 0));
+		CHECK(haelukija(&a) == haelukija(&b) + 1);       // the reader row is found, one row later
+		CHECK((int) a.ctrlcode[haelukija(&a)] == 250);
+
+		// with the finish field of a finish unit in finish mode before the reader row
+		siExtraEmit(c->raw, c, &f, 1);
+		siExtraEmit(c->base, c, &g, 1);
+		CHECK(tarkista(&f, &idxf, 1, 0) == tarkista(&g, &idxg, 1, 0));
+		CHECK(e_maaliaika(&f, &kilp, 0) == e_maaliaika(&g, &kilp, 0));
+		CHECK(haelukija(&f) == haelukija(&g) + 1);
 		}
 }

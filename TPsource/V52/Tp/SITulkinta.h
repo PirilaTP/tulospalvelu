@@ -226,6 +226,12 @@ int siMaaliToistoAlkuun(const unsigned char *ctrlcode, int n, int lk, int l);
 // setting SIAIKARAJA (seconds). Less than 1 (not set) = the default 5 s, more than 60 = 60 s.
 long siLukuRaja(int sekuntia);
 
+// Two reads of the same SportIdent card (codes of the rows of emittp, n rows): the same read if
+// every code is the same. The rows of a SportIdent card are made by siEmitLeimat (the punches, the
+// finish field, the reader row), so all codes are compared; a punch of any code, also a code of
+// the reader range, shows that the card has been read again with a new punch.
+bool siSamaLeimalista(const unsigned char *koodit1, const unsigned char *koodit2, int n);
+
 // e_maaliaika, SportIdent card with no punch of the finish control of the course: the finish
 // field of the card is the row with code 240 (siEmitLeimat), just before the row where
 // the search of e_maaliaika stopped. k = the stopping offset from lk (the reader row at
