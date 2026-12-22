@@ -121,6 +121,10 @@
     <ClCompile Include="..\..\com\WinUDP.cpp" />
     <ClCompile Include="..\..\tputilv2\xmlparser.cpp" />
     <ClCompile Include="..\..\Tp\TpApu.cpp" />
+    <ClCompile Include="..\..\Tp\SITulkinta.cpp" />
+    <ClCompile Include="..\..\Tp\SICenterJson.cpp" />
+    <ClCompile Include="..\..\Tp\SID3Punch.cpp" />
+    <ClCompile Include="..\..\Tp\EmitBadge.cpp" />
     <ClCompile Include="..\..\Tp\TpComY.cpp" />
     <ClCompile Include="..\..\Tp\TpLaitteet.cpp" />
     <ClCompile Include="..\..\Tp\SiritReader.cpp" />

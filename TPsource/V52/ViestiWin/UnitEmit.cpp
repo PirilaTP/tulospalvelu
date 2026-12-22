@@ -22,6 +22,7 @@
 #include <bstrings.h>
 
 #include "UnitEmit.h"
+#include "TpLaitteet.h"
 #include "UnitEmitMuutokset.h"
 #include "UnitKirjoitinVal.h"
 #include "UnitMTR.h"
@@ -151,6 +152,20 @@ void __fastcall TFormEmit::InitTila(void)
 		for (int i = 0; i < NREGNLY; i++) {
 			if (regnly[i] == 13)
 				MTRlaitteenohjaus1->Visible = true;
+			}
+		if (IsSportidentInUse()) {
+			Caption = L"Sportident-tiedot";
+			Label2->AutoSize = true;
+			Label2->Caption = L"Sportident";
+			if (kilpparam.kaksibadge != 2) {
+				LblOrigBadge->AutoSize = true;
+				LblOrigBadge->Caption = L"Luettu sportident";
+				}
+			EdtBadge->Left     = 90;
+			LblOrigBadge->Left = 162;
+			EdtOrigBadge->Left = 280;
+			Label9->Left       = 341;
+			EdtTietue->Left    = 381;
 			}
 #ifdef DBGFILE
 		if (dbgtofile) {
@@ -430,7 +445,8 @@ void __fastcall TFormEmit::NaytaKilp(void)
 void __fastcall TFormEmit::NaytaEmit(void)
 {
 	wchar_t st[60];
-	int tm = 0, nc = 0, lk, n_lk = 0, enn, virhe = 0, tulkinta[51], style = 0;
+	int tm = 0, nc = 0, lk, n_lk = 0, enn = 0, virhe = 0, tulkinta[51], style = 0;
+	bool lukijaOk = false;
 	UnicodeString AS = L"";
 	bool on99 = false;
 	ratatp *rt;
@@ -462,6 +478,7 @@ void __fastcall TFormEmit::NaytaEmit(void)
 		if (lk >= 0 && lk < 49) {
 			tm = Em.ctrltime[lk];
 			n_lk = tulkinta[lk];
+			lukijaOk = true;
 			}
 		for (nc = 49; nc > 1; nc--)
 			if (Em.ctrlcode[nc] != 0 || Em.ctrltime[nc] != 0)
@@ -476,7 +493,14 @@ void __fastcall TFormEmit::NaytaEmit(void)
 		for (int i = 0; i < nc; i++) {
 			style = virhe ? 2 : 0;
 			Cells[0][i+1].text = i;
-			Cells[1][i+1].text = UnicodeString((short)Em.ctrlcode[i]);
+			short koodiNaytto = (short)Em.ctrlcode[i];
+			if (koodiNaytto == 240 && tulkinta[i] > 0) {
+				// the finish field of a SportIdent card: the code of the finish control of the course
+				INT nk = emitNaytaKoodi(&Em, haerata(&Kilp, Osuus), koodiNaytto, tulkinta[i]);
+				if (nk)
+					koodiNaytto = (short) nk;
+				}
+			Cells[1][i+1].text = UnicodeString(koodiNaytto);
 			if (Em.ctrlcode[i] == 99) {
 				on99 = true;
 				style = 2 - virhe;
@@ -500,7 +524,10 @@ void __fastcall TFormEmit::NaytaEmit(void)
 			aikatowstr_ls(st, 10*(Em.ctrltime[i]-enn), 0);
 			st[kilpparam.laika2] = 0;
 			Cells[5][i+1].text = st;
-			aikatowstr_ls(st, Em.time+10*(Em.ctrltime[i]-tm), t0);
+			if (lukijaOk)
+				aikatowstr_ls(st, Em.time+10*(Em.ctrltime[i]-tm), t0);
+			else
+				aikatowstr_ls(st, 10*(Em.ctrltime[i]-enn), 0);
 			st[kilpparam.laika2] = 0;
 			Cells[6][i+1].text = st;
 			if (tulkinta[i] == (n_lk - 1))
@@ -735,7 +762,7 @@ int __fastcall TFormEmit::HaeKilpailija(void)
 	int os, kno, d;
 
 	Em.osuus = -1;
-	if (Em.badge != 200 && Em.badge && (kno = bdg2kno(Em.badge, 0)) != 0) {
+	if (!ViallinenEmit200(Em.badge) && Em.badge && (kno = bdg2kno(Em.badge, 0)) != 0) {
 		d = getpos(kno);
 		kilp.getrec(d);
 		for (os = Sarjat[kilp.sarja].osuusluku-1; os >= 0; os--) {
@@ -769,7 +796,7 @@ int __fastcall TFormEmit::KysyKilpailija(void)
 	CBOsuus->Enabled = true;
 	if (Em.kilpno == 0) {
 		EdtKilpno->ReadOnly = false;
-		if (Em.badge == 200) {
+		if (ViallinenEmit200(Em.badge)) {
 			EdtMessage->Text = L"Viallinen kortti, koodi 200. Syötä kilpno ja osuus";
 			EdtMessage->Color = clYellow;
 			EdtMessage->Visible = true;
@@ -1483,7 +1510,7 @@ void __fastcall TFormEmit::BadgeHaku(void)
 		FocusControl(EdtSNimi);
 		}
 	if (n > 1) {
-		Application->MessageBoxW(L"Valitse osanottaja luettelosta käyttäen alas/ylös -näppäimiä Emit-kentässä", L"Valitse", MB_OK);
+		Application->MessageBoxW(SIsana(L"Valitse osanottaja luettelosta käyttäen alas/ylös -näppäimiä Emit-kentässä").c_str(), L"Valitse", MB_OK);
 		EdtBadge->Color = clLime;
 		FocusControl(EdtBadge);
 		}
@@ -1674,17 +1701,18 @@ void __fastcall TFormEmit::BtnHaeSeurClick(TObject *Sender)
 			case 2:
 				i = _wtoi(EdtHakuArvo->Text.c_str());
 				k = haebdg(i, 0);
+				// Next code from the index. The search ends at the end of the index - not at
+				// a fixed upper limit (formerly 19999999), because in a SportIdent competition the
+				// shifted codes (BADGEASKEL 10 000 000) are larger than that.
 				if (k >= 0 && k < nbadge[0]-1) {
 					i = bdg_kno[0][k+1].badge;
 					}
-				else if (k < 0) {
+				else if (k < 0 && -k - 1 < nbadge[0]) {
 					i = bdg_kno[0][-k - 1].badge;
 					}
 				else
-					i++;
-				EdtHakuArvo->Text = UnicodeString(i);
-				if (i > 19999999)
 					JatkaHakua = 0;
+				EdtHakuArvo->Text = UnicodeString(i);
 				break;
 			case 3:
 				i = _wtoi(EdtHakuArvo->Text.c_str());
@@ -1754,8 +1782,13 @@ void __fastcall TFormEmit::BtnHaeEdClick(TObject *Sender)
 					else if (k < -1) {
 						i = bdg_kno[0][-k - 2].badge;
 						}
-					else
-						i--;
+					else {
+						// k == 0: i is the smallest code, k == -1: i is below all codes. There is no
+						// previous code, so stop. (i-- would put a code that does not exist into the field and,
+						// while the search condition keeps failing, step down one code at a time.)
+						JatkaHakua = 0;
+						break;
+						}
 					EdtHakuArvo->Text = UnicodeString(i);
 					}
 				else
@@ -1970,7 +2003,10 @@ void __fastcall TFormEmit::EdtBadgeKeyPress(TObject *Sender, System::WideChar &K
 void __fastcall TFormEmit::BtnLoppuunClick(TObject *Sender)
 {
 	if (EmitMuutosFlag) {
-		Application->MessageBoxW(L"Luenta voi jatkua vasta, kun kaavake \"Emit-muutokset\" on suljettu", L"Ohje", MB_OK);
+		Application->MessageBoxW(
+			IsSportidentInUse() ? L"Luenta voi jatkua vasta, kun kaavake \"Sportident-muutokset\" on suljettu"
+			     : L"Luenta voi jatkua vasta, kun kaavake \"Emit-muutokset\" on suljettu",
+			L"Ohje", MB_OK);
 		return;
 		}
 	if (OnkoMuutoksia()) {

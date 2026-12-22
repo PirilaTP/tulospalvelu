@@ -195,6 +195,10 @@
 | [H-178](#h-178) | Henkilötietokantaan lisättiin vakantteja (tyhjiä paikkoja), kun "Lisää kilpailijat tietokantaan" ajettiin | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-179](#h-179) | Henkilötietokanta-ikkunan sarakevalinnat eivät tallennu: esimerkiksi Yhdistys-sarake katoaa joka käynnistyksellä | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-180](#h-180) | Tyhjässä henkilötietokantaluettelossa nuolinäppäin tai kaksoisnapsautus antoi virheilmoituksen | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-181](#h-181) | SportIdent-kortin leima tasan kello 00:00:00 luettiin väärin | korjattu | P4 | matala-keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-182](#h-182) | Puolenyön jälkeinen leima näkyi 12 tuntia väärin SportIdent EXT -kortilla | korjattu | P3 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-183](#h-183) | SportIdent-väliajat tulivat sekunnin liian suurina HkKisaWinissä ja HkMaalissa | korjattu | P4 | matala-keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-184](#h-184) | Enimmäiskokoinen rata voi sekoittaa leimantarkastuksen muistia tai kaataa ohjelman | korjattu | P3 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [T-001](#t-001) | Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot | avoin | - | keskitaso | - |
 | [T-002](#t-002) | Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen | avoin | - | keskitaso | - |
 | [T-003](#t-003) | Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä | avoin | - | keskitaso | - |
@@ -312,9 +316,9 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 
 ### Lähderevisio
 
-- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `f899080`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` d5ba58d9f40a; `riskiarvio.csv` d00db7da2d3c; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 6639d04dd02e; `korjauskokonaisuudet.csv` 8d6b4ac23ff2.
+- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `248adf9`, `4b48749`, `7061e62`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `7061e62`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` f75115a154a2; `riskiarvio.csv` 4a8300feedfc; `tekninen-velka.csv` e17e5d801892; `vaikutukset.csv` a3574c72597b; `korjauskokonaisuudet.csv` cd4fd797ee5e.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -1696,7 +1700,7 @@ liikenne). Kokonaisuus voi osin kuulua myös KK-C13-4:ään (lukkovartija).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkSak.cpp:89`, `:99`; `Tp/TpLaitteet.cpp:1670`; `Hk/HkCom32.cpp:647` |
 
-Rekisteririvien tiiviste nyt: `ece7dea5c122`.
+Rekisteririvien tiiviste nyt: `a081b7d11266`.
 
 
 ---
@@ -8020,7 +8024,7 @@ Päätöstä odottavat osat: vaihtoehto, jossa liian suuri kokoonpano hylätää
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkDef.h:45-58`, `:98-103`; `Hk/HkDat.cpp:176-177`, `:565`, `:583`, `:629`, `:1433`; `cbHk/UnitExport.cpp:464`; `Hk/HkSrj.cpp:156`; `VS/Hk/HkMaali/HkMaali.vcxproj`; `RADStudio10/HkKisaWin.cbproj:8` |
 
-Rekisteririvien tiiviste nyt: `74cbb60f200a`.
+Rekisteririvien tiiviste nyt: `d668367e31e2`.
 
 
 ---
@@ -8155,7 +8159,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-11 (Tietueen kokorajat), toinen pull requ
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Juk/VXml.cpp:442-445`, `:482`; `Juk/vdat.cpp:145`, `:153`, `:181`; `Juk/vSarjat.cpp:60-70`; `Juk/VInit.cpp:2661-2662`; `ViestiWin/UnitKilpMaaritys.cpp:271-276`; C-5: `ViestiWin/UnitSarja.cpp:100`, `:216-249`, `:576`; `Juk/vSarjat.cpp:184-190` |
 
-Rekisteririvien tiiviste nyt: `d36544ac16bf`.
+Rekisteririvien tiiviste nyt: `eb385f8eed62`.
 
 
 ---
@@ -8851,7 +8855,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-11 (Tietueen kokorajat), kolmas pull requ
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Juk/vdat.cpp:91-101`, `:950-951`; `Juk/VDef.h:694`, `:732`; `ViestiWin/UnitExport.cpp:481` |
 
-Rekisteririvien tiiviste nyt: `62987ec5044b`.
+Rekisteririvien tiiviste nyt: `db777de52646`.
 
 
 ---
@@ -10453,7 +10457,7 @@ dokumentaatio ja tallennettu liikenne (Q56).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Tp/TpLaitteet.cpp:301`, `:382`, `:389`, `:393-396`, `:400-403`, `:468-469`, `:1351-1368`; lähteet / sources `Hk/HkIV.cpp:1074`, `:3540`, `:3591`, `Juk/VIv.cpp:1065`, `:2485`; `cbTp/UnitEmiTag.cpp:331-334`; `com/WinUDP.cpp:645-676`, `:795`; `Hk/HkInit.cpp:2367-2402` |
 
-Rekisteririvien tiiviste nyt: `9c7775760c1a`.
+Rekisteririvien tiiviste nyt: `6e3071f1c501`.
 
 
 ---
@@ -10639,7 +10643,7 @@ Päätöstä odottaa OP-13 (laitteiden ja laitedokumentaation saatavuus): ARES-k
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Tp/TpLaitteet.cpp:703`, `:711-733`, `:741-797`, `:1325-1328`, `:1547`, `:1709-1711`; `Hk/HkInit.cpp:1807-1823`, `:1884-1893` (ARES vain HK / ARES HK only) |
 
-Rekisteririvien tiiviste nyt: `a2bca8fbb203`.
+Rekisteririvien tiiviste nyt: `d22d74b105ff`.
 
 
 ---
@@ -11363,7 +11367,7 @@ ampumalaite paikan 00 [tuntematon].
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkSak.cpp:36`, `:43`, `:159-160`, `:171`; `Hk/HkCom32.cpp:647`; `Tp/TpLaitteet.cpp:1670`; `cbTp/UnitAmpPaikat.cpp:155-191` |
 
-Rekisteririvien tiiviste nyt: `a7f440a7f9e9`.
+Rekisteririvien tiiviste nyt: `021603c520d6`.
 
 
 ---
@@ -12991,7 +12995,7 @@ laiteliikenne.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Tp/TpLaitteet.cpp:674`, `:805-850`, `:1547`, `:1706-1708`; `Hk/HkDef.h:1411`, `:1676`; `Hk/HkInit.cpp:1844-1847`, `:1888-1890`; `Juk/VInit.cpp:1604-1609` |
 
-Rekisteririvien tiiviste nyt: `ee7eabd9c61b`.
+Rekisteririvien tiiviste nyt: `16821e441e5b`.
 
 
 ---
@@ -32978,6 +32982,548 @@ Rekisteririvien tiiviste nyt: `402315c98da1`.
 
 ---
 
+<a id="h-181"></a>
+
+## H-181 – SportIdent-kortin leima tasan kello 00:00:00 luettiin väärin
+
+> **H-181** · tila: **korjattu** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin, ViestiWin, HkMaali, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
+> Korjauskokonaisuus: KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat (aalto 1).
+
+### 1. Lyhyesti
+
+Jos SportIdent-kortilla on leima tasan sekunnilla 00:00:00, ohjelma luki sen tyhjäksi paikaksi. Leiman aika jäi
+väärään muotoon tai leima jäi huomiotta, joten sen väliaika tuli väärin. Vahvistettu yksikkötestillä: viisi
+testiä kaatui korjaamattomalla koodilla. Todennäköisyys on noin yksi sekunti 86 400:sta leimaa kohti. Tulosta
+tai ajanottoa vika ei pysäytä.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Kun SportIdent-kortti luetaan, ohjelma muuttaa kortin leimat kellonajoiksi ja laskee jokaiselle rastille ajan
+suhteessa kilpailijan lähtöön. Nämä ovat väliajat.
+
+### 3. Mikä menee vikaan
+
+Tyhjä leimapaikka merkitään koodilla 0 ja ajalla 0. Useissa kohdissa ohjelma tarkisti pelkän ajan 0. Leima
+kello 00:00:00 näytti siksi tyhjältä paikalta: sitä ei otettu huomioon, kun ohjelma valitsi aikojen nollahetken,
+sen aika jäi päivän sekunniksi 0 eikä nollahetkeen suhteutetuksi ajaksi, eikä puolenyön ylityksen korjaus koskenut
+sitä. SI5-kortin 12 tunnin kellolla sama koski kellonaikaa 12:00:00, joka tallentuu arvona 0.
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+Kaikki SportIdent-kortit ja -lukijat (HkKisaWin, ViestiWin, HkMaali, ViestiMaali), kun leima osuu tarkalleen
+sekunnille 00:00:00 (SI5: myös 12:00:00). Vahvistettu: yksikkötesti (kortti - leimat - ennakko - väliaika), jossa
+kortit on rakennettu tunnetuista ajoista. Käytännössä vaaditaan kilpailu, jossa leimataan puolenyön aikaan;
+todennäköisyys noin 1 / 86 400 leimaa kohti.
+
+### 5. Mitä käyttäjä voi huomata
+
+Yhden rastin väliaika voi olla selvästi väärä (jopa vuorokauden verran), tai leima puuttuu. Päätelty, ei ajettu
+ohjelmalla: ero muihin väliaikoihin on niin suuri, että sen voi huomata. Vika voi jäädä huomaamatta, jos
+väliaikoja ei katsota.
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Väliajan tai maalin aika voi olla väärin, jos leima osuu sekuntiin 00:00:00; yksikkötestissä väärä aika toistettiin, tulostetta ei ajettu. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan ajanoton jatkuvuuteen ei vaikutusta; kortin luku jatkuu. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | **Vahvistettu** | Kortin tulkinta antoi väärän tai puuttuvan leiman ajan (yksikkötesti kaatui korjaamattomalla koodilla). |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Vika on kortin tulkinnassa; tallennettuun tietoon ei kirjoiteta väärin muuta kuin laskettu aika. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei vaikutusta (perusteltu) | Ei kaatumisoiretta; vika antaa väärän ajan. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Aineisto ei kuvaa lukkiutumista. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Mahdollinen | Väärä väliaika voi tulla näkyviin ilman virheilmoitusta; ero on kuitenkin suuri ja siksi havaittavissa. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Vika koskee kortin tulkintaa paikallisessa ohjelmassa. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei vaikutusta (perusteltu) | Vika ei koske lukijalaitetta; tulkinta tapahtuu kortin tavuista. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Mahdollinen | Väärä väliaika voi päätyä tulosteisiin ja XML-vientiin; ajoa ei tehty. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tietoturvavaikutusta ei ole. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | **Vahvistettu** | Tapahtuu tavallisessa kilpailussa, jossa leimataan puolenyön aikaan; todennäköisyys noin 1 / 86 400 leimaa kohti. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Vika ei vaadi virhettä tai poikkeusta; se tapahtuu tavallisessa kortin luvussa. |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Väärä aika poikkeaa muista väliajoista paljon; ei ajettu ohjelmalla. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: tarkista väliajat korteilta, joilla on leima kello 00:00:00. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: lue kortti uudelleen korjatulla ohjelmalla. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Vahvistettu: väärä aika yksikkötestissä. Mahdollista: väärä väliaika näkyy tulosteessa tai XML-viennissä. Maaliaika
+tulee kortin maaliajasta; jos myös maaliajan leima olisi tasan 00:00:00, se jäisi myös pois (päätelty, ei ajettu).
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** ei virhetilaa; ohjelma toimii normaalisti.
+- **Normaalin toiminnan palauttaminen:** ei tarvita.
+- **Tietojen palauttaminen:** kortti voidaan lukea uudelleen korjatulla ohjelmalla (päätelty, ei ajettu).
+- **Uusiutuminen:** korjatussa ohjelmassa ei; vanhassa ohjelmassa sama kortti antaa saman virheen.
+- **Muut työasemat:** koskee jokaista työasemaa, jossa on vanha versio, kun kortti luetaan siellä.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaus (commit `248adf9`, PR #45). Peruste: viisi
+  yksikkötestiä kaatuu korjaamattomalla koodilla ja menee läpi korjatulla.
+- [Perusteltu, testaamaton suositus] Vanhassa ohjelmassa tarkista puolenyön aikaan leimanneiden korttien
+  väliajat käsin.
+
+### 10. Tekninen juurisyy
+
+`tulkExtLeimat`, SI5-haara `tulkSI`:ssä ja `siEmitLeimat` (`Tp/SITulkinta.cpp`) käyttivät aikaa 0 merkkinä tyhjästä
+paikasta (`result->start &&`, `result->ct[r-1] &&`, `!r->ct[i]`). Tyhjä paikka on koodi 0 ja aika 0 yhdessä;
+puuttuva lähtö on `TMAALI0` ja edellinen leima on olemassa aina, kun r > 1. Juurisyy: yksittäinen vika.
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: ketjutesti rakentaa kortit tunnetuista ajoista (kortin tyypit 7-12) ja vertaa nollahetkeä,
+ennakkoa ja jokaista väliaikaa; testi löysi 00:00:00-leiman. Lisäksi kolme suoraa testiä (leima 00:00:00,
+ensimmäinen leima 00:00:00 ilman lähtöä ja nollausta, SI5-leima arvolla 0) ja kaikkien korttityyppien testi.
+Kaikki viisi kaatuvat korjaamattomalla koodilla ja menevät läpi korjatulla; HkMaali, ViestiMaali, HkKisaWin ja
+ViestiWin kääntyvät.
+(b) Käytännön seuraus: väärä aika yksikkötestissä; ohjelmaa ei ajettu oikealla kortilla.
+
+### 12. Mitä ei vielä tiedetä
+
+Muutos ei ole ajettu oikealla kortilla, jolla on leima tasan 00:00:00. Kohdat, jotka pitävät pelkkää `ctrltime`-arvoa 0
+tyhjänä (HkEmit.cpp, VEmit.cpp), eivät koodin luvun mukaan vaikuta HK:n eikä viestin ensimmäisen rastin
+käsittelyyn; ajoa ei tehty (yksikkötestiprojekti ei sisällä niitä).
+
+### 13. Miten vika korjattiin
+
+Korjattu: tyhjä paikka on vain, kun sekä koodi että aika ovat 0; ajan 0 ehdot lähdön ja edellisen leiman
+kohdalla poistettiin, ja SI5:n 12 tunnin säännöstä poistettiin sama ehto. Commit `248adf9`.
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-181 |
+| Rekisterin kuvaus | SportIdent-kortin leima tasan kello 00:00:00 tulkittiin tyhjäksi paikaksi: `tulkSI`, `tulkExtLeimat` ja `siEmitLeimat` pitivät aikaa 0 merkkinä leiman puuttumisesta, joten leima jäi pois nollahetken valinnasta, sen aika jäi absoluuttiseksi 0:ksi (väliaika väärä) eikä puolenyön ja +12 h korjaus koskenut sitä; sama SI5:n 12 tunnin kellolla (12:00:00 tallentuu arvona 0). Todennäköisyys noin 1 s / 86 400 s leimaa kohti / a SportIdent punch at exactly 00:00:00 was read as an empty slot (time 0), so it was skipped when choosing the zero moment, kept an absolute 0 instead of a time relative to the zero moment, and missed the midnight and +12 h correction; the same in the SI5 12 h clock (12:00:00 is stored as 0) |
+| Erä | ? |
+| Tila | korjattu (korjaus: 248adf9 (PR #45): an empty slot is now code 0 and time 0 together; the time-only guards on the start and the previous punch are removed (a missing start is TMAALI0, a previous punch exists whenever r > 1); the SI5 12 h branch no longer skips a punch stored as 0. Tests: TulkSITest.cpp (sweep over card types 7-12, a 00:00:00 punch, a first punch at 00:00:00 with no start or check, an SI5 punch stored as 0); all five fail on the previous SITulkinta.cpp.) |
+| Vakavuus (rekisteri) | matala-keskitaso / low-medium |
+| Varmuus (rekisteri) | [todennettu] yksikkötesti: viisi testiä kaatuu korjaamattomalla koodilla / unit test: five tests fail on the unfixed code |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Prioriteetti | P4 |
+| Riskiarvio | vakavuus matala-keskitaso; saavutettavuus normaalikaytto; todennus koe_tai_testikehys; tulokset suora; ajanotto ei; palautettavuus kasin; tietoturva ei |
+| Riskiarvion peruste | Found after the audit in PR #45 (SportIdent reader): a whole-chain unit test (card bytes -> punches -> start offset -> split times) built from known true times hit a punch at exactly 00:00:00, which the card parser and siEmitLeimat read as an empty slot. The split of that punch was wrong by up to a day, or the punch was lost. Reproduced on demand; five unit tests fail on the unfixed code and pass on the fixed code. Priority P4: needs a punch in the exact second 00:00:00, about 1 in 86 400 per punch (roughly one in five events that span midnight, with 100 competitors); the card can be read again and the wrong split is visible, but a wrong split time can reach the printout before it is noticed. |
+| Lähde (raportti) | PR #45, ketjutesti (kortti - leimat - ennakko - väliaika) / whole-chain test |
+| Näytön laji | testiajo ja staattinen, lähdekoodi / test run and static, source |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin ViestiWin HkMaali ViestiMaali (peruste: tarkistettu) |
+| Korjauskokonaisuus | KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat; vaihe 1, aalto 1; haara `korjaus/kk-c13-2-laitejasentimet` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kokonaisuuden KK-C13-2 omistajan päätökset | OP-13 Laitteet ja ulkoiset palvelut (avoin) |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio 248adf9, polut `TPsource/V52/`-hakemistosta) | `Tp/SITulkinta.cpp:123-130`, `:238-242`, `:556-565`; `Tests/TulkSITest.cpp` (sweep and three direct tests) |
+
+Rekisteririvien tiiviste nyt: `5c14c9370e98`.
+
+
+---
+
+<a id="h-182"></a>
+
+## H-182 – Puolenyön jälkeinen leima näkyi 12 tuntia väärin SportIdent EXT -kortilla
+
+> **H-182** · tila: **korjattu** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin, ViestiWin, HkMaali, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
+> Korjauskokonaisuus: KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat (aalto 1).
+
+### 1. Lyhyesti
+
+Kun SportIdent EXT -kortin leimat ylittävät puolenyön (esimerkiksi 23:55 ja sen jälkeen 00:02), puolenyön jälkeinen
+leima sai ohjelmassa 12 tuntia liikaa. Oikealla kortilla 579671 HkKisaWin näytti maaliajan 12:02:11 oikean 00:02:11
+sijasta. Vahvistettu: oikealla kortilla ja yksikkötestillä, joka kaatui korjaamattomalla koodilla. Ohjelma ei
+ilmoittanut virheestä.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Kun SportIdent EXT -kortti luetaan, ohjelma muuttaa kortin leimat kellonajoiksi. Kortti tallentaa ajan 12 tunnin
+jaksossa ja kertoo erillisellä aamu/ilta-bitillä, kumpaan puoleen vuorokautta aika kuuluu. Ohjelma laskee näistä
+leimojen kellonajat ja edelleen väliajat ja maaliajan.
+
+### 3. Mikä menee vikaan
+
+Ohjelma lisäsi 12 tuntia jokaiseen leimaan, joka oli edellistä leimaa pienempi, vaikka aamu/ilta-bitti oli jo
+ratkaissut asian. Puolenyön ylittävä leima (esimerkiksi 23:55 ja sen jälkeen 00:02) on edellistä pienempi
+kellonaikana, joten sekin sai lisäyksen. Se jäi lisäyksenkin jälkeen edellistä pienemmäksi, ja sen kellonaika oli
+12 tuntia väärin (00:02:11 muuttui muotoon 12:02:11).
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+EXT-protokollan kortit (kortin tyypit 7-12: SI8, SI9, SI10/SI11, pCard, tCard ja EXT-protokollalla luettu SI6)
+kaikissa SportIdent-kortteja lukevissa ohjelmissa (HkKisaWin, ViestiWin, HkMaali, ViestiMaali), kun kortin leimat
+ylittävät puolenyön. Vahvistettu: HkKisaWin ja oikea kortti 579671 (rastit 31-55 leimattu 22:56 - 00:02, ei
+maalileimaa, viimeistä leimaa käytetty maalina) sekä yksikkötesti samalla SI Config -muistivedoksella. Käytännössä
+vaaditaan yöllä päättyvä kilpailu.
+
+### 5. Mitä käyttäjä voi huomata
+
+Maaliaika tai väliaika on 12 tuntia väärin. Vahvistettu: käyttäjä huomasi eron vertaamalla ohjelman aikaa SI Configin
+lokiin. Vika voi jäädä huomaamatta, jos kortin aikoja ei vertaa mihinkään.
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | **Vahvistettu** | HkKisaWin näytti oikealla kortilla maaliajan 12:02:11 oikean 00:02:11 sijasta. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan ajanoton jatkuvuuteen ei vaikutusta; kortin luku jatkuu. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | **Vahvistettu** | Kortin tulkinta antoi puolenyön jälkeiselle leimalle 12 h väärän ajan (oikea kortti ja yksikkötesti). |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Vika on kortin tulkinnassa; tallennettuun tietoon ei kirjoiteta väärin muuta kuin laskettu aika. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei vaikutusta (perusteltu) | Ei kaatumisoiretta; vika antaa väärän ajan. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Aineisto ei kuvaa lukkiutumista. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | **Vahvistettu** | HkKisaWin näytti väärän ajan ilman virheilmoitusta; virhe huomattiin vertaamalla SI Config -lokiin. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Vika koskee kortin tulkintaa paikallisessa ohjelmassa. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei vaikutusta (perusteltu) | Vika ei koske lukijalaitetta; tulkinta tapahtuu kortin tavuista. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Mahdollinen | Väärä aika voi päätyä tulosteisiin ja XML-vientiin; ajoa ei tehty. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tietoturvavaikutusta ei ole. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | **Vahvistettu** | Tapahtuu tavallisessa kortin luvussa, kun EXT-kortin leimat ylittävät puolenyön (oikea kortti 579671 ja yksikkötesti). |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Vika ei vaadi virhettä tai poikkeusta; se tapahtuu tavallisessa kortin luvussa. |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | **Vahvistettu** | Käyttäjä huomasi 12 tunnin eron vertaamalla ohjelman aikaa SI Configin lokiin. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: tarkista puolenyön ylittävien korttien maaliaika käsin tai käytä korjattua versiota. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: lue kortti uudelleen korjatulla ohjelmalla. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Vahvistettu: HkKisaWin näytti oikealla kortilla väärän maaliajan. Mahdollista: väärä aika päätyy tulosteisiin ja
+XML-vientiin, jos sitä ei huomata ennen julkaisua (päätelty, ei ajettu). Releen keskiyötesti (`Tests/relay_midnight`,
+12 korttia luettu puolenyön jälkeen) antoi korjatulla ohjelmalla kaikki 12 väliaikaa tarkasti.
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** ei virhetilaa; ohjelma toimii normaalisti.
+- **Normaalin toiminnan palauttaminen:** ei tarvita.
+- **Tietojen palauttaminen:** kortti voidaan lukea uudelleen korjatulla ohjelmalla (päätelty, ei ajettu).
+- **Uusiutuminen:** korjatussa ohjelmassa ei; vanhassa ohjelmassa sama kortti antaa saman virheen.
+- **Muut työasemat:** koskee jokaista työasemaa, jossa on vanha versio, kun kortti luetaan siellä.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaus (commit `0079b5c`, PR #45). Peruste: yksikkötesti
+  oikean kortin vedoksella kaatuu korjaamattomalla koodilla ja menee läpi korjatulla.
+- [Perusteltu, testaamaton suositus] Vanhassa ohjelmassa tarkista puolenyön ylittävien korttien maaliaika ja
+  väliajat käsin.
+
+### 10. Tekninen juurisyy
+
+`tulkExtLeimat` (`Tp/SITulkinta.cpp`) lisäsi 43 200 s jokaiseen leimaan, joka oli pienempi kuin edellinen, vaikka
+aika sisältää jo aamu/ilta-bitin (PTD-bitti 0). Puolenyön ylittävä leima on pienempi myös 12 tunnin lisäyksen
+jälkeen, joten lisäys vain siirsi sen väärään kohtaan. Juurisyy: yksittäinen vika.
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: yksikkötesti rakentaa kortin oikean SI Config -muistivedoksen (kortti 579671) tavuista ja
+tarkistaa leimojen ajat; vanhalla koodilla viimeinen leima oli 43331 s (12:02:11) eikä 131 s (00:02:11). Korjattu
+koodi läpäisee testin. Lisäksi ketjutesti (`248adf9`) kattaa puolenyön ylitykset kaikilla korttityypeillä.
+(b) Käytännön seuraus: HkKisaWin näytti oikealla kortilla maaliajan 12:02:11. Korjausta ei ole kirjattu ajetuksi
+HkKisaWinillä saman kortin uudelleenluvulla.
+
+### 12. Mitä ei vielä tiedetä
+
+Korjauksen jälkeistä HkKisaWin-lukua samalla oikealla kortilla ei ole kirjattu. Releen keskiyötesti ajettiin ViestiWinillä
+12 muokatulla emit-tietueella, ei erillisellä oikealla EXT-kortilla.
+
+### 13. Miten vika korjattiin
+
+Korjattu: 12 tuntia lisätään vain, jos se saa ajan vähintään edellisen leiman tasolle; muuten aika jätetään sellaisekseen
+(kutsujat käyttävät sitä vuorokauden jäännöksenä). Commit `0079b5c`.
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-182 |
+| Rekisterin kuvaus | SportIdent EXT-protokollan kortin (tyypit 7-12) leimat puolenyön jälkeen saivat +12 h: `tulkExtLeimat` lisäsi 43 200 s jokaiseen leimaan, joka oli edellistä pienempi, vaikka PTD-bitti 0 kertoo jo aamun ja illan; puolenyön ylittävä leima (23:55 -> 00:02) jäi +12 h:n jälkeenkin edellistä pienemmäksi, ja sen kellonaika oli 12 h väärin (00:02:11 näkyi HkKisaWinissä muodossa 12:02:11) / punches after midnight on EXT-protocol cards (types 7-12) got +12 h: `tulkExtLeimat` added 43 200 s to every punch smaller than the previous one although PTD bit 0 already tells AM/PM; a punch that crossed midnight (23:55 -> 00:02) was still smaller after +12 h and its time of day was 12 h wrong (00:02:11 showed as 12:02:11 in HkKisaWin) |
+| Erä | ? |
+| Tila | korjattu (korjaus: 0079b5c (PR #45): +12 h is added only if it makes the time reach the previous punch; otherwise the time of day is kept (callers use it modulo 24 h). Test: TulkSITest.cpp (real SI6-EXT card 579671 SI Config dump, fails 43331 != 131 on the old code). Relay: Tests/relay_midnight (12 of 12 exact).) |
+| Vakavuus (rekisteri) | keskitaso / medium |
+| Varmuus (rekisteri) | [todennettu] oikea SI6-EXT-kortti 579671 HkKisaWinissä ja yksikkötesti, joka kaatuu korjaamattomalla koodilla / real SI6-EXT card 579671 in HkKisaWin and a unit test that fails on the unfixed code |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Prioriteetti | P3 |
+| Riskiarvio | vakavuus keskitaso; saavutettavuus normaalikaytto; todennus koe_tai_testikehys; tulokset suora; ajanotto ei; palautettavuus kasin; tietoturva ei |
+| Riskiarvion peruste | Found after the audit in PR #45 (SportIdent reader): real SI6-EXT card 579671, punched 22:56 -> 00:02 with no finish punch, showed the last punch (finish) as 12:02:11 instead of 00:02:11 in HkKisaWin. tulkExtLeimat added 12 h to every punch smaller than the previous one; a punch after midnight stayed smaller after +12 h and was simply 12 h wrong. Reproduced with the real SI Config dump in a unit test that fails on the unfixed code. Priority P3: every EXT card whose punches cross midnight is affected (night events), the wrong time is a finish or split time and can reach the results before it is noticed; the card can be read again and the 12 h error is large and visible. Not P2: needs a midnight crossing and no data is lost. |
+| Lähde (raportti) | PR #45, oikea kortti 579671 / real card |
+| Näytön laji | testiajo ja staattinen, lähdekoodi / test run and static, source |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin ViestiWin HkMaali ViestiMaali (peruste: tarkistettu) |
+| Korjauskokonaisuus | KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat; vaihe 1, aalto 1; haara `korjaus/kk-c13-2-laitejasentimet` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kokonaisuuden KK-C13-2 omistajan päätökset | OP-13 Laitteet ja ulkoiset palvelut (avoin) |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio 248adf9, polut `TPsource/V52/`-hakemistosta) | `Tp/SITulkinta.cpp:113-133`; `Tests/TulkSITest.cpp:728-762` |
+
+Rekisteririvien tiiviste nyt: `9932bec6913c`.
+
+
+---
+
+<a id="h-183"></a>
+
+## H-183 – SportIdent-väliajat tulivat sekunnin liian suurina HkKisaWinissä ja HkMaalissa
+
+> **H-183** · tila: **korjattu** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
+> Korjauskokonaisuus: KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat (aalto 1).
+
+### 1. Lyhyesti
+
+HkKisaWin ja HkMaali laskivat SportIdent-kortin jokaisen väliajan tasan sekunnin liian suureksi. Vahvistettu kuudella
+oikealla kortilla: IOF XML -viennin väliajat olivat 1 s liian suuria ennen korjausta ja täsmäsivät leima-ajan ja
+lähtöajan erotukseen korjauksen jälkeen. Maaliaika ei muutu, eikä rastien välisten osuuksien erotus muutu.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Kortin leimat ovat kellonaikoja, mutta väliaika lasketaan lähdöstä. Ohjelma laskee siksi ensin ennakon eli lähtöajan ja
+kortin aikojen nollahetken välisen eron, ja vähentää sen jokaisesta leimasta.
+
+### 3. Mikä menee vikaan
+
+Ennakko lasketaan lukuhetkestä, joka on tallennettu kymmenyssekunteina, ja lukijalaitteen antamasta ajasta, joka on
+kokonaisia sekunteja alaspäin pyöristettynä. Ohjelma katkaisi molemmat murto-osat erikseen. Kadonneet murto-osat
+ovat yhteensä aina tasan yksi sekunti lukuhetken kymmenyksistä riippumatta, joten ennakko oli sekunnin liian pieni
+ja jokainen väliaika sekunnin liian suuri.
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+Jokaisessa SportIdent-kortin luvussa HkKisaWinissä ja HkMaalissa, ei erityisasetusta. Vahvistettu: kuusi oikeaa korttia
+(SI5, SI8, SI9, SIAC/SI10-11 ja SI6-EXT) ja yksikkötesti. ViestiWin ja ViestiMaali eivät kärsi viasta, koska releen
+laskenta pyöristää ylöspäin (päätelty koodista; releen keskiyötesti antoi 12 tapausta 12:sta tarkasti).
+
+### 5. Mitä käyttäjä voi huomata
+
+Väliajat ovat 1 s liian suuria verrattuna kortin leima-ajan ja lähtöajan erotukseen. Ohjelma ei ilmoita virheestä, ja
+ero on pieni; se huomattiin vertaamalla IOF XML -vientiä kortin leima-aikoihin.
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | **Vahvistettu** | Kuudella oikealla kortilla IOF XML -viennin väliajat olivat 1 s liian suuria ennen korjausta. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan ajanoton jatkuvuuteen ei vaikutusta; kortin luku jatkuu. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | **Vahvistettu** | Väliajat laskettiin lähtöä vastaan 1 s liian suuriksi (oikeat kortit ja yksikkötesti). |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Vika on väliajan laskennassa; tallennettuun tietoon ei kirjoiteta väärin muuta kuin laskettu aika. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei vaikutusta (perusteltu) | Ei kaatumisoiretta; vika antaa 1 s väärän ajan. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Aineisto ei kuvaa lukkiutumista. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | **Vahvistettu** | Väärä väliaika näkyi vientitiedostossa ilman virheilmoitusta; ero huomattiin vertaamalla kortin leima-aikoihin. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Vika koskee väliajan laskentaa paikallisessa ohjelmassa. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei vaikutusta (perusteltu) | Vika ei koske lukijalaitetta; ennakko lasketaan lukuhetkestä ja lukijarivistä. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | **Vahvistettu** | IOF XML -vienti sisälsi 1 s liian suuret väliajat (kuusi oikeaa korttia). |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tietoturvavaikutusta ei ole. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | **Vahvistettu** | Tapahtuu jokaisessa SportIdent-kortin luvussa HkKisaWinissä ja HkMaalissa; ei vaadi erityisasetusta. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Vika ei vaadi virhettä tai poikkeusta; se tapahtuu tavallisessa kortin luvussa. |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Päätelty: 1 s ero on pieni eikä ohjelma ilmoita siitä; se havaittiin vertaamalla vientiä kortin leima-aikoihin. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: käytä korjattua versiota; väliaikojen erotukset rastien välillä eivät muutu. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: lue kortti uudelleen korjatulla ohjelmalla. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Vahvistettu: väliajat vientitiedostossa olivat 1 s liian suuria. Rastien välisten osuuksien ajat ja maaliaika eivät
+muutu, koska siirtymä on sama kaikille väliajoille ja maali lasketaan toista reittiä (päätelty, ei ajettu).
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** ei virhetilaa; ohjelma toimii normaalisti.
+- **Normaalin toiminnan palauttaminen:** ei tarvita.
+- **Tietojen palauttaminen:** kortti voidaan lukea uudelleen korjatulla ohjelmalla (päätelty, ei ajettu).
+- **Uusiutuminen:** korjatussa ohjelmassa ei; vanhassa ohjelmassa sama kortti antaa saman virheen.
+- **Muut työasemat:** koskee jokaista työasemaa, jossa on vanha HkKisaWin tai HkMaali, kun kortti luetaan siellä.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaus (commit `66718b9`, PR #45). Peruste: kuudella
+  oikealla kortilla väliajat täsmäävät korjauksen jälkeen, ja yksikkötesti kaatuu vanhalla kaavalla.
+- [Perusteltu, testaamaton suositus] Vanhassa ohjelmassa vähennä väliajoista yksi sekunti käsin, jos tarkkaa
+  vertailua tarvitaan.
+
+### 10. Tekninen juurisyy
+
+`haeennakko` (`Hk/HkEmit.cpp`) jakoi lukuhetken ja lukijarivin ajan erikseen kokonaisiksi sekunneiksi; häviävät
+murto-osat ovat yhteensä aina yksi sekunti. Korjaus on uusi funktio `siEnnakko` (`Tp/SITulkinta.cpp`), joka palauttaa
+lukijariviltä kadonneet kymmenykset ennen ainoaa jakolaskua; `haeennakko` käyttää sitä vain SportIdent-lukuun
+(`ON_SPORTIDENT_EM`). Juurisyy: yksittäinen vika.
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: yksikkötesti `siEnnakko` viiden oikean kortin lukuhetkillä kaatuu vanhalla kaavalla yhdellä
+sekunnilla; lisäksi testit lukuhetkelle, joka ei ylitä +-12 h rajaa, täydelle sekunnille, SI5-kortin 229401 koko
+muistivedokselle ja ketjutesti (`248adf9`).
+(b) Käytännön seuraus: kuudella oikealla kortilla IOF XML -viennin väliajat olivat ennen korjausta 1 s liian
+suuria ja korjauksen jälkeen leima-ajan ja lähtöajan erotuksen mukaiset.
+
+### 12. Mitä ei vielä tiedetä
+
+Releen laskennan tarkkuus on päätelty koodista ja todennettu releen keskiyötestillä (12 tapausta 12:sta), ei oikeilla
+releen SportIdent-korteilla. Muut kuin SportIdent-lukijat (EMIT) käyttävät ennallaan vanhaa kaavaa.
+
+### 13. Miten vika korjattiin
+
+Korjattu: uusi `siEnnakko` lisää lukijariviltä kadonneet kymmenykset takaisin ennen jakolaskua. Commit `66718b9`.
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-183 |
+| Rekisterin kuvaus | SportIdent-väliajat tulivat 1 s liian suurina HkKisaWinissä ja HkMaalissa: `haeennakko` laski ennakon (nollahetki - lähtö) katkaisemalla lukuhetken (kymmenyksinä) ja lukijarivin (kokonaissekunteja, pyöristetty alas) erikseen; kadonneet murto-osat ovat yhteensä aina tasan 1 s, joten ennakko oli 1 s liian pieni ja jokainen väliaika 1 s liian suuri lukuhetken kymmenyksistä riippumatta; maaliaika ei vaikuttanut; releen `haeennakko` pyöristää ylöspäin eikä kärsi viasta / SportIdent split times were 1 s too late in HkKisaWin and HkMaali: `haeennakko` truncated the read moment (tenths) and the reader row (whole seconds, floored) separately; the two lost fractions always add up to exactly 1 s, so the start offset was 1 s too small and every split 1 s too late whatever the tenths of the read moment; the finish time was not affected; the relay `haeennakko` rounds up and is not affected |
+| Erä | ? |
+| Tila | korjattu (korjaus: 66718b9 (PR #45): new siEnnakko (SITulkinta.cpp) restores the lost tenths of the reader row before the only division; haeennakko in HkEmit.cpp uses it for SportIdent reads only (ON_SPORTIDENT_EM), so Emit reads are unchanged. Tests: siEnnakko with the real read moments of five cards (fails by 1 on the old formula), a no-wrap case, a whole-second case, the full memory dump of SI5 card 229401, and the whole-chain test of 248adf9.) |
+| Vakavuus (rekisteri) | matala-keskitaso / low-medium |
+| Varmuus (rekisteri) | [todennettu] kuudella oikealla kortilla IOF XML -viennin väliajat olivat +1 s ennen korjausta ja täsmäsivät sen jälkeen; yksikkötesti kaatuu vanhalla kaavalla / with six real cards the IOF XML splits were +1 s before the fix and exact after it; a unit test fails on the old formula |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Prioriteetti | P4 |
+| Riskiarvio | vakavuus matala-keskitaso; saavutettavuus normaalikaytto; todennus koe_tai_testikehys; tulokset suora; ajanotto ei; palautettavuus kasin; tietoturva ei |
+| Riskiarvion peruste | Found after the audit in PR #45 (SportIdent reader): with six real cards every split in the IOF XML export was exactly 1 s later than punch time minus start time. haeennakko truncated the read moment (tenths) and the reader row (whole seconds) separately; the lost fractions add up to exactly 1 s, so the start offset was 1 s too small whatever the tenths. The finish time was not affected. Relay haeennakko rounds up and is not affected (Tests/relay_midnight, 12 of 12 exact). Priority P4: a constant 1 s on every split of every SportIdent card read in HkKisaWin or HkMaali, but leg times between controls and the finish time are unchanged and the ranking of splits is not changed by a constant shift; the card can be read again. |
+| Lähde (raportti) | PR #45, oikeat kortit SI5, SI8, SI9, SIAC ja SI6-EXT / real cards |
+| Näytön laji | testiajo ja staattinen, lähdekoodi / test run and static, source |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin HkMaali (peruste: tarkistettu) |
+| Korjauskokonaisuus | KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat; vaihe 1, aalto 1; haara `korjaus/kk-c13-2-laitejasentimet` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kokonaisuuden KK-C13-2 omistajan päätökset | OP-13 Laitteet ja ulkoiset palvelut (avoin) |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio 248adf9, polut `TPsource/V52/`-hakemistosta) | `Tp/SITulkinta.cpp:587-605`; `Hk/HkEmit.cpp:3169-3171`; `Tp/SITulkinta.h:207`; `Tests/TulkSITest.cpp:764-783` |
+
+Rekisteririvien tiiviste nyt: `793ed3a0f853`.
+
+
+---
+
+<a id="h-184"></a>
+
+## H-184 – Enimmäiskokoinen rata voi sekoittaa leimantarkastuksen muistia tai kaataa ohjelman
+
+> **H-184** · tila: **korjattu** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin, ViestiWin, HkMaali, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
+> Korjauskokonaisuus: KK-C13-11 Tietueen kokorajat (aalto 1).
+
+### 1. Lyhyesti
+
+Kun radalla on suurin sallittu määrä kohtia (henkilökilpailussa 48, viestissä 50, maali mukaan luettuna), leimantarkastus
+kirjoittaa yhden paikan yli oman muistialueensa. Vahvistettu: MSVC:llä käännetty testiohjelma kaatui. Mahdollinen:
+toimitetuissa ohjelmissa viereinen muistipaikka muuttuu huomaamatta.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Ohjelma vertaa kortin leimoja radan rasteihin ja merkitsee muistiin, mitkä radan kohdat on löydetty. Radan viimeisen
+kohdan jälkeen käsitellään vielä lukijarivi.
+
+### 3. Mikä menee vikaan
+
+Muistiin oli varattu yksi paikka jokaiselle radan kohdalle, mutta ei lukijariville. Täydellä radalla lukijarivin
+merkintä kirjoitettiin varatun alueen ulkopuolelle.
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+HkKisaWin, HkMaali, ViestiWin ja ViestiMaali, kun kortti tarkastetaan radalla, jossa on täsmälleen enimmäismäärä
+kohtia. Lyhyemmillä radoilla vikaa ei ole. Muuta asetusta tai virhettä ei tarvita.
+
+### 5. Mitä käyttäjä voi huomata
+
+Toimitetuissa ohjelmissa kaatumista ei ole havaittu: HkKisaWinissä ajettiin 48 kohdan rata kuudella kortilla ilman
+näkyvää kaatumista. Vika voi siksi jäädä kokonaan huomaamatta.
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Päätelty: taulukon ohi kirjoittaminen voi muuttaa viereistä pinomuuttujaa ja tarkastuksen tulosta; toimitetuissa ohjelmissa vaikutusta ei havaittu. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Mahdollinen | Päätelty: jos ylitys kaataa ohjelman, kortin luku keskeytyy; toimitetuissa ohjelmissa kaatumista ei nähty. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Mahdollinen | Päätelty: ylitys tapahtuu leimantarkastuksessa ja voi vaikuttaa sen tulokseen. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Ylitys on pinomuuttujassa; aineisto ei osoita tallennetun tiedon muuttuvan. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | **Vahvistettu** | MSVC-testirakennelma päättyi pinopuskurin ylitykseen (0xC0000409) 48 kohdan (HK) ja 50 kohdan (viesti) radalla. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Aineisto ei kuvaa lukkiutumista. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Mahdollinen | Päätelty: bcc32-ohjelmassa ylitys ei näy käyttäjälle; HkKisaWin ei kaatunut 48 kohdan radalla. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Vika koskee paikallista leimantarkastusta. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei vaikutusta (perusteltu) | Vika ei koske lukijalaitetta. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei vaikutusta (perusteltu) | Aineisto ei osoita vaikutusta tulosteisiin. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Ylityksen koko ja arvo tulevat tarkastuksen logiikasta, eivät ulkoisesta syötteestä. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | Ei vaikutusta (perusteltu) | Vaatii enimmäiskokoisen radan. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | **Vahvistettu** | Tapahtuu, kun radalla on enimmäismäärä kohtia (testi). |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Päätelty: ilman testiä tai muistityökalua ylitystä ei huomaa. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: pidä rata vähintään yhden kohdan enimmäismäärää lyhyempänä tai käytä korjattua versiota. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: päivitä ohjelma ja tarkista leimat uudelleen. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Vahvistettu vain testiohjelmassa: pinopuskurin ylitys ja ohjelman päättyminen. Mahdollista (päätelty): leimantarkastus
+antaa väärän tuloksen tai ohjelma kaatuu kortin luvussa.
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** ohjelman sulkeminen ja käynnistäminen uudelleen (päätelty).
+- **Normaalin toiminnan palauttaminen:** korjattu ohjelmaversio.
+- **Tietojen palauttaminen:** kortti voidaan lukea tai tarkastaa uudelleen (päätelty, ei ajettu).
+- **Uusiutuminen:** vanhassa ohjelmassa sama rata laukaisee vian jokaisessa tarkastuksessa.
+- **Muut työasemat:** koskee jokaista työasemaa, jossa leimat tarkastetaan vanhalla ohjelmalla.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaus (PR #45). Peruste: testit H-184-hk ja H-184-relay.
+- [Perusteltu, testaamaton suositus] Vanhassa ohjelmassa pidä rata vähintään yhden kohdan enimmäismäärää lyhyempänä.
+
+### 10. Tekninen juurisyy
+
+`tarkista` (`Hk/HkEmit.cpp` ja `Juk/VEmit.cpp`) käyttää taulukkoa `oikeat[]`, jota indeksoidaan myös arvolla
+`rt->rastiluku` (lukijarivi). Taulukon koko oli `MAXNRASTI`, ja ratatiedoston luku hyväksyy `rastiluku == MAXNRASTI`.
+Korjaus: koko `MAXNRASTI+1`. Juurisyy: yksittäinen vika.
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: ydintestit H-184-hk ja H-184-relay päättyivät korjaamattomalla koodilla pinopuskurin ylitykseen ja
+läpäisevät korjattuina (MSVC).
+(b) Käytännön seuraus: toimitetuissa bcc32-ohjelmissa seurausta ei ole osoitettu.
+
+### 12. Mitä ei vielä tiedetä
+
+Mitä viereistä muuttujaa ylitys koskee bcc32-käännöksessä, ei ole selvitetty. Muita ratataulukoita ei ole tässä
+yhteydessä tarkastettu kattavasti.
+
+### 13. Miten vika korjattiin
+
+Korjattu: `oikeat[]`-taulukkoon lisättiin yksi paikka molemmissa `tarkista`-funktioissa (PR #45).
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-184 |
+| Rekisterin kuvaus | Leimantarkastus `tarkista` kirjoitti taulukon `oikeat[MAXNRASTI]` yli, kun radalla oli MAXNRASTI kohtaa (HK 48, viesti 50, suurin määrä jonka ratatiedoston luku hyväksyy): lukijarivi käsitellään kohtana `rastiluku`, jolloin kirjoitettiin `oikeat[MAXNRASTI]` pinoon / `tarkista` wrote past `oikeat[MAXNRASTI]` when the course had MAXNRASTI entries (HK 48, relay 50, the most the course loader accepts): the reader row is handled as entry `rastiluku`, so `oikeat[MAXNRASTI]` on the stack was written |
+| Erä | ? |
+| Tila | korjattu (korjaus: PR #45: oikeat[MAXNRASTI+1] in both tarkista functions. Tests: H-184-hk and H-184-relay (crash on the unfixed code, pass when fixed).) |
+| Vakavuus (rekisteri) | keskitaso / medium |
+| Varmuus (rekisteri) | [todennettu] ydintestit H-184-hk ja H-184-relay päättyivät korjaamattomalla koodilla pinopuskurin ylitykseen (MSVC) ja läpäisevät korjattuina; HkKisaWinissä (bcc32) 48 kohdan radalla ei näkynyt kaatumista / core tests H-184-hk and H-184-relay ended in a stack buffer overrun on the unfixed code (MSVC) and pass when fixed; no crash was seen in HkKisaWin (bcc32) with a 48-entry course |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Prioriteetti | P3 |
+| Riskiarvio | vakavuus keskitaso; saavutettavuus asetus; todennus koe_tai_testikehys; tulokset mahdollinen; ajanotto mahdollinen; palautettavuus kasin; tietoturva ei |
+| Riskiarvion peruste | Found after the audit in PR #45: a core test with a course of 48 entries and real SportIdent cards ended in a stack buffer overrun. tarkista (HK and relay) indexes oikeat[rastiluku] for the reader row but the array had MAXNRASTI places. The effect in the bcc32 builds depends on the stack layout and was not observed. Priority P3: needs a course of exactly the maximum size (HK 48 entries incl. finish, relay 50), which is rare, but then every card check writes outside the array and the effect is silent in the delivered builds. |
+| Lähde (raportti) | PR #45, kuusi oikeaa korttia / six real cards |
+| Näytön laji | testiajo ja staattinen, lähdekoodi / test run and static, source |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin ViestiWin HkMaali ViestiMaali (peruste: tarkistettu) |
+| Korjauskokonaisuus | KK-C13-11 Tietueen kokorajat; vaihe 1, aalto 1; haara `korjaus/kk-c13-11-tietueen-kokorajat` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kokonaisuuden KK-C13-11 omistajan päätökset | OP-14 Kentän käyttötavat (tietopyyntö) (avoin) |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio 7061e62, polut `TPsource/V52/`-hakemistosta) | `Hk/HkEmit.cpp:2115`; `Juk/VEmit.cpp:2135`; `Tests/core/HkCoreTests.cpp`; `Tests/core/VCoreTests.cpp` |
+
+Rekisteririvien tiiviste nyt: `b2759f6bf207`.
+
+
+---
+
 <a id="t-001"></a>
 
 ## T-001 – Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot
@@ -37048,11 +37594,13 @@ Rekisteririvien tiiviste nyt: `d386c362e9db`.
 ### 1. Mistä on kyse
 
 Koodissa on lohkoja ja tiedostoja, jotka eivät koskaan kuulu käännettyyn ohjelmaan, koska ne vaativat valitsimen, jota ei ole määritelty missään, tai viittaavat kirjastoihin, joita ei ole. Aineisto luettelee:
-- `SQLDATA`-lohko (`mysql_*`-kutsut, ei kääntyisi), `EI_OLE`-lohkot, `lue_SI` (määrittelemättömiä muuttujia);
+- `SQLDATA`-lohko (`mysql_*`-kutsut, ei kääntyisi), `EI_OLE`-lohkot, `lue_SI` (määrittelemättömiä muuttujia; ks. alla oleva huomautus);
 - laitevalitsimet `SPORTIDENT`, `MAKI`, `TUTKA`, `SWIM2000`, `SIIMPORT` ja `LID_SWIM2000`;
 - `as_v_pv`, joka kutsuu `system("DATE")`;
 - `TGetHttpForm` ja `HkConsole/GetHttp.h`;
 - yhteensä 31 tiedostoa, joita mikään tuote ei käännä.
+
+Huomautus (muutos auditoinnin jälkeen, E: muutos tehty, ei vielä päähaarassa): PR #45 (haara `feature/sportident-reader`) määrittelee `SPORTIDENT`-valitsimen HkKisaWin- ja ViestiWin-projekteissa ja kirjoittaa `lue_SI`:n uudelleen. Nämä kaksi kohtaa eivät silloin ole enää kuollutta koodia GUI-ohjelmissa. Muut luetellut kohdat ovat ennallaan ja tila pysyy avoimena. Rekisterin tila-arvo on vain `avoin` tai `korjattu`, joten osittaista muutosta ei voi kirjata tilaan.
 
 Vertaus: vanhoja varaosia kaapissa, jotka eivät sovi mihinkään nykyiseen koneeseen.
 
@@ -37084,7 +37632,7 @@ Aineisto ei kirjaa erillistä hyötyä. Aiemman suunnitelman mukaan poisto piene
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-049 |
-| Rekisterin kuvaus | Kuollutta riippuvuuskoodia: `SQLDATA`-lohko (`mysql_*`, ei kääntyisi), `EI_OLE`-lohkot, `lue_SI` (määrittelemättömät muuttujat), `SPORTIDENT`/`MAKI`/`TUTKA`/`SWIM2000`/`SIIMPORT`, `LID_SWIM2000`, `as_v_pv` (`system("DATE")`), `TGetHttpForm` ja `HkConsole/GetHttp.h`; 31 tiedostoa, joita mikään tuote ei käännä; liittyy T-011:een / dead dependency code Kokonaisuus / package **KK-C10-3** (`../riippuvuudet.md` 19.4–19.5). |
+| Rekisterin kuvaus | Kuollutta riippuvuuskoodia: `SQLDATA`-lohko (`mysql_*`, ei kääntyisi), `EI_OLE`-lohkot, `lue_SI` (määrittelemättömät muuttujat), `SPORTIDENT`/`MAKI`/`TUTKA`/`SWIM2000`/`SIIMPORT`, `LID_SWIM2000`, `as_v_pv` (`system("DATE")`), `TGetHttpForm` ja `HkConsole/GetHttp.h`; 31 tiedostoa, joita mikään tuote ei käännä; liittyy T-011:een. Auditoinnin jälkeen (PR #45, haara feature/sportident-reader) `SPORTIDENT` on määritelty HkKisaWin- ja ViestiWin-projekteissa ja `lue_SI` on kirjoitettu uudelleen, joten nämä kaksi kohtaa eivät enää ole kuollutta koodia näissä GUI-ohjelmissa; muut kohdat ovat edelleen avoimia (tila ei muutu) / dead dependency code. After the audit (PR #45, branch feature/sportident-reader) `SPORTIDENT` is defined in the HkKisaWin and ViestiWin projects and `lue_SI` was rewritten, so these two items are no longer dead code in those GUI programs; the other items remain open (status unchanged) Kokonaisuus / package **KK-C10-3** (`../riippuvuudet.md` 19.4–19.5). |
 | Erä | C-10 |
 | Tila | avoin |
 | Vakavuus (rekisteri) | matala / low |
@@ -37099,7 +37647,7 @@ Aineisto ei kirjaa erillistä hyötyä. Aiemman suunnitelman mukaan poisto piene
 | Liittyvät havainnot | T-011 |
 | Lähdeviitteet (revisio 4b48749, polut `TPsource/V52/`-hakemistosta) | `Juk/vdat.cpp:38-60`; `Tp/TpLaitteet.cpp:1396-1486`; `Hk/HkIV.cpp:2129`; `tputilv2/lue_v_pv.cpp:35-48`; `cbHk/WinHk.cpp:1167-1171`; `../todisteet/c10/raportit/osaA-luokittelu.md` luku / section 5 |
 
-Rekisteririvien tiiviste nyt: `60cba24a6d2f`.
+Rekisteririvien tiiviste nyt: `ba11d18b87d9`.
 
 
 ---

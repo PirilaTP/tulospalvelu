@@ -240,6 +240,8 @@ INT getem(emittp *em, INT kilpno, INT os);
 INT putem(emittp *em, INT32 ep, int inCrSe);
 int haeVapaaKoodi(int badge);
 INT32 e_maaliaika(emittp *em, kilptietue *kilp, INT os);
+INT emitNaytaKoodi(emittp *em, ratatp *rt, INT koodi, INT tulk);
+INT emitMaaliKoodiRadalle(emittp *em, ratatp *rt);
 INT addbadge(INT32 badge, INT kno, INT d, int toinen, INT msgfl);
 INT rembadge(INT kno, INT os, int toinen, INT d);
 INT remjkbadge(INT kno, INT32 bdg);
@@ -258,7 +260,8 @@ int lueEventXml(wchar_t *filename, bool lueSarjat, bool lueRadat, bool lueOsanot
 void hae_enslahto(void);
 int maaraaOsuusluku(bool kysy);
 INT lueemitfile(void);
-extern int httphaku(wchar_t *host, int port, wchar_t *page, int secure, char *buf, int buflen, int *haettu);
+// katkaistu (optional): 1 if the response did not fit into the buffer buf
+extern int httphaku(wchar_t *host, int port, wchar_t *page, int secure, char *buf, int buflen, int *haettu, int *katkaistu = NULL, int *tila = NULL);
 INT naytatiedot(emittp *em, kilptietue *kilp, INT os, int loppuosa);
 int HaeSeuraLista(bool maafl, wchar_t (*sra)[LSEURA+5], int *nsra, int maxnsra);
 void laheta_em(emittp *em, int rajaus, INT kielto);
@@ -290,6 +293,7 @@ wchar_t *ISOtime(wchar_t *st, wchar_t *datestr, int time);
 wchar_t *sekTulos(wchar_t *st, int t, int pyor);
 
 INT maalirasti(char *tunnus, INT koodi);
+INT maalirasti(ratatp *rt, INT koodi);
 void aikaruutu(int ino);
 void tallkvaihto(INT ekno, INT eos, INT kno, INT os, INT kielto);
 void lahkvaihto(INT ekno, INT eos, INT kno, INT os, INT kielto);
@@ -681,6 +685,7 @@ extern   bool esta_uusikaytto;
 
 extern   INT  ajatfl, ilmlainat, emitkd, relax, emitsivu, emittoisto;
 extern   INT  siritreuna;
+extern   INT  srrkorttiaika;
 extern	 bool siritloki;
 extern	 bool siritsync;
 extern	 int sirithead, sirittail;
@@ -761,6 +766,11 @@ extern   int monitoriLkm;
 
 extern	INT emittime;
 extern eThakuParamtp eTParam;
+
+#if defined(SPORTIDENT)
+extern siCenterParamTp siParam;
+void siCenterHaku(void);
+#endif
 extern int inhttpHaku;
 extern HTHREAD httphakuThread;
 extern bool inkirjSQLThread;

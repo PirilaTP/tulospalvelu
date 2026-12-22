@@ -8,6 +8,35 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Fast feedback: compiles only the testable compilation units, detached from
+  # their dependencies, with g++. It breaks at once if a Windows or global
+  # dependency is added to them, which keeps them testable.
+  unit-tests-gcc:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run unit tests (g++)
+        working-directory: TPsource/V52
+        run: ./Tests/run.sh
+
+  # The same tests with the compiler and wchar_t width that the program runs with.
+  unit-tests-msvc:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build unit tests
+        run: msbuild TPsource\V52\VS\Tests\TpTest.sln /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143
+
+      - name: Run unit tests
+        run: TPsource\V52\VS\Tests\Release\TpTest.exe
+
   console:
     name: Console programs (MSVC)
     runs-on: windows-latest

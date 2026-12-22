@@ -27,6 +27,12 @@
 #include <io.h>
 #include "VDeclare.h"
 #include "../fixtures/VFixture.h"
+#include "sitypes.h"
+#include "SITulkinta.h"
+#include "../fixtures/SiRealCards20261220.h"
+#include "../fixtures/SiRealCards20261222.h"
+#include "../fixtures/SiRealCards20261222B.h"
+#include "../fixtures/SiRealCards20261222C.h"
 
 // Defined in Juk/VCom.cpp / Tp/TpComY.cpp / Juk/VInit.cpp, not in headers.
 extern int class_len[];
@@ -230,4 +236,429 @@ TEST_CASE("H-042 relay XML counts above compile-time limits")
 			"derived kilprecsize=%d vs KILPRECSIZE=%d (overflow itself not run)",
 			r, kilpparam.n_os, MAXOSUUSLUKU, kilpparam.n_os_akt, kilpparam.valuku, VAIKALUKU,
 			(int) tp::uiMessages().size(), (int) kilpparam.kilprecsize, (int) KILPRECSIZE));
+}
+
+
+// ---------------------------------------------------------------- SportIdent finish field
+// As the HK tests above: tarkista and e_maaliaika (Juk/VEmit.cpp) read row 240 (the finish
+// field of the card) as a punch of the finish control of the course (maalilaji > 1).
+extern ekditp *kuvio;
+extern INT nkuvio;
+
+static ratatp g_rata;
+static ekditp g_kuvio[8];
+
+static void setupSiRata(int maalilaji, int withFinish, kilptietue *kilp)
+{
+	tpv::initBase();
+	tpv::computeRecordSizes();
+	memset(&g_rata, 0, sizeof(g_rata));
+	wcscpy(g_rata.tunnus, L"H21E");
+	strcpy(g_rata.rata, "H21E");
+	g_rata.rastikoodi[0] = 32;
+	g_rata.rastikoodi[1] = 33;
+	g_rata.rastiluku = 2;
+	if (withFinish) {
+		g_rata.rastikoodi[2] = 900;
+		g_rata.rastiluku = 3;
+		}
+	g_rata.maalilaji = maalilaji;
+	g_rata.ennakko = -1;
+	g_kuvio[0].rasti = 32; g_kuvio[0].koodi = 32;
+	g_kuvio[1].rasti = 33; g_kuvio[1].koodi = 33;
+	g_kuvio[2].rasti = 900; g_kuvio[2].koodi = 100;
+	kuvio = g_kuvio;
+	nkuvio = 3;
+	rata = &g_rata;
+	nrata = 1;
+	strcpy(kilp->ostiet[0].hajonta, "H21E");
+}
+
+static void siCard579671(emittp *em, int row240, int punch100)
+{
+	int n = 1;
+
+	memset(em, 0, sizeof(*em));
+	em->package = EMITPKG_SPORTIDENT + 1;
+	em->badge = 579671;
+	em->osuus = 0;
+	em->time = 83000L * 10L;
+	em->ctrlcode[n] = 32;  em->ctrltime[n++] = 27;
+	em->ctrlcode[n] = 33;  em->ctrltime[n++] = 52;
+	if (punch100) {
+		em->ctrlcode[n] = 100; em->ctrltime[n++] = 79;
+		}
+	if (row240) {
+		em->ctrlcode[n] = 240; em->ctrltime[n++] = 79;
+		}
+	em->ctrlcode[n] = 250; em->ctrltime[n] = 146;
+}
+
+// The relay e_maaliaika folds the time into -12 h .. +12 h.
+static INT32 siMaali(void)
+{
+	return (INT32) ((SEK*(83000L - 146L + 79L) + 36*TUNTI) % (24*TUNTI) - 12*TUNTI);
+}
+
+TEST_CASE("SI finish field relay: row 240 is the finish control and the finish time")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(4, 1, &kilp);
+	siCard579671(&em, 1, 0);
+	CHECK(tarkista(&em, &kilp, 0, 0, 0) == 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == siMaali());
+}
+
+TEST_CASE("SI finish field relay: no finish field leaves the finish control missing")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(4, 1, &kilp);
+	siCard579671(&em, 0, 0);
+	CHECK(tarkista(&em, &kilp, 0, 0, 0) != 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == TMAALI0);
+}
+
+TEST_CASE("SI finish field relay: a punch of the finish control wins over row 240")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(4, 1, &kilp);
+	siCard579671(&em, 1, 1);
+	em.ctrltime[4] = 80;                                // the finish field a second later
+	CHECK(tarkista(&em, &kilp, 0, 0, 0) == 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == siMaali());
+}
+
+TEST_CASE("SI finish field relay: without a finish unit (maalilaji 1) row 240 is not used")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(1, 0, &kilp);
+	siCard579671(&em, 1, 0);
+	CHECK(tarkista(&em, &kilp, 0, 0, 0) == 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) != siMaali());
+}
+
+TEST_CASE("SI finish field relay: EMIT card is not affected")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(4, 1, &kilp);
+	siCard579671(&em, 1, 0);
+	em.package = 0;
+	CHECK(tarkista(&em, &kilp, 0, 0, 0) != 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == TMAALI0);
+}
+
+// Six real cards of 2026-12-20 (SI Config log, raw bytes in Tests/fixtures/SiRealCards20261220.h):
+// start station code 31, controls 32 and 33, finish station code 100. Through the production
+// tulkSI and siEmitLeimat to the card of the program; the course is H21E (32, 33 and the finish
+// control 900 with the unit code 100). The finish station in finish mode gives the finish field
+// of the card (row 240), the finish time is the finish time of the card.
+static void siRealEmit(const SiRealCard20261220 *c, emittp *em)
+{
+	unsigned char buf[640], cc[50];
+	UINT16 ct[50];
+	SIResultTp result;
+	long lukuaika;
+	int i, lkja = 0, buflen;
+
+	memset(buf, c->type == 5 ? 0 : 0xEE, sizeof(buf));
+	memcpy(buf, c->raw, c->len);
+	buflen = (c->type == 5) ? (int) sizeof(SI5tp) : c->len;
+	// the read moment in BIOS ticks like SIt of lue_SI (needed by SI5 for morning/afternoon)
+	tulkSI((char *) buf, &result, (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 1573040.0 / 86400.0 + 0.5),
+		c->type, buflen, 0);
+	REQUIRE(result.start == c->start);
+	result.lukija = (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 10L);
+	siEmitLeimat(&result, 0, cc, ct, 50, &lukuaika);
+	memset(em, 0, sizeof(*em));
+	em->package = EMITPKG_SPORTIDENT + 1;
+	em->badge = c->badge;
+	for (i = 0; i < 50; i++) {
+		em->ctrlcode[i] = cc[i];
+		em->ctrltime[i] = ct[i];
+		if (cc[i] == 250)
+			lkja = i;
+		}
+	REQUIRE(lkja > 0);
+	// the read moment as the program has it: the start plus the reader row
+	em->time = (INT32) (10L * (c->start + ct[lkja]));
+}
+
+TEST_CASE("SI real cards 20261220 relay: finish field of six cards is the finish control and time")
+{
+	int k;
+
+	for (k = 0; k < 6; k++) {
+		const SiRealCard20261220 *c = &siRealCards20261220[k];
+		emittp em;
+		kilptietue kilp;
+
+		INFO("badge " << c->badge);
+		setupSiRata(4, 1, &kilp);
+		siRealEmit(c, &em);
+		CHECK(tarkista(&em, &kilp, 0, 0, 0) == 0);
+		CHECK(e_maaliaika(&em, &kilp, 0) == (INT32) ((SEK*c->finish + 36*TUNTI) % (24*TUNTI) - 12*TUNTI));
+		}
+}
+
+TEST_CASE("SI finish field relay: the view shows the code of the finish control of the course")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(4, 1, &kilp);
+	siCard579671(&em, 1, 0);
+	// row 240 read as the finish control (interpretation = rastiluku): the unit code 100
+	CHECK(emitNaytaKoodi(&em, &g_rata, 240, g_rata.rastiluku) == 100);
+	// not the finish control, not row 240, no finish unit (maalilaji 1) or not SportIdent: as is
+	CHECK(emitNaytaKoodi(&em, &g_rata, 240, 1) == 0);
+	CHECK(emitNaytaKoodi(&em, &g_rata, 32, g_rata.rastiluku) == 0);
+	g_rata.maalilaji = 1;
+	CHECK(emitNaytaKoodi(&em, &g_rata, 240, g_rata.rastiluku) == 0);
+	g_rata.maalilaji = 4;
+	em.package = 0;
+	CHECK(emitNaytaKoodi(&em, &g_rata, 240, g_rata.rastiluku) == 0);
+}
+
+TEST_CASE("SI finish field relay: the finish field is stored as the finish control of the course")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(4, 1, &kilp);
+	siCard579671(&em, 1, 0);
+	CHECK(emitMaaliKoodiRadalle(&em, &g_rata) == 1);
+	CHECK((int) em.ctrlcode[3] == 100);                // the unit code of the finish control
+	CHECK((int) em.ctrlcode[4] == 250);                // the reader row is not changed
+	CHECK(tarkista(&em, &kilp, 0, 0, 0) == 0);             // now a normal punch of the finish control
+	CHECK(e_maaliaika(&em, &kilp, 0) == siMaali());
+	CHECK(emitMaaliKoodiRadalle(&em, &g_rata) == 0);   // no row 240 any more
+
+	// nothing to change: no finish unit (maalilaji 1), not SportIdent, a punch of the finish control
+	setupSiRata(1, 0, &kilp);
+	siCard579671(&em, 1, 0);
+	CHECK(emitMaaliKoodiRadalle(&em, &g_rata) == 0);
+	CHECK((int) em.ctrlcode[3] == 240);
+	setupSiRata(4, 1, &kilp);
+	siCard579671(&em, 1, 0);
+	em.package = 0;
+	CHECK(emitMaaliKoodiRadalle(&em, &g_rata) == 0);
+	siCard579671(&em, 1, 1);
+	CHECK(emitMaaliKoodiRadalle(&em, &g_rata) == 0);
+	CHECK((int) em.ctrlcode[4] == 240);
+}
+
+// Six real cards of 2026-12-22 (SI Config log, raw bytes in Tests/fixtures/SiRealCards20261222.h):
+// the course H21E is 32, 33 and 100; the cards have an extra control 31, a missing 32, 33 and 32 in
+// the wrong order or 32 twice, and the finish station in control mode (the punch 100). tarkista
+// gives 0 only when all controls are found in the order of the course (extra punches are allowed).
+static void siErrEmit(const SiErrCard20261222 *c, emittp *em)
+{
+	unsigned char buf[640], cc[50];
+	UINT16 ct[50];
+	SIResultTp result;
+	long lukuaika;
+	int i, lkja = 0, buflen;
+
+	memset(buf, c->type == 5 ? 0 : 0xEE, sizeof(buf));
+	memcpy(buf, c->raw, c->len);
+	buflen = (c->type == 5) ? (int) sizeof(SI5tp) : c->len;
+	tulkSI((char *) buf, &result, (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 1573040.0 / 86400.0 + 0.5),
+		c->type, buflen, 0);
+	REQUIRE(result.check == c->zero);
+	result.lukija = (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 10L);
+	siEmitLeimat(&result, 0, cc, ct, 50, &lukuaika);
+	memset(em, 0, sizeof(*em));
+	em->package = EMITPKG_SPORTIDENT + 1;
+	em->badge = c->badge;
+	for (i = 0; i < 50; i++) {
+		em->ctrlcode[i] = cc[i];
+		em->ctrltime[i] = ct[i];
+		if (cc[i] == 250)
+			lkja = i;
+		}
+	REQUIRE(lkja > 0);
+	em->time = (INT32) (10L * (c->zero + ct[lkja]));
+}
+
+TEST_CASE("SI real cards 20261222 relay: extra missing and wrong order controls of six cards")
+{
+	int k;
+
+	for (k = 0; k < 6; k++) {
+		const SiErrCard20261222 *c = &siErrCards20261222[k];
+		emittp em;
+		kilptietue kilp;
+
+		INFO("badge " << c->badge);
+		setupSiRata(4, 1, &kilp);
+		siErrEmit(c, &em);
+		CHECK(tarkista(&em, &kilp, 0, 0, 0) == c->tarkista);
+		CHECK(e_maaliaika(&em, &kilp, 0) == (INT32) ((SEK*c->time[c->n-1] + 36*TUNTI) % (24*TUNTI) - 12*TUNTI));
+		}
+}
+
+// Real cards of 2026-12-22 10:49 (raw bytes in Tests/fixtures/SiRealCards20261222B.h): the course H21E (32 33 and
+// the finish control 100) and after the finish punch an extra punch of the control 240 (a code of the reader
+// range). The extra punch changes nothing: the check, the finish time and the reader row are as for the same
+// card without it (siX...b).
+INT haelukija(emittp *em);
+
+static void siExtraEmit(const unsigned char *raw, const SiExtraCard20261222 *c, emittp *em, int finishField)
+{
+	unsigned char buf[640], cc[50];
+	UINT16 ct[50];
+	SIResultTp result;
+	long lukuaika;
+	int i, lkja = 0, buflen;
+
+	memset(buf, c->type == 5 ? 0 : 0xEE, sizeof(buf));
+	memcpy(buf, raw, c->len);
+	buflen = (c->type == 5) ? (int) sizeof(SI5tp) : c->len;
+	tulkSI((char *) buf, &result, (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 1573040.0 / 86400.0 + 0.5),
+		c->type, buflen, 0);
+	if (finishField)
+		result.finish = c->zero + 6000;                   // a finish field after the last punch
+	result.lukija = (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 10L);
+	siEmitLeimat(&result, 0, cc, ct, 50, &lukuaika);
+	memset(em, 0, sizeof(*em));
+	em->package = EMITPKG_SPORTIDENT + 1;
+	em->badge = c->badge;
+	for (i = 0; i < 50; i++) {
+		em->ctrlcode[i] = cc[i];
+		em->ctrltime[i] = ct[i];
+		if (cc[i] == 250)
+			lkja = i;
+		}
+	REQUIRE(lkja > 0);
+	em->time = (INT32) (10L * (c->zero + ct[lkja]));
+}
+
+TEST_CASE("SI real cards 20261222B relay: an extra punch of the control 240 changes nothing")
+{
+	int k;
+
+	for (k = 0; k < 3; k++) {
+		const SiExtraCard20261222 *c = &siExtraCards20261222[k];
+		emittp a, b, f, g;
+		kilptietue kilp;
+
+		INFO("badge " << c->badge);
+		setupSiRata(4, 1, &kilp);
+		siExtraEmit(c->raw, c, &a, 0);       // with the extra punch
+		siExtraEmit(c->base, c, &b, 0);      // the same card without it
+		CHECK(tarkista(&a, &kilp, 0, 0, 0) == tarkista(&b, &kilp, 0, 0, 0));
+		CHECK(e_maaliaika(&a, &kilp, 0) == e_maaliaika(&b, &kilp, 0));
+		CHECK(haelukija(&a) == haelukija(&b) + 1);       // the reader row is found, one row later
+		CHECK((int) a.ctrlcode[haelukija(&a)] == 250);
+
+		// with the finish field of a finish unit in finish mode before the reader row
+		siExtraEmit(c->raw, c, &f, 1);
+		siExtraEmit(c->base, c, &g, 1);
+		CHECK(tarkista(&f, &kilp, 0, 0, 0) == tarkista(&g, &kilp, 0, 0, 0));
+		CHECK(e_maaliaika(&f, &kilp, 0) == e_maaliaika(&g, &kilp, 0));
+		CHECK(haelukija(&f) == haelukija(&g) + 1);
+		}
+}
+
+// Real cards with many punches (Tests/fixtures/SiRealCards20261222C.h) on a long course: the controls 31..76
+// (53 once, the cards have it twice) and the finish control 100. Only 47 punches of a card are kept, so the
+// long cards pass this course and fail 32..77 (a course of MAXNRASTI entries: H-184 below).
+// The SI5 card (36 punches) and the SI8 card (30) do not have all the controls. The SI5 card also gets no
+// finish time, see TulkSITest.cpp.
+static ekditp g_bigKuvio[64];
+
+static void siBigRata(int firstControl, kilptietue *kilp, int controls = 46)
+{
+	int i, n = 0, nk = 0;
+
+	setupSiRata(4, 1, kilp);
+	for (i = firstControl; i < firstControl+controls; i++) {
+		g_rata.rastikoodi[n++] = i;
+		g_bigKuvio[nk].rasti = i; g_bigKuvio[nk++].koodi = i;
+		}
+	g_rata.rastikoodi[n++] = 900;
+	g_bigKuvio[nk].rasti = 900; g_bigKuvio[nk++].koodi = 100;
+	g_rata.rastiluku = n;
+	kuvio = g_bigKuvio;
+	nkuvio = nk;
+}
+
+static void siBigEmit(const SiBigCard20261222 *c, emittp *em)
+{
+	unsigned char buf[640], cc[50];
+	UINT16 ct[50];
+	SIResultTp result;
+	long lukuaika;
+	int i, lkja = 0, buflen;
+
+	memset(buf, c->type == 5 ? 0 : 0xEE, sizeof(buf));
+	memcpy(buf, c->raw, c->len);
+	buflen = (c->type == 5) ? (int) sizeof(SI5tp) : c->len;
+	tulkSI((char *) buf, &result, (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 1573040.0 / 86400.0 + 0.5),
+		c->type, buflen, 0);
+	result.lukija = (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 10L);
+	siEmitLeimat(&result, 0, cc, ct, 50, &lukuaika);
+	memset(em, 0, sizeof(*em));
+	em->package = EMITPKG_SPORTIDENT + 1;
+	em->badge = c->badge;
+	for (i = 0; i < 50; i++) {
+		em->ctrlcode[i] = cc[i];
+		em->ctrltime[i] = ct[i];
+		if (cc[i] == 250)
+			lkja = i;
+		}
+	REQUIRE(lkja > 0);
+	em->time = (INT32) (10L * (c->zero + ct[lkja]));
+}
+
+TEST_CASE("SI real cards 20261222C relay: a long course and the same length shifted by one control")
+{
+	int k;
+
+	for (k = 0; k < 6; k++) {
+		const SiBigCard20261222 *c = &siBigCards20261222[k];
+		int allControls = c->n > 47;
+		emittp em;
+		kilptietue kilp;
+
+		INFO("badge " << c->badge);
+		siBigEmit(c, &em);
+		siBigRata(31, &kilp);                      // 31..76 and the finish
+		CHECK((tarkista(&em, &kilp, 0, 0, 0) == 0) == (allControls != 0));
+		if (c->type != 5)
+			CHECK(e_maaliaika(&em, &kilp, 0) == (INT32) ((SEK*c->finish + 36*TUNTI) % (24*TUNTI) - 12*TUNTI));
+		else
+			CHECK(e_maaliaika(&em, &kilp, 0) == TMAALI0);
+		siBigRata(32, &kilp);                      // 32..77: 77 is not among the kept punches
+		CHECK(tarkista(&em, &kilp, 0, 0, 0) != 0);
+		}
+}
+
+// H-184: tarkista needs one place in oikeat[] after the last course entry (the reader row). A course of
+// MAXNRASTI entries, the most the course loader accepts, wrote past the array.
+TEST_CASE("H-184 relay: a course of MAXNRASTI entries stays inside oikeat")
+{
+	int k;
+
+	for (k = 0; k < 6; k++) {
+		const SiBigCard20261222 *c = &siBigCards20261222[k];
+		emittp em;
+		kilptietue kilp;
+
+		INFO("badge " << c->badge);
+		siBigEmit(c, &em);
+		siBigRata(31, &kilp, MAXNRASTI-1);                // and the finish: MAXNRASTI entries
+		REQUIRE(g_rata.rastiluku == MAXNRASTI);
+		CHECK(tarkista(&em, &kilp, 0, 0, 0) != 0);           // no card has all of these controls stored
+		}
 }

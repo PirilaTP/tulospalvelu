@@ -42,8 +42,17 @@
 #endif
 #include "TpLaitteet.h"
 #include "IRfidReader.h"
+#include "SID3Punch.h"
+#include "SITulkinta.h"
 
 #include <wincom.h>
+
+#ifdef SPORTIDENT
+#include "sitypes.h"
+#ifndef _CONSOLE
+#define utsleep(dura) Sleep((DWORD)(55*(dura)))
+#endif
+#endif
 
 #define MAX_R_OD 10
 #define MTR_ST_LEN 59
@@ -89,9 +98,78 @@ static int lue_MTR(int r_no, int cn, san_type *vastaus, char **p, int *nmsg,
 	int *ntotviim, int *tyhjpuskuri, int r_buflen, int r_msg_len);
 static int lue_EMITAG(int r_no, int cn, san_type *vastaus, char **p, int *nmsg,
 	int *ntotviim, int *tyhjpuskuri, int r_buflen);
-static int lue_SI(int r_no, int cn, san_type *vastaus, char **p, int *nmsg,
+static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 	int r_buflen, int r_msg_len);
 void paivitaEcdata(void);
+
+// SportIdent is in use if a direct reader (LID_SPORTIDENT) or an SRR dongle
+// (LID_SRRLUKIJA, Air+ radio punches) is configured in some reader slot,
+// or the competition's badge type has been set to SportIdent explicitly
+// (kilpparam.badgelaji == 'I'). Hk and Juk share this TpLaitteet.cpp -
+// see the HkDeclare.h/VDeclare.h include selection at the top of the file.
+bool IsSportidentInUse(void)
+	{
+	if (kilpparam.badgelaji == L'I')
+		return true;
+	for (int i = 0; i < NREGNLY; i++)
+		if (regnly[i] == LID_SPORTIDENT || regnly[i] == LID_SRRLUKIJA)
+			return true;
+	return false;
+	}
+
+// BADGEASKEL (HkDef.h/VDef.h): step by which a read card number is shifted. It is
+// decided by the competition's stored badge type (kilpparam.badgelaji), not by
+// the workstation's reader configuration (IsSportidentInUse), so that all
+// workstations use the same step for the same data. See siBadgeAskel (SITulkinta.cpp).
+INT32 BadgeAskel(void)
+	{
+	return (INT32) siBadgeAskel(kilpparam.badgelaji);
+	}
+
+// Card number as a list field (HkDef.h/VDef.h), see siNaytettavaBadge.
+wchar_t *BadgeTeksti(wchar_t *st, INT32 badge, int len)
+	{
+	_itow((int) siNaytettavaBadge(badge, BADGEASKEL, len), st, 10);
+	return st;
+	}
+
+// Maximum number of shifts of a card number (VDef.h), see siMaxSiirrot.
+int BadgeMaxSiirrot(INT32 badge, INT32 askel)
+	{
+	return (int) siMaxSiirrot(badge, askel);
+	}
+
+// Faulty Emit card (code 200)? Not in a SportIdent competition, see
+// siViallinenEmit200.
+bool ViallinenEmit200(INT32 badge)
+	{
+	return siViallinenEmit200(badge, kilpparam.badgelaji);
+	}
+
+// Start-up check: a SportIdent reader (SPORTIDENT= or SRRLUKIJA=) is defined for
+// this workstation, but the competition's badge type is not SportIdent. The
+// shift step of a read card code (BADGEASKEL) is decided by the badge type, so a
+// code shifted by the Emit step (1 000 000) could be another SportIdent card's
+// number. Warning only - nothing is changed.
+// Called from HkInit.cpp and VInit.cpp once both the parameters and the
+// competition data have been read.
+void SITunnistinVaroitus(void)
+	{
+	bool lukija = false;
+
+	for (int i = 0; i < NREGNLY; i++)
+		if (regnly[i] == LID_SPORTIDENT || regnly[i] == LID_SRRLUKIJA)
+			lukija = true;
+	if (!lukija || kilpparam.badgelaji == L'I')
+		return;
+	writeerror_w(L"T\xe4" L"lle ty\xf6" L"asemalle on m\xe4\xe4ritelty SportIdent-lukija "
+		L"(SPORTIDENT tai SRRLUKIJA), mutta kilpailun tunnistimeksi on asetettu "
+		L"jokin muu kuin SportIdent.\n\n"
+		L"Aseta kilpailun m\xe4\xe4rityksiss\xe4 tunnistimeksi SportIdent ennen "
+		L"korttien lukemista. Muuten luettujen korttien koodit siirret\xe4\xe4n "
+		L"Emit-askeleella (1 000 000), jolloin siirretty koodi voi olla toisen "
+		L"SportIdent-kortin numero.", 0, true);
+	}
 
 #ifdef _CONSOLE
 void paivitaEcdata(void){}
@@ -648,6 +726,9 @@ int siritaika(INT32 *t, san_type *vastaus, aikatp *ut, INT *jono, int r_no)
 				}
 			}
 		if (p) {
+			// Sirit/Zebra: store the reader's own identification time (first=/last=).
+			// SRRKORTTIAIKA does not apply here: SRR dongle punches do not pass
+			// through this code, see tallSRRleima.
 			strncpy(st, p+17, 12);
 			st[12] = 0;
 			st[2] = 0;
@@ -951,6 +1032,125 @@ static int lue_EmitKello(int r_no, int cn, san_type *vastaus, int *nmsg, int r_m
 	return(0);
 }
 
+// SRR dongle Air+ radio punch (D3 message). data = CN1 CN0 SI3 SI2 SI1 SI0
+// TD TH TL TSS MEM2 MEM1 MEM0: CN1/CN0 = control code (high/low byte),
+// SI2..SI0 = card number (see decodeD3Siid), TD bit 0 = afternoon,
+// TH:TL = seconds in a 12 h period, TSS = 1/256 s.
+//
+// The punch is stored directly with tall_etulos, like EMITHTTP radio punches
+// (see tulk_emiTag, EMITHTTP). add_bdg_t/tall_bdg_t are not suitable: their per-badge
+// repeat filter rejected consecutive punches of the same card at different controls
+// (e.g. the last control and the finish right after it). Here only a repeated
+// punch of the same card at the same control within 3 s is rejected (the same
+// message can arrive several times). The control code drives the start point
+// lookup like the eccode of EMITHTTP.
+//
+// Time: by default the computer's clock (msdaytime); with the SRRKORTTIAIKA
+// parameter the station's own time from the message.
+//
+// The same handling is used for D3 messages of an online control station
+// connected directly to a SPORTIDENT connection (see lue_SID3). The SI5 card number is
+// in the message in the card's own form - also through SRR, when an SRR control
+// forwards an SI5 touch punch - so the number is decoded with
+// decodeD3SiidSI5 (below 500000, as in case 5 of tulkSI).
+static void tallSRRleima(int r_no, const unsigned char *data, int dlen)
+	{
+	static UINT32 edsiid[NREGNLY];
+	static int edkoodi[NREGNLY];
+	static INT32 edtms[NREGNLY];
+	SID3Leima leima;
+	UINT32 siid;
+	int koodi;
+	INT32 tms, pctms, korttitms;
+
+	// Field decoding and repeat filter: siPuraD3/siToistoLeima
+	// (SID3Punch.cpp, unit tested).
+	siPuraD3(data, dlen, &leima);
+	siid = leima.siid;
+	koodi = leima.koodi;
+	korttitms = leima.korttitms;
+	pctms = msdaytime();
+	tms = (srrkorttiaika && korttitms >= 0) ? korttitms : pctms;
+	if (loki) {
+		char msg[160];
+		sprintf(msg, "SRR: kortti %lu rasti %d, aseman aika %ld ms, tietokoneen aika %ld ms, tallennettu %s",
+			(unsigned long) siid, koodi, (long) korttitms, (long) pctms,
+			tms == pctms ? "tietokoneen aika" : "aseman aika");
+		kirjloki(msg);
+		}
+	if (!siid)
+		return;
+	if (siToistoLeima(edsiid[r_no], edkoodi[r_no], edtms[r_no], siid, koodi, tms))
+		return;
+	edsiid[r_no] = siid;
+	edkoodi[r_no] = koodi;
+	edtms[r_no] = tms;
+#if defined(MAXOSUUSLUKU) && defined(LUENTA)
+	// The relay reader version has no time storing (tall_etulos);
+	// add_bdg_t was empty there.
+#elif !defined(MAXOSUUSLUKU)
+	// Like add_bdg_t: a fixed source set for the reader (LUKIJALAHDE,
+	// lukijalahde[r_no]) overrides the control code - tall_etulos handles it
+	// only with the original r_no.
+	if (lahdepistehaku && koodi > 0 && koodi < 256 && !lukijalahde[r_no] &&
+		vainpiste[r_no+1] <= -3 && vainpiste[0] <= -3)
+		r_no = NREGNLY + koodi - 1;
+	tall_etulos(siid, 0, tms, r_no, -1);
+#else
+	{
+	// Like add_bdg_t: fixed source (LUKIJALAHDE) first, otherwise the control code.
+	int lahde = 0;
+	if (lahdepistehaku) {
+		if (lukijalahde[r_no])
+			lahde = lukijalahde[r_no];
+		else if (koodi > 0 && koodi < 256 &&
+			vainpiste[r_no+1] <= -2 && vainpiste[0] <= -2)
+			lahde = koodi;
+		}
+	tall_etulos(siid, 0, tms, r_no, lahde);
+	}
+#endif
+	}
+
+// Handles the SportIdent messages of an SRR dongle (LID_SRRLUKIJA) from the buffer:
+//   [FF] 02 <cmd> <dlen> <data[dlen]> <crc_hi> <crc_lo> 03
+// FF is an optional wake-up byte. All complete messages in the buffer are
+// handled (cmd D3 = radio punch, see tallSRRleima; others are skipped).
+// If the start of the buffer is not the start of a message or the message does not
+// end with ETX, one byte is removed and the parse is retried - otherwise even one
+// faulty message would block the reader for good once the buffer fills up and
+// nothing is ever removed from it. If an incomplete message is left in the buffer
+// and no new data has arrived (tyhjpuskuri), it is discarded.
+static void lue_SRRsanomat(int r_no, san_type *vastaus, int *nmsg, int tyhjpuskuri)
+	{
+	unsigned char *b = (unsigned char *) vastaus->bytes;
+	int alku, dlen, total, poista;
+
+	while (*nmsg > 0) {
+		// Frame detection: siEtsiSanoma (SID3Punch.cpp, unit tested).
+		switch (siEtsiSanoma(b, *nmsg, &alku, &dlen, &total)) {
+			case SISAN_KESKEN:
+				poista = 0;            // message incomplete, wait for more
+				break;
+			case SISAN_OHITA:
+				poista = 1;            // not the start of a message - resynchronise
+				break;
+			default:
+				if (b[alku + 1] == 0xD3 && dlen >= 6)
+					tallSRRleima(r_no, b + alku + 3, dlen);
+				poista = total;
+				break;
+			}
+		if (!poista)
+			break;
+		*nmsg -= poista;
+		if (*nmsg > 0)
+			memmove(b, b + poista, *nmsg);
+		}
+	if (tyhjpuskuri)
+		*nmsg = 0;
+	}
+
 
 // Tämä lohko ottaa vastaan lukijarastilta tulevat tiedot. Jos muuttuja
 // tyhjpuskuri on asetettu tai jos portilta tulee virhesanoma, tyhjennetään
@@ -1029,6 +1229,14 @@ static int lue_LUKIJA(int r_no, int cn, san_type *vastaus, int *nmsg,
 		*nmsg = 0;
 		}
 	else if (*nmsg >= 10 || *tyhjpuskuri) {
+	// An SRR dongle (LID_SRRLUKIJA) speaks only the SportIdent protocol, see
+	// lue_SRRsanomat. The buffer of an EMIT reader (LID_LUKIJA) is not interpreted
+	// as SI messages: a random FF 02 / 02 D3 byte pair in EMIT data must not
+	// send it to the SI handling.
+	if (regnly[r_no] == LID_SRRLUKIJA) {
+		lue_SRRsanomat(r_no, vastaus, nmsg, *tyhjpuskuri);
+		return 0;
+		}
 
 // Jos merkkejä on vastaanotettu, tarkastetaan, onko kyseessä virheettömän
 // sanoman alku. Tarkastus koskee 2 tai 10 merkkiä tai koko sanomaa. Jos sanoma
@@ -1188,7 +1396,7 @@ static int lue_MTR(int r_no, int cn, san_type *vastaus, int *nmsg,
 	if (er || *tyhjpuskuri) {
 		*nmsg = 0;
 #ifdef DBGEMIT
-		writeerror_w(L"Tyhjennä puskuri", 400);
+		writeerror_w(L"Tyhjenn\x00E4 puskuri", 400);
 #endif
 		}
 	else {
@@ -1290,7 +1498,7 @@ static int lue_MTR(int r_no, int cn, san_type *vastaus, int *nmsg,
 
 	if (*nmsg < nmsg0 && pkg_alku[r_no] <= pkg_loppu[r_no] && !mtr_yksi) {
 #ifdef DBGEMIT
-		writeerror_w(L"Pyyntö", 400);
+		writeerror_w(L"Pyynt\x00F6", 400);
 #endif
 		memcpy(pyynto, "/GB", 3);
 		*(INT32 *)(pyynto+3) = pkg_alku[r_no];
@@ -1403,21 +1611,156 @@ static int lue_Rtnm(int r_no, int cn, san_type *vastaus, int *nmsg,
 	return(0);
 }
 
+static INT od[NREGNLY];
+
 #ifdef SPORTIDENT
+#include "SITulkinta.h"
+#endif
+
+#ifdef SPORTIDENT
+// Debugging: writes the raw bytes of a SportIdent read to the log (LOKI parameter),
+// 32 bytes per line in hex (kirjloki cuts at about 198 characters). The line starts
+// with a title and the byte position, e.g. "SI data   32: 20 84 82 ...".
+static void SIlokiHex(const char *otsikko, const char *buf, int len)
+	{
+	char line[200];
+	int i, j, n;
+
+	if (!loki)
+		return;
+	if (len <= 0) {
+		sprintf(line, "%s: (ei tavuja)", otsikko);
+		kirjloki(line);
+		return;
+		}
+	for (i = 0; i < len; i += 32) {
+		n = sprintf(line, "%s %4d:", otsikko, i);
+		for (j = i; j < len && j < i + 32; j++)
+			n += sprintf(line + n, " %02X", (unsigned char) buf[j]);
+		kirjloki(line);
+		}
+	}
+
+// Debugging: writes the result of tulkSI to the log (LOKI parameter): badge,
+// read time, start/check/finish and the punches as code/time(s).
+static void SIlokiTulos(int SItype, const SIResultTp *r)
+	{
+	char line[200];
+	int k, n, m = 0;
+
+	if (!loki)
+		return;
+	sprintf(line, "SI tulkinta: SItype %d, badge %ld, lukija %ld, lahto %ld, tark %ld, maali %ld",
+		SItype, (long) r->badge, (long) r->lukija, (long) r->start, (long) r->check, (long) r->finish);
+	kirjloki(line);
+	n = sprintf(line, "SI leimat:");
+	for (k = 1; k < 66; k++) {
+		if (!r->cc[k] && !r->ct[k])
+			continue;
+		n += sprintf(line + n, " %d/%ld", (unsigned char) r->cc[k], (long) r->ct[k]);
+		if (++m % 10 == 0) {
+			kirjloki(line);
+			n = sprintf(line, "SI leimat:");
+			}
+		}
+	if (m == 0 || m % 10)
+		kirjloki(line);
+	}
+
+// Punch message of an online control station connected directly to a SPORTIDENT
+// connection (auto-send mode): 02 D3 <dlen> <data[dlen]> <crc_hi> <crc_lo> 03, with
+// the same data as an SRR Air+ punch (see tallSRRleima). lue_SI reads only
+// r_msg_len (10) bytes at a time, so the rest of the message is read here - otherwise
+// the remaining bytes would stay in the port and the next call would discard them.
+// nmsg = number of bytes already read into vastaus->bytes (starts with 02 D3).
+static void lue_SID3(int r_no, int cn, san_type *vastaus, int nmsg)
+	{
+	unsigned char *b = (unsigned char *) vastaus->bytes;
+	int dlen, total, nch, nq;
+	INT32 alku = biostime(0, 0);
+
+	if (nmsg < 3)
+		return;
+	dlen = b[2];
+	total = 3 + dlen + 3;
+	while (nmsg < total) {
+		nch = 0;
+		if (read_st_x(cn, total - nmsg, vastaus->bytes + nmsg, &nch, &nq))
+			return;
+		nmsg += nch;
+		if (nmsg >= total)
+			break;
+		if ((biostime(0, 0) + DAYTICKS - alku) % DAYTICKS > 10)   // about 0.5 s
+			return;
+		if (!nch)
+			utsleep(1);
+		}
+	if (loki)
+		SIlokiHex("SI D3", vastaus->bytes, total);
+	if (b[total - 1] != 0x03 || dlen < 6)
+		return;
+	tallSRRleima(r_no, b + 3, dlen);
+	}
+
 // Lukee SportIdent SI5/SI6-lukijan sanomia lukijalta r_no kanavalta cn.
-// Lähettää kyselysanoman (SI5pyynto tai SI6pyynto); purkaa DLE-koodauksen ja kutsuu tulkSI-funktiota.
+// Legacy protocol: sends the request and decodes the DLE encoding.
+// EXT protocol (BSM8): recognises the 0xE5 notification, sends the B1 request,
+// reads the raw binary response without DLE encoding (skips the 2-byte header).
 static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 	int r_buflen, int r_msg_len)
 {
-	char chin, *p2;
-	int t, dt, er = 0, nq, nch, l, ndata, nread, nmsg0, siirra, varm_ok;
+	char chin;
+	int t, er = 0, nq, nch, l;
 	char SI5pyynto[5] = "\002\002\061\003";
-	char SI6pyynto[6] = "\002\002\141\008\003";
-	char SI5code[5] = "\002FI\003";
+	char SI6pyynto[6] = "\002\002\141\010\003";
+	// EXT protocol B1 request: FF(wake) STX B1 LEN=0 CRC_H CRC_L ETX
+	// pcap: host sends ff 02 b1 00 b1 00 03 - FF wakeup required before command
+	// EXT request frames sent to BSM8 (FF=wakeup, STX=02, CMD, LEN, DATA, CRC_H, CRC_L, ETX=03).
+	// SI5 EXT: CMD=B1, LEN=0 - asks BSM8 to return the 133-byte SI5tp block.
+	static char SI5pyyntoEXT[7] = {'\377', '\002', '\261', '\000', '\261', '\000', '\003'};
+	// SI8/9/10/11 EXT: CMD=EF, LEN=1, DATA=block_number - asks BSM8 for one 128-byte memory block.
+	// CRCs follow pattern CRC_H=0xE2+block_num, CRC_L=0x09 (verified against pcap for blocks 0,1,4).
+	static char SI9pyynto_b0[8] = {'\377','\002','\357','\001','\000','\342','\011','\003'};
+	static char SI9pyynto_b1[8] = {'\377','\002','\357','\001','\001','\343','\011','\003'};
+	static char SI11pyynto_b4[8] = {'\377','\002','\357','\001','\004','\346','\011','\003'};
+	static char SI11pyynto_b5[8] = {'\377','\002','\357','\001','\005','\347','\011','\003'};
+	static char SI11pyynto_b6[8] = {'\377','\002','\357','\001','\006','\344','\011','\003'};
+	static char SI11pyynto_b7[8] = {'\377','\002','\357','\001','\007','\345','\011','\003'};
+	// SI6 via EXT protocol (trigger 0xE6, cmd 0xE1) - distinct from legacy
+	// DLE-encoded SI6 (SI6pyynto above). CRCs verified against a real card log
+	// (SIID 579671): b0=46 0A, b1=47 0A, b6=40 0A, b7=41 0A.
+	static char SI6EXTpyynto_b0[8] = {'\377','\002','\341','\001','\000','\106','\012','\003'};
+	static char SI6EXTpyynto_b1[8] = {'\377','\002','\341','\001','\001','\107','\012','\003'};
+	static char SI6EXTpyynto_b6[8] = {'\377','\002','\341','\001','\006','\100','\012','\003'};
+	static char SI6EXTpyynto_b7[8] = {'\377','\002','\341','\001','\007','\101','\012','\003'};
+	// CMD=F9: tells BSM8 to beep once after a successful card read (count=1).
+	static char SIbeep[8] = {'\377','\002','\371','\001','\001','\027','\012','\003'};
 	char SIack = ACK;
-	char SIbuf[512], *SIbp;
-	int SItype, SIdatalen[2] = {133, 402}, dle = 0;
+	// 128 (block 0) + up to 4 punch blocks x 128 = 640 bytes max for SI10/11.
+	char SIbuf[640], *SIbp;
+	// SIraw: every byte of an EXT card read (headers, data, CRCs, ETXs), so that the
+	// frames can be checked with siTarkistaKehykset before the card data is used.
+	// 5 frames of 137 bytes (SI10/11) fit in it.
+	unsigned char SIraw[768];
+	int SIrawn = 0, SIkv = SIKEHYS_OK, SIpuute = 0;
+	// SItype encodes card family: 5=SI5, 6=SI6, 7=SI9, 8=SI10/11, 9=SI8, 10=pCard,
+	// 11=tCard, 12=SI6 via EXT protocol (distinct from legacy SI6, type 6).
+	// luku (SILukuTp, SITulkinta.h): length to collect, blocks read and the punch
+	// blocks needed by SI10/11 - see siLukuAloita/siLukuSeuraava.
+	int SItype, dle = 0, ilm;
+	SILukuTp luku;
+	char *lohkopyynto;
+	// SIext=1: BSM8 EXT protocol (38400 bps, binary frames, FF wakeup required).
+	// SIext=0: legacy protocol (DLE-encoded, lower baud rate).
+	// SIskip: bytes remaining to discard from the current response header.
+	int SIext = 0, SImsglen = 0, SIskip = 0;
+	// SIautosend=1: SI5 auto-send of the legacy protocol (02 31 <data>): the station
+	// sent the card contents by itself, so no request is sent; the bytes already
+	// read (SIpre) are the start of the data.
+	int SIautosend = 0, SIprelen = 0;
+	char SIpre[16];
 	INT32 SIt;
+	char *msg = NULL;
 
 	t = biostime(0, 0);
 
@@ -1433,64 +1776,238 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 			memmove(&vastaus->r21.stx, &vastaus->r21.tunnus, *nmsg-1);
 			--*nmsg;
 			}
-		if (*nmsg < 4 || (vastaus->r21.tunnus == 102 && *nmsg < 10))
+		// Notification recognition: siTunnistaIlmoitus (SITulkinta.cpp,
+		// unit tested).
+		ilm = siTunnistaIlmoitus((unsigned char *) vastaus->bytes, *nmsg);
+		if (ilm == SIILM_ODOTA)
 			od[r_no]++;
 		else {
-			if (!memcmp(&vastaus->r21.stx, SI5code, 4)) {
-				msg = SI5pyynto;
-				SItype = 5;
+			switch (ilm) {
+				case SIILM_SI5:
+					// Legacy SI5: card inserted "02 46 49 03" (STX 'F' 'I' ETX).
+					msg = SI5pyynto;
+					SImsglen = 4;
+					SItype = 5;
+					SIext = 0;
+					break;
+				case SIILM_SI5EXT:
+					// EXT E5: SI5 card inserted; the B1 block is requested.
+					msg = SI5pyyntoEXT;
+					SImsglen = sizeof(SI5pyyntoEXT);
+					SItype = 5;
+					SIext = 1;
+					break;
+				case SIILM_SI9:
+					// EXT E8: SI8/9/10/11, pCard or tCard inserted. Block 0 first;
+					// the exact type (SItype) is decided from the SIID, see siLukuSeuraava.
+					msg = SI9pyynto_b0;
+					SImsglen = sizeof(SI9pyynto_b0);
+					SItype = 7;
+					SIext = 1;
+					break;
+				case SIILM_SI6EXT:
+					// EXT E6: SI6 inserted (EXT protocol, not the legacy DLE-encoded SI6).
+					msg = SI6EXTpyynto_b0;
+					SImsglen = sizeof(SI6EXTpyynto_b0);
+					SItype = 12;
+					SIext = 1;
+					break;
+				case SIILM_SI6:
+					msg = SI6pyynto;
+					SImsglen = strlen(SI6pyynto);
+					SItype = 6;
+					SIext = 0;
+					break;
+				case SIILM_SI5AUTO:
+					// Legacy protocol, SI5 auto-send: the station sends the card contents
+					// by itself (02 31 <data> CS 03) without a card notification or a request.
+					// Keep the bytes already read before the buffer is cleared below.
+					SItype = 5;
+					SIext = 0;
+					SIautosend = 1;
+					SIprelen = *nmsg < (int) sizeof(SIpre) ? *nmsg : (int) sizeof(SIpre);
+					memcpy(SIpre, vastaus->bytes, SIprelen);
+					break;
+				case SIILM_D3:
+					// Online control station connected directly (auto-send): punch message.
+					lue_SID3(r_no, cn, vastaus, *nmsg);
+					break;
+				default:
+					break;
 				}
-			else if (vastaus->r21.tunnus == 102 && vastaus->r21.etx == ETX) {
-				msg = SI6pyynto;
-				SItype = 6;
+			if ((msg || SIautosend) && loki) {
+				char line[80];
+				sprintf(line, "SI kortti asetettu: SItype %d, %s-protokolla", SItype, SIext ? "EXT" : "vanha");
+				kirjloki(line);
+				SIlokiHex("SI ilmoitus", vastaus->bytes, *nmsg);
 				}
 			od[r_no] = 0;
 			*nmsg = 0;
 			vastaus->bytes[0] = 0;
 			}
 		}
-	if (msg) {
+	if (msg || SIautosend) {
 		SIt = biostime(0,0);
 		od[r_no] = 0;
 		*nmsg = 0;
 		vastaus->bytes[0] = 0;
-		i_flush_x(cn);
-		wrt_st_x(cn,strlen(msg),msg,&nch);
-		utsleep(2);
 		SIbp = SIbuf;
+		SIrawn = 0;
+		if (SIautosend) {
+			// The data is already on its way: no flush and no request. SI5tp expects
+			// a three-byte header before the card data (as in a requested
+			// response); the synchronisation above removed the repeated STXs,
+			// so the header is built and the bytes already read after 31 are
+			// decoded from DLE encoding as in the read loop.
+			// siAutosendAlku: SITulkinta.cpp, unit tested.
+			SIbp += siAutosendAlku((unsigned char *) SIpre, SIprelen,
+				(unsigned char *) SIbuf, &dle);
+			}
+		else {
+			i_flush_x(cn);
+			wrt_st_x(cn, SImsglen, msg, &nch);
+			utsleep(2);
+			}
+		// EXT responses begin with a header that must be discarded before data bytes.
+		//   SI5  B1 response: "02 B1" (2 bytes) + 133-byte SI5tp data
+		//   SI9+ EF response: "02 EF 83 00 0A blocknum" (6 bytes) + 128-byte block data
+		// Legacy (SI5/SI6): no header; bytes are DLE-encoded and not framed.
+		// Length to collect and header bytes to skip: siLukuAloita
+		// (SITulkinta.cpp, unit tested).
+		siLukuAloita(&luku, SItype, SIext, &SIskip);
 		for(;;) {
+			// Buffer overrun: each round adds at most one byte, so a full buffer
+			// ends the read (a broken or noisy station must not write past
+			// SIbuf).
+			if (SIbp - SIbuf >= (int) sizeof(SIbuf)) {
+				if (loki)
+					kirjloki("SI luenta keskeytyi: puskuri tayttyi");
+				break;
+				}
 			nq = 0;
 			if (!read_ch_x(cn, &chin, &nq)) {
 				bytecount = (bytecount + 1) % bytecountmax;
-				if (dle) {
-					*(SIbp++) = chin;
-					dle = 0;
+				if (SIext) {
+					if (SIrawn < (int) sizeof(SIraw))
+						SIraw[SIrawn++] = (unsigned char) chin;
+					// EXT mode: discard header bytes, then store data bytes verbatim.
+					if (SIskip > 0)
+						--SIskip;
+					else
+						*(SIbp++) = chin;
 					}
 				else {
-					if (chin == 16) {
-						dle = 1;
+					// Legacy mode: DLE (0x10) escapes the next byte; control chars end the frame.
+					if (dle) {
+						*(SIbp++) = chin;
+						dle = 0;
 						}
 					else {
-						if (chin > 31 || chin == 2 || chin == 3) {
-							*(SIbp++) = chin;
+						if (chin == 16) {
+							dle = 1;
 							}
-						else
-							break;
+						else {
+							// Auto-send: keep all bytes (the checksum can be
+							// < 32 without encoding; char can be signed).
+							// Handling of a requested read is unchanged.
+							if (SIautosend || chin > 31 || chin == 2 || chin == 3) {
+								*(SIbp++) = chin;
+								}
+							else
+								break;
+							}
 						}
 					}
 				}
 			l = SIbp - SIbuf;
-			if (l > 100) {
-				dle = 2*dle;
+			// When a block is full, the next request: siLukuSeuraava (SITulkinta.cpp,
+			// unit tested) decides the SI9-family card type from the SIID,
+			// the number of punch blocks of SI10/11 and the block sequence of SI6-EXT.
+			switch (siLukuSeuraava(&luku, (unsigned char *) SIbuf, l, &SIskip)) {
+				case SIPYY_SI9_B1:  lohkopyynto = SI9pyynto_b1; break;
+				case SIPYY_SI11_B4: lohkopyynto = SI11pyynto_b4; break;
+				case SIPYY_SI11_B5: lohkopyynto = SI11pyynto_b5; break;
+				case SIPYY_SI11_B6: lohkopyynto = SI11pyynto_b6; break;
+				case SIPYY_SI11_B7: lohkopyynto = SI11pyynto_b7; break;
+				case SIPYY_SI6X_B1: lohkopyynto = SI6EXTpyynto_b1; break;
+				case SIPYY_SI6X_B6: lohkopyynto = SI6EXTpyynto_b6; break;
+				case SIPYY_SI6X_B7: lohkopyynto = SI6EXTpyynto_b7; break;
+				default:            lohkopyynto = NULL; break;
 				}
-			if (l == SIdatalen[SItype-5]) {
-				if (!tulkSI(SIbuf, vastaus, SIt, SItype)) {
+			SItype = luku.SItype;
+			if (lohkopyynto) {
+				// all block requests are 8 bytes (see SI9pyynto_b1 etc.)
+				wrt_st_x(cn, sizeof(SI9pyynto_b1), lohkopyynto, &nch);
+				utsleep(2);
+				}
+			if (l == luku.datalen) {
+				SIResultTp SIresult;
+				if (SIext) {
+					// The CRC and ETX of the last frame have not been read yet. Collect
+					// them (at most until the timeout below) and check STX, ETX and CRC
+					// of every frame. A read that fails the check is dropped: no result,
+					// no beep, so the card has to be read again.
+					while ((SIkv = siTarkistaKehykset(SIraw, SIrawn, &SIpuute)) == SIKEHYS_KESKEN &&
+						SIrawn < (int) sizeof(SIraw) &&
+						(biostime(0,0) + DAYTICKS - SIt) % DAYTICKS <= siLukuRaja(siParam.siaikaraja)) {
+						nq = 0;
+						if (!read_ch_x(cn, &chin, &nq)) {
+							bytecount = (bytecount + 1) % bytecountmax;
+							SIraw[SIrawn++] = (unsigned char) chin;
+							}
+						if (!nq)
+							utsleep(1);
+						}
+					if (SIkv != SIKEHYS_OK) {
+						if (loki) {
+							char line[100];
+							sprintf(line, "SI luenta hylatty (kehys): koodi %d (1=kesken 2=STX 3=ETX 4=CRC), SItype %d",
+								SIkv, SItype);
+							kirjloki(line);
+							SIlokiHex("SI raaka", (char *) SIraw, SIrawn);
+							}
+						{
+						// Visible warning: without it a rejected card only shows as a
+						// missing beep. OK button only (vainok), closes by itself.
+						wchar_t msg[200];
+						const wchar_t *syy = SIkv == SIKEHYS_STX ? L"sanoman alku virheellinen" :
+							SIkv == SIKEHYS_ETX ? L"sanoman loppu puuttuu" :
+							SIkv == SIKEHYS_CRC ? L"tarkistussumma v\x00E4\x00E4rin" :
+							L"sanoma j\x00E4i kesken";
+						swprintf(msg, L"SportIdent-kortin luku hyl\x00E4ttiin: asemalta saatu sanoma on virheellinen (%s). Lue kortti uudelleen.", syy);
+						writeerror_w(msg, 4000, true);
+						}
+						break;
+						}
+					}
+				SIlokiHex("SI data", SIbuf, l);
+				if (!tulkSI(SIbuf, &SIresult, SIt, SItype, luku.datalen, t0)) {
+					SIlokiTulos(SItype, &SIresult);
+					// SIResultTp is the independent result type of tulkSI (see SITulkinta.h);
+					// copied over the r21data members of the san_type union.
+					vastaus->r21data.badge = SIresult.badge;
+					vastaus->r21data.lukija = SIresult.lukija;
+					vastaus->r21data.start = SIresult.start;
+					vastaus->r21data.check = SIresult.check;
+					vastaus->r21data.finish = SIresult.finish;
+					memcpy(vastaus->r21data.cc, SIresult.cc, sizeof(SIresult.cc));
+					memcpy(vastaus->r21data.ct, SIresult.ct, sizeof(SIresult.ct));
 					tall_emit(vastaus, 0, r_no);
+					if (!SIautosend)   // an auto-send station acknowledges by itself
+						wrt_st_x(cn, sizeof(SIbeep), SIbeep, &nch);
 					}
 				break;
 				}
-			if ((biostime(0,0) + DAYTICKS - SIt) % DAYTICKS > 90)
+			if ((biostime(0,0) + DAYTICKS - SIt) % DAYTICKS > siLukuRaja(siParam.siaikaraja)) {
+				if (loki) {
+					char line[80];
+					sprintf(line, "SI luenta keskeytyi (aikaraja): saatu %d / %d tavua, SItype %d",
+						l, luku.datalen, SItype);
+					kirjloki(line);
+					SIlokiHex("SI data", SIbuf, l);
+					}
 				break;
+				}
 			if (!nq)
 				utsleep(1);
 			}
@@ -1529,7 +2046,7 @@ int lue_regnly(INT r_no)
 	{
 	char chin, *msg = NULL;
 	static INT in_lue_regnly[NREGNLY];
-	static INT od[NREGNLY],nmsg[NREGNLY];
+	static INT nmsg[NREGNLY];
 	INT  nq,nch = 0,er,r_buflen;
 	static san_type *vastaus[NREGNLY];
 	static INT32 t_raja[NREGNLY];
@@ -1558,7 +2075,7 @@ int lue_regnly(INT r_no)
 #endif
 	if (!vastaus[r_no]) {
 		if ((vastaus[r_no] = (san_type *) malloc(sizeof(san_type))) == 0) {
-			writeerror_w(L"Muisti ei riitä sanomapuskureille", 0);
+			writeerror_w(L"Muisti ei riit\x00E4 sanomapuskureille", 0);
 			return(-1);
 			}
 		}
@@ -1725,7 +2242,7 @@ int lue_regnly(INT r_no)
 		}
 #endif // LAJUNEN
 
-	else if (regnly[r_no] == LID_LUKIJA) {											// LUKIJA
+	else if (regnly[r_no] == LID_LUKIJA || regnly[r_no] == LID_SRRLUKIJA) {		// LUKIJA / SRRLUKIJA
 		lue_LUKIJA(r_no, cn_regnly[r_no], vastaus[r_no], nmsg+r_no,
 			ntotviim+r_no, tyhjpuskuri+r_no, r_buflen, r_msg_len[r_no]);
 		}
@@ -2067,7 +2584,7 @@ void lue_regnlyThread(LPVOID lpCn)
 		}
 	regnly_open[r_no] = 0;
 	if (!inLopetus && !katkaisuPyydetty)
-		writeerror_w(L"Häiriö. Ajanoton/leimantarkastuksen jatko vaatii uudelleenkäynnistyksen", 0);
+		writeerror_w(L"H\x00E4iri\x00F6. Ajanoton/leimantarkastuksen jatko vaatii uudelleenk\x00E4ynnistyksen", 0);
 }
 
 // Käynnistää lukijalaitteen r_no: asettaa sarjaporttiparametrit laitteen tyypin mukaan ja avaa yhteyden.
@@ -2085,7 +2602,7 @@ INT start_regnly(INT r_no)
 #ifdef SIIMPORT
 	   if (regnly[r_no] == LID_SIIMPORT) {
 		   viwrrectw(ySize - 3, 0, ySize - 3, 31,
-			   L"Anna maalikellon käynnistysaika:", 7, 0, 0);
+			   L"Anna maalikellon k\x00E4ynnistysaika:", 7, 0, 0);
 		   INPUTAIKAW(&t0_regnly, t0, 8, 50, ySize - 3, L"\xD", &wch);
 		   maaliajat[9] = t0_regnly;
 		   return(0);
@@ -2107,7 +2624,7 @@ INT start_regnly(INT r_no)
 #ifdef EMITFILE
 		   if (port_regnly[r_no] > 900) {
 			   r_no_file = r_no;
-			   writeerror_w(L"Ohjelma lukee EMIT-tietoja tiedostosta näppäimellä "
+			   writeerror_w(L"Ohjelma lukee EMIT-tietoja tiedostosta n\x00E4pp\x00E4imell\x00E4 "
 				   L"N valinnassa lE)imat", 2000);
 			   return(0);
 			   }
@@ -2141,7 +2658,7 @@ INT start_regnly(INT r_no)
 					   wcscpy(msg, L"Anna poikkeama: kilpailuaika - MTR-laitteen aika :");
 				   else
 				   if (regnly[r_no] <= LID_RTR2)
-					   wcscpy(msg, L"Anna maalikellon käynnistysaika:");
+					   wcscpy(msg, L"Anna maalikellon k\x00E4ynnistysaika:");
 				   else
 					   wcscpy(msg, L"Anna poikkeama: kilpailuaika - maalikellon aika :");
 #ifdef _CONSOLE
@@ -2217,6 +2734,11 @@ INT start_regnly(INT r_no)
 			   sbits = 1;
 			   r_msg_len[r_no] = 217;
 			   break;
+		   case LID_SRRLUKIJA:
+			   bd = 9;              //  38400
+			   sbits = 1;
+			   r_msg_len[r_no] = 217;
+			   break;
 		   case LID_MTR:
 			   bd = 7;          //  9600
 			   r_msg_len[r_no] = 234;
@@ -2232,7 +2754,10 @@ INT start_regnly(INT r_no)
 			   r_msg_len[r_no] = R_BUFLEN;
 			   break;
 		   case LID_SPORTIDENT:
-			   bd = 6;          //  4800
+			   if (usb_regnly[r_no])
+				   bd = 9;          //  38400 (BSM8 USB)
+			   else
+				   bd = 6;          //  4800 (old RS-232 station, SPORTIDENT=port:R)
 			   r_msg_len[r_no] = 10;
 			   break;
 		   case LID_ARES:
@@ -2313,8 +2838,11 @@ INT start_regnly(INT r_no)
 	   if (comopen[cn_regnly[r_no]]) {
 
 #ifdef SPORTIDENT
-		   if (regnly[r_no] == LID_SPORTIDENT) {
-			   wrt_st_x(cn_regnly[r_no], 4, L"\002\002\161\003", &nw);
+		   if (regnly[r_no] == LID_SPORTIDENT && !usb_regnly[r_no]) {
+			   // Legacy RS-232 stations (BS7 etc.): send "remote mode" init.
+			   // USB BSM8 stations: skip - BSM8 responds with NAK (0xF0) to this
+			   // legacy command and then stays silent; it auto-sends E5 notifications.
+			   wrt_st_x(cn_regnly[r_no], 4, "\002\002\161\003", &nw);
 		   }
 #endif
 	   }
@@ -2416,7 +2944,7 @@ int openSirit2(int r_no, bool reconnect)
 	ipparam[MAX_LAHPORTTI + r_no].noreconnect = 1;
 	ipparam[MAX_LAHPORTTI + r_no + NREGNLY].noreconnect = 1;
 	if (loki) {
-		swprintf(wline, L"%d: Sirit-käynnistys aloitettu", mstimer());
+		swprintf(wline, L"%d: Sirit-k\x00E4ynnistys aloitettu", mstimer());
 		wkirjloki(wline);
 		}
 	if (!TCPyht_on(hComm[cn_regnly[r_no + NREGNLY]])) {
@@ -2632,71 +3160,6 @@ void comajanotto(LPVOID lpCn)
 	}
 #endif
 
-#ifdef SPORTIDENT
-// Tulkitsee SportIdent SI5 tai SI6 -korttidata (buf) san_type-rakenteeseen vastaus.
-// SIt on lukuaika, SItype on 5 tai 6; palauttaa 0 onnistuessaan, 1 epäonnistuessaan.
-static int tulkSI(char *buf, san_type *vastaus, INT32 SIt, int SItype)
-	{
-	SI5tp *tp5;
-	SI6tp *tp6;
-	int r, i;
-
-	memset(vastaus, 0, sizeof(vastaus->r21data));
-	switch (SItype) {
-		case 5:
-			tp5 = (SI5tp *) buf;
-			vastaus->r21data.badge = 256L * tp5->CN[0] + tp5->CN[1] +
-				(tp5->CNS > 1 ? tp5->CNS * 100000L : 0);
-			vastaus->r21data.lukija = t_time_l(SIt, t0);
-			vastaus->r21data.start = 256L * tp5->ST[0] + tp5->ST[1];
-			vastaus->r21data.check = 256L * tp5->CT[0] + tp5->CT[1];
-			vastaus->r21data.finish = 256L * tp5->FT[0] + tp5->FT[1];
-			for (r = 0; r < 6; r++) {
-				vastaus->r21data.cc[31+r] = tp5->row[r].ccx;
-				for (i = 0; i < 5; i++) {
-					vastaus->r21data.cc[1+i+5*r] = tp5->row[r].c[i].cc;
-					vastaus->r21data.ct[1+i+5*r] =
-						256L*tp5->row[r].c[i].ct[0] + tp5->row[r].c[i].ct[1];
-					if (r+i == 0) {
-						if (vastaus->r21data.start != 61166L && vastaus->r21data.ct[1] &&
-							vastaus->r21data.ct[1] < vastaus->r21data.start)
-							vastaus->r21data.ct[1] += 43200L;
-						}
-					else {
-						if (vastaus->r21data.ct[1+i+5*r] &&
-							vastaus->r21data.ct[1+i+5*r] < vastaus->r21data.ct[i+5*r])
-							vastaus->r21data.ct[1+i+5*r] += 43200L;
-						}
-					}
-				}
-			break;
-		case 6:
-			tp6 = (SI6tp *) buf;
-			vastaus->r21data.badge =
-				tp6->CN[3] + 256L * (tp6->CN[2] + 256L * (tp6->CN[1] + 256L * tp6->CN[0]));
-			vastaus->r21data.lukija = t_time_l(SIt, t0);
-			vastaus->r21data.start =
-					256L*tp6->st.PT[0] + tp6->st.PT[1] +
-					(tp6->st.PTD & 1) * 43200L;
-			vastaus->r21data.check =
-					256L*tp6->chk.PT[0] + tp6->chk.PT[1] +
-					(tp6->chk.PTD & 1) * 43200L;
-			vastaus->r21data.finish = 256L * tp5->FT[0] + tp5->FT[1];
-					256L*tp6->fi.PT[0] + tp6->fi.PT[1] +
-					(tp6->fi.PTD & 1) * 43200L;
-			for (r = 0; r < 2; r++) {
-				for (i = 0; i < 32; i++) {
-					vastaus->r21data.cc[1+i] = tp6->pblk[r].punch[i].CN;
-					vastaus->r21data.ct[1+i] =
-						256L*tp6->pblk[r].punch[i].PT[0] + tp6->pblk[r].punch[i].PT[1] +
-						(tp6->pblk[r].punch[i].PTD & 1) * 43200L;
-					}
-				}
-			break;
-		}
-	return(0);
-	}
-#endif
    
 #ifdef _CONSOLE
 // Interaktiivinen asetusvalikko emit-TAG-lukijalle r_no: kello, ratakoodi, antenni- ja muut asetukset.
@@ -2716,10 +3179,10 @@ void aseta_emitag(int r_no)
 	kbflush();
 	for (;;) {
 		clrln(ySize - 3);
-		vidspwmsg(ySize - 3, 0, 7, 0, L"K)ellon synkronointi, aseta M)oodi, aseman kO)odi, U)udelleenläh., Esc: Poistu");
+		vidspwmsg(ySize - 3, 0, 7, 0, L"K)ellon synkronointi, aseta M)oodi, aseman kO)odi, U)udelleenl\x00E4h., Esc: Poistu");
 		swprintf(msg, L"Laiteversio: %s, toimintamoodi: %d    ", ansitowcs(was, ecdata[r_no].devtype, 39), ecdata[r_no].mode);
 		if (ecdata[r_no].mode != 0)
-			vidspwmsg(6, 15, 7, 0, L"Toiminta edellyttää, että moodi = 0");
+			vidspwmsg(6, 15, 7, 0, L"Toiminta edellytt\x00E4\x00E4, ett\x00E4 moodi = 0");
 		vidspwmsg(5, 5, 7, 0, msg);
 		swprintf(msg, L"Aseman koodi: %d  Tallennetut sanomat %d - %d     ",
 			ecdata[r_no].code, ecdata[r_no].first, ecdata[r_no].next - 1);
@@ -2752,7 +3215,7 @@ void aseta_emitag(int r_no)
 				wselectopt(L"Anna moodin numero", L"0123456789", &wch);
 				if (wch != L'0') {
 					ch2 = L' ';
-					wselectopt(L"Haluatko varmasti asettaa ohjelman toimivuuden estävän moodin?", L"KE", &ch2);
+					wselectopt(L"Haluatko varmasti asettaa ohjelman toimivuuden est\x00E4v\x00E4n moodin?", L"KE", &ch2);
 					if (ch2 != L'K')
 						break;
 				}
@@ -2770,13 +3233,13 @@ void aseta_emitag(int r_no)
 						continue;
 					}
 					if (i == 0)
-						wcscpy(msg, L"Lähtönollauksen koodi, vahvista (K/E)");
+						wcscpy(msg, L"L\x00E4ht\x00F6nollauksen koodi, vahvista (K/E)");
 					else if (i < 66)
-						swprintf(msg, L"Koodi %d - Alle 66 oleva koodi kieltää tiedonsiirron, vahvista (K/E)", i);
+						swprintf(msg, L"Koodi %d - Alle 66 oleva koodi kielt\x00E4\x00E4 tiedonsiirron, vahvista (K/E)", i);
 					else if (i < 240)
-						swprintf(msg, L"Koodi %d - Asema lähettää tietoja, vahvista (K/E)", i);
+						swprintf(msg, L"Koodi %d - Asema l\x00E4hett\x00E4\x00E4 tietoja, vahvista (K/E)", i);
 					else if (i < 244)
-						swprintf(msg, L"Koodi %d - Tietojen luenta, 5 viim. päivää, vahvista (K/E)", i);
+						swprintf(msg, L"Koodi %d - Tietojen luenta, 5 viim. p\x00E4iv\x00E4\x00E4, vahvista (K/E)", i);
 					else if (i == 244)
 						swprintf(msg, L"Koodi %d - Tietojen luenta, kaikki kortin tiedot, vahvista (K/E)", i);
 					else if (i == 248)
@@ -2794,7 +3257,7 @@ void aseta_emitag(int r_no)
 				break;
 			case L'U':
 				ch = L' ';
-				wselectopt(L"P)äivän sanomat, sanomat N)umerosta, Y)ksi sanoma, K)aikki sanomat, Esc: peru", L"PNYK\x1b", &ch);
+				wselectopt(L"P)\x00E4iv\x00E4n sanomat, sanomat N)umerosta, Y)ksi sanoma, K)aikki sanomat, Esc: peru", L"PNYK\x1b", &ch);
 				if (ch == L'N' || ch == L'Y') {
 					i = ecdata[r_no].next - 1;
 					clrln(ySize - 3);
@@ -2808,14 +3271,14 @@ void aseta_emitag(int r_no)
 					sprintf(st, "/Q%c\r\n", ch == L'P' ? 'M' : 'D');
 				if (st[0]) {
 					ch = L' ';
-					wselectopt(L"Vahvista uudelleenlähetyspyyntö (K/E)", L"KE", &ch);
+					wselectopt(L"Vahvista uudelleenl\x00E4hetyspyynt\x00F6 (K/E)", L"KE", &ch);
 					if (ch != L'K')
 						st[0] = 0;
 				}
 				break;
 			case L'0':
 				ch = L' ';
-				wselectopt(L"Haluatko varmasti tyhjentää aseman muistin (K/E)", L"KE", &ch);
+				wselectopt(L"Haluatko varmasti tyhjent\x00E4\x00E4 aseman muistin (K/E)", L"KE", &ch);
 				if (ch == L'K') {
 					sprintf(st, "/CL\r\n/ST\r\n");
 				}
@@ -2899,7 +3362,7 @@ void aseta_mtr(void)
 	if (nch < MTR_ST_LEN || vastaus.r13st.alku != 0xffffffffL ||
 		vastaus.r13st.msglen != MTR_ST_LEN - 4 || vastaus.r13st.tunnus != 'S' ||
 		r_tarksum(vastaus.bytes, MTR_ST_LEN - 2, vastaus.r13st.chksum2, 0)) {
-		writeerror_w(L"MTR:n tilatietojen lukeminen epäonnistui", 0);
+		writeerror_w(L"MTR:n tilatietojen lukeminen ep\x00E4onnistui", 0);
 		clearframe63();
 		in_aseta_mtr = 0;
 		return;
@@ -2921,7 +3384,7 @@ void aseta_mtr(void)
 		vidspwmsg(8, 1, 7, 0, L"Laitteessa ei tietoja");
 	else {
 		vidspwmsg(8, 1, 7, 0, L"Laitteen muistissa olevat istunnot");
-		vidspwmsg(9, 1, 7, 0, L"Istunto   aloituspvm ja -aika  vanhin nro  uusin nro  lukumäärä");
+		vidspwmsg(9, 1, 7, 0, L"Istunto   aloituspvm ja -aika  vanhin nro  uusin nro  lukum\x00E4\x00E4r\x00E4");
 		ed_alku = vastaus.r13st.pkgno + 1;
 		for (i = 0; i < 8; i++) {
 			if (i == 0) wcscpy(ist, L"viimeisin");
@@ -2956,7 +3419,7 @@ void aseta_mtr(void)
 				if (nch < r_msg_len[r_no] || vast1.r13.alku != 0xffffffffL ||
 					vast1.r13.msglen != r_msg_len[r_no] - 4 || vast1.r13.tunnus != 'M' ||
 					r_tarksum(vast1.bytes, r_msg_len[r_no] - 2, vast1.r13.chksum2, 0)) {
-					swprintf(msg, L"%s  Tilatietojen lukeminen epäonnistui", ist);
+					swprintf(msg, L"%s  Tilatietojen lukeminen ep\x00E4onnistui", ist);
 				}
 				else {
 					luku = ed_alku - vastaus.r13st.s_start[i];
@@ -2978,7 +3441,7 @@ void aseta_mtr(void)
 		vidspwmsg(ySize - 5, 1, 7, 0, msg);
 	}
 	ch = L' ';
-	wselectopt(L"L)ue sanomia, siirrä tietokoneen A)ika MTR:ään, sulje I)stunto, Esc : poistu",
+	wselectopt(L"L)ue sanomia, siirr\x00E4 tietokoneen A)ika MTR:\x00E4\x00E4n, sulje I)stunto, Esc : poistu",
 		L"LAIN\x1b", &ch);
 	switch (ch) {
 	case ESC:
@@ -3010,7 +3473,7 @@ void aseta_mtr(void)
 		if (ch == L'E')
 			break;
 		ch = L' ';
-		wselectopt(L"V)ahvista, että haluat tyhjentää MTR-laitteen muistin (V/E)",
+		wselectopt(L"V)ahvista, ett\x00E4 haluat tyhjent\x00E4\x00E4 MTR-laitteen muistin (V/E)",
 			L"VE", &ch);
 		if (ch == L'V') {
 			memcpy(san, L"/CL", 3);
@@ -3023,7 +3486,7 @@ void aseta_mtr(void)
 		if (ch == L'Y') {
 			mtr_yksi = 1;
 			lue_rno = r_no;
-			writeerror_w(L"Pyydä seuraava tieto aina näppäimellä L'N'", 0);
+			writeerror_w(L"Pyyd\x00E4 seuraava tieto aina n\x00E4pp\x00E4imell\x00E4 L'N'", 0);
 		}
 		else
 			mtr_yksi = 0;
@@ -3052,7 +3515,7 @@ void aseta_mtr(void)
 			break;
 		case L'S':
 			clrln(ySize - 3);
-			vidspwmsg(ySize - 3, 0, 7, 0, L"Ensimmäinen           viimeinen");
+			vidspwmsg(ySize - 3, 0, 7, 0, L"Ensimm\x00E4inen           viimeinen");
 			pkg_alku[r_no] = 0;
 			inputlongw((INT32 *)&pkg_alku[r_no], 4, 13, ySize - 3, L"\r", &ch);
 			pkg_loppu[r_no] = 0;
@@ -3084,7 +3547,7 @@ void aseta_s4(void)
 
 	if (regnly[0] == LID_RTR2) {
 		clrln(ySize - 3);
-		vidspwmsg(ySize - 3, 0, 7, 0, L"Uudelleen lähetettävien aikojen luku (9999 = kaikki)");
+		vidspwmsg(ySize - 3, 0, 7, 0, L"Uudelleen l\x00E4hetett\x00E4vien aikojen luku (9999 = kaikki)");
 		ens = 0;
 		INPUTINTW(&ens, 4, 54, ySize - 3, L"\r\x1b", &ch);
 		if (ch == L'\r' && ens > 0) {
@@ -3102,12 +3565,12 @@ void aseta_s4(void)
 				ens -= viim;
 			}
 			if (i == 20)
-				writeerror_w(L"RTR-kello ei vahvistanut pyynnön hyväksymistä", 0);
+				writeerror_w(L"RTR-kello ei vahvistanut pyynn\x00F6n hyv\x00E4ksymist\x00E4", 0);
 		}
 	}
 	if (regnly[0] == LID_ALGE4) {
 		san[0] = 0;
-		wselectopt(L"T)yhjennys, U)udelleenlähetys, V)iive  Esc : Peruuta", L"TUV\x1b",
+		wselectopt(L"T)yhjennys, U)udelleenl\x00E4hetys, V)iive  Esc : Peruuta", L"TUV\x1b",
 			&ch);
 		switch (ch) {
 		case L'T':
@@ -3136,7 +3599,7 @@ void aseta_s4(void)
 			break;
 		case L'V':
 			clrln(ySize - 3);
-			vidspwmsg(ySize - 3, 0, 7, 0, L"Toistoviive sekunnin kymmenyksinä");
+			vidspwmsg(ySize - 3, 0, 7, 0, L"Toistoviive sekunnin kymmenyksin\x00E4");
 			viim = 0;
 			INPUTINTW(&viim, 2, 34, ySize - 3, L"\r\x1b", &ch);
 			sprintf(san, "\x82%02d\r\x83%02d\r", viim, viim);

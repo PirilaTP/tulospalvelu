@@ -33,6 +33,7 @@
 #include "HkDeclare.h"
 #include "HkMuotoilu.h"
 #include "TpLaitteet.h"
+#include "SITulkinta.h"
 
 #ifndef MAXTUNNUS
 #define MAXTUNNUS  899
@@ -1277,6 +1278,7 @@ INT putem(emittp *em, INT32 ep, int inCrSe)
    {
    int retval = 0;
 
+   if (emitfile == EMITFILE_NOT_OPEN) return(1);
    if (ep >= 0 && ep <= emithead) {
 	  if (!inCrSe)
 		 EnterCriticalSection(&emit_CriticalSection);
@@ -2026,11 +2028,95 @@ INT haelukija(emittp *em)
    }
 
 
+// SportIdent card, finish unit in finish mode (maalilaji > 1): the finish field of the card is the
+// row 240 before the reader row (siEmitLeimat) and carries no code of the finish control.
+// If there is no punch of the finish control on the card, tarkista reads row 240 as a punch
+// of the finish control (the first code of its unit in kuvio), in a copy of the card.
+// Returns 1 and the row and the code, or 0 (nothing to do).
+static int maaliKenttaKoodi(emittp *em, ratatp *rt, INT lukija, INT *rivi, unsigned char *koodi)
+   {
+   INT i, l, last;
+
+   if (!ON_SPORTIDENT_EM(em) || rt->maalilaji <= 1 || rt->rastiluku < 1)
+	  return(0);
+   l = siMaaliKentta((unsigned char *) em->ctrlcode, em->ctrltime, MAXNLEIMA, lukija, MAXNLEIMA);
+   if (l < 0)
+	  return(0);
+   last = rt->rastiluku - 1;
+   for (i = 0; i < MAXNLEIMA; i++)
+	  if (em->ctrlcode[i] && em->ctrlcode[i] != 240 &&
+		 oikeakoodi(rt, last, (unsigned char) em->ctrlcode[i], 0))
+		 return(0);
+   for (i = 0; i < nkuvio; i++) {
+	  if (kuvio[i].rasti > rt->rastikoodi[last])
+		 break;
+	  if (kuvio[i].rasti == rt->rastikoodi[last] && kuvio[i].koodi > 2 && kuvio[i].koodi < 256) {
+		 *rivi = (lukija + l) % MAXNLEIMA;
+		 *koodi = (unsigned char) kuvio[i].koodi;
+		 return(1);
+		 }
+	  }
+   return(0);
+   }
+
+// The unit code of the finish control of the course (the first code of its unit in kuvio),
+// 0 if there is none.
+static INT maalirastinKoodi(ratatp *rt)
+   {
+   INT i, last;
+
+   if (!rt || rt->rastiluku < 1)
+	  return(0);
+   last = rt->rastiluku - 1;
+   for (i = 0; i < nkuvio; i++) {
+	  if (kuvio[i].rasti > rt->rastikoodi[last])
+		 break;
+	  if (kuvio[i].rasti == rt->rastikoodi[last] && kuvio[i].koodi > 2 && kuvio[i].koodi < 256)
+		 return(kuvio[i].koodi);
+	  }
+   return(0);
+   }
+
+// View of a SportIdent card: the finish field of the card (row 240) that is read as the finish
+// control of the course is shown with the code of that control as the course data (radat1.xml)
+// has it, not with 240. koodi = the code of the row, tulk = its interpretation of tarkista.
+// Returns the code to show, or 0 (show koodi).
+INT emitNaytaKoodi(emittp *em, ratatp *rt, INT koodi, INT tulk)
+   {
+   if (koodi != 240 || !em || !rt || !ON_SPORTIDENT_EM(em) || rt->maalilaji <= 1 ||
+	  tulk != rt->rastiluku)
+	  return(0);
+   return(maalirastinKoodi(rt));
+   }
+
+// A SportIdent card of a known competitor: the finish field (row 240) is stored as a punch of the
+// finish control of the course, with the code of its unit in the course data, when the card has
+// no punch of that control (maalilaji > 1). Returns 1 if the row was changed.
+INT emitMaaliKoodiRadalle(emittp *em, ratatp *rt)
+   {
+   INT lk, rivi;
+   unsigned char koodi;
+
+   if (!em || !rt)
+	  return(0);
+   lk = haelukija(em);
+   if (lk < 0 || lk > MAXNLEIMA-1)
+	  return(0);
+   if (!maaliKenttaKoodi(em, rt, lk, &rivi, &koodi))
+	  return(0);
+   em->ctrlcode[rivi] = koodi;
+   return(1);
+   }
+
 INT tarkista(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1)
    {
    ratatp *rt = 0;
-   INT i, j, k, m, kk = 999, kk2, oikeat[MAXNRASTI], nollattu = 0, vapaajarj = 0, lukija;
+   // oikeat[rastiluku] is the reader row: rastiluku can be MAXNRASTI (H-184)
+   INT i, j, k, m, kk = 999, kk2, oikeat[MAXNRASTI+1], nollattu = 0, vapaajarj = 0, lukija;
    kilptietue kilp;
+   emittp emv;
+   INT mrivi;
+   unsigned char mkoodi;
 
    if (!haku) {
 	  if (tulkinta) memset(tulkinta, 0, MAXNLEIMA*sizeof(INT));
@@ -2068,6 +2154,13 @@ INT tarkista(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1)
    if (lukija < 0)
 		return(-1);
    j = lukija;
+
+   // SportIdent finish field as a punch of the finish control (a copy of the card)
+   if (maaliKenttaKoodi(em, rt, lukija, &mrivi, &mkoodi)) {
+	  emv = *em;
+	  emv.ctrlcode[mrivi] = (char) mkoodi;
+	  em = &emv;
+	  }
 
    memset(oikeat, 0, sizeof(oikeat));
 
@@ -2161,7 +2254,9 @@ INT tarkista(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1)
 				}
 			do {
 				j = (j+MAXNLEIMA-1)%MAXNLEIMA;
-				if (i > 0 && i < rt->rastiluku-1 && !em->ctrltime[j])
+				// SportIdent (ON_SPORTIDENT_EM(em)) has no physical reset device,
+				// so the clock cannot be reset and a reset is not interpreted.
+				if (!ON_SPORTIDENT_EM(em) && i > 0 && i < rt->rastiluku-1 && !em->ctrltime[j])
 				nollattu = 1;
 				} while (!em->ctrlcode[j] && j != (lukija+1)%MAXNLEIMA);
 			}
@@ -2176,6 +2271,32 @@ INT tarkista(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1)
 	  // i:n arvoa pienennetään, jos kyseessä lukijalaite, jonka koodi
 	  // löytyy radan viimeiseltä ilmoitetulta rastilta eli kun lukija
       // sisältyy rataan
+
+	  // SportIdent: if a control of the course (also the finish control) is punched
+	  // several times in a row, the first of them is taken as the punch of the control and
+	  // the later ones are marked extra (negative interpretation). Not merged if
+	  // the previous control of the course accepts the same code (the same control twice
+	  // in a row on the course) - then the earlier punch belongs to that control.
+	  // Unchanged for EMIT cards.
+	  if (ON_SPORTIDENT_EM(em) && !vapaajarj && i < rt->rastiluku &&
+		 (i == 0 || oikeakoodi(rt, i-1, em->ctrlcode[j], 0) != 1)) {
+		 // Back to the start of the repeats: siToistoAlkuun (SITulkinta.cpp, unit tested).
+		 // The skipped (later) punches are marked extra as before.
+		 int ohit[MAXNLEIMA], nohit, h;
+		 j = siToistoAlkuun((unsigned char *) em->ctrlcode, MAXNLEIMA, j, lukija, ohit, &nohit);
+		 k = (j+MAXNLEIMA-1)%MAXNLEIMA;
+		 if (tulkinta) {
+			for (h = 0; h < nohit; h++) {
+			   tulkinta[ohit[h]] = -(i+1);
+			   // Same counting as the existing code above in this file: start at i-1 and
+			   // control codes 10000-10001 (the relay version in VEmit.cpp uses i and
+			   // 10000-10002, as its own existing code does).
+			   for (m = i-1; m >= 0; m--)
+				  if (rt->rastikoodi[m] > 9999 && rt->rastikoodi[m] < 10002)
+					 tulkinta[ohit[h]]++;
+			   }
+			}
+		 }
 
       if (i == rt->rastiluku && oikeakoodi(rt, i-1, em->ctrlcode[j], 0)) i--;
 
@@ -2223,7 +2344,9 @@ INT tarkista(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1)
    
       do {
          j = (j+MAXNLEIMA-1)%MAXNLEIMA;
-		 if (i > 0 && (j != lukija && !em->ctrltime[j] && i < rt->rastiluku-1 &&
+		 // SportIdent (ON_SPORTIDENT_EM(em)) has no physical reset device,
+		 // so the clock cannot be reset and a reset is not interpreted.
+		 if (!ON_SPORTIDENT_EM(em) && i > 0 && (j != lukija && !em->ctrltime[j] && i < rt->rastiluku-1 &&
 			(i > 1 || (em->ctrlcode[j] && rt->ennakko >= 0))) &&
 				(!vapaajarj || !oikeat[1]))
 			nollattu = 1;
@@ -3134,6 +3257,9 @@ INT32 haeennakko(emittp *em, kilptietue *kilp)
 		return(rt->ennakko);
    if ((lkja = haelukija(em)) < 0)
 		return(0);
+   // SportIdent: the reader row is in whole seconds, em->time in tenths (see siEnnakko).
+   if (ON_SPORTIDENT_EM(em))
+	  return(siEnnakko(kilp->pv[k_pv].tlahto, em->time, em->ctrltime[lkja]));
    enn = (kilp->pv[k_pv].tlahto - KSEK*em->time)/SEK + em->ctrltime[lkja];
    enn = (enn + 51L*3600L) % (24L*3600L) - 3*3600L;
    if (enn > 12L*3600L) enn = 0;
@@ -3576,7 +3702,7 @@ void lisaaika(kilptietue *kilp, int d)
 static void emituudelleen(void)
    {
    INT  eptr, d, emitptr0;
-   wchar_t ch, line[16];
+   wchar_t ch, line[80];   // was 16: "Original code ..., code now ..." is about 45 characters
    emittp em;
    kilptietue kilp;
 
@@ -3620,6 +3746,7 @@ INT32 e_maaliaika(emittp *em, kilptietue *kilp, INT32 *tlahto)
    ratatp *rt = 0;
    INT32 tm = TMAALI0;
    INT k, l, lk;
+   int l240 = -1;
 
    lk = haelukija(em);
    if (lk < 0 || lk > MAXNLEIMA-1)
@@ -3651,7 +3778,22 @@ INT32 e_maaliaika(emittp *em, kilptietue *kilp, INT32 *tlahto)
 			if (oikeakoodi(rt, rt->rastiluku-1, em->ctrlcode[(lk+l)%MAXNLEIMA], 0))
                break;
             }
-         if (l >= rt->rastiluku-2) {
+         // SportIdent, finish unit in finish mode: no punch of the finish control, the finish
+         // time is the finish field of the card (row 240). Only if the course has a finish
+         // control with a finish unit (maalilaji > 1).
+         if (l < rt->rastiluku-2 && ON_SPORTIDENT_EM(em) && rt->maalilaji > 1) {
+			l240 = siMaaliKentta((unsigned char *) em->ctrlcode, em->ctrltime, MAXNLEIMA, lk, k);
+			if (l240 >= 0)
+			   l = l240;
+			}
+         if (l >= rt->rastiluku-2 || l240 >= 0) {
+			// SportIdent: of consecutive punches of the finish control the first is used
+			// (see tarkista). Unchanged for EMIT cards.
+			// siMaaliToistoAlkuun: SITulkinta.cpp, unit tested. In repeats the
+			// code is the same, so the course check is done once.
+			if (l240 < 0 && ON_SPORTIDENT_EM(em) && (rt->rastiluku < 2 ||
+				oikeakoodi(rt, rt->rastiluku-2, em->ctrlcode[(lk+l)%MAXNLEIMA], 0) != 1))
+			   l = siMaaliToistoAlkuun((unsigned char *) em->ctrlcode, MAXNLEIMA, lk, l);
             if (tlahto && rt->ennakko >= 0) {
                tm = -SEK*rt->ennakko;
                if (*tlahto != TMAALI0)
@@ -5474,6 +5616,10 @@ static void va_sijat(emitvaclass *emptr, INT k, INT n)
 				else
 					edtls = 0;
 				}
+			 // A leg whose later control was punched first has no leg time and no
+			 // rank; as an unsigned difference it would sort first.
+			 if (ii && (INT32)edtls < 0)
+			 	edtls = 0;
 			 if (edtls) {
 				rs[i].tls = edtls;
 				i++;

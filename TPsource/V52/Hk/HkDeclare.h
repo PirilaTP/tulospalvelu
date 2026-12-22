@@ -159,7 +159,8 @@ void uusintaTCP(int cn);
 void yhteysasetukset(void);
 void uusintalahetys(void);
 void yhteydet(void);
-extern int httphaku(wchar_t *host, int port, wchar_t *page, int secure, char *buf, int buflen, int *haettu);
+// katkaistu (optional): 1 if the response did not fit into the buffer buf
+extern int httphaku(wchar_t *host, int port, wchar_t *page, int secure, char *buf, int buflen, int *haettu, int *katkaistu = NULL, int *tila = NULL);
 void lahetasulku(char *tn, INT kielto);
 void lahetaeralahto(int era, INT kielto);
 void lahetaMonitorille(int yhtlkm, int yhtavattu, int jonossa, int jonoja);
@@ -277,6 +278,8 @@ ratatp *haerata_sarja(int srj, int i_pv);
 int haeSeurVapaaBadge(int entbadge);
 
 INT32 e_maaliaika(emittp *em, kilptietue *kilp, INT32 *tlahto);
+INT emitNaytaKoodi(emittp *em, ratatp *rt, INT koodi, INT tulk);
+INT emitMaaliKoodiRadalle(emittp *em, ratatp *rt);
 void clrleimat(void);
 wchar_t outleimat(kilptietue *kilp, emittp *em, INT selaus, int loppuosa);
 INT naytatiedot(emittp *em, kilptietue *kilp, int loppuosa);
@@ -864,6 +867,7 @@ extern   INT *emitjarr[2];
 extern   INT emittime;
 extern   INT  ohitatoisto;
 extern   INT  siritreuna;
+extern   INT  srrkorttiaika;
 extern	 bool siritloki;
 extern	 bool siritsync;
 extern	 int sirithead, sirittail;
@@ -964,6 +968,11 @@ extern HTHREAD httphakuThread;
 #endif
 
 extern eThakuParamtp eTParam;
+
+#if defined(SPORTIDENT)
+extern siCenterParamTp siParam;
+void siCenterHaku(void);
+#endif
 extern sqlparamtp sqlparam;
 extern sqlparamtp sqlEparam;
 extern bool inkirjSQLThread;
