@@ -2210,3 +2210,20 @@ TEST_CASE("Oikeat kortit 2026-12-22: ylimaarainen, puuttuva, vaarassa jarjestyks
 			}
 		}
 }
+
+
+// ===========================================================================
+// Time limit of reading one card (SIAIKARAJA): siLukuRaja
+// ===========================================================================
+
+TEST_CASE("siLukuRaja: oletus 5 s, 1-60 s sellaisenaan, rajat 1 ja 60")
+{
+	CHECK(siLukuRaja(0) == 91L);                 // not set: the default 5 s (18.2 ticks/s)
+	CHECK(siLukuRaja(-3) == 91L);
+	CHECK(siLukuRaja(5) == 91L);
+	CHECK(siLukuRaja(1) == 18L);
+	CHECK(siLukuRaja(10) == 182L);
+	CHECK(siLukuRaja(60) == 1092L);
+	CHECK(siLukuRaja(61) == 1092L);              // at most 60 s
+	CHECK(siLukuRaja(1000) == 1092L);
+}

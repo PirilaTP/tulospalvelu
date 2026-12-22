@@ -2543,6 +2543,11 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 			siParam.sistartkoodi = _wtoi(fldn+13);
 			continue;
 			}
+		 // SIAIKARAJA=s: time limit of reading one SportIdent card in seconds (default 5, 1-60).
+		 if( !wmemcmpU(fldn, L"SIAIKARAJA=",11)) {
+			siParam.siaikaraja = _wtoi(fldn+11);
+			continue;
+			}
 #endif
 		 if( !wmemcmpU(fldn, L"MTR",3)) {
 			ny = NREGNLY-1;

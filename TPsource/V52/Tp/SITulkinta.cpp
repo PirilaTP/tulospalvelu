@@ -628,6 +628,15 @@ int siToistoAlkuun(const unsigned char *ctrlcode, int n, int j, int lukija,
 	return j;
 	}
 
+long siLukuRaja(int sekuntia)
+	{
+	if (sekuntia < 1)
+		sekuntia = 5;
+	if (sekuntia > 60)
+		sekuntia = 60;
+	return (sekuntia * 182L) / 10L;
+	}
+
 int siMaaliToistoAlkuun(const unsigned char *ctrlcode, int n, int lk, int l)
 	{
 	while (l > 1 && ctrlcode[(lk+l-1)%n] == ctrlcode[(lk+l)%n])

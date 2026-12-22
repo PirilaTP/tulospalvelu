@@ -222,6 +222,10 @@ int siToistoAlkuun(const unsigned char *ctrlcode, int n, int j, int lukija,
 // first of consecutive finish punches of the same code (not below 1).
 int siMaaliToistoAlkuun(const unsigned char *ctrlcode, int n, int lk, int l);
 
+// Time limit of reading one card (lue_SI of TpLaitteet.cpp) in biostime ticks (18.2 Hz) from the
+// setting SIAIKARAJA (seconds). Less than 1 (not set) = the default 5 s, more than 60 = 60 s.
+long siLukuRaja(int sekuntia);
+
 // e_maaliaika, SportIdent card with no punch of the finish control of the course: the finish
 // field of the card is the row with code 240 (siEmitLeimat), just before the row where
 // the search of e_maaliaika stopped. k = the stopping offset from lk (the reader row at

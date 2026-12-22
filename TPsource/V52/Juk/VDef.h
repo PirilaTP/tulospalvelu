@@ -1203,6 +1203,7 @@ typedef struct {
 	                      // via the existing maalirasti()/rastikoodi[] course
 	                      // convention instead, since it can differ per course.
 	wchar_t siuser[64];   // SIUSER: Center "user" parameter (optional, with or without SIGPRS)
+	int siaikaraja;       // SIAIKARAJA: time limit of reading one SportIdent card, seconds (0 = default 5)
 } siCenterParamTp;
 #endif
 

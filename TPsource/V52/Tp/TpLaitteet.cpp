@@ -1949,7 +1949,7 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 					// no beep, so the card has to be read again.
 					while ((SIkv = siTarkistaKehykset(SIraw, SIrawn, &SIpuute)) == SIKEHYS_KESKEN &&
 						SIrawn < (int) sizeof(SIraw) &&
-						(biostime(0,0) + DAYTICKS - SIt) % DAYTICKS <= 90) {
+						(biostime(0,0) + DAYTICKS - SIt) % DAYTICKS <= siLukuRaja(siParam.siaikaraja)) {
 						nq = 0;
 						if (!read_ch_x(cn, &chin, &nq)) {
 							bytecount = (bytecount + 1) % bytecountmax;
@@ -1998,7 +1998,7 @@ static int lue_SI(int r_no, int cn, san_type *vastaus, int *nmsg,
 					}
 				break;
 				}
-			if ((biostime(0,0) + DAYTICKS - SIt) % DAYTICKS > 90) {
+			if ((biostime(0,0) + DAYTICKS - SIt) % DAYTICKS > siLukuRaja(siParam.siaikaraja)) {
 				if (loki) {
 					char line[80];
 					sprintf(line, "SI luenta keskeytyi (aikaraja): saatu %d / %d tavua, SItype %d",
