@@ -741,6 +741,22 @@
       "kind": "control",
       "expected": "PASS: three real cards (SI5, SI6-EXT, SI8) with an extra punch of the control 240 after the finish punch: tarkista, e_maaliaika and the reader row are as for the same card without it, also with a finish field",
       "timeout": 30
+    },
+    {
+      "id": "si-real-cards-20261222c-hk",
+      "program": "TpCoreHk",
+      "test_case": "SI real cards 20261222C HK: a long course and the same length shifted by one control",
+      "kind": "control",
+      "expected": "PASS: six real cards with 30 to 53 punches; 47 punches are kept, the cards with more pass the course 31-76 and finish and fail the course 32-77 and finish; the finish time comes from the finish field except on the SI5 card with punches without a time",
+      "timeout": 30
+    },
+    {
+      "id": "si-real-cards-20261222c-relay",
+      "program": "TpCoreJuk",
+      "test_case": "SI real cards 20261222C relay: a long course and the same length shifted by one control",
+      "kind": "control",
+      "expected": "PASS: six real cards with 30 to 53 punches; 47 punches are kept, the cards with more pass the course 31-76 and finish and fail the course 32-77 and finish; the finish time comes from the finish field except on the SI5 card with punches without a time",
+      "timeout": 30
     }
   ]
 }

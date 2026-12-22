@@ -32,6 +32,7 @@
 #include "../fixtures/SiRealCards20261220.h"
 #include "../fixtures/SiRealCards20261222.h"
 #include "../fixtures/SiRealCards20261222B.h"
+#include "../fixtures/SiRealCards20261222C.h"
 
 // Defined in Juk/VCom.cpp / Tp/TpComY.cpp / Juk/VInit.cpp, not in headers.
 extern int class_len[];
@@ -566,5 +567,80 @@ TEST_CASE("SI real cards 20261222B relay: an extra punch of the control 240 chan
 		CHECK(tarkista(&f, &kilp, 0, 0, 0) == tarkista(&g, &kilp, 0, 0, 0));
 		CHECK(e_maaliaika(&f, &kilp, 0) == e_maaliaika(&g, &kilp, 0));
 		CHECK(haelukija(&f) == haelukija(&g) + 1);
+		}
+}
+
+// Real cards with many punches (Tests/fixtures/SiRealCards20261222C.h) on a long course: the controls 31..76
+// (53 once, the cards have it twice) and the finish control 100. Only 47 punches of a card are kept, so the
+// long cards pass this course and fail 32..77. Both courses have 47 entries: with
+// 48 (MAXNRASTI) the HK tarkista writes past its array oikeat[], a defect of the production code.
+// The SI5 card (36 punches) and the SI8 card (30) do not have all the controls. The SI5 card also gets no
+// finish time, see TulkSITest.cpp.
+static ekditp g_bigKuvio[64];
+
+static void siBigRata(int firstControl, kilptietue *kilp)
+{
+	int i, n = 0, nk = 0;
+
+	setupSiRata(4, 1, kilp);
+	for (i = firstControl; i <= firstControl+45; i++) {
+		g_rata.rastikoodi[n++] = i;
+		g_bigKuvio[nk].rasti = i; g_bigKuvio[nk++].koodi = i;
+		}
+	g_rata.rastikoodi[n++] = 900;
+	g_bigKuvio[nk].rasti = 900; g_bigKuvio[nk++].koodi = 100;
+	g_rata.rastiluku = n;
+	kuvio = g_bigKuvio;
+	nkuvio = nk;
+}
+
+static void siBigEmit(const SiBigCard20261222 *c, emittp *em)
+{
+	unsigned char buf[640], cc[50];
+	UINT16 ct[50];
+	SIResultTp result;
+	long lukuaika;
+	int i, lkja = 0, buflen;
+
+	memset(buf, c->type == 5 ? 0 : 0xEE, sizeof(buf));
+	memcpy(buf, c->raw, c->len);
+	buflen = (c->type == 5) ? (int) sizeof(SI5tp) : c->len;
+	tulkSI((char *) buf, &result, (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 1573040.0 / 86400.0 + 0.5),
+		c->type, buflen, 0);
+	result.lukija = (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 10L);
+	siEmitLeimat(&result, 0, cc, ct, 50, &lukuaika);
+	memset(em, 0, sizeof(*em));
+	em->package = EMITPKG_SPORTIDENT + 1;
+	em->badge = c->badge;
+	for (i = 0; i < 50; i++) {
+		em->ctrlcode[i] = cc[i];
+		em->ctrltime[i] = ct[i];
+		if (cc[i] == 250)
+			lkja = i;
+		}
+	REQUIRE(lkja > 0);
+	em->time = (INT32) (10L * (c->zero + ct[lkja]));
+}
+
+TEST_CASE("SI real cards 20261222C relay: a long course and the same length shifted by one control")
+{
+	int k;
+
+	for (k = 0; k < 6; k++) {
+		const SiBigCard20261222 *c = &siBigCards20261222[k];
+		int allControls = c->n > 47;
+		emittp em;
+		kilptietue kilp;
+
+		INFO("badge " << c->badge);
+		siBigEmit(c, &em);
+		siBigRata(31, &kilp);                      // 31..76 and the finish
+		CHECK((tarkista(&em, &kilp, 0, 0, 0) == 0) == (allControls != 0));
+		if (c->type != 5)
+			CHECK(e_maaliaika(&em, &kilp, 0) == (INT32) ((SEK*c->finish + 36*TUNTI) % (24*TUNTI) - 12*TUNTI));
+		else
+			CHECK(e_maaliaika(&em, &kilp, 0) == TMAALI0);
+		siBigRata(32, &kilp);                      // 32..77: 77 is not among the kept punches
+		CHECK(tarkista(&em, &kilp, 0, 0, 0) != 0);
 		}
 }

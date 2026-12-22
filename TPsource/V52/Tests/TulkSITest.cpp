@@ -41,6 +41,7 @@
 #include "fixtures/SiRealCards20261220.h"
 #include "fixtures/SiRealCards20261222.h"
 #include "fixtures/SiRealCards20261222B.h"
+#include "fixtures/SiRealCards20261222C.h"
 
 // Read moment in BIOS ticks like SIt of lue_SI (biostime, DAYTICKS = 1573040
 // ticks/day). SI5 needs the read moment to infer morning/afternoon
@@ -2285,4 +2286,78 @@ TEST_CASE("siSamaLeimalista: yksikin eri koodi tai pituus erottaa luvut")
 	b[3] = 250; b[4] = 240;
 	CHECK(!siSamaLeimalista(a, b, 6));
 	CHECK(siSamaLeimalista(a, b, 4));                      // only the first 4 rows are compared
+}
+
+// ===========================================================================
+// Real cards with many punches (fixtures/SiRealCards20261222C.h).
+
+static void siBigTulkinta(const SiBigCard20261222 *c, SIResultTp *result)
+{
+	unsigned char buf[640];
+	int buflen;
+
+	memset(buf, c->type == 5 ? 0 : 0xEE, sizeof(buf));
+	memcpy(buf, c->raw, c->len);
+	buflen = (c->type == 5) ? (int) sizeof(SI5tp) : c->len;
+	tulkSI((char *) buf, result, siTics(c->readH, c->readM, c->readS), c->type, buflen, 0);
+}
+
+TEST_CASE("tulkSI real cards 20261222C: every punch code and time and the finish field are decoded")
+{
+	int k, i;
+
+	for (k = 0; k < 6; k++) {
+		const SiBigCard20261222 *c = &siBigCards20261222[k];
+		SIResultTp result;
+
+		INFO("badge " << c->badge);
+		siBigTulkinta(c, &result);
+		CHECK(result.badge == c->badge);
+		CHECK(result.finish == c->finish);
+		for (i = 0; i < c->n; i++) {
+			INFO("punch " << i+1);
+			CHECK((int) (unsigned char) result.cc[i+1] == c->codes[i]);
+			CHECK((long) result.ct[i+1] == c->times[i]);
+			}
+		CHECK((int) (unsigned char) result.cc[c->n+1] == 0);
+		}
+}
+
+// With 50 places (MAXNLEIMA) row 0 is empty and siEmitLeimat keeps at most 47 punches; the finish
+// field (row 240) and the reader row (250) follow them. An SI5 card with more than 30 punches has
+// punches without a time: the finish field then looks earlier than the last punch and is left out
+// (this records the current behaviour, which is likely a defect).
+TEST_CASE("siEmitLeimat real cards 20261222C: at most 47 punches are kept before finish and reader rows")
+{
+	int k, i;
+
+	for (k = 0; k < 6; k++) {
+		const SiBigCard20261222 *c = &siBigCards20261222[k];
+		SIResultTp result;
+		unsigned char cc[50];
+		UINT16 ct[50];
+		long lukuaika;
+		int stored = c->n < 47 ? c->n : 47;
+		int row = stored + 1;
+
+		INFO("badge " << c->badge);
+		siBigTulkinta(c, &result);
+		result.lukija = (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 10L);
+		siEmitLeimat(&result, 0, cc, ct, 50, &lukuaika);
+		CHECK((int) cc[0] == 0);
+		for (i = 0; i < stored; i++) {
+			INFO("punch " << i+1);
+			CHECK((int) cc[i+1] == c->codes[i]);
+			if (c->times[i])
+				CHECK((long) ct[i+1] == c->times[i] - c->zero);
+			}
+		if (c->type != 5) {
+			CHECK((int) cc[row] == 240);
+			CHECK((long) ct[row] == c->finish - c->zero);
+			row++;
+			}
+		CHECK((int) cc[row] == 250);
+		for (i = row+1; i < 50; i++)
+			CHECK((int) cc[i] == 0);
+		}
 }
