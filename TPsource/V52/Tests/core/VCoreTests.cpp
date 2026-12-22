@@ -30,6 +30,7 @@
 #include "sitypes.h"
 #include "SITulkinta.h"
 #include "../fixtures/SiRealCards20261220.h"
+#include "../fixtures/SiRealCards20261222.h"
 
 // Defined in Juk/VCom.cpp / Tp/TpComY.cpp / Juk/VInit.cpp, not in headers.
 extern int class_len[];
@@ -452,4 +453,54 @@ TEST_CASE("SI finish field relay: the finish field is stored as the finish contr
 	siCard579671(&em, 1, 1);
 	CHECK(emitMaaliKoodiRadalle(&em, &g_rata) == 0);
 	CHECK((int) em.ctrlcode[4] == 240);
+}
+
+// Six real cards of 2026-12-22 (SI Config log, raw bytes in Tests/fixtures/SiRealCards20261222.h):
+// the course H21E is 32, 33 and 100; the cards have an extra control 31, a missing 32, 33 and 32 in
+// the wrong order or 32 twice, and the finish station in control mode (the punch 100). tarkista
+// gives 0 only when all controls are found in the order of the course (extra punches are allowed).
+static void siErrEmit(const SiErrCard20261222 *c, emittp *em)
+{
+	unsigned char buf[640], cc[50];
+	UINT16 ct[50];
+	SIResultTp result;
+	long lukuaika;
+	int i, lkja = 0, buflen;
+
+	memset(buf, c->type == 5 ? 0 : 0xEE, sizeof(buf));
+	memcpy(buf, c->raw, c->len);
+	buflen = (c->type == 5) ? (int) sizeof(SI5tp) : c->len;
+	tulkSI((char *) buf, &result, (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 1573040.0 / 86400.0 + 0.5),
+		c->type, buflen, 0);
+	REQUIRE(result.check == c->zero);
+	result.lukija = (INT32) ((c->readH*3600L + c->readM*60L + c->readS) * 10L);
+	siEmitLeimat(&result, 0, cc, ct, 50, &lukuaika);
+	memset(em, 0, sizeof(*em));
+	em->package = EMITPKG_SPORTIDENT + 1;
+	em->badge = c->badge;
+	for (i = 0; i < 50; i++) {
+		em->ctrlcode[i] = cc[i];
+		em->ctrltime[i] = ct[i];
+		if (cc[i] == 250)
+			lkja = i;
+		}
+	REQUIRE(lkja > 0);
+	em->time = (INT32) (10L * (c->zero + ct[lkja]));
+}
+
+TEST_CASE("SI real cards 20261222 relay: extra missing and wrong order controls of six cards")
+{
+	int k;
+
+	for (k = 0; k < 6; k++) {
+		const SiErrCard20261222 *c = &siErrCards20261222[k];
+		emittp em;
+		kilptietue kilp;
+
+		INFO("badge " << c->badge);
+		setupSiRata(4, 1, &kilp);
+		siErrEmit(c, &em);
+		CHECK(tarkista(&em, &kilp, 0, 0, 0) == c->tarkista);
+		CHECK(e_maaliaika(&em, &kilp, 0) == (INT32) ((SEK*c->time[c->n-1] + 36*TUNTI) % (24*TUNTI) - 12*TUNTI));
+		}
 }

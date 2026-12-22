@@ -39,6 +39,7 @@
 #include "SITulkinta.h"
 #include "doctest.h"
 #include "fixtures/SiRealCards20261220.h"
+#include "fixtures/SiRealCards20261222.h"
 
 // Read moment in BIOS ticks like SIt of lue_SI (biostime, DAYTICKS = 1573040
 // ticks/day). SI5 needs the read moment to infer morning/afternoon
@@ -2161,6 +2162,51 @@ TEST_CASE("Oikeat kortit 2026-12-20: lahto 31, rastit 32 ja 33, maali 100 - kent
 			CHECK((int) cc[3] == 240); CHECK((long) ct[3] == c->finish - c->start);
 			CHECK((int) cc[4] == 250); CHECK((long) ct[4] > (long) ct[3]);
 			CHECK(cc[5] == 0);
+			}
+		}
+}
+
+
+// ===========================================================================
+// Real cards of 2026-12-22 (SI Config log 09:18): errors on the course 32, 33, 100 - an extra
+// control 31, a missing 32, 33 and 32 in the wrong order, 32 twice, the finish station in
+// control mode (code 100). No start punch and no finish field: the zero moment is the check punch.
+// ===========================================================================
+
+TEST_CASE("Oikeat kortit 2026-12-22: ylimaarainen, puuttuva, vaarassa jarjestyksessa - rivit nollahetkesta (tarkastusleima)")
+{
+	int k, i, t0;
+
+	for (t0 = 0; t0 <= 12; t0 += 12) {
+		for (k = 0; k < 6; k++) {
+			const SiErrCard20261222 *c = &siErrCards20261222[k];
+			unsigned char buf[640], cc[50];
+			UINT16 ct[50];
+			SIResultTp result;
+			long lukuaika;
+			int buflen;
+
+			INFO("badge " << c->badge << " t0 " << t0);
+			memset(buf, c->type == 5 ? 0 : 0xEE, 640);
+			memcpy(buf, c->raw, c->len);
+			buflen = (c->type == 5) ? (int) sizeof(SI5tp) : c->len;
+			tulkSI((char *) buf, &result, siTics(c->readH, c->readM, c->readS), c->type, buflen, t0);
+			CHECK(result.badge == c->badge);
+			CHECK(result.start == TMAALI0);
+			CHECK(result.finish == TMAALI0);
+			CHECK(result.check == c->zero);
+			for (i = 0; i < c->n; i++) {
+				CHECK((int) (unsigned char) result.cc[i+1] == c->code[i]);
+				CHECK(result.ct[i+1] == c->time[i]);
+				}
+			CHECK((int) (unsigned char) result.cc[c->n+1] == 0);
+
+			siEmitLeimat(&result, t0, cc, ct, 50, &lukuaika);
+			for (i = 0; i < c->n; i++) {
+				CHECK((int) cc[i+1] == c->code[i]);
+				CHECK((long) ct[i+1] == c->time[i] - c->zero);
+				}
+			CHECK((int) cc[c->n+1] == 250);              // no finish row 240
 			}
 		}
 }
