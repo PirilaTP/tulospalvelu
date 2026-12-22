@@ -198,6 +198,7 @@
 | [H-181](#h-181) | SportIdent-kortin leima tasan kello 00:00:00 luettiin väärin | korjattu | P4 | matala-keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-182](#h-182) | Puolenyön jälkeinen leima näkyi 12 tuntia väärin SportIdent EXT -kortilla | korjattu | P3 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-183](#h-183) | SportIdent-väliajat tulivat sekunnin liian suurina HkKisaWinissä ja HkMaalissa | korjattu | P4 | matala-keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-184](#h-184) | Enimmäiskokoinen rata voi sekoittaa leimantarkastuksen muistia tai kaataa ohjelman | korjattu | P3 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [T-001](#t-001) | Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot | avoin | - | keskitaso | - |
 | [T-002](#t-002) | Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen | avoin | - | keskitaso | - |
 | [T-003](#t-003) | Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä | avoin | - | keskitaso | - |
@@ -315,9 +316,9 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 
 ### Lähderevisio
 
-- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `248adf9`, `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `5358094`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` b9665aef05e8; `riskiarvio.csv` cd61b6c36754; `tekninen-velka.csv` e17e5d801892; `vaikutukset.csv` defc67329faf; `korjauskokonaisuudet.csv` ca7b2ae8fbf5.
+- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `248adf9`, `4b48749`, `7061e62`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `7061e62`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` f75115a154a2; `riskiarvio.csv` 4a8300feedfc; `tekninen-velka.csv` e17e5d801892; `vaikutukset.csv` a3574c72597b; `korjauskokonaisuudet.csv` cd4fd797ee5e.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -8023,7 +8024,7 @@ Päätöstä odottavat osat: vaihtoehto, jossa liian suuri kokoonpano hylätää
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkDef.h:45-58`, `:98-103`; `Hk/HkDat.cpp:176-177`, `:565`, `:583`, `:629`, `:1433`; `cbHk/UnitExport.cpp:464`; `Hk/HkSrj.cpp:156`; `VS/Hk/HkMaali/HkMaali.vcxproj`; `RADStudio10/HkKisaWin.cbproj:8` |
 
-Rekisteririvien tiiviste nyt: `74cbb60f200a`.
+Rekisteririvien tiiviste nyt: `d668367e31e2`.
 
 
 ---
@@ -8158,7 +8159,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-11 (Tietueen kokorajat), toinen pull requ
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Juk/VXml.cpp:442-445`, `:482`; `Juk/vdat.cpp:145`, `:153`, `:181`; `Juk/vSarjat.cpp:60-70`; `Juk/VInit.cpp:2661-2662`; `ViestiWin/UnitKilpMaaritys.cpp:271-276`; C-5: `ViestiWin/UnitSarja.cpp:100`, `:216-249`, `:576`; `Juk/vSarjat.cpp:184-190` |
 
-Rekisteririvien tiiviste nyt: `d36544ac16bf`.
+Rekisteririvien tiiviste nyt: `eb385f8eed62`.
 
 
 ---
@@ -8854,7 +8855,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-11 (Tietueen kokorajat), kolmas pull requ
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Juk/vdat.cpp:91-101`, `:950-951`; `Juk/VDef.h:694`, `:732`; `ViestiWin/UnitExport.cpp:481` |
 
-Rekisteririvien tiiviste nyt: `62987ec5044b`.
+Rekisteririvien tiiviste nyt: `db777de52646`.
 
 
 ---
@@ -33392,6 +33393,133 @@ Korjattu: uusi `siEnnakko` lisää lukijariviltä kadonneet kymmenykset takaisin
 | Lähdeviitteet (revisio 248adf9, polut `TPsource/V52/`-hakemistosta) | `Tp/SITulkinta.cpp:587-605`; `Hk/HkEmit.cpp:3169-3171`; `Tp/SITulkinta.h:207`; `Tests/TulkSITest.cpp:764-783` |
 
 Rekisteririvien tiiviste nyt: `793ed3a0f853`.
+
+
+---
+
+<a id="h-184"></a>
+
+## H-184 – Enimmäiskokoinen rata voi sekoittaa leimantarkastuksen muistia tai kaataa ohjelman
+
+> **H-184** · tila: **korjattu** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin, ViestiWin, HkMaali, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
+> Korjauskokonaisuus: KK-C13-11 Tietueen kokorajat (aalto 1).
+
+### 1. Lyhyesti
+
+Kun radalla on suurin sallittu määrä kohtia (henkilökilpailussa 48, viestissä 50, maali mukaan luettuna), leimantarkastus
+kirjoittaa yhden paikan yli oman muistialueensa. Vahvistettu: MSVC:llä käännetty testiohjelma kaatui. Mahdollinen:
+toimitetuissa ohjelmissa viereinen muistipaikka muuttuu huomaamatta.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Ohjelma vertaa kortin leimoja radan rasteihin ja merkitsee muistiin, mitkä radan kohdat on löydetty. Radan viimeisen
+kohdan jälkeen käsitellään vielä lukijarivi.
+
+### 3. Mikä menee vikaan
+
+Muistiin oli varattu yksi paikka jokaiselle radan kohdalle, mutta ei lukijariville. Täydellä radalla lukijarivin
+merkintä kirjoitettiin varatun alueen ulkopuolelle.
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+HkKisaWin, HkMaali, ViestiWin ja ViestiMaali, kun kortti tarkastetaan radalla, jossa on täsmälleen enimmäismäärä
+kohtia. Lyhyemmillä radoilla vikaa ei ole. Muuta asetusta tai virhettä ei tarvita.
+
+### 5. Mitä käyttäjä voi huomata
+
+Toimitetuissa ohjelmissa kaatumista ei ole havaittu: HkKisaWinissä ajettiin 48 kohdan rata kuudella kortilla ilman
+näkyvää kaatumista. Vika voi siksi jäädä kokonaan huomaamatta.
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Päätelty: taulukon ohi kirjoittaminen voi muuttaa viereistä pinomuuttujaa ja tarkastuksen tulosta; toimitetuissa ohjelmissa vaikutusta ei havaittu. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Mahdollinen | Päätelty: jos ylitys kaataa ohjelman, kortin luku keskeytyy; toimitetuissa ohjelmissa kaatumista ei nähty. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Mahdollinen | Päätelty: ylitys tapahtuu leimantarkastuksessa ja voi vaikuttaa sen tulokseen. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Ylitys on pinomuuttujassa; aineisto ei osoita tallennetun tiedon muuttuvan. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | **Vahvistettu** | MSVC-testirakennelma päättyi pinopuskurin ylitykseen (0xC0000409) 48 kohdan (HK) ja 50 kohdan (viesti) radalla. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Aineisto ei kuvaa lukkiutumista. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Mahdollinen | Päätelty: bcc32-ohjelmassa ylitys ei näy käyttäjälle; HkKisaWin ei kaatunut 48 kohdan radalla. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Vika koskee paikallista leimantarkastusta. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei vaikutusta (perusteltu) | Vika ei koske lukijalaitetta. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei vaikutusta (perusteltu) | Aineisto ei osoita vaikutusta tulosteisiin. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Ylityksen koko ja arvo tulevat tarkastuksen logiikasta, eivät ulkoisesta syötteestä. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | Ei vaikutusta (perusteltu) | Vaatii enimmäiskokoisen radan. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | **Vahvistettu** | Tapahtuu, kun radalla on enimmäismäärä kohtia (testi). |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Päätelty: ilman testiä tai muistityökalua ylitystä ei huomaa. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: pidä rata vähintään yhden kohdan enimmäismäärää lyhyempänä tai käytä korjattua versiota. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: päivitä ohjelma ja tarkista leimat uudelleen. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Vahvistettu vain testiohjelmassa: pinopuskurin ylitys ja ohjelman päättyminen. Mahdollista (päätelty): leimantarkastus
+antaa väärän tuloksen tai ohjelma kaatuu kortin luvussa.
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** ohjelman sulkeminen ja käynnistäminen uudelleen (päätelty).
+- **Normaalin toiminnan palauttaminen:** korjattu ohjelmaversio.
+- **Tietojen palauttaminen:** kortti voidaan lukea tai tarkastaa uudelleen (päätelty, ei ajettu).
+- **Uusiutuminen:** vanhassa ohjelmassa sama rata laukaisee vian jokaisessa tarkastuksessa.
+- **Muut työasemat:** koskee jokaista työasemaa, jossa leimat tarkastetaan vanhalla ohjelmalla.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaus (PR #45). Peruste: testit H-184-hk ja H-184-relay.
+- [Perusteltu, testaamaton suositus] Vanhassa ohjelmassa pidä rata vähintään yhden kohdan enimmäismäärää lyhyempänä.
+
+### 10. Tekninen juurisyy
+
+`tarkista` (`Hk/HkEmit.cpp` ja `Juk/VEmit.cpp`) käyttää taulukkoa `oikeat[]`, jota indeksoidaan myös arvolla
+`rt->rastiluku` (lukijarivi). Taulukon koko oli `MAXNRASTI`, ja ratatiedoston luku hyväksyy `rastiluku == MAXNRASTI`.
+Korjaus: koko `MAXNRASTI+1`. Juurisyy: yksittäinen vika.
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: ydintestit H-184-hk ja H-184-relay päättyivät korjaamattomalla koodilla pinopuskurin ylitykseen ja
+läpäisevät korjattuina (MSVC).
+(b) Käytännön seuraus: toimitetuissa bcc32-ohjelmissa seurausta ei ole osoitettu.
+
+### 12. Mitä ei vielä tiedetä
+
+Mitä viereistä muuttujaa ylitys koskee bcc32-käännöksessä, ei ole selvitetty. Muita ratataulukoita ei ole tässä
+yhteydessä tarkastettu kattavasti.
+
+### 13. Miten vika korjattiin
+
+Korjattu: `oikeat[]`-taulukkoon lisättiin yksi paikka molemmissa `tarkista`-funktioissa (PR #45).
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-184 |
+| Rekisterin kuvaus | Leimantarkastus `tarkista` kirjoitti taulukon `oikeat[MAXNRASTI]` yli, kun radalla oli MAXNRASTI kohtaa (HK 48, viesti 50, suurin määrä jonka ratatiedoston luku hyväksyy): lukijarivi käsitellään kohtana `rastiluku`, jolloin kirjoitettiin `oikeat[MAXNRASTI]` pinoon / `tarkista` wrote past `oikeat[MAXNRASTI]` when the course had MAXNRASTI entries (HK 48, relay 50, the most the course loader accepts): the reader row is handled as entry `rastiluku`, so `oikeat[MAXNRASTI]` on the stack was written |
+| Erä | ? |
+| Tila | korjattu (korjaus: PR #45: oikeat[MAXNRASTI+1] in both tarkista functions. Tests: H-184-hk and H-184-relay (crash on the unfixed code, pass when fixed).) |
+| Vakavuus (rekisteri) | keskitaso / medium |
+| Varmuus (rekisteri) | [todennettu] ydintestit H-184-hk ja H-184-relay päättyivät korjaamattomalla koodilla pinopuskurin ylitykseen (MSVC) ja läpäisevät korjattuina; HkKisaWinissä (bcc32) 48 kohdan radalla ei näkynyt kaatumista / core tests H-184-hk and H-184-relay ended in a stack buffer overrun on the unfixed code (MSVC) and pass when fixed; no crash was seen in HkKisaWin (bcc32) with a 48-entry course |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Prioriteetti | P3 |
+| Riskiarvio | vakavuus keskitaso; saavutettavuus asetus; todennus koe_tai_testikehys; tulokset mahdollinen; ajanotto mahdollinen; palautettavuus kasin; tietoturva ei |
+| Riskiarvion peruste | Found after the audit in PR #45: a core test with a course of 48 entries and real SportIdent cards ended in a stack buffer overrun. tarkista (HK and relay) indexes oikeat[rastiluku] for the reader row but the array had MAXNRASTI places. The effect in the bcc32 builds depends on the stack layout and was not observed. Priority P3: needs a course of exactly the maximum size (HK 48 entries incl. finish, relay 50), which is rare, but then every card check writes outside the array and the effect is silent in the delivered builds. |
+| Lähde (raportti) | PR #45, kuusi oikeaa korttia / six real cards |
+| Näytön laji | testiajo ja staattinen, lähdekoodi / test run and static, source |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin ViestiWin HkMaali ViestiMaali (peruste: tarkistettu) |
+| Korjauskokonaisuus | KK-C13-11 Tietueen kokorajat; vaihe 1, aalto 1; haara `korjaus/kk-c13-11-tietueen-kokorajat` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kokonaisuuden KK-C13-11 omistajan päätökset | OP-14 Kentän käyttötavat (tietopyyntö) (avoin) |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio 7061e62, polut `TPsource/V52/`-hakemistosta) | `Hk/HkEmit.cpp:2115`; `Juk/VEmit.cpp:2135`; `Tests/core/HkCoreTests.cpp`; `Tests/core/VCoreTests.cpp` |
+
+Rekisteririvien tiiviste nyt: `b2759f6bf207`.
 
 
 ---

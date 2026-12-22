@@ -572,18 +572,17 @@ TEST_CASE("SI real cards 20261222B relay: an extra punch of the control 240 chan
 
 // Real cards with many punches (Tests/fixtures/SiRealCards20261222C.h) on a long course: the controls 31..76
 // (53 once, the cards have it twice) and the finish control 100. Only 47 punches of a card are kept, so the
-// long cards pass this course and fail 32..77. Both courses have 47 entries: with
-// 48 (MAXNRASTI) the HK tarkista writes past its array oikeat[], a defect of the production code.
+// long cards pass this course and fail 32..77 (a course of MAXNRASTI entries: H-184 below).
 // The SI5 card (36 punches) and the SI8 card (30) do not have all the controls. The SI5 card also gets no
 // finish time, see TulkSITest.cpp.
 static ekditp g_bigKuvio[64];
 
-static void siBigRata(int firstControl, kilptietue *kilp)
+static void siBigRata(int firstControl, kilptietue *kilp, int controls = 46)
 {
 	int i, n = 0, nk = 0;
 
 	setupSiRata(4, 1, kilp);
-	for (i = firstControl; i <= firstControl+45; i++) {
+	for (i = firstControl; i < firstControl+controls; i++) {
 		g_rata.rastikoodi[n++] = i;
 		g_bigKuvio[nk].rasti = i; g_bigKuvio[nk++].koodi = i;
 		}
@@ -642,5 +641,24 @@ TEST_CASE("SI real cards 20261222C relay: a long course and the same length shif
 			CHECK(e_maaliaika(&em, &kilp, 0) == TMAALI0);
 		siBigRata(32, &kilp);                      // 32..77: 77 is not among the kept punches
 		CHECK(tarkista(&em, &kilp, 0, 0, 0) != 0);
+		}
+}
+
+// H-184: tarkista needs one place in oikeat[] after the last course entry (the reader row). A course of
+// MAXNRASTI entries, the most the course loader accepts, wrote past the array.
+TEST_CASE("H-184 relay: a course of MAXNRASTI entries stays inside oikeat")
+{
+	int k;
+
+	for (k = 0; k < 6; k++) {
+		const SiBigCard20261222 *c = &siBigCards20261222[k];
+		emittp em;
+		kilptietue kilp;
+
+		INFO("badge " << c->badge);
+		siBigEmit(c, &em);
+		siBigRata(31, &kilp, MAXNRASTI-1);                // and the finish: MAXNRASTI entries
+		REQUIRE(g_rata.rastiluku == MAXNRASTI);
+		CHECK(tarkista(&em, &kilp, 0, 0, 0) != 0);           // no card has all of these controls stored
 		}
 }

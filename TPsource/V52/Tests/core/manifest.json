@@ -757,6 +757,22 @@
       "kind": "control",
       "expected": "PASS: six real cards with 30 to 53 punches; 47 punches are kept, the cards with more pass the course 31-76 and finish and fail the course 32-77 and finish; the finish time comes from the finish field except on the SI5 card with punches without a time",
       "timeout": 30
+    },
+    {
+      "id": "H-184-hk",
+      "program": "TpCoreHk",
+      "test_case": "H-184 HK: a course of MAXNRASTI entries stays inside oikeat",
+      "kind": "control",
+      "expected": "PASS: tarkista handles a course of 48 entries with six real cards (the unfixed code ends in a stack buffer overrun)",
+      "timeout": 30
+    },
+    {
+      "id": "H-184-relay",
+      "program": "TpCoreJuk",
+      "test_case": "H-184 relay: a course of MAXNRASTI entries stays inside oikeat",
+      "kind": "control",
+      "expected": "PASS: tarkista handles a course of 50 entries with six real cards (the unfixed code ends in a stack buffer overrun)",
+      "timeout": 30
     }
   ]
 }

@@ -2111,7 +2111,8 @@ INT emitMaaliKoodiRadalle(emittp *em, ratatp *rt)
 INT tarkista(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1)
    {
    ratatp *rt = 0;
-   INT i, j, k, m, kk = 999, kk2, oikeat[MAXNRASTI], nollattu = 0, vapaajarj = 0, lukija;
+   // oikeat[rastiluku] is the reader row: rastiluku can be MAXNRASTI (H-184)
+   INT i, j, k, m, kk = 999, kk2, oikeat[MAXNRASTI+1], nollattu = 0, vapaajarj = 0, lukija;
    kilptietue kilp;
    emittp emv;
    INT mrivi;
