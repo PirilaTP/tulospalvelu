@@ -27,6 +27,14 @@ TIMEOUT = float(os.environ.get('TP_IT_TIMEOUT', '20'))
 PORT = 15901
 
 
+class Key:
+    """Keys as the terminal sends them (posix/keys.cpp reads the same bytes)."""
+    ENTER = '\r'
+    ESC = '\x1b'
+    F1 = '\x1bOP'
+    F2 = '\x1bOQ'
+
+
 def docker(*args, check=True, capture=True, input=None):
     r = subprocess.run(['docker'] + list(args), input=input,
                        stdout=subprocess.PIPE if capture else None,
@@ -180,6 +188,19 @@ class Workstation:
                 raise AssertionError('%s: condition not met in %.0f s; last value: %r' % (self.name, timeout, value))
             time.sleep(0.3)
 
+    def main_menu(self):
+        """The main menu, as a screen to act on (screens.py)."""
+        from screens import MainMenu
+        return MainMenu(self)
+
+    def back_to_main_menu(self):
+        """Esc until the main menu is shown, as a user leaves a function."""
+        for _ in range(6):
+            if 'PÄÄVALIKKO' in self.screen():
+                return
+            self.keys(Key.ESC, 0.5)
+        self.expect('PÄÄVALIKKO')
+
     # -- what the program stored ----------------------------------------------------
 
     def competitors(self):
@@ -189,3 +210,11 @@ class Workstation:
 
     def competitor(self, kilpno):
         return self.competitors().get(kilpno)
+
+    def eventually(self, kilpno, timeout=TIMEOUT, **expected):
+        """Waits until this workstation's KILP.DAT has competitor kilpno with these
+        values (kilpdat.Competitor attributes: surname, club, badge, result, ...);
+        returns the competitor.  On timeout the message shows the last values."""
+        def matches(c):
+            return c is not None and all(getattr(c, k) == v for k, v in expected.items())
+        return self.wait_for(lambda: self.competitor(kilpno), matches, timeout)

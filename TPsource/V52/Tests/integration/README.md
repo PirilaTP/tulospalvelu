@@ -27,6 +27,30 @@ Two workstations, A and B, on the spring 2025 competition
 | `test_finish_time` | A records a finish time (L)askenta); B gets the result. |
 | `test_catch_up_after_restart` | B is closed; A changes a card number; B gets it after it is started again. |
 
+## Writing a test (`screens.py`)
+
+A test says what the user does, in the program's own words, and what another
+workstation should then have:
+
+```python
+kilpno = self.a.main_menu().corrections().add(
+    Sukunimi='Mäkelä', Etunimi='Säde', Seura='Rasti-Jyry', Seuralyh='Jyry',
+    Maa='FIN', Sarja='D21A')
+self.b.eventually(kilpno, surname='Mäkelä', club='Rasti-Jyry')
+```
+
+- Each class in `screens.py` is one screen of HkMaali: it waits until the screen is
+  shown (its title) and has a method per thing the user does there.
+- Form fields are named by their labels on the screen. A form moves between
+  fields with Enter in a fixed order (`COMPETITOR_FIELDS`). On the way, the active
+  field is checked from the screen, where the program marks it with underscores;
+  if the form has changed, the test fails and says which field it expected.
+- `eventually(kilpno, badge=...)` waits until a workstation's `KILP.DAT` has the
+  competitor with those values (attributes of `kilpdat.Competitor`).
+
+To add a user action, add a method to the screen where the user does it, or a
+new screen class; the test then uses it in one line.
+
 ## How it works (`workstation.py`)
 
 - **One container per workstation.** A `Network` is a Docker network of its own
@@ -50,9 +74,7 @@ Two workstations, A and B, on the spring 2025 competition
   the tests also run where the Docker daemon is on another host (Docker in Docker,
   CI).
 
-## Adding a story
+## More workstations
 
-Write the user's steps as a function like `add_competitor` or `record_finish`:
-keys, and `expect` for the screen that should follow. Use more than two
-workstations by giving each its peers: `Workstation(net, 'c', COMPETITION,
-['a'])`, with `'c'` among A's peers. Each connection uses a port of its own.
+Give each workstation its peers: `Workstation(net, 'c', COMPETITION, peers=['a'])`,
+with `'c'` among A's peers. Each connection uses a port of its own.
