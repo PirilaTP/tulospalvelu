@@ -247,9 +247,14 @@ def check_terminal(exe, work, stop):
         expect('Luodaan uusi tiedosto')
         keys(b'\r')
         expect('PÄÄVALIKKO')
-        pump(0.3)
-        console = open(dump, encoding='utf-8').read().rstrip('\n')
-        if vt.text() != '\n'.join(l.rstrip() for l in console.split('\n')):
+        # The clock on the screen ticks every second, so the two can differ for a
+        # moment: compare a few times.
+        for _ in range(5):
+            pump(0.3)
+            console = open(dump, encoding='utf-8').read().rstrip('\n')
+            if vt.text() == '\n'.join(l.rstrip() for l in console.split('\n')):
+                break
+        else:
             raise AssertionError('terminal and console differ\n--- terminal ---\n%s\n--- console ---\n%s'
                                  % (vt.text(), console))
         keys(b'\x1bOP')			# F1, SS3 form
