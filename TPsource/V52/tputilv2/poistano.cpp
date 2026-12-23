@@ -16,6 +16,7 @@
 
 #include <memory.h>
 #include <string.h>
+#include <wchar.h>
 
 // Poistaa johtavat "00:"-osat ja nollat aikamerkkijonon alusta.
 // st: muokattava aikamerkkijono muodossa "tt:mm:ss" tai vastaava.
