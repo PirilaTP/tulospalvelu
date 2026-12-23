@@ -197,24 +197,30 @@ class Workstation:
         docker('network', 'connect', '--ip', self.network.address(self.name), self.network.name, self.container)
 
     def block_to(self, peer):
-        """Drops everything this workstation sends to peer (UDP), in its own firewall;
-        what peer sends still arrives.  For making one direction slow or lost."""
-        docker('exec', self.container, 'iptables', '-I', 'OUTPUT', '-p', 'udp', '-d',
-               self.network.address(peer), '-j', 'DROP')
+        """Loses everything this workstation sends to peer (UDP), as a faulty network
+        would: the packets are dropped where peer receives them, so the sender
+        sees no error.  (Dropping them in the sender's own firewall would not do:
+        sendto() then fails and HkMaali reports a socket error.)  What peer sends
+        still arrives."""
+        self._peer_firewall(peer, '-I')
 
     def unblock_to(self, peer):
-        docker('exec', self.container, 'iptables', '-D', 'OUTPUT', '-p', 'udp', '-d',
-               self.network.address(peer), '-j', 'DROP')
+        self._peer_firewall(peer, '-D')
+
+    def _peer_firewall(self, peer, op):
+        docker('exec', '%s-%s' % (self.network.name, peer), 'iptables', op, 'INPUT',
+               '-p', 'udp', '-s', self.network.address(self.name), '-j', 'DROP')
 
     def dropped_to(self, peer):
-        """Packets block_to(peer) has dropped so far; read it before unblock_to."""
-        out = docker('exec', self.container, 'iptables', '-L', 'OUTPUT', '-n', '-v', '-x').stdout
-        address = self.network.address(peer)
-        for line in out.decode().splitlines():
+        """Packets block_to(peer) has lost so far; read it before unblock_to."""
+        out = docker('exec', '%s-%s' % (self.network.name, peer),
+                     'iptables', '-L', 'INPUT', '-n', '-v', '-x').stdout.decode()
+        address = self.network.address(self.name)
+        for line in out.splitlines():
             f = line.split()
             if 'DROP' in f and address in f:
                 return int(f[0])
-        raise AssertionError('%s: no block to %s in the firewall:\n%s' % (self.name, peer, out.decode()))
+        raise AssertionError('%s: no block to %s in the firewall:\n%s' % (self.name, peer, out))
 
     def keys(self, text, pause=0.2):
         self.proc.stdin.write(text.encode('utf-8'))

@@ -48,17 +48,17 @@ everywhere:
 
 ## A loop of three workstations (`test_loop.py`, finding H-039)
 
-A, B and C connected to each other in a triangle with default forwarding. A
-changes a competitor's card twice, and single directions are blocked in the
-workstations' firewalls so that B's copy of the first change reaches C after the
-second. C then takes the old number over the new one and passes it on to A,
-where the new one was made (seen in every run). Audit finding H-039 had inferred
-this from the code without running it.
+A, B and C connected to each other in a triangle with default forwarding. The
+B-C connection is cut and A's packets to B are lost while A changes a
+competitor's card twice; then the connections come back. The changes waiting in
+the send queues cross and replay, and all three end with the older number, A
+included where the newer one was made (seen in every run). Audit finding H-039
+had inferred this from the code without running it.
 
 | Test | What |
 |---|---|
-| `test_h039_old_value_wins` | Defect test: passes while the defect shows (C and A take the old number) and fails with a message if the newer number survives, so a fix is noticed. |
-| `test_loop_broken_with_valita_ei` | Control: with `VÄLITÄ=EI` on the B-C connection the same steps keep the new number. |
+| `test_h039_old_value_wins` | Defect test: passes while the defect shows (all three end with the old number) and fails with a message if the newer number survives, so a fix is noticed. |
+| `test_loop_broken_with_valita_ei` | Control: with `VÄLITÄ=EI` on the B-C connection the same steps end with the new number everywhere. |
 
 ## Writing a test (`screens.py`)
 
@@ -118,6 +118,7 @@ writes `YHTEYS1=UDPI:...` and `LÄHEMIT1=O`; `Link(forward=False)` writes
 
 `never(kilpno, for_seconds=5, badge=...)` checks that data does not reach a
 workstation. `disconnect()`/`reconnect()` unplug a workstation from the network;
-`block_to(peer)`/`unblock_to(peer)` drop what it sends to one peer (its own
-iptables; the containers have `NET_ADMIN`), which makes one direction of a
-connection fail.
+`block_to(peer)`/`unblock_to(peer)` lose what it sends to one peer, as a faulty
+network would: the packets are dropped by the peer's iptables (the containers
+have `NET_ADMIN`), so the sender sees no error. Dropping them in the sender's own
+firewall would make `sendto()` fail, which HkMaali handles differently.

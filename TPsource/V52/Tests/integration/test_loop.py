@@ -3,31 +3,38 @@
 HkMaali passes a received change on to all its other connections, and the
 messages carry no version.  When the connections form a loop, an older state of a
 competitor can arrive by another route after a newer one, and the newer is lost
-(doc/tietopohja/vikakortit/H/H-039.md: inferred from the code, not run).
+(doc/tietopohja/vikakortit/H/H-039.md).
 
 These tests run it.  A, B and C are connected to each other in a triangle with
-default forwarding.  A changes a competitor's card twice; the order of what goes
-where is forced by blocking single directions in the workstations' firewalls,
-as a network fault would do:
+default forwarding.  Network faults are made by losing packets at the receiving
+end (workstation.block_to), as a broken cable or a bad radio link would; the
+senders see no error and keep the changes in their send queues:
 
-  1. B -> C blocked.  A changes the card to 111111 (v1).  All three get it, but
-     B's copy of v1 for C waits in B's send queue.
-  2. A -> B blocked too.  A changes the card to 222222 (v2).  C gets v2 from A.
-  3. B -> C opens, and C -> B is blocked so that B's waiting copy arrives first.
+  1. The B-C connection is cut, both ways.  A changes the card to 111111 (v1);
+     B and C get it from A.  B's and C's copies of v1 for each other wait.
+  2. A's packets to B are lost too.  A changes the card to 222222 (v2); C gets it
+     from A, and its copy of v2 for B waits; A's copy for B waits as well.
+  3. The B-C connection comes back.  The queued copies cross: for a moment all
+     three show v1, then all show v2.
+  4. A's packets reach B again.  A's queued copies arrive at B after the newer
+     state and set off another round.
 
-Seen in every run so far: C takes B's v1 over its v2 and passes it on to A, so
-all three, A included where v2 was made, show the old value.  When the last
-blocks open, A's queued v2 reaches B and, in these runs, the network returns to
-v2; with other timings the old value stayed for good.
+Seen in every run so far: after step 4 all three show v1, the older value, and
+keep it, A included where v2 was made.  Nothing on the screens tells that
+anything went wrong.
 
 test_h039_old_value_wins is a defect test, as the core tests have them
-(doc/arkkitehtuuri/testaus.md): it passes while the defect shows, by checking its
-mechanism (C and then A take the old value), and fails with a message when the
-newer value survives: then the defect no longer shows and the register needs an
-update.  Any other error is an error, not a pass.
+(doc/arkkitehtuuri/testaus.md): it passes while the defect shows and fails with
+a message when the newer value survives: then the defect no longer shows and the
+register needs an update.  Any other error is an error, not a pass.
 
 test_loop_broken_with_valita_ei is the control: with VÄLITÄ=EI on the B-C
-connection (the remedy the finding names), the same steps keep v2.
+connection (the remedy the finding names), the same steps end with v2 everywhere.
+
+An earlier version of these tests dropped packets in the sender's own firewall.
+sendto() then fails, HkMaali logs a socket error, and the outcome depended on
+timing; in GitHub's CI the defect did not show.  Losing them at the receiver
+models a network fault.
 
 Run from TPsource/V52 (needs Docker):
   python3 -I -m unittest discover -s Tests/integration -p test_loop.py -v
@@ -62,11 +69,12 @@ class Loop(unittest.TestCase):
         for ws in (self.a, self.b, self.c):
             ws.start()
 
-    def change_twice_with_a_slow_route(self):
-        """Steps 1-3 of the module docstring; returns with B -> C open, C -> B and
-        A -> B still blocked."""
+    def change_twice_with_faults(self, forwarding=True):
+        """Steps 1-4 of the module docstring; returns with every connection open.
+        forwarding: whether B and C pass changes on to each other."""
         a, b, c = self.a, self.b, self.c
         b.block_to('c')
+        c.block_to('b')
         a.main_menu().corrections().edit(KILPNO, Kilpailukortti=V1)
         b.eventually(KILPNO, badge=V1)
         c.eventually(KILPNO, badge=V1)
@@ -75,22 +83,32 @@ class Loop(unittest.TestCase):
         a.main_menu().corrections().edit(KILPNO, Kilpailukortti=V2)
         c.eventually(KILPNO, badge=V2)
 
-        c.block_to('b')
-        # The steps rely on the blocks: check that they did drop packets, so that a
+        # The steps rely on the faults: check that packets were lost, so that a
         # firewall that does not work shows as an error, not as "H-039 did not show".
-        for ws, peer in ((b, 'c'), (a, 'b')):
+        for ws, peer in ((b, 'c'), (c, 'b'), (a, 'b')):
             self.assertGreater(ws.dropped_to(peer), 0,
                                '%s -> %s: the firewall dropped nothing' % (ws.name, peer))
         b.unblock_to('c')
+        c.unblock_to('b')
+        if forwarding:
+            # Step 3 has settled when B, which had v1, has v2 from C.
+            for ws in (b, a, c):
+                ws.eventually(KILPNO, badge=V2)
+        else:
+            # Without forwarding B keeps v1 until A reaches it; C must keep v2.
+            c.never(KILPNO, for_seconds=5, badge=V1)
+        a.unblock_to('b')
 
     def test_h039_old_value_wins(self):
-        """Defect H-039: an older card number arriving late replaces the newer one,
-        on C and, passed on by C, on A where the newer one was made."""
+        """Defect H-039: when the connections come back, the older card number ends
+        up on every workstation, A included where the newer one was made."""
         self.start(Link())
-        self.change_twice_with_a_slow_route()
+        self.change_twice_with_faults()
         try:
-            self.c.eventually(KILPNO, badge=V1, timeout=30)
-            self.a.eventually(KILPNO, badge=V1, timeout=30)
+            for ws in (self.a, self.b, self.c):
+                ws.eventually(KILPNO, badge=V1, timeout=30)
+            for ws in (self.a, self.b, self.c):
+                ws.never(KILPNO, for_seconds=5, badge=V2)
         except AssertionError as e:
             self.fail('H-039 did not show: the newer card number survived (%s). If the '
                       'defect has been fixed, update doc/arkkitehtuuri/rekisteri and this test.' % e)
@@ -98,13 +116,11 @@ class Loop(unittest.TestCase):
     def test_loop_broken_with_valita_ei(self):
         """With VÄLITÄ=EI between B and C there is no loop: the newer number stays."""
         self.start(Link(forward=False))
-        self.change_twice_with_a_slow_route()
-        self.c.never(KILPNO, for_seconds=15, badge=V1)
-        self.c.unblock_to('b')
-        self.a.unblock_to('b')
+        self.change_twice_with_faults(forwarding=False)
         for ws in (self.a, self.b, self.c):
-            ws.eventually(KILPNO, badge=V2, timeout=60)
-
+            ws.never(KILPNO, for_seconds=5, badge=V1)
+        for ws in (self.a, self.b, self.c):
+            ws.eventually(KILPNO, badge=V2)
 
 if __name__ == '__main__':
     unittest.main()
