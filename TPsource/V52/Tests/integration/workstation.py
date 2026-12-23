@@ -49,6 +49,24 @@ def build_image():
     docker('build', '-q', '-f', os.path.join(V52, 'Tests', 'integration', 'Dockerfile'), '-t', IMAGE, V52)
 
 
+class Link:
+    """One UDP connection of a workstation, as a line YHTEYSn= of laskenta.cfg with
+    its options (Hk/HkInit.cpp, getipparam and the keys below).
+
+    direction  None: both ways; 'I': this end only receives (UDPi); 'O': this end
+               only sends (UDPo).
+    emit       emit data on this connection (LÄHEMITn): True both ways, 'I' only
+               received, 'O' only sent, False none.
+    forward    False: changes received from elsewhere are not sent on to this
+               connection (VÄLITÄn=EI).
+    """
+
+    def __init__(self, direction=None, emit=True, forward=True):
+        self.direction = direction
+        self.emit = emit
+        self.forward = forward
+
+
 class Network:
     """A Docker network of its own for one test, removed with its workstations.
     Workstations get the addresses .10, .11, ... of its subnet, by name."""
@@ -79,8 +97,9 @@ class Network:
 
 
 class Workstation:
-    """One HkMaali.  name is its host name on the network and its machine id (Kone=)
-    in upper case; peers are the names of the workstations it exchanges data with."""
+    """One HkMaali.  name is its host name on the network and, in upper case, its
+    machine id (KONE=, two characters).  peers are the workstations it exchanges
+    data with: a list of names, or a dict of names to Link for connection options."""
 
     def __init__(self, network, name, competition, peers):
         self.network = network
@@ -95,15 +114,23 @@ class Workstation:
         self.put_file('laskenta.cfg', self.settings(peers))
 
     def settings(self, peers):
-        """laskenta.cfg: machine id, emit in use, one UDP connection per peer."""
-        lines = ['Kone=%s' % (self.name.upper() * 2)[:2], 'Emit']
-        for i, peer in enumerate(peers, 1):
+        """laskenta.cfg: machine id, emit in use, the send queue kept on disk over a
+        restart (COMFILE=S, as competition offices run it), one UDP connection per
+        peer."""
+        if not isinstance(peers, dict):
+            peers = dict((p, Link()) for p in peers)
+        lines = ['Kone=%s' % (self.name.upper() * 2)[:2], 'Emit', 'COMFILE=S']
+        for i, (peer, link) in enumerate(peers.items(), 1):
             # One port per connection: towards workstation number n the local port is
             # PORT + n, and the peer listens to this one on PORT + (this one's number).
-            lines.append('yhteys%d=udp:%d/%s:%d' % (i, PORT + self.network.number(peer),
-                                                     self.network.address(peer),
-                                                     PORT + self.network.number(self.name)))
-            lines.append('lähemit%d' % i)
+            lines.append('yhteys%d=udp%s:%d/%s:%d' % (i, link.direction or '',
+                                                       PORT + self.network.number(peer),
+                                                       self.network.address(peer),
+                                                       PORT + self.network.number(self.name)))
+            if link.emit:
+                lines.append('lähemit%d%s' % (i, '' if link.emit is True else '=' + link.emit))
+            if not link.forward:
+                lines.append('välitä%d=EI' % i)
         return '\ufeff' + '\r\n'.join(lines) + '\r\n'
 
     def put_file(self, name, text):
@@ -218,3 +245,13 @@ class Workstation:
         def matches(c):
             return c is not None and all(getattr(c, k) == v for k, v in expected.items())
         return self.wait_for(lambda: self.competitor(kilpno), matches, timeout)
+
+    def never(self, kilpno, for_seconds=5, **expected):
+        """Checks for for_seconds that competitor kilpno does not get these values:
+        for data that must not reach this workstation."""
+        end = time.time() + for_seconds
+        while time.time() < end:
+            c = self.competitor(kilpno)
+            if c is not None and all(getattr(c, k) == v for k, v in expected.items()):
+                raise AssertionError('%s: competitor %d got %r, which must not reach it' % (self.name, kilpno, expected))
+            time.sleep(0.5)

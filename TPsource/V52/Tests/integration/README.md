@@ -27,6 +27,24 @@ Two workstations, A and B, on the spring 2025 competition
 | `test_finish_time` | A records a finish time (L)askenta); B gets the result. |
 | `test_catch_up_after_restart` | B is closed; A changes a card number; B gets it after it is started again. |
 
+## Stories in a competition office (`test_office.py`)
+
+Five workstations in a star around a server, as offices are set up in practice:
+each is connected to S1 only, and S1 passes changes on. Not all data goes
+everywhere:
+
+| Workstation | Role | Connection to S1 |
+|---|---|---|
+| M1 | finish (ajanotto) | both ways, no emit data |
+| L1 | stamp check (leimantarkastus) | both ways; emit data only from L1 to S1 |
+| IM | results desk (itkumuuri) | both ways, emit data both ways |
+| K1 | announcer (kuulutus) | receives only (`UDPi`; S1 has `UDPo`) |
+
+| Test | Story |
+|---|---|
+| `test_changes_travel_through_the_server` | M1 records a finish time; S1, IM, L1 and K1 get the result. IM changes a card number; S1, M1, L1 and K1 get it. K1 changes a card number; it stays on K1. |
+| `test_server_restart` | S1 is closed; M1 records three finish times, which do not reach IM. S1 is started again, gets them from M1's send queue and passes them to IM and K1. |
+
 ## Writing a test (`screens.py`)
 
 A test says what the user does, in the program's own words, and what another
@@ -74,7 +92,14 @@ new screen class; the test then uses it in one line.
   the tests also run where the Docker daemon is on another host (Docker in Docker,
   CI).
 
-## More workstations
+## More workstations and connection options
 
 Give each workstation its peers: `Workstation(net, 'c', COMPETITION, peers=['a'])`,
-with `'c'` among A's peers. Each connection uses a port of its own.
+with `'c'` among A's peers. Each connection uses a port of its own. For options of
+a connection give a `Link` per peer: `peers={'s1': Link(direction='I', emit='O')}`
+writes `YHTEYS1=UDPI:...` and `LÄHEMIT1=O`; `Link(forward=False)` writes
+`VÄLITÄ1=EI`. Every workstation keeps its send queue over a restart
+(`COMFILE=S`).
+
+`never(kilpno, for_seconds=5, badge=...)` checks that data does not reach a
+workstation.
