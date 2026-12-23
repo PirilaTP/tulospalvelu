@@ -93,11 +93,18 @@ in the program code:
   unpacking, so the file is byte for byte the Windows format. The relay programs
   store narrow text and are not affected.
 
-Not done yet: workstation messages that carry `wchar_t` fields in their structures
-(`combufrec.d.sra`, `d.lm`, `emitvatp.rata` and others; see
-`doc/arkkitehtuuri/tiedonsiirto.md`) have a different size on Linux and macOS, so a
-Linux workstation does not yet exchange those messages with a Windows one. Other
-binary files with `wchar_t` in their records need the same review.
+- Workstation messages are the bytes of `combufrec` (`Hk/HkDef.h`), which Windows
+  workstations, the webadmin and programs outside this repository read as Windows
+  lays them out. Their character fields (`d.sra`, `d.lm`, `emitvatp.rata`) are of
+  type `wchar16` from `include/wtext16.h`: `wchar_t` on Windows, so nothing changes
+  there, and 2 bytes on Linux and macOS, which convert when they write or read them
+  (`w16ncpy`, `w16towcs`). The status character and the shooting penalties that
+  `VAIN_TULOST` carries in its time field, and the file name of a file transfer, are
+  written and read the same way. `Hk/HkCom32.cpp` fails to compile if the size of a
+  message structure differs from the Windows one. The relay programs' messages
+  have no wide text.
+
+Other binary files with `wchar_t` in their records still need the same review.
 
 ## Defects found on the way
 

@@ -28,6 +28,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <errno.h>
+#include <wtext16.h>
 //#include <bvideo.h>
 #include <bkeybrd.h>
 #include <bstrings.h>
@@ -2916,7 +2917,7 @@ int lah_tiedosto(wchar_t *tiednimi, int kielto, int flags)
 		if (i == 0) {
 			koodi = mstimer();
 			obuf.d.fl.pos = -1;
-			wcsncpy((wchar_t *)obuf.d.fl.buf, tiednimi, (class_len[FILESEND] - 18)/2);
+			w16ncpy((wchar16 *)obuf.d.fl.buf, tiednimi, (class_len[FILESEND] - 18)/2);
 			pos = 0;
 			}
 		else {
@@ -2980,7 +2981,7 @@ void tark_tiedosto(INT cn)
 			}
 		if (ibuf->d.fl.pos == -1) {
 			FileRcv[cn].koodi = ibuf->d.fl.koodi;
-			wcsncpy(FileRcv[cn].tiednimi, (wchar_t *)ibuf->d.fl.buf, sizeof(FileRcv[cn].tiednimi)/sizeof(wchar_t)-1);
+			w16towcs(FileRcv[cn].tiednimi, (wchar16 *)ibuf->d.fl.buf, sizeof(FileRcv[cn].tiednimi)/sizeof(wchar_t)-1);
 			FileRcv[cn].tiedvast = _wfopen(FileRcv[cn].tiednimi, L"wb");
 			FileRcv[cn].pos = 0;
 			}

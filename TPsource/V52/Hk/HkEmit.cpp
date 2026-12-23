@@ -6138,7 +6138,7 @@ int tee_emva(emitvatp *emva, emittp *em)
 	emva->tulos = kilp.tulos2(0);
 	emva->ok = kilp.tark(k_pv) == L'T' ? 0 : kilp.tark(k_pv);
 	emva->rastiluku = rt->rastiluku-((maalileimasin > -1 && rt->maalilaji > 1) ? 1 : 0);
-	wcsncpy(emva->rata, rt->tunnus, 7);
+	w16ncpy(emva->rata, rt->tunnus, 7);
 //	_itoa(rt->tunnus, (char *)emva->rata, 10);
 	l = haelukija(em);
 	if (l < 0 || l > MAXNLEIMA-1)
@@ -6171,9 +6171,17 @@ void kirjemvaloki(combufrec *ibuf)
    emitvatp *emva;
 
    emva = &ibuf->d.emva;
+#if WCHAR_MAX > 0xFFFF
+   // The message has 2-byte characters (wtext16.h): convert to wchar_t.
+   wchar_t rata[sizeof(emva->rata)/sizeof(emva->rata[0])+1];
+   w16towcs(rata, emva->rata, sizeof(rata)/sizeof(rata[0]) - 1);
+   rata[sizeof(rata)/sizeof(rata[0]) - 1] = 0;
+#else
+   wchar_t *rata = emva->rata;
+#endif
    swprintf(msg, L"%d: Vaihe %d Bdg %d, Aika %d, Trk %d, Rata %s, Rasteja %d",
 	  emva->kilpno, emva->osuus+1, emva->badge, emva->tulos/SEK, emva->ok,
-		emva->rata, emva->rastiluku);
+		rata, emva->rastiluku);
    wkirjloki(msg);
    msg[0] = 0;
    for (int i = 0; i < emva->rastiluku && i < MAXNLEIMA; i++) {

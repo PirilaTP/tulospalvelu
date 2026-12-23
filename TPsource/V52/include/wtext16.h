@@ -51,4 +51,48 @@ inline void wtext_unpack(wchar_t *dst, const char *src, int count)
 #endif
 }
 
+
+// A character of wide text in workstation messages: 2 bytes, UTF-16LE, as Windows
+// sends it.  On Windows it is wchar_t and these helpers are the functions the code
+// used before, so the messages stay byte for byte what they were; where wchar_t is
+// 4 bytes they convert.
+#if WCHAR_MAX > 0xFFFF
+typedef unsigned short wchar16;
+
+// wcsncpy into a message field.
+inline wchar16 *w16ncpy(wchar16 *dst, const wchar_t *src, int n)
+{
+	int i = 0;
+	for (; i < n && src[i]; i++)
+		dst[i] = (wchar16) ((unsigned int) src[i] > 0xFFFF ? 0xFFFD : src[i]);
+	for (; i < n; i++)
+		dst[i] = 0;
+	return(dst);
+}
+
+// wmemcpy into a message field.
+inline wchar16 *w16memcpy(wchar16 *dst, const wchar_t *src, int n)
+{
+	for (int i = 0; i < n; i++)
+		dst[i] = (wchar16) ((unsigned int) src[i] > 0xFFFF ? 0xFFFD : src[i]);
+	return(dst);
+}
+
+// wcsncpy out of a message field.
+inline wchar_t *w16towcs(wchar_t *dst, const wchar16 *src, int n)
+{
+	int i = 0;
+	for (; i < n && src[i]; i++)
+		dst[i] = (wchar_t) src[i];
+	for (; i < n; i++)
+		dst[i] = 0;
+	return(dst);
+}
+#else
+typedef wchar_t wchar16;
+#define w16ncpy wcsncpy
+#define w16memcpy wmemcpy
+#define w16towcs wcsncpy
+#endif
+
 #endif
