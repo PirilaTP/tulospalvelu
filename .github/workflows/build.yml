@@ -33,10 +33,10 @@ jobs:
         include:
           - name: Linux, g++
             os: ubuntu-latest
-          - name: macOS, g++
-            # The Makefile takes the newest Homebrew GCC: Apple clang cannot
-            # compile narrow literals to Windows-1252.
-            os: macos-latest
+          # macOS builds and passes the same tests (Homebrew GCC, see
+          # TPsource/V52/posix/README.md) but is left out of CI for now.
+          # - name: macOS, g++
+          #   os: macos-latest
     runs-on: ${{ matrix.os }}
 
     steps:

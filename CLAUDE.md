@@ -39,7 +39,8 @@ Same sources; `TPsource/V52/posix/` stands in for the Windows API and the Makefi
 takes sources and defines from the Visual Studio projects. macOS needs Homebrew GCC
 (`brew install gcc`; the Makefile finds it). Read `TPsource/V52/posix/README.md` before changing anything there
 or code that depends on the size of `wchar_t` (4 bytes on Linux and macOS, 2 on
-Windows). CI builds and runs them in the `posix` job of `.github/workflows/build.yml`.
+Windows). CI builds and runs them on Linux in the `posix` job of
+`.github/workflows/build.yml` (macOS is left out of CI for now).
 
 ### Windows GUI programs (Embarcadero C++ Builder Community Edition)
 
@@ -75,7 +76,7 @@ If linker heap errors occur: run `bcdedit /set IncreaseUserVa 3072` as Administr
 
 doctest tests in `TPsource\V52\Tests\`: build `TPsource\V52\VS\Tests\TpTest.sln` and
 run `TpTest.exe`, or with g++ `make test` (`Tests/run.sh`) in `TPsource/V52`; CI runs
-the latter on Linux and macOS.
+the latter on Linux.
 
 ## Architecture documentation and editing rules
 
