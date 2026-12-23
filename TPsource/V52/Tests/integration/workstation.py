@@ -108,7 +108,7 @@ class Workstation:
         self.competition = os.path.join(V52, 'Tests', 'data', 'hk', competition)
         self.proc = None
         docker('create', '--name', self.container, '--hostname', name, '--network', network.name,
-               '--ip', network.address(name), '--init', '-i', IMAGE)
+               '--ip', network.address(name), '--cap-add', 'NET_ADMIN', '--init', '-i', IMAGE)
         network.workstations.append(self)
         docker('cp', self.competition + '/.', self.container + ':/data')
         self.put_file('laskenta.cfg', self.settings(peers))
@@ -179,6 +179,26 @@ class Workstation:
             self.proc.stdin.close()
             self.proc = None
         docker('rm', '-f', self.container, check=False)
+
+    # -- the network -------------------------------------------------------------
+
+    def disconnect(self):
+        """Unplugs the workstation from the network; the program keeps running."""
+        docker('network', 'disconnect', self.network.name, self.container)
+
+    def reconnect(self):
+        """Plugs it back in, with the same address."""
+        docker('network', 'connect', '--ip', self.network.address(self.name), self.network.name, self.container)
+
+    def block_to(self, peer):
+        """Drops everything this workstation sends to peer (UDP), in its own firewall;
+        what peer sends still arrives.  For making one direction slow or lost."""
+        docker('exec', self.container, 'iptables', '-I', 'OUTPUT', '-p', 'udp', '-d',
+               self.network.address(peer), '-j', 'DROP')
+
+    def unblock_to(self, peer):
+        docker('exec', self.container, 'iptables', '-D', 'OUTPUT', '-p', 'udp', '-d',
+               self.network.address(peer), '-j', 'DROP')
 
     def keys(self, text, pause=0.2):
         self.proc.stdin.write(text.encode('utf-8'))

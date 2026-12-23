@@ -10,6 +10,10 @@ COPY . .
 RUN make -j"$(nproc)" HkMaali JukMaali BUILD=/out
 
 FROM debian:trixie-slim
+# iptables: tests block single directions of traffic between workstations.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends iptables \
+ && rm -rf /var/lib/apt/lists/*
 COPY --from=build /out/HkMaali /out/JukMaali /usr/local/bin/
 ENV TP_CONSOLE=stdio TP_CONSOLE_DUMP=/data/screen.txt
 WORKDIR /data

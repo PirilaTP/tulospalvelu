@@ -67,6 +67,19 @@ class Office(unittest.TestCase):
         for ws in (self.s1, self.m1, self.im):
             ws.never(3, for_seconds=5, badge=515151)
 
+    def test_announcer_off_the_network(self):
+        """K1's cable is out while M1 records a finish time: S1 gets it, K1 does not.
+        When the cable is back, S1 sends it again and K1 gets it."""
+        self.k1.disconnect()
+        self.m1.main_menu().results_entry().finish(7, '14.00')
+        result = self.m1.eventually(7).result
+        self.assertNotEqual(result, 0)
+        self.s1.eventually(7, result=result)
+        self.k1.never(7, for_seconds=3, result=result)
+
+        self.k1.reconnect()
+        self.k1.eventually(7, result=result, timeout=60)
+
     def test_server_restart(self):
         """S1 is closed while M1 records finish times; when S1 is started again it
         gets them from M1's send queue and passes them on to IM and K1."""
