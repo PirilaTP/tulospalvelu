@@ -313,8 +313,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `52f0a1c`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 4395b252d515; `riskiarvio.csv` 2fc83edbed15; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 3126510a1c47; `korjauskokonaisuudet.csv` 8d6b4ac23ff2.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `db30a99`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 15b106269360; `riskiarvio.csv` 02da1a4c082e; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 2689bdabe64b; `korjauskokonaisuudet.csv` 8d6b4ac23ff2.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -7499,8 +7499,8 @@ vanha tila voi jäädä voimaan uudemman päälle.
 
 Havainto päätettiin alun perin koodista. Mekanismi on sittemmin toistettu ajamalla HkMaalin
 Linux-käännöstä kolmella asemalla (`TPsource/V52/Tests/integration/test_loop.py`): kun silmukan
-yksi yhteys oli hetken poikki yhteen suuntaan, kilpailijan emit-numeron vanhempi muutos ohitti
-uudemman ja palasi myös asemalle, jolla uudempi muutos tehtiin. Toimitettua Windows-ohjelmaa ei ole
+yhteyksissä oli katkos kahden muutoksen aikana, kilpailijan emit-numeron vanhempi arvo jäi
+yhteyksien palattua kaikille asemille, myös sille, jolla uudempi muutos tehtiin. Toimitettua Windows-ohjelmaa ei ole
 ajettu, eikä havaintoa ole tarkastettu riippumattomasti. Aineisto sanoo, että ketjut ja tähdet toimivat, ja riskiarvion mukaan vika
 tarvitsee silmukan.
 
@@ -7522,12 +7522,16 @@ muutos tai sen vanhempi versio voi kiertää toista reittiä ja saapua asemalle 
 jälkeen. Asema ei voi tietää, kumpi versio on uudempi, koska sanomassa ei ole versiota,
 aikaleimaa tai alkuperää (ks. H-016). Se hyväksyy viimeksi saapuneen.
 
-Ajettu esimerkki: asemat A, B ja C on kytketty kolmioksi. A muuttaa kilpailijan emit-numeron kaksi
-kertaa. B:n lähetykset C:lle ovat hetken estyneet, joten B:n välittämä kopio ensimmäisestä
-muutoksesta jää jonoon. C saa toisen muutoksen suoraan A:lta. Kun B:n yhteys C:hen palaa, jonossa
-ollut vanha kopio saapuu C:lle uudemman jälkeen. C hyväksyy sen ja välittää sen A:lle, koska se
-eroaa A:n tilasta, ja myös A palaa vanhaan arvoon. Näin kävi viidessä ajossa viidestä, kun
-sanomien järjestys pakotettiin.
+Ajettu esimerkki: asemat A, B ja C on kytketty kolmioksi. B:n ja C:n välinen yhteys on poikki, kun
+A muuttaa kilpailijan emit-numeron ensimmäisen kerran; B ja C saavat muutoksen A:lta, ja niiden
+kopiot toisilleen jäävät lähetysjonoon. Sitten myös A:n paketit B:lle katoavat, ja A muuttaa
+numeron toisen kerran; C saa sen A:lta. Kun yhteydet palaavat, jonoissa odottaneet kopiot
+risteävät: asemat vaihtavat arvoa edestakaisin, ja A:n jonossa olleet kopiot B:lle käynnistävät
+vielä uuden kierroksen. Lopuksi kaikki kolme asemaa näyttävät vanhempaa numeroa, myös A, eikä
+mikään ruutu kerro ongelmasta. Näin kävi jokaisessa ajossa (neljä ajoa, yksi niistä x86-emuloinnilla).
+Paketit hävitettiin vastaanottajan palomuurissa, jolloin lähettäjä ei saa virhettä, kuten
+viallisessa kaapelissa tai radioyhteydessä. (Kortin aiempi versio kuvasi ajoa, jossa paketit
+estettiin lähettäjän palomuurissa; ohjelma näkee sen lähetysvirheenä, eikä se vastaa verkkovikaa.)
 
 HK:ssa asema välittää tiedon vain, jos se eroaa aseman omasta tilasta. Aineisto on kumonnut
 väitteen, että pakotettu paketti kiertäisi HK:n renkaassa loputtomasti. Tieto ei siis kierrä
@@ -7540,8 +7544,8 @@ silmukkaa ikuisesti, mutta aineisto ei kerro, mihin tilaan se asettuu (Q21).
 - Edellytykset: asemat on yhdistetty silmukaksi (rengas tai muu silmukkatopologia), ja
   välitys on päällä. Välitys on oletuksena päällä; sen voi poistaa yhteyskohtaisella asetuksella
   (`VÄLITÄy=EI`). Lisäksi kilpailijan tietoa muutetaan useammin kuin kerran niin, että vanhempi
-  versio ehtii kiertää pidemmän reitin. Ajossa tämä vaati, että silmukan yksi yhteys oli hetken
-  poikki yhteen suuntaan, jolloin sanoma jäi jonoon ja lähti myöhemmin.
+  versio ehtii kiertää pidemmän reitin. Ajossa tämä vaati katkoksen silmukan yhteyksissä muutosten
+  aikana: muutokset jäivät lähetysjonoihin ja lähtivät, kun yhteydet palasivat.
 - Riskiarvio kirjaa saavutettavuudeksi asetuksen tai kokoonpanon (silmukka). Aineisto ei kerro,
   käytetäänkö silmukkatopologiaa kilpailuissa.
 
@@ -7556,41 +7560,40 @@ silmukkaa ikuisesti, mutta aineisto ei kerro, mihin tilaan se asettuu (Q21).
 
 | Kysymys | Arvio | Peruste |
 |---|---|---|
-| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Ajossa korvautui emit-numero (Tests/integration/test_loop.py, HkMaalin Linux-käännös); sama mekanismi koskee muitakin kilpailijatietoja, ja väärä emit-numero voi liittää leimaukset väärälle kilpailijalle; tulostiedon korvautumista ei ajettu. |
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Ajossa vanhempi emit-numero jäi kaikille kolmelle asemalle (Tests/integration/test_loop.py, HkMaalin Linux-käännös); sama mekanismi koskee muitakin kilpailijatietoja, ja väärä emit-numero voi liittää leimaukset väärälle kilpailijalle; tulostiedon korvautumista ei ajettu. |
 | Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan ajanotto ei pysähdy; vika koskee tietueiden välitystä. |
 | Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei tiedossa | Aineisto ei arvioi välityksen vaikutusta leimauksiin. |
-| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | **Vahvistettu** | Ajossa uudempi emit-numero korvautui vanhalla kahdella asemalla, myös sillä, jolla uudempi muutos tehtiin; yhdessä pakottamattomassa ajossa vanha arvo jäi pysyväksi (Tests/integration/test_loop.py, HkMaalin Linux-käännös). |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | **Vahvistettu** | Ajossa uudempi emit-numero korvautui pysyvästi vanhemmalla kaikilla kolmella asemalla, myös sillä, jolla uudempi muutos tehtiin, kun silmukan yhteydet palasivat katkon jälkeen (Tests/integration/test_loop.py, HkMaalin Linux-käännös). |
 | Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei tiedossa | Aineisto ei kirjaa kaatumista tämän vian seurauksena. |
 | Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei tiedossa | Aineisto ei kirjaa lukkiutumista tämän vian seurauksena. |
 | Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Mahdollinen | Ohjelma ei ilmoita vanhan tilan voimaan jäämisestä; päätelty. |
-| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | **Vahvistettu** | Ajossa vanhempi muutos kulki silmukan toista reittiä ja ohitti uudemman; asemien tiedot eriytyivät ja palasivat vasta, kun jonossa ollut uudempi muutos pääsi perille (Tests/integration/test_loop.py). |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | **Vahvistettu** | Ajossa lähetysjonoissa odottaneet kopiot risteivät yhteyksien palatessa: asemat vaihtoivat arvoa edestakaisin ja päätyivät vanhempaan (Tests/integration/test_loop.py). |
 | Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Vika koskee asemien välistä välitystä eikä laitteita. |
 | Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei tiedossa | Aineisto ei käsittele välityksen vaikutusta tulosteisiin tai julkaisuun. |
 | Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei tiedossa | Riskiarvio sanoo tietoturvasta ei, mutta perustetta ei ole kirjattu; vika koskee tietueiden välitystä asemien välillä, eikä protokollassa ole todennusta (H-029), joten aineisto ei sulje pois virheellisen sanoman vaikutusta. |
 | Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | Ei vaikutusta (perusteltu) | Vika vaatii silmukkatopologian (riskiarvion saavutettavuus: asetus); aineiston mukaan ketjut ja tähdet toimivat. |
-| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | **Vahvistettu** | Ajossa vika vaati silmukkatopologian ja hetkellisen yksisuuntaisen yhteyshäiriön; ilman häiriötä sitä ei nähty (Tests/integration/test_loop.py). |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | **Vahvistettu** | Ajossa vika vaati silmukkatopologian ja yhteyskatkon muutosten aikana (paketit katosivat hiljaa vastaanottajalla, kuten viallisessa kaapelissa tai radioyhteydessä) (Tests/integration/test_loop.py). |
 | Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Ei tiedossa | Ohjelma ei ilmoita vanhan tilan voimaan jäämisestä; aineisto ei kuvaa muuta oiretta. |
-| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | **Vahvistettu** | VÄLITÄ=EI silmukan yhteydellä esti vian samoilla vaiheilla (vastakoe test_loop_broken_with_valita_ei); ketju- tai tähtitopologia samalla perusteella, aineiston mukaan ketjut ja tähdet toimivat. |
-| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Ajossa verkko palasi uuteen arvoon, kun uudemman muutoksen tehneen aseman jonossa ollut paketti pääsi perille; yhdessä ajossa vanha arvo jäi; aineiston ainoa kirjattu keino eriytyneille tiedoille on KILP.DAT:n käsin kopiointi. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | **Vahvistettu** | VÄLITÄ=EI silmukan yhteydellä: samoilla vaiheilla kaikille jäi uudempi arvo (vastakoe test_loop_broken_with_valita_ei); ketju- tai tähtitopologia samalla perusteella, aineiston mukaan ketjut ja tähdet toimivat. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Ajossa ohjelma ei palautunut itse: vanhempi arvo jäi kaikille asemille; tiedon muuttaminen uudelleen yhdellä asemalla yhteyksien toimiessa todennäköisesti korjaa tilan (päätelty |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
-Ajossa (Linux-käännös, ks. luku 1): kolmioksi kytketyillä asemilla kilpailijan emit-numeron
-vanhempi muutos korvasi uudemman kahdella asemalla, myös sillä, jolla uudempi muutos tehtiin, kun
-yksi yhteys oli hetken poikki yhteen suuntaan. Asemat näyttivät vanhaa numeroa ilman ilmoitusta.
-Kun loputkin yhteydet palasivat, verkko palasi näissä ajoissa uuteen arvoon, koska muutoksen tehneen
-aseman jonossa ollut paketti pääsi lopulta perille. Yhdessä ajossa, jossa järjestystä ei pakotettu,
-vanha arvo jäi pysyväksi. Muita kilpailijatietoja (esimerkiksi tuloksia) ei ole ajettu, mutta sama
-mekanismi koskee koko tietuetta [päätelty]. Ei tiedetä, miten silmukka asettuu muissa ajoituksissa
-(Q21).
+Ajossa (Linux-käännös, ks. luku 1): kolmioksi kytketyillä asemilla oli katkos yhteyksissä, kun
+kilpailijan emit-numeroa muutettiin kahdesti. Kun yhteydet palasivat, asemat vaihtoivat numeroa
+edestakaisin ja jäivät kaikki vanhempaan numeroon, myös asema, jolla uudempi muutos tehtiin.
+Mikään ruutu ei kertonut ongelmasta, ja vanha numero pysyi. Leimat liitetään emit-numeron
+perusteella, joten väärä numero voi viedä leimat väärälle kilpailijalle [päätelty]. Muita
+kilpailijatietoja (esimerkiksi tuloksia) ei ole ajettu, mutta sama mekanismi koskee koko tietuetta
+[päätelty]. Muita katkosjärjestyksiä ja rengaskokoja ei ole ajettu (Q21).
 
 ### 8. Palautuminen ja uudelleenkäynnistys
 
-- **Virhetilan poistaminen:** ohjelmassa ei ole toimintoa tilan korjaamiseen. Ajossa tila korjautui
-  joskus itsestään, kun uudemman muutoksen sisältänyt paketti saapui myöhemmin; tähän ei voi luottaa,
-  sillä yhdessä ajossa vanha arvo jäi.
+- **Virhetilan poistaminen:** ohjelmassa ei ole toimintoa tilan korjaamiseen, eikä tila korjautunut
+  ajossa itsestään. Tiedon muuttaminen uudelleen yhdellä asemalla yhteyksien toimiessa todennäköisesti
+  korjaa sen [päätelty, ei kokeiltu], mutta vian huomaaminen vaatii, että joku tarkistaa tiedon.
 - **Normaalin toiminnan palauttaminen:** ohjelma toimii edelleen [päätelty]. Vain tiedot ovat
   vanhoja.
 - **Tietojen palauttaminen:** aineiston mukaan ainoa korjauskeino on `KILP.DAT`:n käsin kopiointi
@@ -7607,7 +7610,7 @@ mekanismi koskee koko tietuetta [päätelty]. Ei tiedetä, miten silmukka asettu
   voi saapua toista reittiä; vika tarvitsee silmukan.
 - **[Kokeiltu]** Jos silmukka on tarpeen, yhteyskohtainen asetus `VÄLITÄy=EI` silmukan yhdellä
   yhteydellä (molemmissa päissä) katkaisee välityksen. Ajossa (vastakoe
-  `test_loop_broken_with_valita_ei`) samat vaiheet säilyttivät uudemman arvon. Kokeiltu vain
+  `test_loop_broken_with_valita_ei`) samoilla vaiheilla kaikille jäi uudempi arvo. Kokeiltu vain
   Linux-käännöksellä ja kolmen aseman kolmiolla.
 - **[Perusteltu, testaamaton suositus]** Varmuuskopiot kilpailutiedostoista erilliseen paikkaan.
   Suositus on kirjattu havainnolle H-071 (`muistiturvallisuus.md` luku 15); sen tehoa tähän vikaan
@@ -7628,14 +7631,14 @@ viimeksi saapuneen. Juurisyy JS-5 (koko tietue, viimeisin voittaa).
 (`TPsource/V52/Tests/integration/test_loop.py`, vikatesti `test_h039_old_value_wins`). Toimitettua
 Windows-ohjelmaa ei ole ajettu, eikä riippumatonta lähdetarkastusta ole tehty.
 
-(b) Käytännön seuraus: osoitettu emit-numerolle: uudempi numero korvautui vanhalla kahdella asemalla.
-Muita kenttiä ei ole ajettu.
+(b) Käytännön seuraus: osoitettu emit-numerolle: uudempi numero korvautui pysyvästi vanhemmalla
+kaikilla kolmella asemalla. Muita kenttiä ei ole ajettu.
 
 ### 12. Mitä ei vielä tiedetä
 
 - Q21: asettuvatko ristikkäiset samanaikaiset muutokset 3–5 aseman renkaassa, ja mihin tilaan.
-- Kuinka usein vika laukeaa ilman pakotettua järjestystä, ja kuinka usein vanha arvo jää
-  pysyväksi. Käytetäänkö silmukkatopologiaa kilpailuissa, ei ole tiedossa.
+- Kuinka usein kilpailussa sattuu katkos silmukan yhteyksissä juuri tietoa muutettaessa. Ajossa
+  katkosten järjestys pakotettiin. Käytetäänkö silmukkatopologiaa kilpailuissa, ei ole tiedossa.
 - Koskeeko vika viestiä. Rekisterin viitatut lähdetiedostot ovat HK:n, mutta `osaB-juurisyyt.md`
   luettelee H-039:n molemmille ohjelmaryhmille. Viestin polkua ei ole tarkistettu tässä; viestissä
   on oma silmukan katkaisu (`KATKKIERTO`), ja Q22 kysyy, kiertääkö viestin välitys muuttumatonta
@@ -7657,11 +7660,11 @@ koska versiointi muuttaisi sen merkityksen (`osaB-juurisyyt.md`).
 | Erä | C-2 |
 | Tila | avoin |
 | Vakavuus (rekisteri) | keskitaso / medium |
-| Varmuus (rekisteri) | [todennettu] mekanismi / mechanism; [päätelty] kuinka usein ja kuinka pysyvästi / how often and how lasting |
-| Todennus (rekisteri) | ei tarkastettu / not reviewed; **mekanismi toistettu / mechanism reproduced** ajamalla HkMaalin Linux-käännöstä, ei toimitettua Windows-ohjelmaa / by running the Linux build of HkMaali, not the shipped Windows program: kolme asemaa kolmiona, yhden suunnan liikenne estetty hetkeksi; A:n kahdesta emit-numeron muutoksesta vanhempi saapuu C:lle B:n kautta uudemman jälkeen, C ottaa sen ja välittää A:lle, jolla uudempi muutos tehtiin (5/5 ajoa pakotetulla järjestyksellä); estojen poistuttua verkko palasi näissä ajoissa uuteen arvoon, yhdessä pakottamattomassa ajossa vanha arvo jäi; `VÄLITÄ=EI` B–C-yhteydellä esti / three stations in a triangle, one direction blocked for a while: the older of two card changes reaches C late via B, C takes it and passes it to A, where the newer change was made; `VÄLITÄ=EI` on B-C prevented it |
+| Varmuus (rekisteri) | [todennettu] mekanismi / mechanism; [päätelty] kuinka usein kilpailussa / how often in a competition |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed; **mekanismi toistettu / mechanism reproduced** ajamalla HkMaalin Linux-käännöstä, ei toimitettua Windows-ohjelmaa / by running the Linux build of HkMaali, not the shipped Windows program: kolme asemaa kolmiona; B–C-yhteys poikki ja A:n paketit B:lle katoavat (hiljainen pakettihävikki vastaanottajalla), A muuttaa emit-numeron kahdesti; kun yhteydet palaavat, jonoissa odottaneet kopiot risteävät ja kaikki kolme asemaa jäävät vanhempaan arvoon, myös A, jolla uudempi muutos tehtiin (4/4 ajoa, myös x86-emuloinnilla); `VÄLITÄ=EI` B–C-yhteydellä: kaikilla uudempi arvo. Aiempi kuvaus tästä ajosta perustui estoon lähettäjän palomuurissa, joka näkyy ohjelmalle lähetysvirheenä eikä vastaa verkkovikaa / three stations in a triangle; B-C cut and A's packets to B lost (silent loss at the receiver) while A changes a card twice; when the links return the queued copies cross and all three end with the older value, A included; `VÄLITÄ=EI` on B-C: all keep the newer. An earlier description of this run used a block in the sender's firewall, which the program sees as a send error, not as a network fault |
 | Prioriteetti | P3 |
 | Riskiarvio | vakavuus keskitaso; saavutettavuus asetus; todennus koe_tai_testikehys; tulokset suora; ajanotto ei; palautettavuus ei_palautettavissa; tietoturva ei |
-| Riskiarvion peruste | In a meshed topology with default forwarding an old state can win via another route; design weakness with H-016. Not reviewed; mechanism reproduced by running the Linux build of HkMaali (Tests/integration/test_loop.py): the older of two changes replaced the newer on two stations, the origin included; VALITA=EI on the loop link prevented it. Needs a loop and a one-way link fault. |
+| Riskiarvion peruste | In a meshed topology with default forwarding an old state can win via another route; design weakness with H-016. Not reviewed; mechanism reproduced by running the Linux build of HkMaali (Tests/integration/test_loop.py): after a link fault in a loop all three stations ended with the older of two changes, the origin included (every run); VALITA=EI on the loop link prevented it. Needs a loop and a link fault during changes. |
 | Lähde (raportti) | `../tiedonsiirto.md` |
 | Näytön laji | staattinen, lähdekoodi / static, source + testiajo / test run (`TPsource/V52/Tests/integration/test_loop.py`) |
 | Juurisyy | JS-5 Koko tietue, viimeisin voittaa |
@@ -7672,7 +7675,7 @@ koska versiointi muuttaisi sen merkityksen (`osaB-juurisyyt.md`).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkCom32.cpp:186-189`; `Hk/HkInit.cpp:1179-1182` |
 
-Rekisteririvien tiiviste nyt: `05a660d3c47b`.
+Rekisteririvien tiiviste nyt: `88ee5557d5a2`.
 
 
 ---
