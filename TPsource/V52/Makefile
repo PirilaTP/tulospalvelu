@@ -3,7 +3,7 @@
 #   make              HkMaali and JukMaali into build/<system>/
 #   make HkMaali      individual competition
 #   make JukMaali     relay
-#   make test         unit tests (Tests/run.sh)
+#   make test         unit tests (VS/Tests/TpTest.vcxproj)
 #   make smoke        run HkMaali and JukMaali (posix/smoke_test.py)
 #   make clean
 #
@@ -53,17 +53,20 @@ TPUTIL_PROJ = VS/Libs/tputilv2.vcxproj
 DBBOX_PROJ  = VS/Libs/dbboxm/dbboxm.vcxproj
 HK_PROJ     = VS/Hk/HkMaali/HkMaali.vcxproj
 JUK_PROJ    = VS/V/JukMaali520.vcxproj
+TEST_PROJ   = VS/Tests/TpTest.vcxproj
 
 TPUTIL_DEFS := $(call vcxproj,defines,$(TPUTIL_PROJ))
 DBBOX_DEFS  := $(call vcxproj,defines,$(DBBOX_PROJ))
 HK_DEFS     := $(call vcxproj,defines,$(HK_PROJ))
 JUK_DEFS    := $(call vcxproj,defines,$(JUK_PROJ))
+TEST_DEFS   := $(call vcxproj,defines,$(TEST_PROJ)) $(call vcxproj,includes,$(TEST_PROJ)) -DTP_PRELUDE_TESTS -DNOMINMAX
 
 TPUTIL_OBJ := $(patsubst %.cpp,$(BUILD)/tputil/%.o,$(call vcxproj,sources,$(TPUTIL_PROJ)))
 DBBOX_OBJ  := $(patsubst %.cpp,$(BUILD)/dbbox/%.o,$(call vcxproj,sources,$(DBBOX_PROJ)))
 POSIX_OBJ  := $(patsubst %.cpp,$(BUILD)/posix/%.o,$(wildcard posix/*.cpp))
 HK_OBJ     := $(patsubst %.cpp,$(BUILD)/hk/%.o,$(call vcxproj,sources,$(HK_PROJ)))
 JUK_OBJ    := $(patsubst %.cpp,$(BUILD)/juk/%.o,$(call vcxproj,sources,$(JUK_PROJ)))
+TEST_OBJ   := $(patsubst %.cpp,$(BUILD)/test/%.o,$(call vcxproj,sources,$(TEST_PROJ)))
 
 .PHONY: all HkMaali JukMaali test smoke clean
 all: HkMaali JukMaali
@@ -98,12 +101,20 @@ $(BUILD)/hk/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(HK_DEFS) -IHk -IHkConsole -ITp -MMD -MP -c $< -o $@
 
+# The unit tests: doctest needs C++11, which gnu++11 is.
+$(BUILD)/TpTest: $(TEST_OBJ) $(BUILD)/libtputil.a
+	$(CXX) $(OPT) $(LDFLAGS) -o $@ $(TEST_OBJ) $(BUILD)/libtputil.a $(LDLIBS)
+
+$(BUILD)/test/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(TEST_DEFS) -MMD -MP -c $< -o $@
+
 $(BUILD)/juk/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(JUK_DEFS) -IJuk -IJukConsole -ITp -MMD -MP -c $< -o $@
 
-test:
-	CXX=$(CXX) OUT=$(BUILD)/TpTest ./Tests/run.sh
+test: $(BUILD)/TpTest
+	$(BUILD)/TpTest
 
 smoke: all
 	$(PYTHON) -I posix/smoke_test.py $(BUILD)

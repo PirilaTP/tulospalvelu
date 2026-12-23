@@ -75,7 +75,8 @@ If linker heap errors occur: run `bcdedit /set IncreaseUserVa 3072` as Administr
 ### Unit tests
 
 doctest tests in `TPsource\V52\Tests\`: build `TPsource\V52\VS\Tests\TpTest.sln` and
-run `TpTest.exe`, or with g++ `make test` (`Tests/run.sh`) in `TPsource/V52`; CI runs
+run `TpTest.exe`, or with g++ `make test` in `TPsource/V52` (the same test files, from
+`TpTest.vcxproj`; `Tests/run.sh` builds only two of them); CI runs
 the latter on Linux.
 
 ## Architecture documentation and editing rules

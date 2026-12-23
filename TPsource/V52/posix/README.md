@@ -7,7 +7,7 @@ programs use, so that the program code stays as it is; `../Makefile` builds them
 ```sh
 cd TPsource/V52
 make                 # build/<system>/HkMaali and build/<system>/JukMaali
-make test            # unit tests, Tests/run.sh
+make test            # unit tests: all of VS/Tests/TpTest.vcxproj
 ```
 
 Needs g++ (GCC 9 or later) and Python 3. macOS needs GCC from Homebrew
@@ -24,7 +24,8 @@ refuses (arm64 reads them fine).
   the character set (UNICODE or _MBCS) and `/J` (unsigned `char`) from
   `VS/Libs/tputilv2.vcxproj`, `VS/Libs/dbboxm/dbboxm.vcxproj`,
   `VS/Hk/HkMaali/HkMaali.vcxproj` and `VS/V/JukMaali520.vcxproj`. A file or a define
-  added there is built the same way here.
+  added there is built the same way here. `make test` builds the unit tests the
+  same way from `VS/Tests/TpTest.vcxproj`, with its include directories.
 - **Text as on Windows.** Sources are UTF-8 with BOM; narrow literals are compiled
   to Windows-1252 (`-fexec-charset=CP1252`), as MSVC and C++Builder compile them.
   `char` is unsigned, as the projects say with `/J`.

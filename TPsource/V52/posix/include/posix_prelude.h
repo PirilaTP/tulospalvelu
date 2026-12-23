@@ -35,6 +35,23 @@
 #include <utility>
 #include <vector>
 
+/* The unit tests (doctest) read these too. */
+#ifdef TP_PRELUDE_TESTS
+#include <atomic>
+#include <cfloat>
+#include <chrono>
+#include <csignal>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <limits>
+#include <mutex>
+#include <sstream>
+#include <stdexcept>
+#include <thread>
+#include <type_traits>
+#endif
+
 #include <fcntl.h>
 #include <pthread.h>
 #include <sys/stat.h>

@@ -11,6 +11,9 @@ program, so a source file or a define added there is built the same way here.
         The preprocessor definitions of that configuration (default Release|Win32)
         as -D options, with UNICODE/_UNICODE or _MBCS from its character set, and
         -funsigned-char if the project compiles with /J (char is unsigned).
+    vcxproj.py includes <project.vcxproj> [Configuration|Platform]
+        The additional include directories of that configuration as -I options,
+        relative to TPsource/V52.
 """
 import os
 import re
@@ -45,16 +48,38 @@ def sources(project):
     return out
 
 
-def defines(project, config='Release|Win32'):
-    text = read(project)
-    cond = r"Condition=\"'\$\(Configuration\)\|\$\(Platform\)'=='%s'\"" % re.escape(config)
-    group = re.search(r'<ItemDefinitionGroup\s+%s\s*>(.*?)</ItemDefinitionGroup>' % cond, text, re.S)
+def condition(config):
+    return r"Condition=\"'\$\(Configuration\)\|\$\(Platform\)'=='%s'\"" % re.escape(config)
+
+
+def clcompile(project, text, config):
+    group = re.search(r'<ItemDefinitionGroup\s+%s\s*>(.*?)</ItemDefinitionGroup>' % condition(config), text, re.S)
     if not group:
         sys.exit('%s: no ItemDefinitionGroup for %s' % (project, config))
-    clcompile = re.search(r'<ClCompile>(.*?)</ClCompile>', group.group(1), re.S)
-    clcompile = clcompile.group(1) if clcompile else ''
-    m = re.search(r'<PreprocessorDefinitions>(.*?)</PreprocessorDefinitions>', clcompile, re.S)
-    options = re.search(r'<AdditionalOptions>(.*?)</AdditionalOptions>', clcompile, re.S)
+    m = re.search(r'<ClCompile>(.*?)</ClCompile>', group.group(1), re.S)
+    return m.group(1) if m else ''
+
+
+def includes(project, config='Release|Win32'):
+    m = re.search(r'<AdditionalIncludeDirectories>(.*?)</AdditionalIncludeDirectories>',
+                  clcompile(project, read(project), config), re.S)
+    base = os.path.dirname(os.path.abspath(project))
+    out = []
+    for d in (m.group(1).split(';') if m else []):
+        d = d.strip()
+        if not d or d.startswith('%('):
+            continue
+        path = os.path.normpath(os.path.join(base, d.replace('\\', '/')))
+        out.append('-I' + os.path.relpath(path, ROOT).replace(os.sep, '/'))
+    return out
+
+
+def defines(project, config='Release|Win32'):
+    text = read(project)
+    cond = condition(config)
+    clcompile_text = clcompile(project, text, config)
+    m = re.search(r'<PreprocessorDefinitions>(.*?)</PreprocessorDefinitions>', clcompile_text, re.S)
+    options = re.search(r'<AdditionalOptions>(.*?)</AdditionalOptions>', clcompile_text, re.S)
     unsigned_char = bool(options and re.search(r'(^|\s)/J(\s|$)', options.group(1)))
     names = [d.strip() for d in m.group(1).split(';')] if m else []
     names = [d for d in names if d and not d.startswith('%(')]
@@ -72,9 +97,11 @@ def defines(project, config='Release|Win32'):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 3 or sys.argv[1] not in ('sources', 'defines'):
+    if len(sys.argv) < 3 or sys.argv[1] not in ('sources', 'defines', 'includes'):
         sys.exit(__doc__)
     if sys.argv[1] == 'sources':
         print(' '.join(sources(sys.argv[2])))
+    elif sys.argv[1] == 'includes':
+        print(' '.join(includes(*sys.argv[2:4])))
     else:
         print(' '.join(defines(*sys.argv[2:4])))

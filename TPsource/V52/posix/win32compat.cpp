@@ -428,14 +428,77 @@ BOOL FileTimeToSystemTime(const FILETIME *ft, LPSYSTEMTIME st)
 	return TRUE;
 }
 
-// Bias in minutes, UTC = local + bias, as on Windows; taken from the current offset.
+// The time zone as Windows describes it, from the system's zone rules: Bias in
+// minutes (UTC = local + Bias), and when the zone has daylight saving time, the
+// changes of this year as Windows' "n-th weekday of the month" dates.
+static void transition(int year, bool to_dst, SYSTEMTIME *when)
+{
+	memset(when, 0, sizeof(*when));
+	struct tm t;
+	memset(&t, 0, sizeof(t));
+	t.tm_year = year - 1900;
+	t.tm_mday = 1;
+	t.tm_hour = 12;
+	t.tm_isdst = -1;
+	time_t day = mktime(&t);
+	struct tm prev;
+	localtime_r(&day, &prev);
+	for (int i = 0; i < 366; i++) {
+		time_t next = day + 86400;
+		struct tm cur;
+		localtime_r(&next, &cur);
+		if ((cur.tm_isdst > 0) != (prev.tm_isdst > 0) && (cur.tm_isdst > 0) == to_dst) {
+			// the change is during this day: find the hour
+			time_t h = day;
+			struct tm ht;
+			for (int k = 0; k < 48; k++, h += 1800) {
+				localtime_r(&h, &ht);
+				if ((ht.tm_isdst > 0) == to_dst)
+					break;
+			}
+			time_t before = h - 1800;
+			struct tm bt;
+			localtime_r(&before, &bt);
+			int days_in_month = 31;
+			static const int dm[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+			days_in_month = dm[cur.tm_mon];
+			when->wMonth = (WORD)(cur.tm_mon + 1);
+			when->wDayOfWeek = (WORD)cur.tm_wday;
+			when->wDay = (WORD)(cur.tm_mday + 7 > days_in_month ? 5 : (cur.tm_mday - 1) / 7 + 1);
+			when->wHour = (WORD)((bt.tm_hour + 1) % 24);	// local time just before the change, rounded up
+			return;
+		}
+		prev = cur;
+		day = next;
+	}
+}
+
 DWORD GetTimeZoneInformation(LPTIME_ZONE_INFORMATION tz)
 {
 	time_t now = time(NULL);
 	struct tm lt;
 	localtime_r(&now, &lt);
 	memset(tz, 0, sizeof(*tz));
-	tz->Bias = (LONG)(-lt.tm_gmtoff / 60);
+	int year = lt.tm_year + 1900;
+	struct tm jan, jul;
+	memset(&jan, 0, sizeof(jan));
+	jan.tm_year = lt.tm_year;
+	jan.tm_mday = 15;
+	jan.tm_hour = 12;
+	jan.tm_isdst = -1;
+	jul = jan;
+	jul.tm_mon = 6;
+	time_t tj = mktime(&jan), tu = mktime(&jul);
+	localtime_r(&tj, &jan);
+	localtime_r(&tu, &jul);
+	long off_jan = jan.tm_gmtoff / 60, off_jul = jul.tm_gmtoff / 60;
+	long standard = off_jan < off_jul ? off_jan : off_jul;
+	tz->Bias = (LONG)-standard;
+	if (off_jan == off_jul)
+		return TIME_ZONE_ID_UNKNOWN;
+	tz->DaylightBias = (LONG)-(off_jan > off_jul ? off_jan - off_jul : off_jul - off_jan);
+	transition(year, true, &tz->DaylightDate);
+	transition(year, false, &tz->StandardDate);
 	return lt.tm_isdst > 0 ? TIME_ZONE_ID_DAYLIGHT : TIME_ZONE_ID_STANDARD;
 }
 
