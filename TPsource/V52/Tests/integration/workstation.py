@@ -90,6 +90,12 @@ class Network:
     def address(self, name):
         return self.prefix + str(10 + self.number(name))
 
+    def screens(self):
+        """Every workstation's screen, for the message of a failed check: a dialog
+        waiting for an answer on some other workstation can be the cause."""
+        return ''.join('\n--- screen of %s ---\n%s' % (w.name, w.screen().rstrip())
+                       for w in self.workstations)
+
     def close(self):
         for w in self.workstations:
             w.remove()
@@ -227,7 +233,7 @@ class Workstation:
             if text in s:
                 return s
             if time.time() > end:
-                raise AssertionError('%s: not on screen: %r\n--- screen ---\n%s' % (self.name, text, s))
+                raise AssertionError('%s: not on screen: %r%s' % (self.name, text, self.network.screens()))
             time.sleep(0.2)
 
     def read_file(self, name):
@@ -242,7 +248,8 @@ class Workstation:
             if predicate(value):
                 return value
             if time.time() > end:
-                raise AssertionError('%s: condition not met in %.0f s; last value: %r' % (self.name, timeout, value))
+                raise AssertionError('%s: condition not met in %.0f s; last value: %r%s'
+                                     % (self.name, timeout, value, self.network.screens()))
             time.sleep(0.3)
 
     def main_menu(self):
@@ -283,5 +290,6 @@ class Workstation:
         while time.time() < end:
             c = self.competitor(kilpno)
             if c is not None and all(getattr(c, k) == v for k, v in expected.items()):
-                raise AssertionError('%s: competitor %d got %r, which must not reach it' % (self.name, kilpno, expected))
+                raise AssertionError('%s: competitor %d got %r, which must not reach it%s'
+                                     % (self.name, kilpno, expected, self.network.screens()))
             time.sleep(0.5)
