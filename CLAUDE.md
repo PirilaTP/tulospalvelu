@@ -84,6 +84,11 @@ UDP, as user stories (`TPsource/V52/Tests/integration/README.md`):
 `python3 -I -m unittest discover -s Tests/integration` in `TPsource/V52` (needs Docker);
 CI runs them in the `integration` job.
 
+GUI end-to-end tests: two HkKisaWin on one Windows machine over UDP, driven through
+their windows with Windows UI Automation (pywinauto) (`TPsource/V52/Tests/gui/README.md`).
+CI runs them on the self-hosted runner in the `gui-e2e` job after `gui`
+(`.github/workflows/gui-e2e.yml`; machine set-up: `.github/self-hosted-runner.md`, section 5).
+
 ## Architecture documentation and editing rules
 
 Detailed, bilingual (Finnish/English) architecture docs are in `doc/arkkitehtuuri/`;

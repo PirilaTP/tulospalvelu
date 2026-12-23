@@ -122,3 +122,16 @@ jobs:
           path: TPsource/V52/RADStudio10/build-logs/
           if-no-files-found: ignore
           retention-days: 7
+
+  gui-e2e:
+    name: Windows GUI end-to-end
+    # HkKisaWin as built by the gui job, driven through its windows on the same
+    # self-hosted machine (TPsource/V52/Tests/gui/README.md). Skipped with gui,
+    # so never for forked pull requests.
+    needs: gui
+    uses: ./.github/workflows/gui-e2e.yml
+    with:
+      from_build_run: true
+    permissions:
+      contents: read
+      actions: read
