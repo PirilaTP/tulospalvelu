@@ -76,6 +76,11 @@ class Loop(unittest.TestCase):
         c.eventually(KILPNO, badge=V2)
 
         c.block_to('b')
+        # The steps rely on the blocks: check that they did drop packets, so that a
+        # firewall that does not work shows as an error, not as "H-039 did not show".
+        for ws, peer in ((b, 'c'), (a, 'b')):
+            self.assertGreater(ws.dropped_to(peer), 0,
+                               '%s -> %s: the firewall dropped nothing' % (ws.name, peer))
         b.unblock_to('c')
 
     def test_h039_old_value_wins(self):

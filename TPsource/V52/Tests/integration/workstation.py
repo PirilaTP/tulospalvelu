@@ -200,6 +200,16 @@ class Workstation:
         docker('exec', self.container, 'iptables', '-D', 'OUTPUT', '-p', 'udp', '-d',
                self.network.address(peer), '-j', 'DROP')
 
+    def dropped_to(self, peer):
+        """Packets block_to(peer) has dropped so far; read it before unblock_to."""
+        out = docker('exec', self.container, 'iptables', '-L', 'OUTPUT', '-n', '-v', '-x').stdout
+        address = self.network.address(peer)
+        for line in out.decode().splitlines():
+            f = line.split()
+            if 'DROP' in f and address in f:
+                return int(f[0])
+        raise AssertionError('%s: no block to %s in the firewall:\n%s' % (self.name, peer, out.decode()))
+
     def keys(self, text, pause=0.2):
         self.proc.stdin.write(text.encode('utf-8'))
         self.proc.stdin.flush()
