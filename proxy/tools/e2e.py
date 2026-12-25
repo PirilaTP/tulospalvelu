@@ -39,7 +39,14 @@ package's Caddyfile, and checks:
   - penalties (shooting range, role entry): a driver page in the unpacked
     package taps buttons and presses keys in the application; one shooting
     is written per request without If-Match, refusals keep the value, relay
-    legs are listed and the leg in progress is opened.
+    legs are listed and the leg in progress is opened;
+  - dns (start, role entry): the competitor is shown from the public data
+    read without the entry key, marked and returned to open, undone from the
+    recent list, a refusal offers force, a list is checked before it is
+    sent and every entry gets its own result; relay legs;
+  - badge (card change, role entry): the card is set without If-Match, a
+    card in use names its holder and opens it, a read card offers force,
+    the second card and a relay leg.
 
 Usage: python -I proxy/tools/e2e.py [--caddy <caddy.exe>] [--browser <exe>]
                                     [--screenshots <dir>]   (phone-sized PNGs)
@@ -243,6 +250,27 @@ def penalties_body(bib, leg, rec):
     return body
 
 
+# dns and badge: competitor state of the fake API. 'time' = the competitor
+# has a time or a read card (POST .../dns answers 409 state_conflict),
+# 'readout' = a card has been read (PUT .../badge answers 409 readout_exists).
+def entry_ops_data():
+    return {12: {"name": "Kivi Kalle", "status": "-", "card": None},
+            13: {"name": "Mäki Maija", "status": "-", "card": 4321},
+            14: {"name": "Polku Pekka", "status": "-", "card": 555, "time": True},
+            15: {"name": "Rasti Riitta", "status": "-", "card": 600, "readout": True},
+            99: {"name": "Linja Liisa", "status": "-", "card": None},
+            (31, 1): {"name": "Aalto Anna", "status": "T", "card": 7001},
+            (31, 2): {"name": "Berg Bea", "status": "-", "card": None}}
+
+
+def public_detail(bib, rec):
+    return {"class": {"id": 1, "name": "H21"}, "bib": bib, "first_name": None, "last_name": None,
+            "name": rec["name"], "club": "OK Testi", "status": "Open" if rec["status"] == "-" else "Status",
+            "status_code": rec["status"], "start_time": "2026-11-29T10:%02d:00+02:00" % (bib % 60),
+            "splits": [], "result": {"time_ms": None, "time": None, "rank": None, "behind_ms": None, "behind": None},
+            "running": None}
+
+
 class FakeApi(http.server.BaseHTTPRequestHandler):
     anonymous_status = False
     competition_forbidden = False  # an operations-only key (403)
@@ -255,6 +283,8 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
     awards = False                 # serve the awards test classes and standings
     entry = entry_data()           # penalties records, changed by PUT
     entry_writes = []              # (path, body, If-Match, Authorization) of every PUT
+    ops = entry_ops_data()         # dns and badge records
+    ops_writes = []                # (method, path, body, If-Match, Authorization) of dns and badge
     requests = []                  # every /api request target, for V-PRX-18
     ws_messages = []               # every WebSocket text message from a client
     ws_upgrades = 0
@@ -431,10 +461,158 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
             self.send_json(200, res, tag)
         return True
 
+    def read_body(self):
+        raw = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        if not raw:
+            return None
+        try:
+            return json.loads(raw.decode('utf-8'))
+        except ValueError:
+            return 'invalid'
+
+    def dns_result(self, bib, leg, rec, changed, message, error=None):
+        r = {"kilpno": bib, "bib": bib, "name": rec["name"], "status": rec["status"], "changed": changed,
+             "message": message}
+        if leg:
+            r["leg"] = leg
+        if error:
+            r["error"] = error
+        return r
+
+    # One dns decision, as markCompetitorDns / clearCompetitorDns: returns
+    # (http status, body).
+    def dns_one(self, method, bib, leg, force):
+        rec = FakeApi.ops.get((bib, leg) if leg else bib)
+        if rec is None:
+            code = ('leg_not_found' if bib == 31 else 'team_not_found') if leg else 'competitor_not_found'
+            return 404, {"error": code, "message": "Unknown competitor."}
+        if bib == 99:
+            return 503, {"error": "stale_replica", "message": "No live link to the main computer."}
+        if force:
+            return 403, {"error": "force_not_allowed", "message": "force is switched off (entry.allow_force)."}
+        if method == 'POST':
+            if rec["status"] == 'E':
+                return 200, self.dns_result(bib, leg, rec, False, "Oli jo merkitty ei lähteneeksi (DNS)")
+            if rec["status"] != '-' or rec.get("time"):
+                return 409, self.dns_result(bib, leg, rec, False, "Kilpailijalla on jo aika tai luettu kortti, ei merkitty",
+                                            "state_conflict")
+            rec["status"] = 'E'
+            return 200, self.dns_result(bib, leg, rec, True, "Merkitty ei lähteneeksi (DNS)")
+        if rec["status"] == '-':
+            return 200, self.dns_result(bib, leg, rec, False, "Oli jo avoin")
+        if rec["status"] != 'E':
+            return 409, self.dns_result(bib, leg, rec, False, "Tila ei ole ei lähtenyt", "state_conflict")
+        rec["status"] = '-'
+        return 200, self.dns_result(bib, leg, rec, True, "Palautettu avoimeksi")
+
+    def entry_ops(self, method, path, auth):
+        m_dns = re.fullmatch(r'/api/v1/(?:competitors/(\d+)|teams/(\d+)/legs/(\d+))/dns', path)
+        m_badge = re.fullmatch(r'/api/v1/(?:competitors/(\d+)|teams/(\d+)/legs/(\d+))/badge', path)
+        batch = path == '/api/v1/dns'
+        if not (m_dns or m_badge or batch):
+            return False
+        if not auth:
+            self.send_json(401, {"error": "key_required", "message": "An API key is required."},
+                           {'WWW-Authenticate': 'Bearer'})
+            return True
+        if auth != 'Bearer ' + ENTRY_KEY:
+            self.send_json(403, {"error": "forbidden", "message": "The key's roles do not allow this operation."})
+            return True
+        body = self.read_body()
+        FakeApi.ops_writes.append((method, path, body, self.headers.get('If-Match'), auth))
+        if body == 'invalid':
+            self.send_json(400, {"error": "invalid_body", "message": "Invalid body."})
+            return True
+        body = body or {}
+        force = bool(body.get('force'))
+        if batch:
+            if method != 'POST' or not isinstance(body.get('entries'), list):
+                self.send_json(400, {"error": "invalid_body", "message": "Invalid body."})
+                return True
+            results = []
+            for e in body['entries']:
+                bib, leg = (e, None) if isinstance(e, int) else (e.get('bib'), e.get('leg'))
+                if (leg is None) == FakeApi.relay:
+                    self.send_json(400, {"error": "invalid_body", "message": "Leg in a relay only."})
+                    return True
+                st, r = self.dns_one('POST', bib, leg, force)
+                row = {"bib": bib, "http_status": st, "changed": bool(r.get("changed")), "name": r.get("name"),
+                       "status": r.get("status"), "error": r.get("error"), "message": r["message"]}
+                if leg:
+                    row["leg"] = leg
+                results.append(row)
+            self.send_json(200, {"generated": "2026-11-29T12:00:00+02:00", "total": len(results), "results": results,
+                                 "changed": sum(r["changed"] for r in results),
+                                 "failed": sum(1 for r in results if r["error"])})
+            return True
+        m = m_dns or m_badge
+        leg = int(m.group(3)) if m.group(3) else None
+        if (leg is None) == FakeApi.relay:
+            code = 'individual_only' if leg is None else 'leg_not_applicable'
+            self.send_json(400, {"error": code, "message": "Not in this competition type."})
+            return True
+        bib = int(m.group(1) or m.group(2))
+        if m_dns:
+            if method not in ('POST', 'DELETE'):
+                self.send_json(405, {"error": "method_not_allowed", "message": "Method not allowed."})
+                return True
+            st, r = self.dns_one(method, bib, leg, force)
+            self.send_json(st, r)
+            return True
+        if method != 'PUT':
+            self.send_json(405, {"error": "method_not_allowed", "message": "Method not allowed."})
+            return True
+        rec = FakeApi.ops.get((bib, leg) if leg else bib)
+        card = body.get('card')
+        if rec is None:
+            self.send_json(404, {"error": "competitor_not_found", "message": "Unknown competitor."})
+        elif not isinstance(card, int) or set(body) - {'card', 'slot', 'rental', 'reason', 'force'}:
+            self.send_json(400, {"error": "invalid_body", "message": "Invalid body."})
+        elif bib == 99:
+            self.send_json(503, {"error": "stale_replica", "message": "No live link to the main computer."})
+        elif body.get('slot') == 1:
+            self.send_json(422, {"error": "second_card_not_used", "message": "The competition does not use a second card."})
+        else:
+            holder = next((k for k, v in FakeApi.ops.items() if v["card"] == card and k != ((bib, leg) if leg else bib)), None)
+            if holder is not None:
+                h = {"error": "card_in_use", "message": "The card is in use.",
+                     "holder": holder[0] if isinstance(holder, tuple) else holder}
+                if isinstance(holder, tuple):
+                    h["holder_leg"] = holder[1]
+                self.send_json(409, h)
+            elif rec.get("readout") and not force:
+                self.send_json(409, {"error": "readout_exists", "message": "A card has been read."})
+            elif force:
+                self.send_json(403, {"error": "force_not_allowed", "message": "force is switched off (entry.allow_force)."})
+            else:
+                prev = rec["card"]
+                rec["card"] = card
+                r = {"bib": bib, "name": rec["name"], "slot": 0, "card": card, "rental": bool(body.get('rental')),
+                     "previous_card": prev, "changed": prev != card, "readout_kept": False}
+                if leg:
+                    r["leg"] = leg
+                else:
+                    r["stages"] = [1] if prev != card else []
+                self.send_json(200, r)
+        return True
+
     def do_PUT(self):
         path = self.path.split('?')[0]
         FakeApi.requests.append(self.path)
-        if not self.penalties('PUT', path, self.headers.get('Authorization', '')):
+        auth = self.headers.get('Authorization', '')
+        if not self.penalties('PUT', path, auth) and not self.entry_ops('PUT', path, auth):
+            self.send_json(404, {"error": "not_found", "message": "Unknown path."})
+
+    def do_POST(self):
+        path = self.path.split('?')[0]
+        FakeApi.requests.append(self.path)
+        if not self.entry_ops('POST', path, self.headers.get('Authorization', '')):
+            self.send_json(404, {"error": "not_found", "message": "Unknown path."})
+
+    def do_DELETE(self):
+        path = self.path.split('?')[0]
+        FakeApi.requests.append(self.path)
+        if not self.entry_ops('DELETE', path, self.headers.get('Authorization', '')):
             self.send_json(404, {"error": "not_found", "message": "Unknown path."})
 
     def do_GET(self):
@@ -525,6 +703,25 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
             return self.send_json(200, self.envelope({"count": len(hits), "more": False, "competitors": hits}))
         if path == '/api/v1/competitors/1':
             return self.send_json(200, self.envelope(DETAIL))
+        m = re.fullmatch(r'/api/v1/(competitors|teams)/(\d+)', path)
+        if m:
+            # An entry key has no public role (Tp/RestAuth.cpp expandRoles).
+            if auth == 'Bearer ' + ENTRY_KEY:
+                return self.send_json(403, {"error": "forbidden", "message": "The key's roles do not allow this operation."})
+            bib = int(m.group(2))
+            if m.group(1) == 'competitors' and not FakeApi.relay and bib in FakeApi.ops:
+                return self.send_json(200, self.envelope(public_detail(bib, FakeApi.ops[bib])))
+            if m.group(1) == 'teams' and FakeApi.relay and bib == 31:
+                legs = []
+                for (b, leg), rec in sorted((k, v) for k, v in FakeApi.ops.items() if isinstance(k, tuple)):
+                    legs.append({"leg": leg, "runner": {"first_name": None, "last_name": None, "name": rec["name"]},
+                                 "status": "Status", "status_code": rec["status"], "time_ms": None, "time": None,
+                                 "rank": None, "behind_ms": None, "behind": None})
+                return self.send_json(200, self.envelope({"class": {"id": 2, "name": "H21 viesti"}, "bib": 31,
+                                                          "team": {"name": "Testiseura 1"}, "club": "Testiseura",
+                                                          "country": None, "legs": legs}))
+            code = 'team_not_found' if m.group(1) == 'teams' else 'competitor_not_found'
+            return self.send_json(404, {"error": code, "message": "Unknown bib."})
         return self.send_json(404, {"error": "not_found", "message": "Unknown path."})
 
 
@@ -697,6 +894,207 @@ async function relay(d) {
 })();
 </script>
 '''
+
+
+# Test drivers of the dns and badge applications, as PENALTIES_DRIVER.
+ENTRY_DRIVER_HEAD = r'''<!doctype html>
+<meta charset="utf-8">
+<pre id="out">pending</pre>
+<script>
+'use strict';
+const out = {};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function waitFor(fn, ms) {
+  const end = Date.now() + (ms || 5000);
+  while (Date.now() < end) {
+    try { const v = fn(); if (v) return v; } catch (e) { /* not yet */ }
+    await sleep(50);
+  }
+  return null;
+}
+function frame(hash) {
+  document.querySelectorAll('iframe').forEach(f => f.remove());
+  return new Promise(res => {
+    const f = document.createElement('iframe');
+    f.onload = () => res(f.contentDocument);
+    f.src = '/app/%APP%/' + hash;
+    document.body.append(f);
+  });
+}
+const text = (d, id) => d.getElementById(id).textContent;
+const shown = (d, id) => !d.getElementById(id).hidden;
+const recent = d => [...d.querySelectorAll('#recent-list li')].map(li => li.textContent);
+'''
+
+ENTRY_DRIVER_TAIL = r'''
+(async () => {
+  sessionStorage.setItem('tulospalvelu.key', '%KEY%');
+  if (location.search.indexOf('show') >= 0) {
+    location.replace('/app/%APP%/#bib=12');
+    return;
+  }
+  sessionStorage.removeItem('tulospalvelu.%APP%.recent');
+  try {
+    if (location.search.indexOf('relay') >= 0) await relay(); else await individual();
+  } catch (e) { out.error = String(e); }
+  out.done = true;
+  document.getElementById('out').textContent = JSON.stringify(out);
+})();
+</script>
+'''
+
+DNS_DRIVER = ENTRY_DRIVER_HEAD + r'''
+async function individual() {
+  let d = await frame('#bib=12');
+  await waitFor(() => text(d, 'c-name') === 'Kivi Kalle');
+  out.name = text(d, 'c-name');
+  out.facts = text(d, 'c-facts');
+  out.status = text(d, 'c-status');
+  out.markShown = shown(d, 'mark');
+  out.reopenShown = shown(d, 'reopen');
+  out.focusMark = d.activeElement === d.getElementById('mark');
+  await waitFor(() => /kisa/.test(text(d, 'title')), 2000);
+  out.title = text(d, 'title');
+  out.link = text(d, 'link');
+  d.getElementById('mark').click();
+  await waitFor(() => /Merkitty/.test(text(d, 'c-result')));
+  out.marked = text(d, 'c-result');
+  out.statusAfter = text(d, 'c-status');
+  out.reopenAfter = shown(d, 'reopen') && !shown(d, 'mark');
+  out.bibReady = d.activeElement === d.getElementById('bib') && d.getElementById('bib').value === '';
+  d.getElementById('reopen').click();
+  await waitFor(() => /Palautettu/.test(text(d, 'c-result')));
+  out.reopened = text(d, 'c-result');
+  out.statusReopened = text(d, 'c-status');
+  d.getElementById('mark').click();
+  await waitFor(() => /Merkitty/.test(text(d, 'c-result')));
+  const undo = d.querySelector('#recent-list li button');
+  out.undoButtons = d.querySelectorAll('#recent-list li button').length;
+  undo.click();
+  await waitFor(() => /palautettu avoimeksi/.test(recent(d)[0] || ''));
+  out.recentAfterUndo = recent(d);
+
+  d = await frame('#bib=14');
+  await waitFor(() => text(d, 'c-name') === 'Polku Pekka');
+  d.getElementById('mark').click();
+  await waitFor(() => d.querySelector('#c-result button'));
+  out.conflict = text(d, 'c-result');
+  d.querySelector('#c-result button').click();
+  await waitFor(() => /ohittaa/.test(text(d, 'c-result')));
+  out.forceRefused = text(d, 'c-result');
+
+  d = await frame('#bib=99');
+  await waitFor(() => text(d, 'c-name') === 'Linja Liisa');
+  d.getElementById('mark').click();
+  await waitFor(() => /pääkoneeseen/.test(text(d, 'c-result')));
+  out.stale = text(d, 'c-result');
+  out.staleLink = d.getElementById('link').className;
+
+  d = await frame('#bib=404');
+  await waitFor(() => shown(d, 'c-note'));
+  out.notFound = text(d, 'c-note');
+  out.notFoundMark = shown(d, 'mark');
+
+  d.getElementById('list').open = true;
+  d.getElementById('list-text').value = '12 13, 12 x7';
+  d.getElementById('list-check').click();
+  out.listBad = text(d, 'list-note');
+  out.listBadSend = shown(d, 'list-send');
+  d.getElementById('list-text').value = '12\n13 404';
+  d.getElementById('list-check').click();
+  out.listSendText = text(d, 'list-send');
+  d.getElementById('list-send').click();
+  await waitFor(() => d.querySelectorAll('#list-results li').length === 3);
+  out.listNote = text(d, 'list-note');
+  out.listResults = [...d.querySelectorAll('#list-results li')].map(li => li.className + ':' + li.textContent);
+}
+
+async function relay() {
+  const d = await frame('#bib=31');
+  await waitFor(() => d.querySelectorAll('#legs button').length === 2);
+  out.legs = [...d.querySelectorAll('#legs button')].map(b => b.textContent);
+  out.selected = [...d.querySelectorAll('#legs button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1;
+  out.name = text(d, 'c-name');
+  d.getElementById('mark').click();
+  await waitFor(() => /Merkitty/.test(text(d, 'c-result')));
+  out.marked = text(d, 'c-result');
+  out.hash = d.defaultView.location.hash;
+  out.legsAfter = [...d.querySelectorAll('#legs button')].map(b => b.textContent);
+  d.getElementById('list').open = true;
+  d.getElementById('list-text').value = '31-2 31';
+  d.getElementById('list-check').click();
+  out.listBad = text(d, 'list-note');
+}
+''' + ENTRY_DRIVER_TAIL
+
+BADGE_DRIVER = ENTRY_DRIVER_HEAD + r'''
+function enter(d, card) {
+  d.getElementById('newcard').value = card;
+  d.getElementById('cardform').requestSubmit();
+}
+
+async function individual() {
+  let d = await frame('#bib=12');
+  await waitFor(() => text(d, 'c-name') === 'Kivi Kalle');
+  out.name = text(d, 'c-name');
+  out.focusCard = d.activeElement === d.getElementById('newcard');
+  enter(d, '777');
+  await waitFor(() => /tallennettu/.test(text(d, 'c-result')));
+  out.saved = text(d, 'c-result');
+  out.bibReady = d.activeElement === d.getElementById('bib') && d.getElementById('newcard').value === '';
+  d = await frame('#bib=13');
+  await waitFor(() => text(d, 'c-name') === 'Mäki Maija');
+  d.getElementById('rental').value = 'yes';
+  enter(d, '778');
+  await waitFor(() => /tallennettu/.test(text(d, 'c-result')));
+  out.replaced = text(d, 'c-result');
+  enter(d, '555');
+  await waitFor(() => d.querySelector('#c-result button'));
+  out.inUse = text(d, 'c-result');
+  d.querySelector('#c-result button').click();
+  await waitFor(() => text(d, 'c-bib') === '14' && text(d, 'c-name') === 'Polku Pekka');
+  out.openedHolder = text(d, 'c-bib') + ' ' + text(d, 'c-name');
+  out.hash = d.defaultView.location.hash;
+
+  d = await frame('#bib=15');
+  await waitFor(() => text(d, 'c-name') === 'Rasti Riitta');
+  enter(d, '888');
+  await waitFor(() => d.querySelector('#c-result button'));
+  out.readout = text(d, 'c-result');
+  d.querySelector('#c-result button').click();
+  await waitFor(() => /ohittaa/.test(text(d, 'c-result')));
+  out.forceRefused = text(d, 'c-result');
+
+  d = await frame('#bib=12');
+  await waitFor(() => text(d, 'c-name') === 'Kivi Kalle');
+  d.getElementById('second').checked = true;
+  enter(d, '999');
+  await waitFor(() => /yksi kortti/.test(text(d, 'c-result')));
+  out.second = text(d, 'c-result');
+  d.getElementById('second').checked = false;
+  enter(d, 'abc');
+  out.invalid = text(d, 'c-result');
+
+  d = await frame('#bib=99');
+  await waitFor(() => text(d, 'c-name') === 'Linja Liisa');
+  enter(d, '1234');
+  await waitFor(() => /pääkoneeseen/.test(text(d, 'c-result')));
+  out.stale = text(d, 'c-result');
+  out.recent = recent(d);
+}
+
+async function relay() {
+  const d = await frame('#bib=31&leg=2');
+  await waitFor(() => d.querySelectorAll('#legs button').length === 2 && text(d, 'c-name') === 'Berg Bea');
+  out.selected = [...d.querySelectorAll('#legs button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1;
+  enter(d, '7001');
+  await waitFor(() => d.querySelector('#c-result button'));
+  out.inUse = text(d, 'c-result');
+  enter(d, '7002');
+  await waitFor(() => /tallennettu/.test(text(d, 'c-result')));
+  out.saved = text(d, 'c-result');
+}
+''' + ENTRY_DRIVER_TAIL
 
 
 def driver_result(dom):
@@ -1035,6 +1433,120 @@ def main():
             FakeApi.relay = False
             penalties_requests = list(FakeApi.requests)
 
+            # dns (start, role entry) and badge (card change, role entry).
+            FakeApi.requests = []
+            for app, title in (('dns', 'Ei lähteneet'), ('badge', 'Kortin vaihto')):
+                check('portal lists %s with its role' % app, title in portal and '/app/%s/' % app in portal)
+                dom = dump_dom(browser, base + '/app/%s/' % app, prof)
+                form = re.search(r'<form id="keyform"[^>]*>', dom)
+                check('browser: %s asks for an entry key' % app, form is not None and 'hidden' not in form.group(0)
+                      and 'rooli entry' in dom)
+                drv = DNS_DRIVER if app == 'dns' else BADGE_DRIVER
+                with open(os.path.join(pkg, 'app', app, 'e2e-drive.html'), 'w', encoding='utf-8') as f:
+                    f.write(drv.replace('%KEY%', ENTRY_KEY).replace('%APP%', app))
+            FakeApi.ops = entry_ops_data()
+            FakeApi.ops_writes = []
+            r = driver_result(dump_dom(browser, base + '/app/dns/e2e-drive.html?mode=individual', prof))
+            check('browser: dns driver finished (individual)', r.get('done') and 'error' not in r, str(r)[:300])
+            check('browser: dns shows the competitor read without the entry key',
+                  r.get('name') == 'Kivi Kalle' and 'H21' in r.get('facts', '') and re.search(r'lähtö 10[.:]12', r.get('facts', ''))
+                  and 'avoin' in r.get('status', '') and r.get('markShown') and not r.get('reopenShown')
+                  and r.get('focusMark'), str(r)[:300])
+            check('browser: dns header: competition and link',
+                  'E2E-kisa' in r.get('title', '') and 'kunnossa' in r.get('link', ''), str(r.get('title')))
+            check('browser: dns mark saves, shows the answer and is ready for the next bib',
+                  'Merkitty ei lähteneeksi' in r.get('marked', '') and 'ei lähtenyt (E)' in r.get('statusAfter', '')
+                  and r.get('reopenAfter') and r.get('bibReady'), str(r)[:300])
+            check('browser: dns returns to open', 'Palautettu avoimeksi' in r.get('reopened', '')
+                  and 'avoin' in r.get('statusReopened', ''))
+            check('browser: dns undo from the recent list (one undo button per marked competitor)',
+                  r.get('undoButtons') == 1 and 'palautettu avoimeksi' in (r.get('recentAfterUndo') or [''])[0]
+                  , str(r.get('recentAfterUndo')))
+            check('browser: dns state conflict (409) shows the reason and offers force; force refused (403)',
+                  'aika tai luettu kortti' in r.get('conflict', '') and 'ohittaa' in r.get('forceRefused', ''),
+                  '%s / %s' % (r.get('conflict'), r.get('forceRefused')))
+            check('browser: dns write refused (stale_replica): link marked',
+                  'pääkoneeseen' in r.get('stale', '') and 'down' in r.get('staleLink', ''), str(r.get('stale')))
+            check('browser: dns unknown bib (404): no mark button',
+                  'ei löydy' in r.get('notFound', '') and not r.get('notFoundMark'), str(r.get('notFound')))
+            check('browser: dns list is checked before sending',
+                  'x7' in r.get('listBad', '') and 'toistoa' in r.get('listBad', '') and not r.get('listBadSend')
+                  and r.get('listSendText', '').startswith('Merkitse 3 ei lähteneeksi: 12 13 404'), str(r)[:300])
+            lr = r.get('listResults') or []
+            check('browser: dns list: one result per entry, errors in Finnish',
+                  len(lr) == 3 and lr[0].startswith('ok:') and 'Kivi Kalle' in lr[0] and lr[1].startswith('ok:')
+                  and lr[2].startswith('err:') and 'ei löydy' in lr[2] and 'Merkitty 2, virheitä 1' in r.get('listNote', ''),
+                  str(lr))
+            dw = [(m, pth, b) for m, pth, b, _, _ in FakeApi.ops_writes]
+            check('dns writes: POST and DELETE .../dns, force in the body, the list as entries, no If-Match, entry key',
+                  dw == [('POST', '/api/v1/competitors/12/dns', None), ('DELETE', '/api/v1/competitors/12/dns', None),
+                         ('POST', '/api/v1/competitors/12/dns', None), ('DELETE', '/api/v1/competitors/12/dns', None),
+                         ('POST', '/api/v1/competitors/14/dns', None),
+                         ('POST', '/api/v1/competitors/14/dns', {"force": True}),
+                         ('POST', '/api/v1/competitors/99/dns', None),
+                         ('POST', '/api/v1/dns', {"entries": [12, 13, 404]})]
+                  and all(im is None and au == 'Bearer ' + ENTRY_KEY for _, _, _, im, au in FakeApi.ops_writes), str(dw))
+            FakeApi.relay = True
+            FakeApi.ops = entry_ops_data()
+            FakeApi.ops_writes = []
+            r = driver_result(dump_dom(browser, base + '/app/dns/e2e-drive.html?mode=relay', prof))
+            check('browser: dns driver finished (relay)', r.get('done') and 'error' not in r, str(r)[:300])
+            check('browser: dns relay lists the legs and selects the first open one',
+                  len(r.get('legs', [])) == 2 and 'Aalto Anna' in r['legs'][0] and r.get('selected') == 2
+                  and r.get('name') == 'Berg Bea', str(r)[:300])
+            check('browser: dns relay marks the leg',
+                  'Merkitty' in r.get('marked', '') and r.get('hash') == '#bib=31&leg=2'
+                  and 'ei lähtenyt' in (r.get('legsAfter') or ['', ''])[1]
+                  and [(m, pth) for m, pth, _, _, _ in FakeApi.ops_writes] == [('POST', '/api/v1/teams/31/legs/2/dns')],
+                  str(FakeApi.ops_writes))
+            check('browser: dns relay list needs the leg', '31' in r.get('listBad', '') and '31-2' in r.get('listBad', ''),
+                  str(r.get('listBad')))
+            FakeApi.relay = False
+
+            FakeApi.ops = entry_ops_data()
+            FakeApi.ops_writes = []
+            r = driver_result(dump_dom(browser, base + '/app/badge/e2e-drive.html?mode=individual', prof))
+            check('browser: badge driver finished (individual)', r.get('done') and 'error' not in r, str(r)[:300])
+            check('browser: badge shows the competitor and focuses the card field',
+                  r.get('name') == 'Kivi Kalle' and r.get('focusCard'), str(r)[:200])
+            check('browser: badge saves a card and is ready for the next bib',
+                  'Kortti 777 (ei aiempaa korttia) tallennettu' in r.get('saved', '') and r.get('bibReady'), str(r.get('saved')))
+            check('browser: badge shows the old card from the answer',
+                  'Kortti 4321 → 778 tallennettu' in r.get('replaced', ''), str(r.get('replaced')))
+            check('browser: badge card in use names the holder and opens it',
+                  'kilpailijalla nro 14' in r.get('inUse', '') and r.get('openedHolder') == '14 Polku Pekka'
+                  and r.get('hash') == '#bib=14', '%s / %s' % (r.get('inUse'), r.get('openedHolder')))
+            check('browser: badge read card (409 readout_exists) offers force; force refused (403)',
+                  'luettu kortti' in r.get('readout', '') and 'ohittaa' in r.get('forceRefused', ''),
+                  '%s / %s' % (r.get('readout'), r.get('forceRefused')))
+            check('browser: badge second card not used (422), invalid number not sent',
+                  'yksi kortti' in r.get('second', '') and 'Anna kortin numero' in r.get('invalid', ''), str(r)[:300])
+            check('browser: badge write refused (stale_replica), recent list newest first',
+                  'pääkoneeseen' in r.get('stale', '') and len(r.get('recent') or []) == 7
+                  and 'nro 99' in r['recent'][0] and 'kortti 777 (ei aiempaa korttia)' in r['recent'][-1], str(r.get('recent')))
+            bw = [(m, pth, b) for m, pth, b, _, _ in FakeApi.ops_writes]
+            check('badge writes: PUT .../badge with card, rental, slot and force; no If-Match; entry key',
+                  bw == [('PUT', '/api/v1/competitors/12/badge', {"card": 777}),
+                         ('PUT', '/api/v1/competitors/13/badge', {"card": 778, "rental": True}),
+                         ('PUT', '/api/v1/competitors/13/badge', {"card": 555}),
+                         ('PUT', '/api/v1/competitors/15/badge', {"card": 888}),
+                         ('PUT', '/api/v1/competitors/15/badge', {"card": 888, "force": True}),
+                         ('PUT', '/api/v1/competitors/12/badge', {"card": 999, "slot": 1}),
+                         ('PUT', '/api/v1/competitors/99/badge', {"card": 1234})]
+                  and all(im is None and au == 'Bearer ' + ENTRY_KEY for _, _, _, im, au in FakeApi.ops_writes), str(bw))
+            FakeApi.relay = True
+            FakeApi.ops = entry_ops_data()
+            FakeApi.ops_writes = []
+            r = driver_result(dump_dom(browser, base + '/app/badge/e2e-drive.html?mode=relay', prof))
+            check('browser: badge driver finished (relay)', r.get('done') and 'error' not in r, str(r)[:300])
+            check('browser: badge relay: leg from the address, card on another leg named, saved for the leg',
+                  r.get('selected') == 2 and 'nro 31, 1. osuus' in r.get('inUse', '')
+                  and 'Kortti 7002 (ei aiempaa korttia) tallennettu' in r.get('saved', '')
+                  and [pth for _, pth, _, _, _ in FakeApi.ops_writes] == ['/api/v1/teams/31/legs/2/badge'] * 2,
+                  '%s / %s' % (r.get('inUse'), r.get('saved')))
+            FakeApi.relay = False
+            entry_ops_requests = list(FakeApi.requests)
+
             # CIS (V-PRX-18). Anonymous users have the commentator role by
             # default, so the views work without a key.
             FakeApi.requests = []
@@ -1137,8 +1649,8 @@ def main():
             probe = spec_violations(['/api/v1/nothing', '/api/v1/classes/H21/standings?colour=red',
                                      '/api/v1/classes/H21/standings?point=31'])
             check('spec check rejects an unknown path and an undocumented parameter', len(probe) == 2, str(probe))
-            bad = spec_violations(FakeApi.requests + awards_requests + penalties_requests)
-            check('cis, dashboard, awards and penalties use only paths and parameters of openapi.json (V-PRX-18)',
+            bad = spec_violations(FakeApi.requests + awards_requests + penalties_requests + entry_ops_requests)
+            check('cis, dashboard, awards, penalties, dns and badge use only paths and parameters of openapi.json (V-PRX-18)',
                   FakeApi.requests and not bad, '; '.join(bad) or 'no requests')
             if a.screenshots:
                 os.makedirs(a.screenshots, exist_ok=True)
@@ -1147,6 +1659,8 @@ def main():
                                         ('cis-passings.png', '/app/cis/#view=passings&control=31', '1100,700'),
                                         ('dashboard.png', '/app/dashboard/#view=summary', '1100,900'),
                                         ('penalties.png', '/app/penalties/e2e-drive.html?mode=show', '504,1000'),
+                                        ('dns.png', '/app/dns/e2e-drive.html?mode=show', '504,1000'),
+                                        ('badge.png', '/app/badge/e2e-drive.html?mode=show', '504,1000'),
                                         ('portal.png', '/portal/', '504,900'),
                                         ('developer.png', '/developer/', '1100,1600')):
                     screenshot(browser, base + url, prof, os.path.abspath(os.path.join(a.screenshots, name)), size)

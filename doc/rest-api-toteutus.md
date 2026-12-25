@@ -33,7 +33,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
-| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9); erä 6: viestin juoksijatiedot (13.10); erä 7: viimeistely, kahden ohjelman testi ja käyttöönotto-ohje (13.11); käyttöohjeen luku ja rivinvaihtojen korjaus (13.12); ampumapaikan sovellus (13.13). |
+| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9); erä 6: viestin juoksijatiedot (13.10); erä 7: viimeistely, kahden ohjelman testi ja käyttöönotto-ohje (13.11); käyttöohjeen luku ja rivinvaihtojen korjaus (13.12); ampumapaikan sovellus (13.13); ei lähteneiden ja kortin vaihdon sovellukset sekä tunneliohje (13.14). |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -4500,3 +4500,92 @@ Omat ratkaisut (ehdotus, vahvistamatta):
 
 **Ei todennettu:** sovellusta ei ole ajettu oikeaa HkKisaWiniä tai ViestiWiniä vasten eikä
 puhelimella (vain headless Edge ja valerajapinta).
+
+### 13.14 Ei lähteneet- ja Kortin vaihto -sovellukset, tunneliohje (tehty 2026-12-26)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A). Tehty omistajan pyynnöstä: sovellukset,
+joilla rajapinnan kautta vaihdetaan kilpailukortteja ja merkitään ei lähteneet kilpailijat, sekä
+ohje ei lähteneiden sovelluksen jakamisesta Cloudflare Tunnelilla tai ngrokilla.
+
+Uudet proxy-paketin sovellukset `proxy/app/dns/` ("Ei lähteneet", toiminto `dns`) ja
+`proxy/app/badge/` ("Kortin vaihto", toiminto `badge`), molemmat rooli `entry` ja suomenkielinen
+käyttöliittymä. Rakenne kuten `penalties` (13.13): avain vain `sessionStorage`ssa, `ping` 15 s
+välein, viimeisimmät kirjaukset välilehden muistissa, osoite `#bib=..&leg=..` vain lukee.
+Tuotantokoodi ja rajapinnan kuvaukset eivät muuttuneet: sovellukset käyttävät erien 2 ja 4
+reittejä (13.6, 13.8).
+
+**Ei lähteneet** (`dns/app.js`):
+- Haku: henkilökilpailussa `GET /api/v1/competitors/{bib}`, viestissä `GET /api/v1/teams/{bib}`
+  (osuudet, juoksijat ja tilakoodit). Reitit ovat roolin `public`; syöttöavaimella vastaus on
+  403, joten sama haetaan ilman avainta. Jos sekään ei onnistu, merkinnän voi silti tehdä, ja
+  vastaus kertoo nimen. Viestissä valitaan ensimmäinen avoin osuus; ilman joukkueen tietoja
+  osuus kirjoitetaan.
+- Merkintä `POST …/dns` ja palautus `DELETE …/dns`, ilman runkoa ja ilman `If-Match`-otsaketta.
+  Ohjelman suomenkielinen `message` näytetään sellaisenaan. 409 `state_conflict` näyttää syyn ja
+  tarjoaa ohituksen (`{"force": true}`); 403 `force_not_allowed` kerrotaan.
+- Lista: `POST /api/v1/dns`, rungossa `entries` (numerot, viestissä `{bib, leg}`). Lista
+  jäsennetään ja näytetään ennen lähetystä; kelpaamattomat ja toistot kerrotaan. Tulos näytetään
+  numeroittain; rajapinnan englanninkieliset virhetekstit käännetään virhekoodista.
+- Viimeisimmät merkinnät: jokaisen kilpailijan uusimmassa onnistuneessa merkinnässä on
+  *Palauta*-painike (`DELETE …/dns`).
+
+**Kortin vaihto** (`badge/app.js`):
+- Haku kuten yllä. Julkisissa tiedoissa ei ole korttia, joten vanha kortti näytetään vastauksen
+  `previous_card`-kentästä.
+- Vaihto `PUT …/badge` rungolla `{"card": n}`, valinnaisesti `slot: 1` ja `rental`, ilman
+  `If-Match`-otsaketta (ratkaisu 164). 409 `card_in_use` kertoo haltijan (`holder`,
+  `holder_leg`) ja avaa sen painikkeesta. 409 `readout_exists` tarjoaa ohituksen. 422
+  `second_card_not_used` kerrotaan.
+
+**Tunneliohje** (`docs-site/docs/rest-api/etakaytto.md`): erillinen Caddy-kuuntelija
+`127.0.0.1:8090`, josta pääsee vain `/app/dns/`-kansioon ja sovelluksen käyttämiin
+rajapintapolkuihin (`path_regexp`); muut vastaavat 404. Kuuntelijaan ohjataan `cloudflared` tai
+`ngrok`, ja ohjeessa on palveluiden komennot, lisäsuojat (Cloudflare Access, ngrok OAuth) sekä
+käyttö ja vianetsintä.
+
+Havainto testissä: kun pyyntö tulee Caddylle koneelta itseltään, Caddyn lisäämä `for=` on
+`127.0.0.1`, joka kuuluu ohjelman `trusted_proxies`-asetukseen. Siksi ohjelma käyttää asiakkaan
+itse lähettämää `Forwarded`-osoitetta (koe: audit-lokin `client` oli asiakkaan kirjoittama
+`192.0.2.1`). Lähiverkon käytössä tällä ei ole merkitystä, koska asiakkaat eivät tule
+osoitteesta `127.0.0.1`. Tunnelissa jokainen pyyntö tulee osoitteesta `127.0.0.1`. Siksi
+tunnelikuuntelija ei välitä asiakkaan `Forwarded`- ja `X-Forwarded-For`-otsakkeita, vaan
+asettaa ne itse Caddyn päättämästä osoitteesta. Todellisen osoitteen saa Caddyn yleisasetuksella
+`servers 127.0.0.1:8090 { trusted_proxies static 127.0.0.1/32; client_ip_headers … }`:
+Cloudflarella `Cf-Connecting-Ip`, ngrokilla `X-Forwarded-For` ja `trusted_proxies_strict`
+(oikeanpuoleisin osoite).
+
+Omat ratkaisut (ehdotus, vahvistamatta):
+
+191. **Kilpailija näytetään ennen merkintää julkisista tiedoista ilman avainta.** Väärä numero
+     huomataan ennen tallennusta. Syöttöavaimelle ei lisätä roolia `public`, eikä merkintä
+     riipu siitä, saako julkisia tietoja lukea.
+192. **Ei lähteneet -merkintä on kaksivaiheinen** (numero ja Enter näyttää, toinen Enter
+     merkitsee). Pikamerkintä suoraan numerosta olisi nopeampi, mutta väärä numero merkitsisi
+     väärän kilpailijan.
+193. **Lista näytetään ennen lähetystä, eikä mitään toisteta automaattisesti** (kuten ratkaisu
+     188).
+194. **Tunnelille oma kuuntelija polkurajauksella, ei tavallista Caddyn osoitetta.** Tavallisen
+     osoitteen kautta internetiin näkyisivät portaali, kaikki sovellukset ja koko rajapinta, ja
+     asiakasosoitteen voisi väärentää (yllä).
+
+**Testit:**
+- `proxy/tools/e2e.py`: valerajapinta sai reitit `POST`/`DELETE …/dns`, `POST /api/v1/dns` ja
+  `PUT …/badge` (409 `state_conflict`, `card_in_use`, `readout_exists`, 403
+  `force_not_allowed`, 422 `second_card_not_used`, 503 `stale_replica`) sekä julkiset
+  `competitors/{bib}` ja `teams/{bib}` (403 syöttöavaimelle). Ajurisivut käyttävät kumpaakin
+  sovellusta henkilö- ja viestikilpailussa ja tarkistavat kirjoitetut pyynnöt. Tulos 127/127
+  tarkistusta (uusia 31); `paketoi.py tarkista` OK; kuvakaappaukset tarkistettiin silmämääräisesti.
+- HkKisaWin (ampumahiihdon testikilpailu, `source="primary"`): rajapinta curlilla (merkintä,
+  toisto, palautus, 404, lista, avaimen toimintorajaus, kortin vaihto, `card_in_use`,
+  `second_card_not_used`, `force_not_allowed`). Molemmat sovellukset ajettiin headless Edgellä:
+  Ei lähteneet tunnelikuuntelijan (8090) kautta (haku, merkintä, palautus, lista) ja Kortin
+  vaihto tavallisen kuuntelijan kautta (haltija, vaihto, korvaus).
+- Tunnelikuuntelija: sallitut polut 200 ja muut 404 (portaali, muut sovellukset, `classes`,
+  `audit`, `openapi.json`, `ws`, `/results/`); asiakkaan väärentämät otsakkeet eivät näy
+  audit-lokissa; Cloudflare- ja ngrok-asetuksella audit-lokin osoite oli palvelun otsakkeen
+  osoite.
+
+**Ei todennettu:** oikeaa Cloudflare Tunnelia tai ngrokia ei ajettu (kone oli ilman
+verkkoyhteyttä). Ohjeen palvelukomennot ja ngrokin `X-Forwarded-For`-käytös ovat palveluiden
+ohjeiden mukaisia, mutta niitä ei ole kokeiltu. Sovelluksia ei ole ajettu ViestiWiniä vasten eikä
+puhelimella.

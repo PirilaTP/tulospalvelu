@@ -71,9 +71,11 @@ Syntymävuoden voi sallia kuuluttajalle asetuksella.
 - [Käyttöönotto](kayttoonotto.md): asetustiedosto, käynnistys, avaimet, Caddy, verkot ja
   tarkistukset ennen kilpailua.
 - [Sovellukset](sovellukset.md): portaali, kuuluttajan sovellus, tilannekuva,
-  palkintojenjako, tulosluettelot ja tulossivut.
+  palkintojenjako, ammunnan sakot, ei lähteneet, kortin vaihto, tulosluettelot ja tulossivut.
 - [Tietojen syöttö](tietojen-syotto.md): mitä voi syöttää, syöttöpisteiden avaimet,
   rajapintakone ja pääkone sekä rajoitukset.
+- [Jakaminen internetiin](etakaytto.md): Ei lähteneet -sovellus lähtöpaikalle Cloudflare
+  Tunnelin tai ngrokin kautta.
 - [Asetukset](asetukset.md): kaikki `restapi.xml`:n asetukset oletusarvoineen.
 
 Ohjelmoijille: rajapinnan kuvaus on käynnissä olevassa ohjelmassa osoitteissa `/api/docs` (luettelo

@@ -407,5 +407,6 @@ nav:
       - Käyttöönotto: rest-api/kayttoonotto.md
       - Sovellukset: rest-api/sovellukset.md
       - Tietojen syöttö: rest-api/tietojen-syotto.md
+      - Jakaminen internetiin: rest-api/etakaytto.md
       - Asetukset: rest-api/asetukset.md
     - PDF-manuaalit: pdf-manuaalit.md

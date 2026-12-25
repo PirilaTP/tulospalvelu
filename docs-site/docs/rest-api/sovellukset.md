@@ -112,6 +112,49 @@ maaliintuloa, kuten ammuntapaikan sanomallakin. Tila näytetään, jotta väär�
 huomataan. Jos sarjassa ei ole ammuntoja, kilpailussa on muu sakkotapa tai viestin osuudella on
 useita juoksijoita, sovellus kertoo sen, ja sakot kirjataan ohjelmassa.
 
+## Ei lähteneet
+
+Sovellus `/app/dns/` lähtöpaikalle, rooli `entry`. Avaimella pitää olla toiminto `dns`, ja
+tietojen syötön pitää olla käytössä (ks. [Tietojen syöttö](tietojen-syotto.md)). Toimii henkilö-
+ja viestikilpailussa. Lähtöpaikalle, josta ei pääse käyttäjäverkkoon, sovelluksen voi jakaa
+internetiin: [Jakaminen internetiin](etakaytto.md).
+
+1. Kirjoita kilpailunumero ja paina Enter. Sovellus näyttää nimen, sarjan, seuran, lähtöajan ja
+   tilan.
+2. Paina *Ei lähtenyt* (tai uudelleen Enter). Merkintä tallentuu heti ohjelmaan, ja ohjelman
+   vastaus näytetään. Kenttä on heti valmis seuraavalle numerolle.
+3. Vahingossa tehdyn merkinnän saa pois painikkeella *Palauta avoimeksi* tai viimeisimpien
+   merkintöjen *Palauta*-painikkeella.
+
+| Ominaisuus | Toiminta |
+|---|---|
+| Ehdot | Ohjelma merkitsee vain avoimen kilpailijan, jolla ei ole maali- tai väliaikaa, todellista lähtöaikaa eikä luettua korttia. Muuten se kertoo syyn. Painike *Merkitse silti* ohittaa tarkistuksen vain avaimella, jolla on siihen oikeus (`entry_force`, `allow_force`). |
+| Lista | *Merkitse useita kerralla*: numerot välilyönnein, pilkuin tai riveittäin (viestissä numero ja osuus, esim. `31-2`). Sovellus tarkistaa listan ja näyttää numerot ennen tallennusta. Jokainen numero ratkaistaan erikseen, ja tulos näytetään numeroittain. Enintään 500 kerralla. |
+| Viesti | Sovellus näyttää joukkueen osuudet juoksijoineen ja valitsee ensimmäisen avoimen osuuden. Osuuden voi vaihtaa painikkeesta. |
+| Kilpailijan tiedot | Luetaan julkisista tiedoista ilman avainta, koska syöttöavaimella ei ole roolia `public`. Jos niitä ei saa lukea, merkinnän voi silti tehdä; vastaus kertoo nimen. |
+| Epäonnistunut merkintä | Syy näytetään (esimerkiksi *Ei yhteyttä pääkoneeseen*). Sovellus ei yritä uudelleen itse. |
+| Yhteys | Otsikon alla näkyy, onko rajapintakoneella yhteys pääkoneeseen (tarkistus 15 s välein). |
+| Viimeisimmät merkinnät | Tämän välilehden 30 viimeisintä merkintää, myös hylätyt. Ohjelman audit-loki kertoo kaikki merkinnät avaimen nimellä. |
+
+## Kortin vaihto
+
+Sovellus `/app/badge/` kilpailutoimistoon tai lähtöön, rooli `entry`. Avaimella pitää olla
+toiminto `badge`. Toimii henkilö- ja viestikilpailussa.
+
+1. Kirjoita kilpailunumero ja paina Enter. Sovellus näyttää nimen, sarjan ja seuran.
+2. Kirjoita uuden kortin numero (tai lue se viivakoodinlukijalla) ja paina Enter. Vaihto
+   tallentuu heti ohjelmaan, ja sovellus näyttää vanhan ja uuden kortin.
+
+| Ominaisuus | Toiminta |
+|---|---|
+| Kortti toisella | Jos kortti on jo toisella kilpailijalla (viestissä myös toisella osuudella), vaihtoa ei tehdä. Sovellus kertoo haltijan ja avaa sen painikkeesta: vaihda ensin haltijalle toinen kortti. |
+| Luettu kortti | Jos kilpailijalle on jo luettu kortti tässä vaiheessa, vaihtoa ei tehdä. *Vaihda silti* toimii vain avaimella, jolla on ohitusoikeus; luettu tieto jää kilpailijalle. |
+| Toinen kortti | Valinta *Toinen kortti* vaihtaa toisen kortin, kun kilpailussa on käytössä kaksi korttia. |
+| Vuokrakortti | *ei muutosta* (oletus), *kyllä* tai *ei*. |
+| Vaiheet | Henkilökilpailussa ohjelma vaihtaa kortin päivän ensimmäisestä vaiheesta, jolla ei ole tulosta, viimeiseen vaiheeseen. Monivaiheisessa kilpailussa vastaus kertoo vaiheet. |
+| Vanha kortti | Julkisissa tiedoissa ei ole korttia, joten vanha kortti näkyy vasta ohjelman vastauksesta. |
+| Viesti | Osuuden voi valita painikkeesta. |
+
 ## Tulosluettelot
 
 Ohjelma muodostaa tulosluettelot omalla tulostustoiminnollaan ja omilla muotoiluasetuksillaan,

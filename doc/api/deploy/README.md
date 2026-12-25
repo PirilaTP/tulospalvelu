@@ -147,6 +147,15 @@ avaimen, jolla on rooli `entry` ja toiminto `penalties`, esimerkiksi
 `<key client_id="ampumapaikka" roles="entry" entry_ops="penalties" .../>`. Anna jokaiselle
 ampumapaikan koneelle oma avain, niin audit-loki kertoo, mistä kirjaus tuli.
 
+Lähtöpaikan sovellus (`app/dns/`, *Ei lähteneet*) merkitsee kilpailijat ei lähteneiksi
+kilpailunumerolla, yksitellen tai listana, ja palauttaa vahingossa tehdyn merkinnän (toiminto
+`dns`). Korttien vaihtosovellus (`app/badge/`, *Kortin vaihto*) vaihtaa kilpailijan kortin ja
+kertoo, kenellä jo käytössä oleva kortti on (toiminto `badge`). Molemmat tarvitsevat syöttöavaimen
+omalla toiminnollaan, esimerkiksi `entry_ops="dns"` tai `entry_ops="badge"`. Ei lähteneet
+-sovelluksen voi jakaa internetiin Cloudflare Tunnelilla tai ngrokilla omasta Caddy-kuuntelijasta,
+joka päästää läpi vain sovelluksen ja sen rajapintapolut. Ohje: käyttöohjeen sivu
+*Jakaminen internetiin* (`docs-site/docs/rest-api/etakaytto.md`).
+
 ## 5. Verkot ja palomuuri (V-SEC-6)
 
 Ohjelman oma tiedonsiirto (asetukset `YHTEYSn` `laskenta.cfg`:ssä, UDP ja TCP) ei kestä
