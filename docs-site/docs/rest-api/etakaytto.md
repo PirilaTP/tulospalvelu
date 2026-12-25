@@ -24,9 +24,11 @@ flowchart LR
       rajapinta.
     - Sulje tunneli ja poista avain kilpailun jälkeen.
 
-Caddyn tunnelikuuntelija on testattu paikallisesti: polkujen rajaus ja asiakkaan osoite
-kummankin palvelun otsakkeilla. Palveluiden komennot ovat niiden ohjeiden mukaisia. Palvelut
-muuttavat käyttöliittymäänsä ja komentojaan, joten tarkista ne palvelun ajantasaisesta ohjeesta.
+Ohje on kokeiltu Cloudflaren pikatunnelilla (`cloudflared` 2026.12.2) ja HkKisaWinillä:
+polkujen rajaus, merkintä, palautus, lista ja asiakkaan todellinen osoite toimivat. ngrokin
+asetukset on kokeiltu vain paikallisesti ngrokin otsakkeita jäljitellen, ja nimetyn tunnelin
+komennot ovat Cloudflaren ohjeen mukaisia. Palvelut muuttavat komentojaan, joten tarkista ne
+palvelun ajantasaisesta ohjeesta.
 
 ## 1. Lähtöpaikan avain
 
@@ -52,8 +54,10 @@ Muut osoitteet vastaavat 404.
 # Tunnel listener for Cloudflare Tunnel or ngrok: only the DNS application
 # (/app/dns/) and the API paths it uses. Everything else answers 404. The
 # tunnel agent (cloudflared or ngrok) runs on this machine and connects to
-# 127.0.0.1:8090; nothing listens on the network for it.
-http://127.0.0.1:8090 {
+# 127.0.0.1:8090; nothing listens on the network for it. The site has no
+# host name: the tunnel passes the public host name (Host header) on, and a
+# site named 127.0.0.1 would answer it with an empty 200.
+http://:8090 {
 	bind 127.0.0.1
 	root * {$TULOSPALVELU_PROXY_ROOT:.}
 
@@ -88,6 +92,11 @@ http://127.0.0.1:8090 {
 			# passed on: only the address Caddy determined is.
 			header_up Forwarded "for={tp_forwarded_for}"
 			header_up X-Forwarded-For {client_ip}
+			# A tunnel may pass a request without Content-Length (Cloudflare
+			# does for a POST without a body); Caddy would then send it on
+			# chunked, which the application refuses (501). Buffering the
+			# body lets Caddy send Content-Length.
+			request_buffers 64KiB
 		}
 	}
 
@@ -109,10 +118,19 @@ http://127.0.0.1:8090 {
 | `/api/v1/competition`, `/api/v1/competitors/{nro}`, `/api/v1/teams/{nro}` | kilpailun nimi ja kilpailijan tiedot ennen merkintää (julkiset tiedot) |
 | `/api/v1/competitors/{nro}/dns`, `/api/v1/teams/{nro}/legs/{osuus}/dns`, `/api/v1/dns` | merkintä, palautus ja lista |
 
-Kaikki tunnelin pyynnöt tulevat Caddylle koneelta itseltään (`127.0.0.1`), jonka osoittamaa
-asiakasosoitetta ohjelma uskoo (`trusted_proxies`). Siksi kuuntelija ei välitä asiakkaan omia
-`Forwarded`- ja `X-Forwarded-For`-otsakkeita. Muuten kuka tahansa voisi kirjoittaa
-audit-lokiin haluamansa osoitteen.
+Kuuntelijan kolme yksityiskohtaa ovat välttämättömiä:
+
+- **Ei palvelinnimeä** (`http://:8090`, ei `http://127.0.0.1:8090`). Tunneli välittää julkisen
+  nimen (`…trycloudflare.com`) `Host`-otsakkeessa. Nimelle `127.0.0.1` rajattu kuuntelija
+  vastaisi kaikkeen tyhjällä 200-vastauksella. `bind 127.0.0.1` pitää kuuntelijan silti vain
+  tämän koneen käytössä.
+- **Asiakkaan otsakkeita ei välitetä.** Kaikki tunnelin pyynnöt tulevat Caddylle koneelta
+  itseltään (`127.0.0.1`), jonka osoittamaa asiakasosoitetta ohjelma uskoo (`trusted_proxies`).
+  Jos kuuntelija välittäisi asiakkaan omat `Forwarded`- ja `X-Forwarded-For`-otsakkeet, kuka
+  tahansa voisi kirjoittaa audit-lokiin haluamansa osoitteen.
+- **Rungon puskurointi** (`request_buffers`). Cloudflare välittää rungottoman POST-pyynnön
+  ilman `Content-Length`-otsaketta. Ilman puskurointia Caddy lähettäisi pyynnön ohjelmalle
+  `chunked`-muodossa, ja ohjelma hylkäisi merkinnän (501 `transfer_encoding_not_supported`).
 
 ### Asiakkaan todellinen osoite
 
@@ -246,7 +264,7 @@ sovellus lähettää API-avaimen samassa `Authorization`-otsakkeessa, jota perus
 ## Kortin vaihto samalla tavalla
 
 [Kortin vaihto](sovellukset.md#kortin-vaihto) -sovelluksen voi jakaa samalla tavalla omalla
-kuuntelijallaan (esimerkiksi `127.0.0.1:8091`) ja avaimella `entry_ops="badge"`. Vaihda
+kuuntelijallaan (esimerkiksi `http://:8091`, `bind 127.0.0.1`) ja avaimella `entry_ops="badge"`. Vaihda
 kuuntelijan polkurajaukseen `dns` → `badge` (rajapinnan polut `competitors/[0-9]+(/badge)?` ja
 `teams/[0-9]+(/legs/[0-9]+/badge)?`, ei listapolkua) ja sovelluskansioksi `/app/badge/`.
 
@@ -254,6 +272,8 @@ kuuntelijan polkurajaukseen `dns` → `badge` (rajapinnan polut `competitors/[0-
 
 | Oire | Syy |
 |---|---|
+| Tunnelin osoite vastaa 200 tyhjällä sivulla | Kuuntelijan osoitteessa on palvelinnimi (`http://127.0.0.1:8090`). Käytä muotoa `http://:8090` ja `bind 127.0.0.1`. |
+| Merkintä antaa *Merkintä epäonnistui: … (501)* | Kuuntelijasta puuttuu `request_buffers`. |
 | Palvelun virhesivu (esim. *Bad gateway*) | `cloudflared` tai `ngrok` ei saa yhteyttä Caddyyn. Tarkista, että Caddy on käynnissä ja kuuntelee osoitetta `127.0.0.1:8090`. |
 | *Not found* sovelluksen osoitteessa | Osoitteen pitää päättyä `/app/dns/` tai olla pelkkä juuri `/`. Tunnelikuuntelija ei näytä muita sovelluksia. |
 | *Avainta ei hyväksytty* | Väärä avain, tai avain on vanhentunut (`expires`). |

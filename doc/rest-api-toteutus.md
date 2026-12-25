@@ -4585,7 +4585,26 @@ Omat ratkaisut (ehdotus, vahvistamatta):
   audit-lokissa; Cloudflare- ja ngrok-asetuksella audit-lokin osoite oli palvelun otsakkeen
   osoite.
 
-**Ei todennettu:** oikeaa Cloudflare Tunnelia tai ngrokia ei ajettu (kone oli ilman
-verkkoyhteyttä). Ohjeen palvelukomennot ja ngrokin `X-Forwarded-For`-käytös ovat palveluiden
-ohjeiden mukaisia, mutta niitä ei ole kokeiltu. Sovelluksia ei ole ajettu ViestiWiniä vasten eikä
-puhelimella.
+**Cloudflaren pikatunneli** (`cloudflared` 2026.12.2, `cloudflared tunnel --url
+http://127.0.0.1:8090`, HkKisaWin ampumahiihdon testikilpailulla). Koe paljasti kaksi virhettä
+ensimmäisessä versiossa, jota oli testattu vain paikallisesti osoitteella `127.0.0.1`:
+- Kuuntelijan osoite `http://127.0.0.1:8090` vastaa vain nimelle `127.0.0.1`. Tunneli välittää
+  julkisen nimen `Host`-otsakkeessa, joten Caddy vastasi jokaiseen tunnelin pyyntöön tyhjällä
+  200:lla eikä kirjannut sitä (`cloudflared`in laskurit: 12 pyyntöä, Caddyn loki: ei yhtään).
+  Korjaus: `http://:8090` ja `bind 127.0.0.1`.
+- Cloudflare välittää rungottoman POST-pyynnön ilman `Content-Length`-otsaketta. Caddy välitti
+  sen ohjelmalle `chunked`-muodossa, ja ohjelma vastasi 501 `transfer_encoding_not_supported`.
+  Ei lähteneet -sovelluksen merkintä on rungoton POST, joten se ei olisi toiminut. Korjaus:
+  `request_buffers 64KiB` kuuntelijan `reverse_proxy`-lohkoon.
+
+Korjausten jälkeen tunnelin kautta: sallitut polut vastasivat ja muut 404. Merkintä, toisto,
+palautus ja lista onnistuivat. Asetuksella `servers 127.0.0.1:8090 { client_ip_headers
+Cf-Connecting-Ip }` audit-lokin osoite oli käyttäjän julkinen osoite. Asiakkaan itse lähettämän
+`Cf-Connecting-Ip`-otsakkeen Cloudflare hylkäsi (403). Ei lähteneet -sovellus ajettiin
+headless Edgellä tunnelin osoitteesta (haku, merkintä, palautus, lista). Asetus `servers :8090`
+ei osunut kuuntelijaan, jonka `bind` on `127.0.0.1`.
+
+**Ei todennettu:** ngrokia ja Cloudflaren nimettyä tunnelia ei ajettu. ngrokin
+`X-Forwarded-For`-käytös ja `Host`-otsakkeen välitys ovat ngrokin ohjeiden mukaisia. Sama
+kuuntelija sopii myös ngrokille, koska siinä ei ole palvelinnimeä. Sovelluksia ei ole ajettu
+ViestiWiniä vasten eikä puhelimella.
