@@ -197,6 +197,7 @@
 | [H-180](#h-180) | Tyhjässä henkilötietokantaluettelossa nuolinäppäin tai kaksoisnapsautus antoi virheilmoituksen | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-181](#h-181) | Lähtöajan muuttaminen kilpailijan tiedoissa siirtää väliajat väärin, kun väliaikoja on jo kirjattu | avoin | P4 | matala-keskitaso | yhden analyysin löydös, ei riippumattomasti tarkastettu |
 | [H-182](#h-182) | IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia | korjattu | P4 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-183](#h-183) | Sakkokierrosten seurannan avaaminen antoi toistuvia virheilmoituksia | korjattu | P4 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [T-001](#t-001) | Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot | avoin | - | keskitaso | - |
 | [T-002](#t-002) | Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen | avoin | - | keskitaso | - |
 | [T-003](#t-003) | Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä | avoin | - | keskitaso | - |
@@ -314,9 +315,9 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 
 ### Lähderevisio
 
-- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `9dfc16a`, `ab10f88`, `c273b9f`, `d4d0bf0`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `22dad73`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 22c4aee373e8; `riskiarvio.csv` 6a20c3bb1b15; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` a1bc3f53e4b3; `korjauskokonaisuudet.csv` 20d7cf6e915a.
+- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `9dfc16a`, `ab10f88`, `c273b9f`, `d14abbb`, `d4d0bf0`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `d14abbb`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 2e2a9a778153; `riskiarvio.csv` c38f6882e7e6; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` baf1bc4ef164; `korjauskokonaisuudet.csv` cde8c04fed31.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -12814,7 +12815,7 @@ kuntosuunnistustiloja eikä tätä vikaa.
 | Liittyvät havainnot | H-112 |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:373`, `:418`, `:464`; `ViestiWin/UnitImport.cpp:911`, `:986`; `ViestiWin/UnitAjanotto.cpp:998`, `:1096`, `:1101`; C-7: `TallennaVaihto`n alustamaton `kno` (W8013) siirretty H-112:een / moved to H-112 |
 
-Rekisteririvien tiiviste nyt: `d2043a9071d2`.
+Rekisteririvien tiiviste nyt: `eb4b47299e7d`.
 
 
 ---
@@ -15001,7 +15002,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitSakkoKierr.cpp:153`, `:167`, `:251`, `:256`; `ViestiWin/UnitMain.cpp:1932` |
 
-Rekisteririvien tiiviste nyt: `601a37c9c5cd`.
+Rekisteririvien tiiviste nyt: `9bb0e8334186`.
 
 
 ---
@@ -15190,7 +15191,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbTp/UnitMaalikello.cpp:252`, `:271-290`, `:327-353`, `:485-506`; `include/wincom.h:44` |
 
-Rekisteririvien tiiviste nyt: `9aad6f8be4c5`.
+Rekisteririvien tiiviste nyt: `d5af88800a6e`.
 
 
 ---
@@ -15368,7 +15369,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTaulu.cpp:316`, `:495`, `:766`; `ViestiWin/UnitGAZ.cpp:515` |
 
-Rekisteririvien tiiviste nyt: `81f9247887ac`.
+Rekisteririvien tiiviste nyt: `f386ac1c028e`.
 
 
 ---
@@ -15561,7 +15562,7 @@ Omistajan päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kunto
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitArvonta.cpp:806-828`, `:914-917`, `:957-958`, `:1019-1021`, `:1052`; C-7: toinen laukaisija jakotavassa 'P': tyhjä tai virheellinen sarjanimi välirivillä → alustamaton `msrj[rs]` → `setSarjaAll(roska)` / second trigger in split mode 'P' (`cbHk/UnitArvonta.cpp:949-984`, `:1048-1060`; `../gui-liiketoimintalogiikka.md` luku 6) |
 
-Rekisteririvien tiiviste nyt: `4e7b21db30ff`.
+Rekisteririvien tiiviste nyt: `c91c2d969221`.
 
 
 ---
@@ -21902,7 +21903,7 @@ päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistus
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:375`, `:387`, `:442-455`, `:219-228` |
 
-Rekisteririvien tiiviste nyt: `40de292db31f`.
+Rekisteririvien tiiviste nyt: `407eeb036fcd`.
 
 
 ---
@@ -22078,7 +22079,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1663-1681`, `:1698-1745`, `:203-206`, `:1592-1598` |
 
-Rekisteririvien tiiviste nyt: `ee8b98873363`.
+Rekisteririvien tiiviste nyt: `6d0eee021ef7`.
 
 
 ---
@@ -22259,7 +22260,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1615`, `:693-703`, `:722-727`; `Hk/HkIV.cpp:1577-1622`; `Hk/HkDat.cpp:950`, `:1055-1064` |
 
-Rekisteririvien tiiviste nyt: `8683032c52ad`.
+Rekisteririvien tiiviste nyt: `2ac6f3f39c82`.
 
 
 ---
@@ -22596,7 +22597,7 @@ päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistus
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:35`, `:154-181` |
 
-Rekisteririvien tiiviste nyt: `e2e1fec1136a`.
+Rekisteririvien tiiviste nyt: `b41f7a00286f`.
 
 
 ---
@@ -22766,7 +22767,7 @@ tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistustiloja (sarja
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:81`, `:353`, `:404-460`, `:480` |
 
-Rekisteririvien tiiviste nyt: `e605ac833361`.
+Rekisteririvien tiiviste nyt: `f00c831c6cc8`.
 
 
 ---
@@ -22937,7 +22938,7 @@ tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistustiloja (sarja
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitArvonta.cpp:575`, `:677-678`, `:708-716` |
 
-Rekisteririvien tiiviste nyt: `18ef4d4bddc5`.
+Rekisteririvien tiiviste nyt: `e734ca59d4ef`.
 
 
 ---
@@ -23340,7 +23341,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitAjanotto.cpp:633`, `:947`, `:291-332`; `ViestiWin/UnitEmit.cpp:949-950`, `:1002-1006`; `ViestiWin/UnitJoukkuetiedot.cpp:1459-1462` |
 
-Rekisteririvien tiiviste nyt: `ee49afad6608`.
+Rekisteririvien tiiviste nyt: `eb93b757c703`.
 
 
 ---
@@ -23566,7 +23567,7 @@ GUI-testejä. Kohta 3 liittyy kuntosuunnistustiloihin; sarja c odottaa päätös
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1350-1352`, `:1588`, `:1597`; `cbHk/UnitKilpailijatiedot.cpp:1089-1101`, `:1358`, `:1895-1898`; `ViestiWin/UnitJoukkuetiedot.cpp:843-856`; `cbHk/UnitAjanotto.cpp:239-272`, `:719-725` |
 
-Rekisteririvien tiiviste nyt: `f6ee99e1cc35`.
+Rekisteririvien tiiviste nyt: `da657ee5fdcc`.
 
 
 ---
@@ -32297,7 +32298,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio ab10f88, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:113`; `cbHk/UnitEmit.cpp:186-193`; `cbHk/UnitEmit.cpp:3196-3197`; `ViestiWin/UnitEmit.cpp:113`; `Hk/HkInit.cpp:820` |
 
-Rekisteririvien tiiviste nyt: `d1b87167592e`.
+Rekisteririvien tiiviste nyt: `680d30bb4999`.
 
 
 ---
@@ -32768,7 +32769,7 @@ Commit `f049ff9` (issue #121). Jo tietokantaan päässeet rivit poistetaan käsi
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:1590`; `Hk/HkTls.cpp:1194-1201`; `Hk/HkSrj.cpp:50-51`; `Hk/HkDat.cpp:1396-1403` |
 
-Rekisteririvien tiiviste nyt: `ec1da2b48f12`.
+Rekisteririvien tiiviste nyt: `97de4acaeaac`.
 
 
 ---
@@ -32899,7 +32900,7 @@ Korjattu: uusi `tkantaIkkParamClass` ja osio `Ikkuna Laji="Henkilotietokanta"` i
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:740-757`, `:1139-1143`; `cbHk/WinParamXml.cpp:1431-1560` |
 
-Rekisteririvien tiiviste nyt: `db2aa7f7f9e1`.
+Rekisteririvien tiiviste nyt: `308518acf3bc`.
 
 
 ---
@@ -33027,7 +33028,7 @@ lomakkeelle. Commit `f899080`.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:1702`, `:1736`, `:665-671` |
 
-Rekisteririvien tiiviste nyt: `41ae529c97df`.
+Rekisteririvien tiiviste nyt: `17c045869dc9`.
 
 
 ---
@@ -33191,7 +33192,7 @@ joten rajapinta ja kaavake käsittelevät saman muutoksen nyt eri tavalla.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio d4d0bf0, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitKilpailijatiedot.cpp:862-873`; `cbHk/UnitKilpailijatiedot.cpp:902-909`; `Hk/HkTls.cpp:1173-1189` |
 
-Rekisteririvien tiiviste nyt: `4957447037f3`.
+Rekisteririvien tiiviste nyt: `c984ad0fcdee`.
 
 
 ---
@@ -33342,6 +33343,150 @@ GUI-ohjelmassa.
 | Lähdeviitteet (revisio 9dfc16a, polut `TPsource/V52/`-hakemistosta) | `Hk/HkXml_IOF30.cpp:1021`, `:1101`; `Juk/VXml_IOF30.cpp:1084` |
 
 Rekisteririvien tiiviste nyt: `637752957eb2`.
+
+
+---
+
+<a id="h-183"></a>
+
+## H-183 – Sakkokierrosten seurannan avaaminen antoi toistuvia virheilmoituksia
+
+> **H-183** · tila: **korjattu** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
+> Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
+> Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+### 1. Lyhyesti
+
+HkKisaWinin ampumahiihtokilpailussa ikkunan *Sakkokierrosten seuranta* avaaminen antoi virheilmoituksen
+"Access violation". Ilmoitus toistui sekunnin välein niin kauan kuin ikkuna oli auki, joten virheitä tuli myös
+muita ikkunoita avattaessa. Vahvistettu ajamalla ohjelmaa. Tuloksiin, sakkoihin tai tallennettuihin tietoihin
+vika ei vaikuta. Lisäksi kirjauksen peruutus kasvatti kierroslaskuria sen vähentämisen sijaan.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Sakkokierrosten seurannassa kirjataan kilpailunumerolla jokainen hiihdetty sakkokierros. Ikkuna näyttää,
+kenellä on vielä kierroksia suorittamatta: ohilaukausten määrä vähennettynä kirjatuilla kierroksilla.
+
+### 3. Mikä menee vikaan
+
+Suorittamattomien kierrosten laskenta vähensi ohilaukauksista luvun taulukosta, jota ohjelma ei enää
+varannut, kun laskentaa oli muutettu vuonna 2015. Jo ensimmäisen kilpailijan kohdalla ohjelma luki muistia,
+jota ei ollut. ViestiWinin vastaavassa ikkunassa sama muutos oli tehty loppuun, ja laskenta lukee kierrokset
+kilpailijan tiedoista.
+
+"Peruuta valittu kirjaus" lisäsi kilpailijalle kierroksen sen poistamisen sijaan. Ilman valittua riviä
+peruutus luki luettelon riviä −1.
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+HkKisaWin, kilpailussa ammunnat (ampumahiihto), valikko Seuranta → Sakkokierrosten seuranta. Vahvistettu:
+ampumahiihdon pikakilpailu, jossa on kilpailijoita; virhe tuli heti avattaessa. Peruutuksen vika on luettu
+koodista; tyhjän valinnan tapaus on ajettu korjatulla ohjelmalla.
+
+### 5. Mitä käyttäjä voi huomata
+
+Ruudulle tulee virheilmoitus "Access violation ... Read of address 00000004", ja uusia ilmoituksia tulee
+sekunnin välein, kunnes ikkuna suljetaan.
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Kaatuva kohta vain lukee; tuloksia ja sakkoja ei muuteta. Rajapinnan sakot säilyivät ajossa ennallaan. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Mahdollinen | Virheilmoituksia tulee sekunnin välein, kun ikkuna on auki, joten muiden ikkunoiden käyttö häiriintyy; ohjelma jatkoi toimintaansa ajossa. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei vaikutusta (perusteltu) | Vika ei kosketa korttien lukua. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Kaatuva kohta lukee taulukkoa ennen kirjoitusta; mitään ei kirjoiteta. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Mahdollinen | Access violation -ilmoitus nähtiin ajossa; ohjelma ei kaatunut ilmoitusten aikana. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Aineisto ei kuvaa lukkiutumista. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Ei vaikutusta (perusteltu) | Vika näkyy heti virheilmoituksena. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei sovellu | Vika koskee paikallista ikkunaa. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei vaikutusta (perusteltu) | Ikkuna ei ole tulosten julkaisun lähde. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tietoturvavaikutusta ei ole. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | **Vahvistettu** | Laukeaa aina HkKisaWinin ampumahiihtokilpailussa sakkokierrosten seurannan avauksessa. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Vika laukeaa tavallisessa käytössä; poikkeustilannetta ei tarvita. |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | **Vahvistettu** | Ruudulle tulee virheilmoitus Access violation (GUI-ajo). |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus ennen korjausta: älä avaa sakkokierrosten seurantaa. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: sulje seurantaikkuna tai ohjelma; ilmoitukset loppuvat, kun ikkuna ei ole näkyvissä. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Vahvistettu: sakkokierrosten seurantaa ei voinut käyttää, ja toistuvat ilmoitukset haittasivat muiden
+ikkunoiden käyttöä. Ohjelma jatkoi toimintaansa ajossa. Sakot ja tulokset eivät muuttuneet.
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** sulje seurantaikkuna; ilmoitukset loppuvat, kun ikkuna ei ole näkyvissä
+  (luettu koodista).
+- **Normaalin toiminnan palauttaminen:** muut toiminnot toimivat ilmoitusten jälkeen (ajossa sakkojen syöttö
+  toimi).
+- **Tietojen palauttaminen:** tietoa ei muuteta.
+- **Uusiutuminen:** vanhassa ohjelmassa jokainen avaus toistaa virheen; korjatussa ei.
+- **Muut työasemat:** ei koske muita työasemia.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaus. Peruste: GUI-ajo 2026-12-25, avaus ja
+  kirjaukset ilman virheitä.
+- [Perusteltu, testaamaton suositus] Vanhassa ohjelmassa älä avaa sakkokierrosten seurantaa.
+
+### 10. Tekninen juurisyy
+
+`TFormSakkoKierr::LaskeAvoimet` (`cbHk/UnitSakkoKierr.cpp`) laski `asakkolkm() - Kierretyt[d]`, vaikka
+taulukon `Kierretyt` varaus ja nollaus oli kommentoitu pois (`FormCreate`); jäsen jäi nollaksi.
+Taustasäie `HaeAvoimetTh` kutsuu laskentaa sekunnin välein, kun ikkuna on näkyvissä. `BtnPeruutaClick`
+kasvatti laskuria `asakot[LSAKKO]` ja luki `Strings[ItemIndex]` ilman tarkistusta. Juurisyy: yksittäinen vika
+(keskeneräinen muutos, `Hk/BuildNo.h` 2.5.2015).
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: toistettu ajamalla HkKisaWiniä ampumahiihdon pikakilpailulla; avaus antoi ilmoituksen
+"Read of address 00000004" kahdesti neljässä sekunnissa. Korjatulla ohjelmalla: avaus ilman virhettä,
+suorittamattomat kierrokset 3 → 1 kahden kirjauksen jälkeen ja takaisin 2 peruutuksessa, peruutus ilman
+valintaa ilman virhettä, ei ilmoituksia taustasäikeestä, kierrosloki kirjoitettiin.
+(b) Käytännön seuraus: toistuvat virheilmoitukset on nähty.
+
+### 12. Mitä ei vielä tiedetä
+
+Ei korjattu tässä: kierroslaskuri ei ole KILP.DAT-tiedoston kentässä eikä välity toiselle koneelle, joten
+kirjatut kierrokset katoavat uudelleenkäynnistyksessä eivätkä näy muilla työasemilla (luettu koodista, ei
+ajettu). Kierrosloki tyhjenee avattaessa (H-086).
+
+### 13. Miten vika korjattiin
+
+Korjattu: laskenta lukee hiihdetyt kierrokset kilpailijan tiedoista (`asakot[LSAKKO]`) kuten ViestiWin,
+peruutus vähentää laskuria (ei alle nollan), eikä peruutus tee mitään ilman valittua riviä. Muutos on haarassa
+`feature/rest-api-phase5`; commit kirjataan rekisteriin, kun muutos commitoidaan.
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-183 |
+| Rekisterin kuvaus | HkKisaWin Sakkokierrosten seuranta: ikkunan avaaminen antoi virheen "Access violation ... Read of address 00000004" ja taustasäie toisti sen sekunnin välein niin kauan kuin ikkuna oli auki, joten virheilmoituksia tuli myös muita ikkunoita avattaessa. `LaskeAvoimet` vähensi ohilaukauksista taulukon `Kierretyt[d]`, jonka varaus oli kommentoitu pois vuoden 2015 muutoksessa (ViestiWinissä sama rivi vaihdettiin lukemaan tietueen laskuria `ampsakot[LSAKOT]`). Lisäksi "Peruuta valittu kirjaus" kasvatti kierroslaskuria vähentämisen sijaan ja luki ilman valittua riviä indeksin −1 / opening the penalty-lap window read the never-allocated `Kierretyt` table (access violation, repeated every second by the background thread); cancel incremented the lap counter and read index -1 without a selection |
+| Erä | ? |
+| Tila | korjattu (korjaus: uncommitted change on branch feature/rest-api-phase5 (cbHk/UnitSakkoKierr.cpp; commit hash added when committed); version: not released yet; test: GUI run of HkKisaWin built 2026-12-25 with a biathlon sprint (2 shootings, misses set through the REST API): the window opens without an error, open laps 3 -> 1 after two recorded laps and back to 2 after cancelling one, cancel with no selection gives no error, no error dialogs from the background thread, the lap log is written; the old build showed the access violation on opening) |
+| Vakavuus (rekisteri) | keskitaso / medium |
+| Varmuus (rekisteri) | [todennettu] koodi ja ajo (GUI, ampumahiihdon pikakilpailu: avaus antoi virheen, korjattu ohjelma ei) / code and run verified |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Prioriteetti | P4 |
+| Riskiarvio | vakavuus keskitaso; saavutettavuus normaalikaytto; todennus koe_tai_testikehys; tulokset ei; ajanotto hairitsee; palautettavuus kasin; tietoturva ei |
+| Riskiarvion peruste | The penalty-lap window of a biathlon competition cannot be used at all: opening it gives an access violation, repeated every second while the window is open, so the operator also sees errors in other windows; no effect on results or stored data. Reproduced and verified fixed in GUI runs. P4: biathlon with penalty loops only, seen at once, workaround is not to open the window. Not fixed here: the lap counter asakot[LSAKKO] is not in the KILP.DAT field (ampsakot holds 6 characters) and the receiving side copies asakot with wcsncpy (Hk/HkCom32.cpp:287), so recorded laps are lost on a restart and are not seen on other computers; the lap log loses unflushed lines if the program is killed (TextFl::WriteLine does not flush) and is emptied on each open (H-086). |
+| Lähde (raportti) | käyttäjän ilmoitus REST-vaiheen 5 testissä / user report while testing REST phase 5 |
+| Näytön laji | ajo ja staattinen, lähdekoodi / run and static, source |
+| Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
+| Ohjelmat | HkKisaWin (peruste: tarkistettu) |
+| Korjauskokonaisuus | KK-C13-15 GUI: syöterajat ja pienet logiikkaviat; vaihe 3, aalto 4; haara `korjaus/kk-c13-15-gui-syoterajat` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kokonaisuuden KK-C13-15 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
+| Kysymykset | - |
+| Liittyvät havainnot | - |
+| Lähdeviitteet (revisio d14abbb, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitSakkoKierr.cpp:105`, `:160`, `:163`, `:220`, `:227`, `:255-262`; vertailu / compare `ViestiWin/UnitSakkoKierr.cpp:116`, `:256`; `Hk/BuildNo.h:74` |
+
+Rekisteririvien tiiviste nyt: `d28c2acf90fb`.
 
 
 ---

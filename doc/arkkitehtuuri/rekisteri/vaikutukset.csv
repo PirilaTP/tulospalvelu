@@ -2895,3 +2895,19 @@ H-182,poikkeustilanne,ei_perusteltu,Vika ei vaatinut virhettä tai katkoa.,riski
 H-182,havaittavuus,mahdollinen,"Näkyy, jos tiedosto validoidaan skeemaa vasten tai jos vastaanottava palvelu hylkää sen; ohjelma ei ilmoita siitä.",Tests/iof/ValidateIof.java
 H-182,kiertotapa,mahdollinen,"Perusteltu, testaamaton: radan nousun jättäminen pois olisi estänyt toisen Length-elementin. Tehoa ei ole kokeiltu.",kortti H-182 luku 9
 H-182,palautuminen,ei_sovellu,Ohjelman tietoja ei menetetty; korjatulla versiolla tiedoston voi viedä uudelleen.,riskiarvio.csv H-182
+H-183,tulokset,ei_perusteltu,Kaatuva kohta vain lukee; tuloksia ja sakkoja ei muuteta. Rajapinnan sakot säilyivät ajossa ennallaan.,H-183; GUI-ajo 2026-12-25
+H-183,ajanotto,mahdollinen,"Virheilmoituksia tulee sekunnin välein, kun ikkuna on auki, joten muiden ikkunoiden käyttö häiriintyy; ohjelma jatkoi toimintaansa ajossa.",H-183; GUI-ajo 2026-12-25
+H-183,leimaukset,ei_perusteltu,Vika ei kosketa korttien lukua.,H-183; GUI-ajo 2026-12-25
+H-183,tietojen_sailyminen,ei_perusteltu,Kaatuva kohta lukee taulukkoa ennen kirjoitusta; mitään ei kirjoiteta.,H-183; lähdekoodi cbHk/UnitSakkoKierr.cpp:105
+H-183,kaatuminen,mahdollinen,Access violation -ilmoitus nähtiin ajossa; ohjelma ei kaatunut ilmoitusten aikana.,H-183; GUI-ajo 2026-12-25
+H-183,lukkiutuminen,ei_perusteltu,Aineisto ei kuvaa lukkiutumista.,H-183; GUI-ajo 2026-12-25
+H-183,hiljainen_hairio,ei_perusteltu,Vika näkyy heti virheilmoituksena.,H-183; GUI-ajo 2026-12-25
+H-183,tiedonsiirto,ei_sovellu,Vika koskee paikallista ikkunaa.,H-183; lähdekoodi
+H-183,laitteet,ei_sovellu,"Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia.",H-183; lähdekoodi
+H-183,julkaisu,ei_perusteltu,Ikkuna ei ole tulosten julkaisun lähde.,H-183; lähdekoodi
+H-183,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,H-183; riskiarvio
+H-183,normaalikaytto,vahvistettu,Laukeaa aina HkKisaWinin ampumahiihtokilpailussa sakkokierrosten seurannan avauksessa.,H-183; GUI-ajo 2026-12-25
+H-183,poikkeustilanne,ei_perusteltu,Vika laukeaa tavallisessa käytössä; poikkeustilannetta ei tarvita.,H-183; GUI-ajo 2026-12-25
+H-183,havaittavuus,vahvistettu,Ruudulle tulee virheilmoitus Access violation (GUI-ajo).,H-183; GUI-ajo 2026-12-25
+H-183,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus ennen korjausta: älä avaa sakkokierrosten seurantaa.",H-183; lähdekoodi
+H-183,palautuminen,mahdollinen,"Perusteltu, testaamaton suositus: sulje seurantaikkuna tai ohjelma; ilmoitukset loppuvat, kun ikkuna ei ole näkyvissä.",H-183; lähdekoodi cbHk/UnitSakkoKierr.cpp:247

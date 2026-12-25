@@ -102,7 +102,9 @@ void TFormSakkoKierr::LaskeAvoimet(void)
 		kilp.GETREC(d);
 		if (kilp.kilpstatus != 0)
 			continue;
-		Avoimet[d] = kilp.asakkolkm() - Kierretyt[d];
+		// Laps already skied are counted in the record (asakot[LSAKKO]), as in
+		// ViestiWin; the Kierretyt table is no longer allocated (H-183).
+		Avoimet[d] = kilp.asakkolkm() - kilp.pv[k_pv].asakot[LSAKKO];
 		}
 	LeaveCriticalSection(&tall_CriticalSection);
 }
@@ -217,14 +219,18 @@ void __fastcall TFormSakkoKierr::FormResize(TObject *Sender)
 
 void __fastcall TFormSakkoKierr::BtnPeruutaClick(TObject *Sender)
 {
-	if (LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].Length() > 15) {
+	// No selected row: nothing to cancel (H-183).
+	if (LBKirjatut->ItemIndex >= 0 &&
+		LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].Length() > 15) {
 		int kno, d;
 		kno = _wtoi(LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].SubString(10, 4).c_str());
 		if ((d = getpos(kno)) > 0) {
 			kilptietue kilp;
 			EnterCriticalSection(&tall_CriticalSection);
 			kilp.GETREC(d);
-			kilp.pv[k_pv].asakot[LSAKKO]++;
+			// Cancelling a lap takes it off the counter (H-183).
+			if (kilp.pv[k_pv].asakot[LSAKKO] > 0)
+				kilp.pv[k_pv].asakot[LSAKKO]--;
 			kilp.tallenna(d, 0, 0, 0, 0);
 			LeaveCriticalSection(&tall_CriticalSection);
 			}
