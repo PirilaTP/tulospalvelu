@@ -35,7 +35,11 @@ package's Caddyfile, and checks:
     HTML and XML only, no-cache, no directory listing;
   - awards (prize ceremony): a result link per class and whether the top 3 /
     top 10 are known (all finished, running times past the n-th result,
-    not started, missing from the start list, hidden results).
+    not started, missing from the start list, hidden results);
+  - penalties (shooting range, role entry): a driver page in the unpacked
+    package taps buttons and presses keys in the application; one shooting
+    is written per request without If-Match, refusals keep the value, relay
+    legs are listed and the leg in progress is opened.
 
 Usage: python -I proxy/tools/e2e.py [--caddy <caddy.exe>] [--browser <exe>]
                                     [--screenshots <dir>]   (phone-sized PNGs)
@@ -44,6 +48,7 @@ Usage: python -I proxy/tools/e2e.py [--caddy <caddy.exe>] [--browser <exe>]
 import argparse
 import base64
 import hashlib
+import html
 import http.server
 import json
 import os
@@ -216,6 +221,28 @@ DETAIL = dict(IDENTITY, start_time="2026-11-29T10:01:00+02:00", splits=[
     result={"time_ms": 2400000, "time": "40:00", "rank": 1, "behind_ms": 0, "behind": "+0:00"}, running=None)
 
 
+# Penalties (shooting range) test data: entry key, misses per shooting.
+# Individual: 12 open, 99 answers 503 stale_replica to a write, 13 has no
+# shootings. Relay team 31: leg 1 done, leg 2 empty, leg 3 parallel runners.
+ENTRY_KEY = 'test-entry-key'
+ENTRY_MAX = 5
+
+
+def entry_data():
+    return {12: {"name": "Kivi Kalle", "status": "-", "shootings": [None] * 4},
+            99: {"name": "Linja Liisa", "status": "-", "shootings": [None] * 4},
+            (31, 1): {"name": "Aalto Anna", "status": "-", "shootings": [0, 1]},
+            (31, 2): {"name": "Berg Bea", "status": "-", "shootings": [None, None]}}
+
+
+def penalties_body(bib, leg, rec):
+    body = {"bib": bib, "name": rec["name"], "status": rec["status"], "shootings": list(rec["shootings"]),
+            "total": sum(s for s in rec["shootings"] if s is not None), "max_misses": ENTRY_MAX}
+    if leg:
+        body["leg"] = leg
+    return body
+
+
 class FakeApi(http.server.BaseHTTPRequestHandler):
     anonymous_status = False
     competition_forbidden = False  # an operations-only key (403)
@@ -226,6 +253,8 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
     anonymous_safety = False       # the test lets anonymous users read the safety picture
     relay = False                  # domain relay (changeover)
     awards = False                 # serve the awards test classes and standings
+    entry = entry_data()           # penalties records, changed by PUT
+    entry_writes = []              # (path, body, If-Match, Authorization) of every PUT
     requests = []                  # every /api request target, for V-PRX-18
     ws_messages = []               # every WebSocket text message from a client
     ws_upgrades = 0
@@ -342,6 +371,72 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
             return self.send_json(200, self.envelope(CHANGEOVER))
         return self.send_json(404, {"error": "not_found", "message": "Unknown path."})
 
+    # Penalties routes as the program answers them (Tp/RestService.cpp):
+    # role entry, wrong competition type 400, unknown bib or leg 404, no
+    # shootings or parallel runners 422, one shooting written by PUT .../{n}.
+    def penalties(self, method, path, auth):
+        m = re.fullmatch(r'/api/v1/(?:competitors/(\d+)|teams/(\d+)/legs/(\d+))/penalties(?:/(\d+))?', path)
+        if not m:
+            return False
+        if not auth:
+            self.send_json(401, {"error": "key_required", "message": "An API key is required."},
+                           {'WWW-Authenticate': 'Bearer'})
+            return True
+        if auth != 'Bearer ' + ENTRY_KEY:
+            self.send_json(403, {"error": "forbidden", "message": "The key's roles do not allow this operation."})
+            return True
+        leg = int(m.group(3)) if m.group(3) else None
+        if (leg is None) == FakeApi.relay:
+            code = 'individual_only' if leg is None else 'leg_not_applicable'
+            self.send_json(400, {"error": code, "message": "Not in this competition type."})
+            return True
+        bib = int(m.group(1) or m.group(2))
+        rec = FakeApi.entry.get((bib, leg) if leg else bib)
+        if rec is None:
+            if bib == 13 or (bib, leg) == (31, 3):
+                code = 'penalties_not_used' if bib == 13 else 'parallel_leg'
+                self.send_json(422, {"error": code, "message": "Cannot enter penalties."})
+            elif leg and bib == 31:
+                self.send_json(404, {"error": "leg_not_found", "message": "Unknown leg."})
+            else:
+                code = 'team_not_found' if leg else 'competitor_not_found'
+                self.send_json(404, {"error": code, "message": "Unknown bib."})
+            return True
+        tag = {'ETag': '"r-%d-%d"' % (bib, len(FakeApi.entry_writes))}
+        if method == 'GET' and not m.group(4):
+            self.send_json(200, penalties_body(bib, leg, rec), dict(tag, **{'Cache-Control': 'no-store'}))
+            return True
+        if method != 'PUT' or not m.group(4):
+            self.send_json(405, {"error": "method_not_allowed", "message": "Method not allowed."})
+            return True
+        raw = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        try:
+            body = json.loads(raw.decode('utf-8'))
+        except ValueError:
+            body = None
+        FakeApi.entry_writes.append((path, body, self.headers.get('If-Match'), auth))
+        n = int(m.group(4))
+        if not isinstance(body, dict) or set(body) - {'misses', 'reason', 'force'} or 'misses' not in body:
+            self.send_json(400, {"error": "invalid_body", "message": "Invalid body."})
+        elif bib == 99:
+            self.send_json(503, {"error": "stale_replica", "message": "No live link to the main computer."},
+                           {'Retry-After': '5'})
+        elif not 1 <= n <= len(rec["shootings"]) or (body['misses'] is not None and not 0 <= body['misses'] <= ENTRY_MAX):
+            self.send_json(422, {"error": "invalid_penalty", "message": "No such shooting or too many misses."})
+        else:
+            prev = list(rec["shootings"])
+            rec["shootings"][n - 1] = body['misses']
+            res = penalties_body(bib, leg, rec)
+            res.update(changed=prev != rec["shootings"], previous_shootings=prev)
+            self.send_json(200, res, tag)
+        return True
+
+    def do_PUT(self):
+        path = self.path.split('?')[0]
+        FakeApi.requests.append(self.path)
+        if not self.penalties('PUT', path, self.headers.get('Authorization', '')):
+            self.send_json(404, {"error": "not_found", "message": "Unknown path."})
+
     def do_GET(self):
         path = self.path.split('?')[0]
         query = urllib.parse.parse_qs(self.path.split('?', 1)[1]) if '?' in self.path else {}
@@ -359,7 +454,18 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
         if path == '/api/version':
             return self.send_json(200, {"service": "tulospalvelu-rest", "application": "HkKisaWin",
                                         "domain": "relay" if FakeApi.relay else "individual", "app_version": "5.21",
-                                        "api_version": "1.0.0", "features": {"websocket": True, "safety": True}})
+                                        "api_version": "1.0.0",
+                                        "features": {"websocket": True, "safety": True, "entry": True}})
+        if path == '/api/v1/ping':
+            if auth == 'Bearer ' + ENTRY_KEY or auth == 'Bearer ' + KEY:
+                return self.send_json(200, {"ok": True, "connected": True})
+            return self.send_json(401, {"error": "key_required", "message": "An API key is required."},
+                                  {'WWW-Authenticate': 'Bearer'})
+        if self.penalties('GET', path, auth):
+            return None
+        if path == '/api/v1/competition' and auth == 'Bearer ' + ENTRY_KEY:
+            # An entry key has no public role (Tp/RestAuth.cpp expandRoles).
+            return self.send_json(403, {"error": "forbidden", "message": "The key's roles do not allow this operation."})
         if path == '/api/v1/ws' and self.headers.get('Upgrade', '').lower() == 'websocket':
             return self.websocket()
         if path.startswith('/api/v1/safety/'):
@@ -476,6 +582,129 @@ def ws_violations(messages):
         if enum and any(t not in enum for t in m.get('types', [])):
             bad.append('%s: undocumented type in %s' % (m.get('op'), m.get('types')))
     return bad
+
+
+# Test driver for the penalties application, written into the unpacked
+# package only: loads the application in a same-origin iframe, taps buttons
+# and presses keys as the operator would, and writes what it saw as JSON into
+# #out for dump_dom. ?mode=individual or ?mode=relay.
+PENALTIES_DRIVER = r'''<!doctype html>
+<meta charset="utf-8">
+<pre id="out">pending</pre>
+<script>
+'use strict';
+const out = {};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function waitFor(fn, ms) {
+  const end = Date.now() + (ms || 5000);
+  while (Date.now() < end) {
+    try { const v = fn(); if (v) return v; } catch (e) { /* not yet */ }
+    await sleep(50);
+  }
+  return null;
+}
+function frame(hash) {
+  document.querySelectorAll('iframe').forEach(f => f.remove());
+  return new Promise(res => {
+    const f = document.createElement('iframe');
+    f.onload = () => res(f.contentDocument);
+    f.src = '/app/penalties/' + hash;
+    document.body.append(f);
+  });
+}
+const btn = (d, n, m) => d.querySelector('.shot[data-n="' + n + '"] button[data-m="' + m + '"]');
+const pressed = (d, n) => { const b = d.querySelector('.shot[data-n="' + n + '"] button[aria-pressed="true"]');
+  return b ? b.dataset.m : 'none'; };
+const text = (d, id) => d.getElementById(id).textContent;
+const focusRow = d => { const r = d.activeElement && d.activeElement.closest && d.activeElement.closest('.shot');
+  return r ? r.dataset.n : ''; };
+
+async function individual(d) {
+  d = await frame('#bib=12');
+  await waitFor(() => d.querySelectorAll('.shot').length === 4);
+  out.rows = d.querySelectorAll('.shot').length;
+  out.name = text(d, 'c-name');
+  out.buttons = [...d.querySelectorAll('.shot[data-n="1"] .misses button')].map(b => b.textContent);
+  out.focusStart = focusRow(d);
+  await waitFor(() => /kisa/.test(text(d, 'title')), 2000);
+  out.title = text(d, 'title');
+  out.details = text(d, 'details');
+  out.link = text(d, 'link');
+  btn(d, 1, '2').click();
+  await waitFor(() => /tallennettu/.test(text(d, 'c-saved')));
+  out.saved1 = text(d, 'c-saved');
+  out.pressed1 = pressed(d, 1);
+  const b = btn(d, 2, '0');
+  b.focus();
+  b.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+  await waitFor(() => pressed(d, 2) === '1' && focusRow(d) === '3');
+  out.pressed2 = pressed(d, 2);
+  out.focusAfterKey = focusRow(d);
+  out.total = text(d, 'c-total');
+  btn(d, 1, '').click();
+  await waitFor(() => pressed(d, 1) === '');
+  out.cleared1 = pressed(d, 1);
+  out.totalAfterClear = text(d, 'c-total');
+
+  d = await frame('#bib=99');
+  await waitFor(() => d.querySelectorAll('.shot').length === 4);
+  btn(d, 1, '1').click();
+  await waitFor(() => /pääkoneeseen/.test(text(d, 'c-saved')));
+  out.stale = text(d, 'c-saved');
+  out.staleLink = d.getElementById('link').className;
+  out.stalePressed = pressed(d, 1);
+  out.staleRow = d.querySelector('.shot[data-n="1"]').className;
+
+  d = await frame('#bib=13');
+  await waitFor(() => !d.getElementById('c-note').hidden);
+  out.noShootings = text(d, 'c-note');
+  d = await frame('#bib=404');
+  await waitFor(() => !d.getElementById('c-note').hidden);
+  out.notFound = text(d, 'c-note');
+  out.recent = [...d.querySelectorAll('#recent-list li')].map(li => li.textContent);
+}
+
+async function relay(d) {
+  d = await frame('#bib=31');
+  await waitFor(() => d.querySelectorAll('#legs button').length === 3 && d.querySelectorAll('.shot').length === 2);
+  out.legs = [...d.querySelectorAll('#legs button')].map(b => b.textContent);
+  out.selected = [...d.querySelectorAll('#legs button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1;
+  out.name = text(d, 'c-name');
+  out.details = text(d, 'details');
+  btn(d, 1, '0').click();
+  await waitFor(() => /tallennettu/.test(text(d, 'c-saved')));
+  out.saved = text(d, 'c-saved');
+  out.pressed1 = pressed(d, 1);
+  out.hash = d.defaultView.location.hash;
+  d.querySelectorAll('#legs button')[2].click();
+  await waitFor(() => !d.getElementById('c-note').hidden);
+  out.parallel = text(d, 'c-note');
+  out.parallelRows = d.querySelectorAll('.shot').length;
+}
+
+(async () => {
+  sessionStorage.setItem('tulospalvelu.key', '%KEY%');
+  if (location.search.indexOf('show') >= 0) {   // screenshots: the application with the key
+    location.replace('/app/penalties/#bib=12');
+    return;
+  }
+  sessionStorage.removeItem('tulospalvelu.penalties.recent');
+  try {
+    if (location.search.indexOf('relay') >= 0) await relay(); else await individual();
+  } catch (e) { out.error = String(e); }
+  out.done = true;
+  document.getElementById('out').textContent = JSON.stringify(out);
+})();
+</script>
+'''
+
+
+def driver_result(dom):
+    m = re.search(r'<pre id="out">(.*?)</pre>', dom, re.S)
+    try:
+        return json.loads(html.unescape(m.group(1))) if m else {}
+    except ValueError:
+        return {}
 
 
 def free_port():
@@ -742,6 +971,70 @@ def main():
             awards_requests = list(FakeApi.requests)
             FakeApi.awards = False
 
+            # Penalties (shooting range, role entry): taps and keys through a
+            # driver page in the unpacked package.
+            FakeApi.requests = []
+            check('portal lists penalties with its role', 'Ammunnan sakot' in portal and '/app/penalties/' in portal
+                  and 'entry' in portal)
+            dom = dump_dom(browser, base + '/app/penalties/', prof)
+            form = re.search(r'<form id="keyform"[^>]*>', dom)
+            check('browser: penalties asks for an entry key', form is not None and 'hidden' not in form.group(0)
+                  and 'rooli entry' in dom)
+            with open(os.path.join(pkg, 'app', 'penalties', 'e2e-drive.html'), 'w', encoding='utf-8') as f:
+                f.write(PENALTIES_DRIVER.replace('%KEY%', ENTRY_KEY))
+            FakeApi.entry = entry_data()
+            FakeApi.entry_writes = []
+            r = driver_result(dump_dom(browser, base + '/app/penalties/e2e-drive.html?mode=individual', prof))
+            check('browser: penalties driver finished (individual)', r.get('done') and 'error' not in r, str(r)[:300])
+            check('browser: penalties shows the competitor and a row per shooting',
+                  r.get('rows') == 4 and r.get('name') == 'Kivi Kalle', str(r.get('rows')))
+            check('browser: penalties buttons 0..max_misses and clear',
+                  r.get('buttons') == ['0', '1', '2', '3', '4', '5', '–'], str(r.get('buttons')))
+            check('browser: penalties focuses the first empty shooting', r.get('focusStart') == '1', str(r.get('focusStart')))
+            check('browser: penalties header: competition read without the entry key, link up',
+                  'E2E-kisa' in r.get('title', '') and 'henkilökilpailu' in r.get('details', '')
+                  and r.get('link') == 'Yhteys pääkoneeseen kunnossa', '%s | %s' % (r.get('title'), r.get('link')))
+            check('browser: penalties tap saves one shooting',
+                  r.get('pressed1') == '2' and 'Ammunta 1' in r.get('saved1', '') and 'Yhteensä 2' in r.get('saved1', ''),
+                  str(r.get('saved1')))
+            check('browser: penalties digit key saves the focused shooting and moves on',
+                  r.get('pressed2') == '1' and r.get('focusAfterKey') == '3' and r.get('total') == '3',
+                  '%s %s %s' % (r.get('pressed2'), r.get('focusAfterKey'), r.get('total')))
+            check('browser: penalties clear button empties a shooting',
+                  r.get('cleared1') == '' and r.get('totalAfterClear') == '1')
+            check('browser: penalties write refused (stale_replica): value kept, row and link marked',
+                  'Kirjausta ei tehty' in r.get('stale', '') and r.get('stalePressed') == '' and 'down' in r.get('staleLink', '')
+                  and 'err' in r.get('staleRow', ''), str(r.get('stale')))
+            check('browser: penalties class without shootings (422)', 'Sarjassa ei ole ammuntoja' in r.get('noShootings', ''))
+            check('browser: penalties unknown bib (404)', 'Kilpailunumeroa 404 ei löydy' in r.get('notFound', ''))
+            check('browser: penalties recent list, newest first, refusal shown',
+                  len(r.get('recent', [])) == 4 and 'nro 99' in r['recent'][0] and 'Kirjausta ei tehty' in r['recent'][0]
+                  and 'nro 12' in r['recent'][3] and '– → 2' in r['recent'][3], str(r.get('recent')))
+            writes = list(FakeApi.entry_writes)
+            check('penalties writes one shooting per request, without If-Match, with the entry key',
+                  [(p, b) for p, b, _, _ in writes] == [('/api/v1/competitors/12/penalties/1', {"misses": 2}),
+                                                       ('/api/v1/competitors/12/penalties/2', {"misses": 1}),
+                                                       ('/api/v1/competitors/12/penalties/1', {"misses": None}),
+                                                       ('/api/v1/competitors/99/penalties/1', {"misses": 1})]
+                  and all(im is None and au == 'Bearer ' + ENTRY_KEY for _, _, im, au in writes), str(writes))
+            FakeApi.relay = True
+            FakeApi.entry_writes = []
+            r = driver_result(dump_dom(browser, base + '/app/penalties/e2e-drive.html?mode=relay', prof))
+            check('browser: penalties driver finished (relay)', r.get('done') and 'error' not in r, str(r)[:300])
+            check('browser: penalties relay lists the legs of the team',
+                  len(r.get('legs', [])) == 3 and 'Aalto Anna' in r['legs'][0] and 'ei ammuntoja' in r['legs'][2]
+                  and 'viesti' in r.get('details', ''), str(r.get('legs')))
+            check('browser: penalties relay opens the leg in progress', r.get('selected') == 2 and r.get('name') == 'Berg Bea',
+                  '%s %s' % (r.get('selected'), r.get('name')))
+            check('browser: penalties relay tap saves the shooting of the leg',
+                  r.get('pressed1') == '0' and r.get('hash') == '#bib=31&leg=2'
+                  and [(p, b) for p, b, _, _ in FakeApi.entry_writes] == [('/api/v1/teams/31/legs/2/penalties/1', {"misses": 0})],
+                  str(FakeApi.entry_writes))
+            check('browser: penalties relay leg with several runners (422)',
+                  'useita juoksijoita' in r.get('parallel', '') and r.get('parallelRows') == 0, str(r.get('parallel')))
+            FakeApi.relay = False
+            penalties_requests = list(FakeApi.requests)
+
             # CIS (V-PRX-18). Anonymous users have the commentator role by
             # default, so the views work without a key.
             FakeApi.requests = []
@@ -844,8 +1137,8 @@ def main():
             probe = spec_violations(['/api/v1/nothing', '/api/v1/classes/H21/standings?colour=red',
                                      '/api/v1/classes/H21/standings?point=31'])
             check('spec check rejects an unknown path and an undocumented parameter', len(probe) == 2, str(probe))
-            bad = spec_violations(FakeApi.requests + awards_requests)
-            check('cis, dashboard and awards use only paths and parameters of openapi.json (V-PRX-18)',
+            bad = spec_violations(FakeApi.requests + awards_requests + penalties_requests)
+            check('cis, dashboard, awards and penalties use only paths and parameters of openapi.json (V-PRX-18)',
                   FakeApi.requests and not bad, '; '.join(bad) or 'no requests')
             if a.screenshots:
                 os.makedirs(a.screenshots, exist_ok=True)
@@ -853,6 +1146,7 @@ def main():
                                         ('cis-standings.png', '/app/cis/#view=standings&class=H21', '1100,700'),
                                         ('cis-passings.png', '/app/cis/#view=passings&control=31', '1100,700'),
                                         ('dashboard.png', '/app/dashboard/#view=summary', '1100,900'),
+                                        ('penalties.png', '/app/penalties/e2e-drive.html?mode=show', '504,1000'),
                                         ('portal.png', '/portal/', '504,900'),
                                         ('developer.png', '/developer/', '1100,1600')):
                     screenshot(browser, base + url, prof, os.path.abspath(os.path.join(a.screenshots, name)), size)

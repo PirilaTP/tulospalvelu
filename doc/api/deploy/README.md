@@ -141,6 +141,12 @@ tulosluetteloon ja sen, ovatko kolme ja kymmenen parasta selvillä. Päättely k
 olevien juoksuaikaa, joten kilpailun päivämäärän pitää olla ohjelmassa oikein. Jos lähtöajat
 eivät ole tältä päivältä, sovellus toteaa sijat vasta, kun kaikki ovat maalissa.
 
+Ampumapaikan sovellus (`app/penalties/`, *Ammunnan sakot*) kirjaa ohilaukaukset ammunnoittain
+kilpailunumeron perusteella. Se tarvitsee tietojen syötön (`<entry enabled="yes" .../>`, luku 8) ja
+avaimen, jolla on rooli `entry` ja toiminto `penalties`, esimerkiksi
+`<key client_id="ampumapaikka" roles="entry" entry_ops="penalties" .../>`. Anna jokaiselle
+ampumapaikan koneelle oma avain, niin audit-loki kertoo, mistä kirjaus tuli.
+
 ## 5. Verkot ja palomuuri (V-SEC-6)
 
 Ohjelman oma tiedonsiirto (asetukset `YHTEYSn` `laskenta.cfg`:ssä, UDP ja TCP) ei kestä

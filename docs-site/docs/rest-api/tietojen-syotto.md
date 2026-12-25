@@ -4,9 +4,9 @@ Rajapinnan kautta voi tehdä rajatun joukon muutoksia, esimerkiksi lähtöpaikal
 ampumapaikalta. Muutos tehdään ohjelman omalla tallennustoiminnolla, kuten se olisi syötetty
 ohjelmaan, ja se lähtee muille koneille ohjelman tiedonsiirrolla.
 
-Syöttö on oletuksena pois päältä. Edustapalvelinpaketissa ei ole syötön selainsovellusta, vaan
-syöttöä käyttävät erilliset sovellukset ja integraatiot, esimerkiksi lähtöpaikan ei-lähteneiden
-kirjaus.
+Syöttö on oletuksena pois päältä. Edustapalvelinpaketissa on ampumapaikan sovellus
+[Ammunnan sakot](sovellukset.md#ammunnan-sakot). Muita toimintoja käyttävät erilliset sovellukset ja
+integraatiot, esimerkiksi lähtöpaikan ei-lähteneiden kirjaus.
 
 ## Mitä voi syöttää
 

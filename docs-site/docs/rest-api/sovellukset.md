@@ -86,6 +86,32 @@ lähtöajat eivät ole tältä päivältä. Siksi kilpailun päivämäärän pit
 
 Sarjan voi merkitä jaetuksi. Merkintä tallentuu vain kyseiseen selaimeen.
 
+## Ammunnan sakot
+
+Sovellus `/app/penalties/` ampumapaikalle, rooli `entry`. Avaimella pitää olla toiminto
+`penalties`, ja tietojen syötön pitää olla käytössä (ks. [Tietojen syöttö](tietojen-syotto.md)).
+Toimii henkilö- ja viestikilpailussa ampumahiihdon sakkotavalla.
+
+1. Kirjoita kilpailunumero ja paina *Hae* (tai Enter). Sovellus näyttää nimen, tilan ja jokaisen
+   ammunnan omana rivinään.
+2. Napauta ammunnan ohilaukausten määrää. Kirjaus tallentuu heti ohjelmaan, ja ohjelma laskee
+   sakkoajan. Painike *–* tyhjentää ammunnan (ei vielä ammuttu).
+3. *Seuraava kilpailija* (tai Esc) palaa kilpailunumeroon.
+
+| Ominaisuus | Toiminta |
+|---|---|
+| Viesti | Sovellus näyttää joukkueen osuudet juoksijoineen ja avaa osuuden, jonka ammunnat ovat kesken. Osuuden voi vaihtaa painikkeesta. |
+| Näppäimistö | Numero kirjaa valitun ammunnan ja siirtää seuraavaan; `-`, Delete tai Backspace tyhjentää. |
+| Kirjaus | Jokainen napautus tallentaa yhden ammunnan. Kaksi ampumapaikan konetta voi kirjata samaa kilpailijaa: kumpikin muuttaa vain napauttamaansa ammuntaa. |
+| Epäonnistunut kirjaus | Rivi merkitään punaisella, arvo jää ennalleen ja syy näytetään (esimerkiksi *Ei yhteyttä pääkoneeseen*). Sovellus ei yritä uudelleen itse: napauta uudelleen. |
+| Yhteys | Otsikon alla näkyy, onko rajapintakoneella yhteys pääkoneeseen (tarkistus 15 s välein). Ilman yhteyttä kirjaukset hylätään. |
+| Viimeisimmät kirjaukset | Tämän välilehden 15 viimeisintä kirjausta, myös hylätyt. Ohjelman audit-loki kertoo kaikki kirjaukset avaimen nimellä. |
+
+Sovellus ei tarkista kilpailijan tilaa: sakot voi kirjata myös keskeyttäneelle tai ennen
+maaliintuloa, kuten ammuntapaikan sanomallakin. Tila näytetään, jotta väärä kilpailunumero
+huomataan. Jos sarjassa ei ole ammuntoja, kilpailussa on muu sakkotapa tai viestin osuudella on
+useita juoksijoita, sovellus kertoo sen, ja sakot kirjataan ohjelmassa.
+
 ## Tulosluettelot
 
 Ohjelma muodostaa tulosluettelot omalla tulostustoiminnollaan ja omilla muotoiluasetuksillaan,

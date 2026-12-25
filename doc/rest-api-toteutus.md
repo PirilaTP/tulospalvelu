@@ -33,7 +33,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
-| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9); erä 6: viestin juoksijatiedot (13.10); erä 7: viimeistely, kahden ohjelman testi ja käyttöönotto-ohje (13.11); käyttöohjeen luku ja rivinvaihtojen korjaus (13.12). |
+| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9); erä 6: viestin juoksijatiedot (13.10); erä 7: viimeistely, kahden ohjelman testi ja käyttöönotto-ohje (13.11); käyttöohjeen luku ja rivinvaihtojen korjaus (13.12); ampumapaikan sovellus (13.13). |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -4432,3 +4432,71 @@ Ratkaisu, vahvistettu 2026-12-17:
      Sivuhavainto (ei korjattu): `cbHk/WinParamXml.cpp:816` lukee tulosikkunan tallennetun
      rajan muodossa `minTaso = (val != 0)`, joten tallennettu "Julkiset" (9) palautuu
      arvoksi 1. Rekisteriin kirjaaminen on erillinen tehtävä.
+
+### 13.13 Ampumapaikan sovellus (tehty 2026-12-25)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A). Tehty omistajan pyynnöstä: web-sovellus,
+jolla ampumahiihtokilpailun sakot syötetään ammunnoittain kilpailunumeron perusteella.
+
+Uusi proxy-paketin sovellus `proxy/app/penalties/` (portaalissa "Ammunnan sakot", rooli `entry`,
+suomenkielinen käyttöliittymä). Tuotantokoodi ja rajapinnan kuvaukset eivät muuttuneet:
+sovellus käyttää vain erän 5 reittejä (13.9) ja `ping`iä (13.5).
+
+**Toiminta** (`app.js`):
+- Käynnistys: `GET /api/version` (pääversio, `domain` kertoo henkilö- tai viestikilpailun,
+  `features.entry` = `false` näyttää, ettei syöttö ole käytössä), sitten `GET /api/v1/ping`
+  avaimella. 401 ja 403 `forbidden` kysyvät uuden avaimen. Avain on vain `sessionStorage`ssa,
+  kuten muissa sovelluksissa.
+- Otsikon kilpailun nimi: `GET /api/v1/competition` avaimella. Pelkällä `entry`-roolilla ei ole
+  roolia `public` (`expandRoles`, `Tp/RestAuth.cpp`), joten 403:n jälkeen sama haetaan ilman
+  avainta. Jos sekään ei onnistu, nimi jää pois.
+- Haku: henkilökilpailussa `GET /api/v1/competitors/{bib}/penalties`. Viestissä osuudet luetaan
+  järjestyksessä `GET /api/v1/teams/{bib}/legs/{leg}/penalties`, kunnes vastaus on 404
+  `leg_not_found` (enintään 20). 422 (`penalties_not_used`, `parallel_leg`) koskee vain kyseistä
+  osuutta; muu virhe keskeyttää haun. Valittu osuus (`pickLeg`): ylin osuus, jolla on kirjattu
+  ammunta, jos siltä puuttuu vielä ammunta; muuten seuraava osuus, jolla on ammuntoja; muuten
+  ensimmäinen.
+- Kirjaus: jokainen napautus on `PUT …/penalties/{n}` rungolla `{"misses": m}` tai
+  `{"misses": null}`, ilman `If-Match`-otsaketta (V-SYO-18). Näytön taulukko päivitetään
+  vastauksesta. Kirjauksen aikana painikkeet ovat pois käytöstä, joten kirjaukset menevät
+  järjestyksessä.
+- Näytetty kilpailija luetaan uudelleen 20 s välein ja kun välilehti palaa näkyviin; vastaus
+  hylätään, jos kilpailija, osuus tai kirjaus on vaihtunut välillä. `ping` 15 s välein näyttää
+  yhteyden pääkoneeseen; 503 `stale_replica` tai `stage_mismatch` kirjauksesta merkitsee yhteyden
+  katkenneeksi heti.
+- Näppäimistö: numero kirjaa valitun (tai ensimmäisen tyhjän) ammunnan ja siirtää seuraavaan;
+  `-`, Delete ja Backspace tyhjentävät; Esc palaa kilpailunumeroon.
+- 15 viimeisintä kirjausta (myös hylätyt) näkyvät välilehden `sessionStorage`sta.
+- Osoite `#bib=12&leg=2` säilyttää näkymän uudelleenlatauksessa. Osoite vain lukee: se ei
+  koskaan kirjaa mitään.
+
+Omat ratkaisut (ehdotus, vahvistamatta):
+
+187. **Kirjaus ammunta kerrallaan, ei koko taulukkoa.** Koko taulukon `PUT` vaatisi ETagin, ja
+     maaliintulot ja muut tallennukset muuttavat tietuetta jatkuvasti, joten 412 tulisi usein.
+     Yksittäinen ammunta ei kumoa toisen koneen kirjaamia muita ammuntoja.
+188. **Napautus tallentaa heti, eikä sovellus toista epäonnistunutta kirjausta.** Erillinen
+     tallennuspainike unohtuu helposti ampumapaikalla. Automaattinen uusinta voisi kirjata
+     vanhan arvon myöhemmän korjauksen päälle. Virhe näkyy rivillä ja kirjausluettelossa, ja
+     käyttäjä napauttaa uudelleen.
+189. **Tilaa ei tarkisteta sovelluksessa** (kuten rajapinnassa, ratkaisu 172). Tila näytetään
+     nimen vieressä, jotta väärä kilpailunumero huomataan.
+190. **Viestin osuudet selvitetään kokeilemalla eikä `classes`-reitiltä**, koska `entry`-avaimella
+     ei ole roolia `public`, eikä anonyymi lukuoikeus ole varma.
+
+**Testit** (`proxy/tools/e2e.py`):
+- Valerajapinta sai sakkoreitit (GET ja PUT, 400 väärälle kilpailutyypille, 401, 403, 404, 422,
+  503 `stale_replica`) ja `ping`in. `competition` vastaa `entry`-avaimelle 403, kuten ohjelma.
+- Ajurisivu (`e2e-drive.html`, kirjoitetaan vain testin purkuhakemistoon) avaa sovelluksen
+  saman alkuperän iframeen, napauttaa painikkeita ja painaa näppäimiä. Tarkistetaan: avaimen
+  kysyminen, rivit ja painikkeet 0…`max_misses` sekä tyhjennys, kohdistus ensimmäiseen tyhjään,
+  otsikko ilman avainta luettuna, napautuksen ja numeronäppäimen kirjaus, tyhjennys, hylätty
+  kirjaus (arvo säilyy, rivi ja yhteys merkitään), 422 ja 404, kirjausluettelo, viestin osuudet,
+  valittu osuus, osuuden kirjaus ja useiden juoksijoiden osuus. Lisäksi tarkistetaan, että
+  sovellus kirjoittaa ammunta kerrallaan ilman `If-Match`-otsaketta `entry`-avaimella ja käyttää
+  vain `openapi.json`:n polkuja.
+- Tulos: 96/96 tarkistusta (uusia 20). `paketoi.py tarkista` OK. Kuvakaappaus 504 px leveänä
+  (`--screenshots`) tarkistettiin silmämääräisesti.
+
+**Ei todennettu:** sovellusta ei ole ajettu oikeaa HkKisaWiniä tai ViestiWiniä vasten eikä
+puhelimella (vain headless Edge ja valerajapinta).

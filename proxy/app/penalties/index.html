@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f5fbf">
+<title>Ammunnan sakot</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<!-- Shooting range application of the tulospalvelu proxy: misses of each
+     shooting by bib (biathlon). Role entry, operation penalties. -->
+<header>
+  <h1 id="title">Ammunnan sakot</h1>
+  <p id="details" class="muted"></p>
+  <p id="link" class="link" hidden></p>
+</header>
+
+<main>
+  <p id="message" class="message" role="alert" hidden></p>
+
+  <form id="keyform" class="keyform" hidden>
+    <label for="key">API-avain (rooli entry, toiminto penalties)</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <button type="submit">Ota käyttöön</button>
+  </form>
+
+  <form id="bibform" class="bibform" hidden>
+    <label for="bib">Kilpailunumero</label>
+    <div class="bibrow">
+      <input id="bib" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" required>
+      <button type="submit">Hae</button>
+    </div>
+  </form>
+
+  <section id="card" class="card" hidden aria-live="polite">
+    <div class="who">
+      <span id="c-bib" class="bibno"></span>
+      <span id="c-name" class="name"></span>
+      <span id="c-status" class="status" hidden></span>
+    </div>
+    <nav id="legs" class="legs" aria-label="Osuus" hidden></nav>
+    <p id="c-note" class="note" hidden></p>
+    <div id="shootings" class="shootings"></div>
+    <p class="total">Ohilaukauksia yhteensä: <strong id="c-total">0</strong></p>
+    <p id="c-saved" class="saved" role="status"></p>
+    <div class="actions">
+      <button type="button" id="next" class="secondary">Seuraava kilpailija</button>
+      <button type="button" id="reload" class="secondary">Päivitä</button>
+    </div>
+  </section>
+
+  <section id="recent" class="recent" hidden>
+    <h2>Viimeisimmät kirjaukset</h2>
+    <ol id="recent-list"></ol>
+  </section>
+</main>
+
+<footer>
+  <p class="muted">Napauta ammunnan ohilaukausten määrää: kirjaus tallentuu heti ohjelmaan, ja
+  ohjelma laskee sakkoajan. Näppäimistöllä: numero kirjaa valitun ammunnan ja siirtyy seuraavaan,
+  Esc palaa kilpailunumeroon. "&ndash;" tyhjentää ammunnan (ei vielä ammuttu). Kirjaukset näkyvät
+  ohjelman audit-lokissa avaimen nimellä.
+  <a href="#" id="forget" hidden>Unohda avain</a></p>
+</footer>
+</body>
+</html>
