@@ -316,8 +316,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `9dfc16a`, `ab10f88`, `c273b9f`, `d14abbb`, `d4d0bf0`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `d14abbb`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 2e2a9a778153; `riskiarvio.csv` c38f6882e7e6; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` baf1bc4ef164; `korjauskokonaisuudet.csv` cde8c04fed31.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `8b8a141`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 2e2a9a778153; `riskiarvio.csv` bc201688452c; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` baf1bc4ef164; `korjauskokonaisuudet.csv` cde8c04fed31.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -33429,7 +33429,7 @@ ikkunoiden käyttöä. Ohjelma jatkoi toimintaansa ajossa. Sakot ja tulokset eiv
 
 ### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
 
-- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaus. Peruste: GUI-ajo 2026-12-25, avaus ja
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaus (commit `8b8a141`). Peruste: GUI-ajo 2026-12-25, avaus ja
   kirjaukset ilman virheitä.
 - [Perusteltu, testaamaton suositus] Vanhassa ohjelmassa älä avaa sakkokierrosten seurantaa.
 
@@ -33458,8 +33458,8 @@ ajettu). Kierrosloki tyhjenee avattaessa (H-086).
 ### 13. Miten vika korjattiin
 
 Korjattu: laskenta lukee hiihdetyt kierrokset kilpailijan tiedoista (`asakot[LSAKKO]`) kuten ViestiWin,
-peruutus vähentää laskuria (ei alle nollan), eikä peruutus tee mitään ilman valittua riviä. Muutos on haarassa
-`feature/rest-api-phase5`; commit kirjataan rekisteriin, kun muutos commitoidaan.
+peruutus vähentää laskuria (ei alle nollan), eikä peruutus tee mitään ilman valittua riviä. Commit `8b8a141`
+(haara `feature/rest-api-phase5`, PR #126).
 
 ### 14. Tekniset tiedot ja lähteet
 
@@ -33468,7 +33468,7 @@ peruutus vähentää laskuria (ei alle nollan), eikä peruutus tee mitään ilma
 | Tunnus | H-183 |
 | Rekisterin kuvaus | HkKisaWin Sakkokierrosten seuranta: ikkunan avaaminen antoi virheen "Access violation ... Read of address 00000004" ja taustasäie toisti sen sekunnin välein niin kauan kuin ikkuna oli auki, joten virheilmoituksia tuli myös muita ikkunoita avattaessa. `LaskeAvoimet` vähensi ohilaukauksista taulukon `Kierretyt[d]`, jonka varaus oli kommentoitu pois vuoden 2015 muutoksessa (ViestiWinissä sama rivi vaihdettiin lukemaan tietueen laskuria `ampsakot[LSAKOT]`). Lisäksi "Peruuta valittu kirjaus" kasvatti kierroslaskuria vähentämisen sijaan ja luki ilman valittua riviä indeksin −1 / opening the penalty-lap window read the never-allocated `Kierretyt` table (access violation, repeated every second by the background thread); cancel incremented the lap counter and read index -1 without a selection |
 | Erä | ? |
-| Tila | korjattu (korjaus: uncommitted change on branch feature/rest-api-phase5 (cbHk/UnitSakkoKierr.cpp; commit hash added when committed); version: not released yet; test: GUI run of HkKisaWin built 2026-12-25 with a biathlon sprint (2 shootings, misses set through the REST API): the window opens without an error, open laps 3 -> 1 after two recorded laps and back to 2 after cancelling one, cancel with no selection gives no error, no error dialogs from the background thread, the lap log is written; the old build showed the access violation on opening) |
+| Tila | korjattu (korjaus: 8b8a141 (branch feature/rest-api-phase5, PR #126; cbHk/UnitSakkoKierr.cpp); version: not released yet; test: GUI run of HkKisaWin built 2026-12-25 with a biathlon sprint (2 shootings, misses set through the REST API): the window opens without an error, open laps 3 -> 1 after two recorded laps and back to 2 after cancelling one, cancel with no selection gives no error, no error dialogs from the background thread, the lap log is written; the old build showed the access violation on opening) |
 | Vakavuus (rekisteri) | keskitaso / medium |
 | Varmuus (rekisteri) | [todennettu] koodi ja ajo (GUI, ampumahiihdon pikakilpailu: avaus antoi virheen, korjattu ohjelma ei) / code and run verified |
 | Todennus (rekisteri) | ei tarkastettu / not reviewed |
@@ -33486,7 +33486,7 @@ peruutus vähentää laskuria (ei alle nollan), eikä peruutus tee mitään ilma
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio d14abbb, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitSakkoKierr.cpp:105`, `:160`, `:163`, `:220`, `:227`, `:255-262`; vertailu / compare `ViestiWin/UnitSakkoKierr.cpp:116`, `:256`; `Hk/BuildNo.h:74` |
 
-Rekisteririvien tiiviste nyt: `d28c2acf90fb`.
+Rekisteririvien tiiviste nyt: `94686aac88f4`.
 
 
 ---
