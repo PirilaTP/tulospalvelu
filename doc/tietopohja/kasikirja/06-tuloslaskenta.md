@@ -452,7 +452,7 @@ virheestä.
 | Sakkokierroslomake | [H-082](../vikakortit/H/H-082.md) | avoin | P4 | ViestiWinin sakkokierroslomakkeessa tyhjä tai liian suuri osuusnumero kirjoittaa joukkueen tietueeseen tai sen ohi, ja virheellinen tietue tallennetaan ja lähetetään |
 | Sakkokierroslomake | [H-183](../vikakortit/H/H-183.md) | korjattu | P4 | Sakkokierrosten seurannan avaaminen antoi toistuvia virheilmoituksia |
 | Sakkokierroslomake | [H-185](../vikakortit/H/H-185.md) | korjattu | P5 | Kirjauksen peruutus ilman valittua riviä antoi virheilmoituksen viestin sakkoseurannassa |
-| Sakkokierroslomake | [H-186](../vikakortit/H/H-186.md) | avoin | P5 | Viestin sakkokierrosten määrä nollautuu, kun viiden ammunnan osuuden sakot tallennetaan |
+| Sakkokierroslomake | [H-186](../vikakortit/H/H-186.md) | korjattu | P5 | Viestin sakkokierrosten määrä nollautuu, kun viiden ammunnan osuuden sakot tallennetaan |
 | Tulosten muuttaminen ajanottolomakkeella | [H-111](../vikakortit/H/H-111.md) | avoin | P2 | Ajanoton "Tallenna muutos" muuttaa lähtö- tai automaattipisteen rivin maaliriviksi ja voi kirjoittaa lähtökellon ajan kilpailijan maaliajaksi |
 | Tulosten muuttaminen ajanottolomakkeella | [H-117](../vikakortit/H/H-117.md) | avoin | P3 | HkKisaWinin ajanotossa sarjan rajan ylittävä piste tyhjentää kilpailijan vanhan tuloksen eikä tallenna uutta |
 | Tulosten muuttaminen ajanottolomakkeella | [H-121](../vikakortit/H/H-121.md) | avoin | P4 | ViestiWinin ajanotossa Ctrl+Enter ei pakota aikarivin uudelleenlähetystä muille työasemille ja ohittaa ensimmäisen yhteyden |

@@ -199,7 +199,7 @@
 | [H-182](#h-182) | IOF XML 3.0 -tulostiedostossa radan nousu oli toisena pituutena, eikä tiedosto vastannut standardia | korjattu | P4 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-183](#h-183) | Sakkokierrosten seurannan avaaminen antoi toistuvia virheilmoituksia | korjattu | P4 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-185](#h-185) | Kirjauksen peruutus ilman valittua riviä antoi virheilmoituksen viestin sakkoseurannassa | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
-| [H-186](#h-186) | Viestin sakkokierrosten määrä nollautuu, kun viiden ammunnan osuuden sakot tallennetaan | avoin | P5 | matala | yhden analyysin löydös, ei riippumattomasti tarkastettu |
+| [H-186](#h-186) | Viestin sakkokierrosten määrä nollautuu, kun viiden ammunnan osuuden sakot tallennetaan | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [T-001](#t-001) | Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot | avoin | - | keskitaso | - |
 | [T-002](#t-002) | Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen | avoin | - | keskitaso | - |
 | [T-003](#t-003) | Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä | avoin | - | keskitaso | - |
@@ -318,8 +318,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `7eccfb7`, `9dfc16a`, `ab10f88`, `c273b9f`, `d14abbb`, `d4d0bf0`, `e23eebc`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `e23eebc`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 7f6edd15197f; `riskiarvio.csv` 6295d5bfa885; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 039909b0f735; `korjauskokonaisuudet.csv` 7c983e6f9b1a.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `f24c512`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 2a42a891ecb2; `riskiarvio.csv` 29124e09f00b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` bd4139c83bf3; `korjauskokonaisuudet.csv` 7c983e6f9b1a.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -33653,19 +33653,19 @@ Rekisteririvien tiiviste nyt: `7fcff0c05bf9`.
 
 ## H-186 – Viestin sakkokierrosten määrä nollautuu, kun viiden ammunnan osuuden sakot tallennetaan
 
-> **H-186** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
-> Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
+> **H-186** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
 
 ### 1. Lyhyesti
 
 ViestiWinissä osuuden ammuntasakot ja kirjattujen sakkokierrosten määrä ovat samassa kentässä. Kun
-osuudella on viisi ammuntaa, sakkojen tallennus ammuntasakkojen ikkunassa tai joukkueen tietojen
-taulukossa nollaa kierrosten määrän, ja nollattu tieto lähtee muille koneille (luettu koodista, ei
-ajettu). Kun kierroksia on kirjattu, ohjelma voi lisäksi laskea tulosteen ohilaukausten summaan
-viereisen sakkokentän tavuja ja Lisätiedot-kaavakkeen joukkokopiointi voi muuttaa toisen osuuden
-sakkokenttää (mahdollinen, ei osoitettu).
+osuudella oli viisi ammuntaa, sakkojen tallennus ammuntasakkojen ikkunassa, joukkueen tietojen
+taulukossa tai konsolissa nollasi kierrosten määrän, ja nollattu tieto lähti muille koneille. Kun
+kierroksia oli kirjattu, tulosteen ohilaukausten summaan saattoi tulla viereisen sakkokentän tavuja, ja
+Lisätiedot-kaavakkeen joukkokopiointi saattoi muuttaa toisen osuuden sakkokenttää. Laskurin nollaus ja
+väärä summa on osoitettu testikehyksessä; käyttöliittymässä niitä ei ajettu. Korjattu (`031bee5`).
 
 ### 2. Mitä ohjelma yrittää tehdä
 
@@ -33702,10 +33702,10 @@ tai viety sakkomerkkijono voi olla outo. Virheilmoitusta ei tule, joten vika voi
 
 | Kysymys | Arvio | Peruste |
 |---|---|---|
-| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Epäsuora: ohilaukausten summa tulosteissa (saksum, tulosteen silmukat) voi laskea sakko-kentän tavuja ohilaukauksiksi, ja Lisätiedot-kaavakkeen joukkokopiointi (strcpy) voi muuttaa kohdeosuuden sakko-kenttää. Sakkoaika lasketaan muualla (ASakkoLkm rajaa paikat-määrään). Ei ajettu. |
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | **Vahvistettu** | Epäsuora: ohilaukausten summa (saksum) laski testikehyksessä laskurin ja sakko-kentän tavun ohilaukauksiksi: ammunnat 1+2+0+1+0 antoivat summan 7 eikä 4. Lisätiedot-kaavakkeen joukkokopiointi (strcpy) muutti kohdeosuuden sakko-kenttää (luettu koodista). Sakkoaika lasketaan muualla (ASakkoLkm rajaa paikat-määrään). |
 | Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Kirjoitus ja luku osuvat saman tietueen kenttiin; maali- ja väliaikojen kirjaus ei käytä näitä kohtia. |
 | Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei vaikutusta (perusteltu) | Vika ei kosketa korttien lukua. |
-| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Mahdollinen | Sakkokierrosten laskuri nollautuu, kun viiden ammunnan osuuden sakot tallennetaan ammuntasakkojen ikkunassa tai joukkueen taulukossa; nollattu tietue tallennetaan ja lähetetään. Luettu koodista. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | **Vahvistettu** | Testikehyksessä ammuntojen asettaminen (setAmpsakot) viidellä ammunnalla nollasi sakkokierrosten laskurin (3 -> 0), ja liian pitkä merkkijono kirjoitti nollatavun sakko-kenttään (0x01020304 -> 0x01020300). Ammuntasakkojen ikkuna, joukkueen taulukko ja konsoli tallentavat tietueen ja lähettävät sen (luettu koodista). |
 | Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei tiedossa | Luku jatkuu taulukon ohi sakko-kenttään, joka on yleensä pieni luku ja päättää merkkijonon; kaatumista ei ole todettu eikä ajettu. |
 | Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Vika ei muuta lukitusta. |
 | Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Mahdollinen | Laskurin nollautuminen ja virheellinen ohilaukausten summa eivät näytä virheilmoitusta. |
@@ -33716,7 +33716,7 @@ tai viety sakkomerkkijono voi olla outo. Virheilmoitusta ei tule, joten vika voi
 | Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | Mahdollinen | Tarvitaan viestin osuus, jolla on viisi ammuntaa, ja kirjattuja sakkokierroksia (ikkuna tai rajapinnan penalty_laps). |
 | Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Laukeaa tavallisessa käytössä, kun ehto (viisi ammuntaa) täyttyy. |
 | Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Laskurin nollautuminen näkyy sakkoseurannan suorittamattomina kierroksina; muuten vaikutus näkyy vain vääränä lukuna. |
-| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: viiden ammunnan osuuksilla kirjaa ammuntasakot ennen sakkokierroksia, äläkä tallenna sakkoja uudelleen kierrosten jälkeen. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus ennen korjausta: viiden ammunnan osuuksilla kirjaa ammuntasakot ennen sakkokierroksia, äläkä tallenna sakkoja uudelleen kierrosten jälkeen. |
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Laskurin voi kirjata uudelleen sakkoseurannassa tai rajapinnan penalty_laps-toiminnolla; muuttunut sakko-kenttä korjataan käsin. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
@@ -33738,9 +33738,12 @@ summa poikkeaa ammunnoista. Kumpaakaan ei ole ajettu.
 
 ### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
 
-- [Perusteltu, testaamaton suositus] Viiden ammunnan osuuksilla kirjaa ammuntasakot ennen
-  sakkokierroksia, äläkä tallenna sakkoja uudelleen kierrosten kirjauksen jälkeen. Peruste: nollaus
-  tapahtuu vain sakkojen tallennuksessa (luettu koodista).
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa korjaus `031bee5` on mukana (ei vielä
+  julkaistu). Peruste: testikehys 2026-12-26, laskuri säilyy ja summa on oikein; käyttöliittymässä ei
+  ajettu.
+- [Perusteltu, testaamaton suositus] Vanhemmalla versiolla: viiden ammunnan osuuksilla kirjaa
+  ammuntasakot ennen sakkokierroksia, äläkä tallenna sakkoja uudelleen kierrosten kirjauksen jälkeen.
+  Peruste: nollaus tapahtuu vain sakkojen tallennuksessa (luettu koodista).
 
 ### 10. Tekninen juurisyy
 
@@ -33754,19 +33757,28 @@ Juurisyy: yksi kenttä kahteen käyttöön ilman rajattua pituutta.
 
 ### 11. Mitä on todennettu
 
-(a) Ohjelmointivirhe: luettu koodista (revisio `e23eebc`), ei riippumattomasti tarkastettu.
-(b) Käytännön seuraus: ei ole osoitettu ajamalla. REST-rajapinnan GUI-ajossa (2026-12-26) osuudella oli
-yksi ammunta, joten ehto ei täyttynyt.
+(a) Ohjelmointivirhe: luettu koodista (revisio `e23eebc`) ja osoitettu testikehyksessä (TpCoreJuk,
+testit `juk-h186-set`, `juk-h186-show`, `juk-h186-sum`). Korjaamattomalla koodilla ammuntojen asetus
+nollasi laskurin (3 → 0) ja liian pitkä merkkijono muutti sakkokenttää (0x01020304 → 0x01020300),
+ammuntojen merkkijono sisälsi laskurin, ja ohilaukausten summa oli 7 eikä 4. Korjatulla koodilla testit
+menevät läpi; koko ydintestisarja PASS 74, XFAIL 24, ei FAIL.
+(b) Käytännön seuraus: ei ajettu käyttöliittymässä. Ammuntasakkojen ikkunassa on vain neljä
+syöttökenttää (`EditS[4]`), joten viiden ammunnan osuutta ei voi kokeilla siinä.
 
 ### 12. Mitä ei vielä tiedetä
 
-Ajamatta: laskurin nollaus viiden ammunnan osuudella ja sakkokentän tavujen vaikutus tulosteisiin.
-Ei tiedetä, kuinka usein viestissä käytetään viittä ammuntaa.
+Ajamatta käyttöliittymässä ja konsolissa: joukkueen taulukon tallennus, Lisätiedot-kopiointi,
+XML-vienti ja MySQL viiden ammunnan osuudella. Ei tiedetä, kuinka usein viestissä käytetään viittä
+ammuntaa.
 
-### 13. Miten vika on tarkoitus korjata
+### 13. Miten vika korjattiin
 
-Korjauskokonaisuus KK-C13-15 (GUI: syöterajat ja pienet logiikkaviat). Periaate on kokonaisuuden
-mukainen: rajataan kirjoitus ja luku kentän varattuun osaan. Sama kenttä on H-082:n kohteena.
+Commit `031bee5` (haara `feature/rest-api-phase5`, PR #126, kokonaisuus KK-C13-15): laskuri pidetään
+erillään ammuntojen merkkijonosta. `osrec::setAmpsakot` kirjoittaa enintään `LSAKOT` ammuntaa ja
+säilyttää laskurin, `osrec::Ampsakot` palauttaa vain ammunnat, ja jokainen merkkijonokäsittely on rajattu
+`LSAKOT`:iin (`ampsakotLen`, `strncmp`, `memcpy`). Joukkueen taulukko kirjoittaa loppumerkin vain
+alle `LSAKOT`:n, ja konsoli muokkaa ja näyttää päätetyn kopion. Sama kenttä on H-082:n kohteena
+(avoin).
 
 ### 14. Tekniset tiedot ja lähteet
 
@@ -33775,13 +33787,13 @@ mukainen: rajataan kirjoitus ja luku kentän varattuun osaan. Sama kenttä on H-
 | Tunnus | H-186 |
 | Rekisterin kuvaus | Viestin osuuden `ampsakot[LSAKOT+1]` (6 merkkiä) on ammuntojen merkkijono, jonka viimeistä paikkaa `ampsakot[LSAKOT]` sakkokierrosten seuranta käyttää kierroslaskurina. Kun osuudella on viisi ammuntaa (`paikat` = `LSAKOT`), merkkijonon päättävä nolla on sama paikka kuin laskuri: (a) ammuntasakkojen ikkuna (`UnitASakot`, `setAmpsakot` → `wcstoansi(..., sizeof)`) ja joukkueen tietojen taulukko (`UnitJoukkueet`, `ampsakot[paikat] = 0`) nollaavat laskurin tallentaessaan, ja tietue lähetetään; (b) kun laskuri ei ole nolla, merkkijonona käsittelevät kohdat lukevat sen ja jatkavat taulukon ohi seuraavaan kenttään `sakko` (`#pragma pack(1)`): ohilaukausten summa (`saksum`, tulosteen silmukat) voi laskea sakkokentän tavuja ohilaukauksiksi, `strcpy` Lisätiedot-kaavakkeen joukkokopioinnissa kirjoittaa kohdeosuuden `sakko`-kenttään, `strcmp` rajapinnan tapahtumavertailussa tuottaa `penalty`-tapahtuman pelkästä kierroksesta, ja näyttö, vienti ja MySQL saavat laskurin merkkinä / relay `ampsakot` shares its terminator slot with the penalty-lap counter: with five shootings, saving penalties resets the lap counter, and string handling reads the counter and runs into `sakko` |
 | Erä | ? |
-| Tila | avoin |
+| Tila | korjattu (korjaus: 031bee5 (branch feature/rest-api-phase5, PR #126; Juk/VDef.h, Juk/vkilp.cpp, Juk/VTulostus.cpp, Juk/VXml.cpp, Juk/VRest.cpp, JukConsole/vcons2.cpp, ViestiWin/UnitJoukkueet.cpp, UnitLisatiedot.cpp, UnitMySQL.cpp, UnitComfile.cpp); version: not released yet; test: core tests juk-h186-set, juk-h186-show and juk-h186-sum (TpCoreJuk, MSVC Release) fail on the unfixed code and pass with the fix, full core suite PASS 74, XFAIL 24, no FAIL (Release and Asan rebuilt, with the H-032b line fix f24c512); C++Builder build of all GUI projects without warnings in the changed units; REST g++ 322/322) |
 | Vakavuus (rekisteri) | matala / low |
-| Varmuus (rekisteri) | [todennettu] koodi; [päätelty] vaikutukset, ei ajettu / effects inferred, not run |
+| Varmuus (rekisteri) | [todennettu] koodi ja testikehys (TpCoreJuk: laskurin nollaus, merkkijonon luku laskuriin ja `sakko`-kenttään); käyttöliittymän ja konsolin polut luettu koodista, ei ajettu / code and core test harness verified; GUI and console paths read from code |
 | Todennus (rekisteri) | ei tarkastettu / not reviewed |
 | Prioriteetti | P5 |
-| Riskiarvio | vakavuus matala; saavutettavuus asetus; todennus ei; tulokset epasuora; ajanotto ei; palautettavuus kasin; tietoturva ei |
-| Riskiarvion peruste | Only relay legs with five shootings: the penalty-lap counter of the leg is reset when penalties are saved in the shooting window or the team grid, and while it is nonzero, string handling of the penalty string reads it and the following sakko field. Results can be wrong only indirectly: the printed sum of misses may count bytes of sakko, and the bulk copy in the additional data form overwrites the target leg's sakko. Read from code, not run. P5: needs five shootings on a leg (the most a leg can have) and laps recorded in the penalty loop window or through the REST API (penalty_laps). Same storage as H-082 (counter in ampsakot[LSAKOT]). A fix keeps the counter apart from the string: write the terminator only below LSAKOT, bound string reads by paikat, and compare shootings with memcmp in Juk/VRest.cpp. |
+| Riskiarvio | vakavuus matala; saavutettavuus asetus; todennus koe_tai_testikehys; tulokset epasuora; ajanotto ei; palautettavuus kasin; tietoturva ei |
+| Riskiarvion peruste | Only relay legs with five shootings: the penalty-lap counter of the leg was reset when penalties were saved in the shooting window, the team grid or the console, and while it was nonzero, string handling of the penalty string read it and the following sakko field. Results could be wrong only indirectly: the printed sum of misses could count bytes of sakko, and the bulk copy in the additional data form overwrote the target leg's sakko. Shown in the core test harness (TpCoreJuk): the three new tests fail on the unfixed code and pass with the fix. P5: needs five shootings on a leg (the most a leg can have) and laps recorded in the penalty loop window or through the REST API (penalty_laps). Same storage as H-082 (counter in ampsakot[LSAKOT]). Fixed by keeping the counter apart from the string: setAmpsakot writes at most LSAKOT shootings and keeps the counter, Ampsakot returns the shootings only, and every string use is bounded by LSAKOT (ampsakotLen). Not run in the GUI with five shootings: the shooting window has only four edit fields (EditS[4]). |
 | Lähde (raportti) | sakkokierrosten REST-toteutuksen tarkistus (luku 13.17) / review while implementing REST penalty laps |
 | Näytön laji | staattinen, lähdekoodi / static, source |
 | Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
@@ -33793,7 +33805,7 @@ mukainen: rajataan kirjoitus ja luku kentän varattuun osaan. Sama kenttä on H-
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio e23eebc, polut `TPsource/V52/`-hakemistosta) | `Juk/VDef.h:199`, `:703`; `Juk/vkilp.cpp:1555-1562`, `:1600-1603`; `ViestiWin/UnitASakot.cpp:231-236`; `ViestiWin/UnitJoukkueet.cpp:735-737`, `:532`; `ViestiWin/UnitSakkoKierr.cpp:116`, `:167`, `:258`; `Juk/VTulostus.cpp:524-526`, `:2957`, `:3577`; `ViestiWin/UnitLisatiedot.cpp:1014`; `Juk/VRest.cpp:190`; `ViestiWin/UnitExport.cpp:215`; `ViestiWin/UnitMySQL.cpp:358`, `:499`; `tputilv2/ansi2oem.cpp:92-103`, `tputilv2/oem2ansi.cpp:88-98` |
 
-Rekisteririvien tiiviste nyt: `79415032d437`.
+Rekisteririvien tiiviste nyt: `c4295d6be874`.
 
 
 ---

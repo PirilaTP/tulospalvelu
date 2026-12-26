@@ -4796,3 +4796,38 @@ nollasta poikkeava laskuri saa merkkijonona lukevat kohdat jatkamaan kenttään 
 haaran `strcmp`:n (`Juk/VRest.cpp`, tapahtumavertailu). Koskee ikkunan ja rajapinnan kirjauksia. Luettu
 koodista, ei ajettu. Rekisteri: `havainnot.md`, `riskiarvio.csv`, `vaikutukset.csv`, kortti H-186,
 kokonaisuus KK-C13-15 (jäsenkortit päivitetty) ja käsikirjan toiminnot.
+
+### 13.18 H-186:n korjaus (tehty 2026-12-26)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A). Tehty omistajan pyynnöstä.
+
+**Korjaus `031bee5`.** Viestin osuuden kierroslaskuri `ampsakot[LSAKOT]` pidetään erillään ammuntojen
+merkkijonosta:
+- `osrec::setAmpsakot(wchar_t*)` kirjoittaa enintään `LSAKOT` ammuntaa ja säilyttää laskurin (se
+  kirjoitti aiemmin myös yhden tavun kentän ohi `sakko`-kenttään). `osrec::Ampsakot` palauttaa vain
+  ammunnat päätettynä merkkijonona. Uusi apufunktio `ampsakotLen` (`Juk/VDef.h`).
+- Joukkueen taulukko (`UnitJoukkueet`) käyttää `setAmpsakot`ia ja kirjoittaa loppumerkin vain alle
+  `LSAKOT`:n.
+- Rajattu `LSAKOT`:iin: ohilaukausten summa (`saksum` ja kaksi tulostesilmukkaa), XML-vienti, tämän
+  haaran tapahtumavertailu (`strncmp`, `Juk/VRest.cpp`), Lisätiedot-kaavakkeen joukkokopiointi
+  (`memcpy`, kohteen laskuri säilyy), MySQL ja `UnitComfile`n sanomanäkymä.
+- Konsoli (`JukConsole/vcons2.cpp`) näyttää ja muokkaa päätettyä kopiota, koska `inputstr` kirjoittaa
+  loppumerkin paikkaan `s[paikat]`.
+
+**Testit.** Uudet ydintestit (TpCoreJuk, `Tests/core/VTulostusTests.cpp`, manifestin `juk-h186-*`):
+asetus säilyttää laskurin, näyttö sisältää vain ammunnat ja summa pysähtyy `LSAKOT`:iin. Korjaamattomalla
+koodilla kaikki kolme epäonnistuivat (laskuri 3 → 0, `sakko` 0x01020304 → 0x01020300, summa 7 eikä 4),
+korjatulla ne menevät läpi. Koko ydintestisarja Release- ja Asan-käännöksillä: PASS 74, XFAIL 24, ei
+FAIL. C++Builder-käännös (`build-gui.ps1`) onnistui kaikille projekteille ilman varoituksia muutetuissa
+yksiköissä; REST g++ 322/322.
+
+**Testiaineiston korjaus `f24c512`.** H-032b:n ASan-tarkistus odotti riviä `TpComY.cpp:654`, mutta
+vaiheen 5 erä 1 (`1d9bd13`) siirsi `addseur`in 27 riviä alemmas, joten tuoreella Asan-käännöksellä
+testi antoi FAIL. Vika itse on ennallaan; manifesti odottaa nyt riviä 681.
+
+**Ei todennettu:** viiden ammunnan osuutta ei ajettu käyttöliittymässä eikä konsolissa.
+
+**Uusi havainto, ei rekisterissä.** Ammuntasakkojen ikkunassa (`ViestiWin/UnitASakot`) on neljä
+syöttökenttää (`EditS[4]`), mutta silmukat käyvät läpi `paikat`-määrän (enintään `LSAKOT` = 5).
+Viidellä ammunnalla ikkuna käsittelee taulukon ulkopuolista osoitinta `EditS[4]`. Luettu koodista, ei
+ajettu.
