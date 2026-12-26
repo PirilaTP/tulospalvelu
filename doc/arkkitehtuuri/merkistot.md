@@ -118,12 +118,19 @@ from the repository root:
 
 ```
 git fetch origin
-git show origin/main:doc/arkkitehtuuri/tyokalut/merkistot.py > .git/merkistot.py
-git config merge.merkistot.driver "python -I .git/merkistot.py yhdista %O %A %B %P"
-echo "TPsource/V52/** merge=merkistot" >> .git/info/attributes
+G="$(git rev-parse --git-common-dir)"
+mkdir -p "$G/info"
+git show origin/main:doc/arkkitehtuuri/tyokalut/merkistot.py > "$G/merkistot.py"
+git config merge.merkistot.driver "python -I '$G/merkistot.py' yhdista %O %A %B %P"
+echo "TPsource/V52/** merge=merkistot" >> "$G/info/attributes"
 git check-attr merge TPsource/V52/Hk/HkAjat.cpp
 git merge origin/main
 ```
+
+`git rev-parse --git-common-dir` antaa repon git-hakemiston myös erillisessä työpuussa
+(`git worktree`), jossa `.git` on tiedosto eikä hakemisto. / `git rev-parse --git-common-dir`
+gives the repository's git directory also in a linked worktree (`git worktree`), where `.git` is
+a file, not a directory.
 
 **Windowsissa aja nämä Git Bashissa, älä PowerShellissä.** Windows PowerShell 5.1:ssä `>` ja `>>`
 kirjoittavat UTF-16:ta: Python ei silloin pysty ajamaan tiedostoa `.git/merkistot.py`, ja Git
@@ -149,13 +156,26 @@ python -I doc/arkkitehtuuri/tyokalut/merkistot.py muunna --kirjoita
 python -I doc/arkkitehtuuri/tyokalut/merkistot.py tarkista
 ```
 
-Sama ajuri toimii myös `git rebase`- ja `git cherry-pick` -komennoissa. Erillisessä työpuussa
-(`git worktree`) korvaa `.git` komennon `git rev-parse --git-common-dir` tulosteella. Älä aja
+**Aja `tarkista` jokaisen yhdistämisen jälkeen, myös silloin, kun Git ei ilmoita
+ristiriidoista.** Ilman ajuria tehty yhdistäminen voi mennä läpi ilman yhtään ristiriitaa ja
+jättää silti rikkinäisiä tiedostoja: PR #120:n koeyhdistämisessä (PR #127:n katselmointi) neljään
+`.cpp`-tiedostoon jäi virheellistä UTF-8:aa ja kaksi uutta otsikkoa jäi ilman BOMia. Ajurin
+kanssa jäljelle jäivät vain haaran omat uudet tiedostot, jotka `muunna` korjaa. Haaran vanhat
+CI-tulokset eivät kerro tästä mitään: merkistötarkistus epäonnistuu vasta, kun yhdistetty
+tulos tarkistetaan.
+
+**Run `tarkista` after every merge, also when Git reports no conflicts.** A merge without the
+driver can go through without a single conflict and still leave broken files: in a trial merge
+of PR #120 (review of PR #127) four `.cpp` files were left with invalid UTF-8 and two new
+headers without a BOM. With the driver only the branch's own new files remained, which `muunna`
+fixes. The branch's old CI results say nothing about this: the encoding check fails only when
+the merged result is checked.
+
+Sama ajuri toimii myös `git rebase`- ja `git cherry-pick` -komennoissa. Älä aja
 `muunna`-komentoa haarassa ennen yhdistämistä: silloin molemmat puolet ovat muuttaneet samoja
 rivejä ja ristiriitoja tulee enemmän.
 
-The same driver also works with `git rebase` and `git cherry-pick`. In a linked worktree
-(`git worktree`) replace `.git` with the output of `git rev-parse --git-common-dir`. Do not run
+The same driver also works with `git rebase` and `git cherry-pick`. Do not run
 `muunna` on the branch before merging: both sides would then have changed the same lines and
 there would be more conflicts.
 
@@ -327,8 +347,32 @@ muunnettu `82926011`, sama hakemisto). MSVC v145: 251 objektista 5 eroaa (`TpLai
 H-004:n merkeissä. `bcc32`:n `TpComY` ja `xml_put` eroavat paikallisten muuttujien
 pinosijainneissa (ja `xml_put` vastaavissa virheenjäljitystiedoissa); käskyt ovat samat. Eron
 aiheuttaa muunnos, mutta täsmällistä syytä ei löydetty. Väite "sama koodi" ei siis päde
-`bcc32`:lle tavulleen. C++Builder 13:lla vertailua ei tehty; CI:n `gui`-työn tuotteista sen voi
-tehdä.
+`bcc32`:lle tavulleen.
+
+Sama vertailu tehtiin 2026-12-26 CI:n kääntäjällä (C++Builder 13, itse ylläpidetty runner,
+Build-ajo 51949996044 tilapäisestä haarasta `tmp/bcc32-objektivertailu`): kolme muunnelmaa
+käännettiin peräkkäin samassa hakemistossa ja verrattiin työkalulla `vertaa_omf.py`. Tulos on
+sama kuin C++Builder 12:lla: 405 objektista 6 eroaa (`TpLaitteet` 2, `vajat`, `HkAjat`,
+`TpComY`, `xml_put`). cp1252:na tallennettuun lähtötilanteeseen verrattuna `TpLaitteet` on
+identtinen, ja `HkAjat` ja `vajat` eroavat vain datassa (palautetut merkit). `TpComY` ja
+`xml_put` eroavat myös siihen verrattuna, ja lähtötilanne ja cp1252-vertailukohta ovat niissä
+keskenään samat. `xml_put.cpp`:hen muunnos lisäsi vain BOMin (tiedostossa on yksi ei-ASCII-merkki,
+kommentin `→`), ja silti funktion `put_xml_s` pinokehys pieneni 176 tavusta 112:een.
+`TpComY`:ssä funktion `kirjaahyvStream` kehys kasvoi 32 tavusta 148:aan. Kummassakin vain
+kehyksen koko ja muuttujien paikka muuttuvat; muuttujien järjestys ja käskyt ovat samat.
+
+Syy selvitettiin kääntämällä tiedostot yksinään oikean käännöksen komentorivillä (Build-ajo
+51953533540): otsikot ja tiedosto erikseen ennen tai jälkeen muunnoksen, ilman esikäännettyä
+otsikkoa (.pch) ja sen kanssa. Kehyksen koko vaihtelee muunnelmasta toiseen (`put_xml_s` 40,
+128 tai 176 tavua, `kirjaahyvStream` 72–264 tavua). Se riippuu otsikoiden ja tiedoston
+tekstistä ja .pch-tiedoston sisällöstä, vaikka koodi ei muutu: pelkkä kommentin `→` korvaaminen
+merkeillä `->` ilman BOMia muutti `put_xml_s`:n kehyksen 176 tavusta 40:een. Ilman .pch:ta
+`put_xml_s` käännetään kaikissa muunnelmissa samaksi (40 tavua). Kyse on siis `bcc32`:n
+optimoinnin ominaisuudesta, jossa käyttämätöntä pinotilaa varataan syötteen tekstistä
+riippuen, eikä merkistömuunnoksen vaikutuksesta koodiin. Ero on vaaraton, ellei funktiossa ole
+pinomuistin virhettä; sellaista ei löytynyt kummastakaan funktiosta. `bcc32`-objektivertailussa
+pelkästä kehyksen koosta johtuva ero on siksi tunnistettava disassembloimalla, ja vertailu on
+puhtain ilman esikäännettyjä otsikoita.
 
 The conversion should affect compiled code only in the 36 literals of H-005 (29 in
 `Tp/TpLaitteet.cpp`, 4 in `Juk/vajat.cpp`, 3 in `Hk/HkAjat.cpp`), which now compile correctly.
@@ -344,8 +388,34 @@ converted build, and `vajat` and `HkAjat` differed only in the restored H-004 ch
 `bcc32`, `TpComY` and `xml_put` differ in the stack offsets of local variables (and `xml_put` in
 the matching debug information); the instructions are the same. The conversion causes the
 difference, but the exact trigger was not found. So "the same code" does not hold byte for byte
-for `bcc32`. The comparison was not done with C++Builder 13; it can be done from the outputs of
-the CI `gui` job.
+for `bcc32`.
+
+The same comparison was done on 2026-12-26 with the CI compiler (C++Builder 13, self-hosted
+runner, Build run 51949996044 from the temporary branch `tmp/bcc32-objektivertailu`): three
+variants were built one after another in the same folder and compared with `vertaa_omf.py`.
+The result is the same as with C++Builder 12: 6 of 405 objects differ (`TpLaitteet` 2, `vajat`,
+`HkAjat`, `TpComY`, `xml_put`). Against the base re-saved as cp1252, `TpLaitteet` is identical,
+and `HkAjat` and `vajat` differ only in data (the restored characters). `TpComY` and `xml_put`
+differ against it too, and for them the base and the cp1252 control are equal to each other.
+The conversion added only the BOM to `xml_put.cpp` (the file has one non-ASCII character, `→`
+in a comment), and still the stack frame of `put_xml_s` shrank from 176 bytes to 112. In
+`TpComY` the frame of `kirjaahyvStream` grew from 32 bytes to 148. In both only the frame size
+and the position of the variables change; the order of the variables and the instructions are
+the same.
+
+The cause was found by compiling the files alone with the command line of the real build (Build
+run 51953533540): headers and file separately from before or after the conversion, without a
+precompiled header (.pch) and with one. The frame size varies from variant to variant
+(`put_xml_s` 40, 128 or 176 bytes, `kirjaahyvStream` 72-264 bytes). It depends on the text of
+the headers and the file and on the content of the .pch, although the code does not change:
+replacing only the `→` of the comment with `->`, without a BOM, changed the frame of
+`put_xml_s` from 176 bytes to 40. Without a .pch, `put_xml_s` compiles the same in every
+variant (40 bytes). So this is a property of the `bcc32` optimiser, which reserves unused stack
+space depending on the input text, and not an effect of the encoding conversion on the code.
+The difference is harmless unless the function has a stack memory defect; none was found in
+either function. In a `bcc32` object comparison a difference in the frame size alone must
+therefore be recognised by disassembly, and the comparison is cleanest without precompiled
+headers.
 
 Avoimeksi jäi / left open:
 
