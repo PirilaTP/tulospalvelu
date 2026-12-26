@@ -27,6 +27,9 @@ TIMEOUT = float(os.environ.get('TP_GUI_TIMEOUT', '20'))
 DFM = os.path.join(V52, 'cbHk')
 
 
+EDGE = 8
+
+
 def grab_windows(pids, path):
     """Saves a picture of the top-level windows of the processes pids and of nothing
     else: the pictures go into a CI artifact of a public repository, so the rest of
@@ -37,8 +40,10 @@ def grab_windows(pids, path):
         if w.process_id() in pids:
             r = w.rectangle()
             # A minimised window is parked far outside the screen.
-            if r.width() > 0 and r.height() > 0 and r.left > -30000:
-                rects.append((r.left, r.top, r.right, r.bottom))
+            # The rectangle includes the invisible resize border of the window
+            # (8 pixels at the sides and the bottom), where the desktop shows.
+            if r.width() > 2*EDGE and r.height() > EDGE and r.left > -30000:
+                rects.append((r.left + EDGE, r.top, r.right - EDGE, r.bottom - EDGE))
     if not rects:
         return False
     left, top = min(r[0] for r in rects), min(r[1] for r in rects)
