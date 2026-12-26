@@ -433,6 +433,8 @@ int sivuTulosteJonossa(void);
 int sivuTulosteVirheita(void);
 // Prints one queued record; sivuTuloste, replaced only by tests.
 extern void (*sivuTulosteTulostin)(kilptietue *kilp);
+// Prints the fields of one page inside sivuTuloste; replaced only by tests.
+extern void (*sivuTulosteKentat)(kilptietue *kilp, tulostusparamtp *tulprm);
 void tulostaParhaat(int srj, int lkm);
 
 #ifdef DBGFILE
