@@ -674,6 +674,23 @@ static void testNaapurit(void)
 		CHECK(emitmerge_taydenna(&a, &b, k, N) == 1);
 		CHECK(a.ctrlcode[2] == (C) 33 && a.ctrltime[2] == 300);
 		}
+	// Clock corrections must not reverse the order in which card 2 recorded two punches: card 2
+	// has 33 before 32, but the shifts from controls 31 and 34 would put 32 first.
+	{
+		TestiEm<C> a, b;
+		TestiSovitinS<C> k(true);
+		const int first[] = {1, 4, 5, 6, 7, 8, 9, 10};
+		int matched = 0;
+
+		teeKortti(&a, first, 8);
+		b.aseta(0, 31, 100);
+		b.aseta(1, 33, 200);
+		b.aseta(2, 32, 204);
+		b.aseta(3, 34, 409);
+		b.aseta(4, 250, 2000);
+		CHECK(emitmerge_taydenna(&a, &b, k, N) == 0);
+		CHECK(k.tarkista(&a, &matched) != 0);
+		}
 }
 
 template <class C>

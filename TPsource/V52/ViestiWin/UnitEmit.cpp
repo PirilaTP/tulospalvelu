@@ -68,6 +68,9 @@ __fastcall TFormEmit::TFormEmit(TComponent* Owner)
 	if (DeveloperMode)
 #endif
 		HylkRap->Visible = true;
+	TTimer *tmr = new TTimer(this);
+	tmr->Interval = 1000;
+	tmr->OnTimer = OdotusAjastin;
 }
 //---------------------------------------------------------------------------
 __fastcall TFormEmit::~TFormEmit(void)
@@ -694,6 +697,17 @@ void DisplTimerThread(LPVOID lpCn)
 	   }
 	DisplTimerThreadOn = false;
 	}
+static bool EmitDialogOn;
+//---------------------------------------------------------------------------
+// The wait for a second card ends after 180 s even if no other card is read
+void __fastcall TFormEmit::OdotusAjastin(TObject *Sender)
+{
+	if (!ProsEmitOn || EmitDialogOn || !emit_odotus_vanhentunut())
+		return;
+	BtnPeruToinen->Visible = false;
+	EdtBdgMsg->Text = L"Toisen kortin odotus p\u00e4\u00e4ttyi";
+	BdgMsgKirkkaus = 256;
+}
 //---------------------------------------------------------------------------
 
 void __fastcall TFormEmit::HaeTulostukseen(int badge)
@@ -890,7 +904,6 @@ int __fastcall TFormEmit::ProsEmitMaali(void)
 	return(tallkilp);
 	}
 
-static bool EmitDialogOn;
 // True while a card is being processed. A modal box opened during processing runs a message loop that could
 // dispatch the next WM_MYMSGNEWCARD and process the next card inside the first one (nested ProsEmit overwrites
 // the global Em and Kilp), so new-card messages are ignored meanwhile and reposted when processing is ready.

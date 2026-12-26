@@ -288,6 +288,7 @@ void emitlista(tulostusparamtp *tulprm);
 int tee_emva(emitvatp *emva, emittp *em);
 void emit_rap(tulostusparamtp *tulprm, INT kilpno, INT os);
 void emit_rap_viivastetty(void);
+bool emit_odotus_vanhentunut(void);
 void emit_rap_suljettaessa(void);	// held-back report at program exit: asks whether to print it now
 // Queued unregistered cards during a wait: onko asks the operator which one is the second card (HK-042, HK-059)
 void emit_jono_tarjottu(INT32 badge);

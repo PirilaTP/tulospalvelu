@@ -25,7 +25,7 @@ typedef EmitAnalyysiT<48, 50> Analyysi;
 // Rata: rasti i vastaa emit-koodia koodi[i]; tyyppi 0 tavallinen, 1 mika tahansa
 // leima kelpaa, 2 leimausta ei vaadita (kuten oikeakoodi HkEmit.cpp:ssa).
 struct Rata {
-	int rasti_[10], koodi[10], tyyp[10];
+	int rasti_[60], koodi[60], tyyp[60];
 	int rasti(int i) { return(rasti_[i]); }
 	int tyyppi(int i) { return(tyyp[i]); }
 	bool sopii(int i, int k) { return(tyyp[i] == 1 || (tyyp[i] == 0 && koodi[i] == k)); }
@@ -163,7 +163,7 @@ static void testRajat(void)
 		}
 	for (int i = 0; i < 80; i++)
 		pc[i] = (i % 60) + 1;
-	Rata *r = new Rata(10, r_, k_);
+	Rata *r = new Rata(60, r_, k_);
 	Analyysi a;
 	emitanalyysi_laske(&a, *r, 60, pc, 80);
 	CHECK(a.n == 48);

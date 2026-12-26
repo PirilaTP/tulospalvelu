@@ -1586,7 +1586,15 @@ void emitlisa_palauta(void)
    wchar_t fn[32];
    FILE *f;
    INT32 v[6];
+   INT32 tyhja[6] = {0x4C534131L, 0, 0, 0, 0, 0};
 
+   // Also called when the stage changes: forget the previous stage's wait
+   emitLisaKilpno = 0;
+   emitLisaAika = 0;
+   emitRapKilpno = 0;
+   emitLisaOsuus = 0;
+   emitRapOsuus = 0;
+   memcpy(emitlisa_ed, tyhja, sizeof(tyhja));
    emitlisa_nimi(fn);
    if ((f = _wfopen(fn, L"rb")) == NULL)
 	  return;
@@ -1600,6 +1608,18 @@ void emitlisa_palauta(void)
 	  memcpy(emitlisa_ed, v, sizeof(v));
 	  }
    fclose(f);
+   }
+
+// Ends a wait that has lasted over 180 s and prints the held-back report. Called periodically,
+// so that the report of the last finisher does not have to wait for another card.
+bool emit_odotus_vanhentunut(void)
+   {
+   if (emitLisaKilpno <= 0 || (INT32) time(NULL) - emitLisaAika <= 180)
+	  return(false);
+   emitLisaKilpno = 0;
+   emit_rap_viivastetty();
+   emitlisa_tallenna();
+   return(true);
    }
 
 // True if old is an earlier record of the same card and read time as em that em extends.
@@ -4102,7 +4122,9 @@ static INT32 emitJonoKortti;		// the card chosen by the operator, 0 = none
 
 static bool emit_jono_vapaa(emittp *em)
    {
-   return(em->badge && !em->kilpno && bdg2kno(em->badge, 0) <= 0 && em->kirjaus == TMAALI0/KSEK);
+   int t = -1;		// both badges
+
+   return(em->badge && !em->kilpno && bdg2kno(em->badge, &t) <= 0 && em->kirjaus == TMAALI0/KSEK);
    }
 
 // Moves the queued card to the end of the queue. Returns false if the card is not queued any more.

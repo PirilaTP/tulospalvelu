@@ -1157,6 +1157,10 @@ INT pros_emit(wchar_t *msg1)
 	INT32 enn;
 #endif
 
+#ifdef _CONSOLE
+   if (!in_pros_emit && ProsEmitOn)
+	  emit_odotus_vanhentunut();
+#endif
    if (!ProsEmitOn || in_pros_emit || emithead2 >= emithead || (testi == 1 && !emitfiletest))
 	  return(1);
    in_pros_emit = 1;
@@ -1186,7 +1190,8 @@ INT pros_emit(wchar_t *msg1)
 	  os = emitLisaOsuus;
 	  emitLisaKilpno = 0;
 	  cmsg[0] = 0;
-	  bk = bdg2kno(em.badge, 0);
+	  int t = -1;
+	  bk = bdg2kno(em.badge, &t);
 	  if (bk <= 0) {
 		 swprintf(wmsg, L"Kortti %ld ei ole rekister\u00f6ity. Liit\u00e4 joukkueelle %d osuudelle %d: 1)Badge1, 2)Badge2, E)i",
 			(long) em.badge, (int) kno, (int) os+1);

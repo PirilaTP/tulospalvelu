@@ -1740,7 +1740,13 @@ void emitlisa_palauta(void)
    wchar_t fn[32];
    FILE *f;
    INT32 v[6];
+   INT32 tyhja[6] = {0x4C534131L, 0, 0, 0, 0, 0};
 
+   // Also called when the stage changes: forget the previous stage's wait
+   emitLisaKilpno = 0;
+   emitLisaAika = 0;
+   emitRapKilpno = 0;
+   memcpy(emitlisa_ed, tyhja, sizeof(tyhja));
    emitlisa_nimi(fn);
    if ((f = _wfopen(fn, L"rb")) == NULL)
 	  return;
@@ -1752,6 +1758,18 @@ void emitlisa_palauta(void)
 	  memcpy(emitlisa_ed, v, sizeof(v));
 	  }
    fclose(f);
+   }
+
+// Ends a wait that has lasted over 180 s and prints the held-back report. Called periodically,
+// so that the report of the last finisher does not have to wait for another card.
+bool emit_odotus_vanhentunut(void)
+   {
+   if (emitLisaKilpno <= 0 || (INT32) time(NULL) - emitLisaAika <= 180)
+	  return(false);
+   emitLisaKilpno = 0;
+   emit_rap_viivastetty();
+   emitlisa_tallenna();
+   return(true);
    }
 
 // True if old is an earlier record of the same card and read time as em that em extends.
@@ -1779,6 +1797,32 @@ static bool emit_taydennys(emittp *em)
    return(old.kilpno == em->kilpno && emit_taydennys_rec(&old, em));
    }
 
+// With two registered cards an accepted Badge2 record does not replace the active Badge1 record
+// of the competitor, the same as at the reading station. It does if only it passes the check.
+static bool emit_sailyta_aktiivinen(emittp *em)
+   {
+   emittp akt;
+   kilptietue kilp;
+   INT d, ep;
+   INT16 z = 0;
+
+   if (kilpparam.kaksibadge != 1 || (d = getpos(em->kilpno)) <= 0)
+	  return(false);
+   kilp.GETREC(d);
+   if (kilp.pv[k_pv].badge[1] != em->badge || kilp.pv[k_pv].badge[0] == em->badge)
+	  return(false);
+   // Not getem(): the emit file is read at start before ProsEmitOn is set
+   if ((ep = getEmitJarr(em->kilpno, &z)) < 0)
+	  return(false);
+   EnterCriticalSection(&emit_CriticalSection);
+   _lseek(emitfile, (INT32) ep * sizeof(emittp), SEEK_SET);
+   bool luettu = _read(emitfile, &akt, sizeof(emittp)) == (int) sizeof(emittp);
+   LeaveCriticalSection(&emit_CriticalSection);
+   if (!luettu || akt.badge != kilp.pv[k_pv].badge[0])
+	  return(false);
+   return(!(tarkista(em, NULL, 0, &kilp) == 0 && tarkista(&akt, NULL, 0, &kilp) != 0));
+   }
+
 INT addem(emittp *em, INT kielto)
    {
    int res = 0;
@@ -1793,7 +1837,8 @@ INT addem(emittp *em, INT kielto)
    else {
 	  if (!putem(em, emithead, 1)) {
 		 if (em->kilpno && em->badge) {
-			setEmitJarr(emithead, em->kilpno, em->osuus);
+			if (!emit_sailyta_aktiivinen(em))
+			   setEmitJarr(emithead, em->kilpno, em->osuus);
 			emitkortti_asetus(em, emithead);
 			}
 		 emithead++;
@@ -3666,7 +3711,10 @@ INT lueemitfile(void)
 				  if (em.kilpno == bdg2kno(em.badge)) {
 					 if (emitanal_fl && getEmitJarr(em.kilpno, 0) < 0)
 						addemitanal(&em, 0);
-					 setEmitJarr(emitptr, em.kilpno, em.osuus);
+					 // Reads the earlier records, so the file position is restored
+					 if (!emit_sailyta_aktiivinen(&em))
+						setEmitJarr(emitptr, em.kilpno, em.osuus);
+					 _lseek(emitfile, (INT32) (emitptr+1) * sizeof(emittp), SEEK_SET);
 					 // Index of the earlier records of a card (emit_taydennys) is needed after a restart too
 					 emitkortti_asetus(&em, emitptr);
 					 }
@@ -5297,8 +5345,24 @@ static void emit_ylimaaraiset(tulostusparamtp *tulprm, EmitAnalyysi *an, INT pos
    emit_syyrivit(tulprm, txt, pos, leveys);
    }
 
+// The record of the competitor's other card, for emit_syy. It is read before emit_rap takes
+// print_CriticalSection: reading takes emit_CriticalSection, and the network reception takes
+// the two locks in the opposite order.
+static bool emit_toinen_tietue(emittp *em, kilptietue *kilp, emittp *toinen)
+   {
+   INT16 z = 0;
+   INT m = getEmitJarr(kilp->id(), &z), idx;
+   INT32 bo;
+
+   bo = (em->badge == kilp->pv[k_pv].badge[0]) ? kilp->pv[k_pv].badge[1] : kilp->pv[k_pv].badge[0];
+   for (idx = emithead-1; bo > 0 && idx >= 0; idx--)
+	  if (idx != m && toinen->get(idx) == 0 && toinen->badge == bo)
+		 return(true);
+   return(false);
+   }
+
 static void emit_syy(tulostusparamtp *tulprm, emittp *em, ratatp *rt, INT tarkvirhe,
-	INT *tulkinta, wchar_t tark, kilptietue *kilp, INT pos, INT leveys)
+	INT *tulkinta, wchar_t tark, kilptietue *kilp, const emittp *toinen, INT pos, INT leveys)
    {
    wchar_t txt[1000], tmp[60], lm[200], lt[600], lo[600], le[600], lr[600];
    INT idx, jj, n = 0, nm = 0, mn[MAXNRASTI], mk[MAXNRASTI];
@@ -5414,25 +5478,20 @@ static void emit_syy(tulostusparamtp *tulprm, emittp *em, ratatp *rt, INT tarkvi
 		 }
 	  if (nm && kilpparam.kaksibadge) {
 		 emittp e2, ensim;
-		 INT16 z = 0;
-		 INT m = getEmitJarr(kilp->id(), &z), found = -1, j;
+		 INT j;
 		 INT32 bo;
 		 int tilat[MAXNLEIMA], nt = 0, no = 0, ne = 0;
 		 long ajat[MAXNLEIMA], minaika = 0;
 
 		 bo = (em->badge == kilp->pv[k_pv].badge[0]) ? kilp->pv[k_pv].badge[1] : kilp->pv[k_pv].badge[0];
-		 for (idx = emithead-1; bo > 0 && idx >= 0; idx--) {
-			if (idx != m && e2.get(idx) == 0 && e2.badge == bo) {
-			   found = idx;
-			   break;
-			   }
-			}
+		 if (toinen)
+			e2 = *toinen;
 		 // Mentioned only when two cards are registered for the competitor, not when the single
 		 // registered card differs from the card that was read
-		 if (bo > 0 && found < 0 && kilp->pv[k_pv].badge[0] > 0 && kilp->pv[k_pv].badge[1] > 0) {
+		 if (bo > 0 && !toinen && kilp->pv[k_pv].badge[0] > 0 && kilp->pv[k_pv].badge[1] > 0) {
 			wcscpy(txt, L"Kilpailijan toista korttia ei ole luettu.");
 			}
-		 else if (found >= 0) {
+		 else if (toinen) {
 			HkTaydennys tk(kilp);
 
 			ensim = *em;
@@ -5545,6 +5604,8 @@ void emit_rap(tulostusparamtp *tulprm, INT kilpno)
 	getem(&em, kilpno, 0);
    i = tarkista(&em, tulkinta, 0, 0);
    tarkvirhe = i;
+   emittp toinen;
+   bool on_toinen = i && kilpparam.kaksibadge && emit_toinen_tietue(&em, &kilp, &toinen);
    EnterCriticalSection(&print_CriticalSection);
    if (emitsivu > 0 && i) {
 	  kokosivu = 1;
@@ -5730,7 +5791,7 @@ void emit_rap(tulostusparamtp *tulprm, INT kilpno)
 		endline(tulprm, 1);
 	else {
 		endline(tulprm, 0);
-		emit_syy(tulprm, &em, rt, tarkvirhe, tulkinta, kilp.tark(k_pv), &kilp,
+		emit_syy(tulprm, &em, rt, tarkvirhe, tulkinta, kilp.tark(k_pv), &kilp, on_toinen ? &toinen : NULL,
 			emitsivu == -1 ? 0 : 4*tulprm->tulmuot.numlev, emitsivu == -1 ? 38 : 76);
 		}
 	edaika = 0;

@@ -53,6 +53,9 @@ __fastcall TFormEmit::TFormEmit(TComponent* Owner)
 	if (Screen->PixelsPerInch != 96) {
 		ScaleBy(Screen->PixelsPerInch, 96);
 		}
+	TTimer *tmr = new TTimer(this);
+	tmr->Interval = 1000;
+	tmr->OnTimer = OdotusAjastin;
 }
 //---------------------------------------------------------------------------
 __fastcall TFormEmit::~TFormEmit(void)
@@ -843,6 +846,16 @@ void DisplTimerThread(LPVOID lpCn)
 	   }
 	DisplTimerThreadOn = false;
 	}
+//---------------------------------------------------------------------------
+// The wait for a second card ends after 180 s even if no other card is read
+void __fastcall TFormEmit::OdotusAjastin(TObject *Sender)
+{
+	if (!ProsEmitOn || KasittelyKesken || !emit_odotus_vanhentunut())
+		return;
+	BtnPeruToinen->Visible = false;
+	EdtBdgMsg->Text = L"Toisen kortin odotus p\u00e4\u00e4ttyi";
+	BdgMsgKirkkaus = 256;
+}
 //---------------------------------------------------------------------------
 
 void __fastcall TFormEmit::HaeTulostukseen(int badge)
@@ -2707,10 +2720,11 @@ bool __fastcall TFormEmit::YhdistaToisenaKorttina(void)
 					_itow(Kilp_0.id(), Kilp_0.etunimi, 10);
 					}
 				else {
-					Kilp_0.pv[k_pv].badge[0] = 0;
-					Kilp_0.pv[k_pv].badge[1] = 0;
-					Kilp_0.pv[k_pv].laina[0] = 0;
-					Kilp_0.pv[k_pv].laina[1] = 0;
+					for (int s = 0; s < 2; s++)
+						if (Kilp_0.pv[k_pv].badge[s] == em2.badge) {
+							Kilp_0.pv[k_pv].badge[s] = 0;
+							Kilp_0.pv[k_pv].laina[s] = 0;
+							}
 					}
 				Kilp_0.tallenna(DKilp_0, -1, 0, 0, 0);
 				LeaveCriticalSection(&tall_CriticalSection);

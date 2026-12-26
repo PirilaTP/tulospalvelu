@@ -1239,6 +1239,10 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
    aikatp itm, etm;
    INT ptm;
 
+#ifdef _CONSOLE
+   if (!in_pros_emit && ProsEmitOn)
+	  emit_odotus_vanhentunut();
+#endif
    if (in_pros_emit || emithead2 >= emithead || !ProsEmitOn)
 	  return(0);
    in_pros_emit = 1;

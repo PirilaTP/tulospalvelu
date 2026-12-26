@@ -301,6 +301,7 @@ END_MESSAGE_MAP(TComponent)
 public:		// User declarations
    __fastcall TFormEmit(TComponent* Owner);
    __fastcall ~TFormEmit(void);
+	void __fastcall OdotusAjastin(TObject *Sender);
 //	void __fastcall haeKilp(int d);
    void __fastcall Nayta(void);
 	void __fastcall PeruutaMuutokset(void);

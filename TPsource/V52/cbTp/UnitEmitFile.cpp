@@ -129,14 +129,13 @@ void __fastcall TFormEmitFile::Button2Click(TObject *Sender)
 		Application->MessageBoxW(L"Avaa ensin tiedosto", L"", MB_OK);
 		return;
 		}
-	if (!TryStrToInt(Edit1->Text, ens))
-		ens = 1;
-	if (!TryStrToInt(Edit2->Text, viim))
-		viim = nemit;
-	if (ens < 1)
-		ens = 1;
-	if (viim > nemit)
-		viim = nemit;
+	if (!TryStrToInt(Edit1->Text, ens) || !TryStrToInt(Edit2->Text, viim) ||
+		ens < 1 || viim < ens || viim > nemit) {
+		UnicodeString s = UnicodeString(L"Virheellinen riviv\u00e4li. Anna rivit v\u00e4lilt\u00e4 1 - ") +
+			UnicodeString(nemit) + L".";
+		Application->MessageBoxW(s.c_str(), L"", MB_OK);
+		return;
+		}
 	for (int r = ens-1; r < viim; r++) {
 		emittp em;
 		memcpy(&em, emarr+r, sizeof(em));

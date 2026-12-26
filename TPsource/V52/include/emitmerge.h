@@ -296,6 +296,43 @@ int emitmerge_taydenna(EM *em1, EM *em2, K &k, int n, int *tilat = 0, long *ajat
 					}
 			}
 
+	// Each punch gets the clock shift of its nearest anchor, so two punches may get different
+	// shifts. If that reverses the order in which card 2 recorded them, the corrected times
+	// cannot be trusted: nothing is added and the case is left to the operator.
+	{
+		long uusi[MAXANK];
+		bool mukana[MAXANK], ristiriita = false;
+
+		for (j = 0; j < lukija2 && j < MAXANK; j++) {
+			mukana[j] = em2->ctrltime[j] && k.kelpaa(em2, j);
+			if (!mukana[j])
+				continue;
+			if (m1[j] >= 0) {
+				uusi[j] = (long) em1->ctrltime[m1[j]];
+				continue;
+				}
+			paras = -1;
+			for (a = 0; a < na; a++)
+				if (paras < 0 || abs(aidx[a] - j) < abs(aidx[paras] - j))
+					paras = a;
+			uusi[j] = (long) em2->ctrltime[j] + (paras >= 0 ? adel[paras] : delta0);
+			if (uusi[j] < 1 || uusi[j] > 65535L)
+				mukana[j] = false;		// not added (tila 3)
+			}
+		for (j = 0; j < lukija2 && j < MAXANK; j++)
+			for (a = 0; a < j; a++)
+				if (mukana[a] && mukana[j] && (m1[a] < 0 || m1[j] < 0) &&
+					em2->ctrltime[a] < em2->ctrltime[j] && uusi[a] >= uusi[j])
+					ristiriita = true;
+		if (ristiriita) {
+			if (tilat)
+				for (j = 0; j < lukija2 && j < MAXANK; j++)
+					if (m1[j] < 0 && em2->ctrltime[j] && k.kelpaa(em2, j))
+						tilat[j] = 5;
+			return(0);
+			}
+	}
+
 	for (j = 0; j < lukija2; j++) {
 		if (!em2->ctrltime[j] || !k.kelpaa(em2, j))
 			continue;
