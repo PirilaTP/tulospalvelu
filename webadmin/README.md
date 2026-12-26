@@ -67,6 +67,15 @@ Tällöin palvelu käynnistyy suoraan annettuun datahakemistoon ilman asetusnäy
 
 Emit 250 -lukijan voi yhdistää suoraan selaimeen USB:llä — klikkaa "yhdistä lukija". Tämä toimii Chromium-pohjaisissa selaimissa (Chrome, Edge).
 
+## Viestikilpailu
+
+Jos datahakemiston `KilpSrj.xml` on viestikilpailun (ViestiWin, ViestiMaali), webadmin avaa
+sen viestin työasemana: valikossa on silloin **Joukkueet**. Siinä haetaan joukkue numerolla,
+joukkueen tai juoksijan nimellä ja syötetään tai vaihdetaan osuuksien juoksijat ja
+Emit-kortit; selaimen Emit 250 -lukija täyttää valitun osuuden kortin. Kortti, joka on jo
+toisella juoksijalla, torjutaan. Tallennus lähettää muuttuneet osuudet tulospalveluun, ja
+muiden koneiden muutokset päivittyvät näkymään. Viestiyhteys on toistaiseksi vain UDP.
+
 ## Julkiverkkoon (valinnainen)
 
 Jos haluat tarjota palvelun kilpailukeskuksen ulkopuolelle (esim. emit-vaihto ilmoittautumispisteellä eri verkossa), voit käyttää tunnelointia:

@@ -7,6 +7,7 @@ import com.vaadin.flow.router.AfterNavigationObserver;
 import in.virit.pirila.service.TulospalveluService;
 import in.virit.pirila.service.UserSession;
 import org.vaadin.firitin.appframework.MainLayout;
+import org.vaadin.firitin.appframework.NavigationItem;
 import org.vaadin.firitin.components.button.DefaultButton;
 
 public class TopLayout extends MainLayout implements AfterNavigationObserver {
@@ -32,6 +33,20 @@ public class TopLayout extends MainLayout implements AfterNavigationObserver {
     protected void addDrawerContent() {
         super.addDrawerContent();
         addToDrawer(indicator);
+    }
+
+    /**
+     * Relay views for a relay competition, individual-competition views for an
+     * individual one; the start page in both.
+     */
+    @Override
+    protected boolean checkAccess(NavigationItem item) {
+        Class<?> target = item.getNavigationTarget();
+        if (target == MainView.class || !tulospalveluService.isStarted()) {
+            return super.checkAccess(item);
+        }
+        boolean relayView = target.getPackageName().endsWith(".relay");
+        return relayView == tulospalveluService.isRelay() && super.checkAccess(item);
     }
 
     @Override

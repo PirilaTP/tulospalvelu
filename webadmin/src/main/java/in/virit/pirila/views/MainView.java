@@ -63,7 +63,13 @@ public class MainView extends VVerticalLayout {
             try {
                 tulospalveluService.start(dataDir.getValue().trim(), password.getValue());
                 userSession.setAuthenticated(true);
-                getUI().ifPresent(ui -> ui.navigate(CardChangeView.class));
+                getUI().ifPresent(ui -> {
+                    if (tulospalveluService.isRelay()) {
+                        ui.navigate(in.virit.pirila.views.relay.TeamListView.class);
+                    } else {
+                        ui.navigate(CardChangeView.class);
+                    }
+                });
             } catch (Exception ex) {
                 Notification.show("Käynnistys epäonnistui: " + ex.getMessage(),
                         5000, Notification.Position.MIDDLE);

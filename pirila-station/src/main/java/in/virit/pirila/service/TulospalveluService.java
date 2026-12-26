@@ -66,6 +66,10 @@ public class TulospalveluService implements MessageListener {
     private EventLoopGroup eventLoopGroup;
     private Channel channel;
     private Path kilpFile;
+    /** The relay workstation, used instead of this one when the competition is a relay. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private RelayService relayService;
+    private volatile boolean relay;
 
     @PostConstruct
     public void init() {
@@ -97,6 +101,22 @@ public class TulospalveluService implements MessageListener {
             throw new IllegalArgumentException("Hakemistoa ei löydy: " + dir.toAbsolutePath());
         }
         log.info("Using data directory: {}", dir);
+
+        // A relay competition has its own record and messages: RelayService
+        // handles it, and this service opens no connection of its own.
+        if (RelayService.isRelay(dir.resolve("KilpSrj.xml"))) {
+            if (relayService == null) {
+                relayService = new RelayService();
+            }
+            relayService.start(dir);
+            relay = true;
+            started = true;
+            log.info("Relay competition: handled by RelayService");
+            for (Runnable r : startedListeners) {
+                try { r.run(); } catch (Exception e) { log.warn("Started listener failed", e); }
+            }
+            return;
+        }
 
         kilpFile = dir.resolve("KILP.DAT");
         if (Files.exists(kilpFile)) {
@@ -357,12 +377,23 @@ public class TulospalveluService implements MessageListener {
         return null;
     }
 
+    /** True when the competition is a relay; see {@link #getRelayService()}. */
+    public boolean isRelay() {
+        return relay;
+    }
+
+    public RelayService getRelayService() {
+        return relayService;
+    }
+
     public boolean isConnected() {
+        if (relay) return relayService.isConnected();
         if (tcpConnection != null) return tcpConnection.isConnected();
         return udpConnection != null && udpConnection.isConnected();
     }
 
     public boolean isActive() {
+        if (relay) return relayService.isConnected();
         if (tcpConnection != null) return tcpConnection.isActive();
         return udpConnection != null && udpConnection.isActive();
     }
