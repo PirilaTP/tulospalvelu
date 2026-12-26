@@ -162,6 +162,21 @@
     <ClCompile Include="..\..\Tests\fixtures\TpCrash.cpp" />
     <ClCompile Include="..\..\Tests\fixtures\TpNet.cpp" />
     <ClCompile Include="..\..\Tests\fixtures\VFixture.cpp" />
+    <!-- V-TST-3: the REST read model against the program's ranks -->
+    <ClCompile Include="..\..\Tests\core\VRestRankTests.cpp" />
+    <ClCompile Include="..\..\Tests\core\VPrintReadOnlyTests.cpp" />
+    <ClCompile Include="..\..\Tests\core\VRestDocTests.cpp" />
+    <ClCompile Include="..\..\Juk\VRestDoc.cpp" />
+    <ClCompile Include="..\..\Tp\RestDocJson.cpp" />
+    <ClCompile Include="..\..\Tp\PdfOutput.cpp" />
+    <ClCompile Include="..\..\Tp\RestJson.cpp" />
+    <ClCompile Include="..\..\Juk\VSeuranta.cpp" />
+    <ClCompile Include="..\..\Tp\RestAtomic.cpp" />
+    <ClCompile Include="..\..\Tp\RestChanges.cpp" />
+    <ClCompile Include="..\..\Tp\RestEvents.cpp" />
+    <ClCompile Include="..\..\Tp\RestRank.cpp" />
+    <ClCompile Include="..\..\Tp\RestReadModel.cpp" />
+    <ClCompile Include="..\..\Tp\RestSnapshot.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\Tests\fixtures\TpCore.h" />

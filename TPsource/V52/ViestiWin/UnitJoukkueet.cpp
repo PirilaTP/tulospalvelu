@@ -732,9 +732,10 @@ int __fastcall TFormJoukkueet::tallennaTiedot(void)
 							break;
 						case OCOLASAKOT:
 							for (int ipv = 0; ipv < viimos; ipv++) {
-								WcsToMbs(Kilp.ostiet[epv+ipv].ampsakot,
-									OoGrid->Cells[col+ipv*n_monios][k].c_str(), LSAKOT);
-								Kilp.ostiet[epv+ipv].ampsakot[Sarjat[Kilp.sarja].paikat[epv+ipv]] = 0;
+								// setAmpsakot keeps the lap counter ampsakot[LSAKOT] (H-186).
+								Kilp.ostiet[epv+ipv].setAmpsakot(OoGrid->Cells[col+ipv*n_monios][k].c_str());
+								if (Sarjat[Kilp.sarja].paikat[epv+ipv] < LSAKOT)
+									Kilp.ostiet[epv+ipv].ampsakot[Sarjat[Kilp.sarja].paikat[epv+ipv]] = 0;
 								}
 							break;
 						case OCOLSAKKO:

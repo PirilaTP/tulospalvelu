@@ -1,0 +1,8 @@
+{
+  "name": "cis",
+  "title": "Commentator (CIS)",
+  "description": "Class standings at any point, control passings as they come, competitor details with ids, and search. Finnish user interface.",
+  "version": "1.0.0",
+  "roles": ["commentator"],
+  "api": "v1"
+}

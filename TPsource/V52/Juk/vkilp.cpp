@@ -245,6 +245,7 @@ void kilptietue::putrec(INT d, bool tiedostoon /* =false */)
 #ifndef _CONSOLE
 		if (datatallfl[1])
 			kirjKilpSQL(d);
+		restMuutos(d, sarja);
 #endif
 		}
 }
@@ -1556,7 +1557,10 @@ wchar_t *osrec::Ampsakot(wchar_t *st)
 	if (!st) {
 		st = wst;
 		}
-	ansitowcs(st, ampsakot, sizeof(ampsakot));
+	// Shootings only, always terminated: not the lap counter (H-186).
+	int n = ampsakotLen(ampsakot);
+	ansitowcs(st, ampsakot, n);
+	st[n] = 0;
 	return(st);
 }
 
@@ -1598,7 +1602,11 @@ void osrec::setAmpsakot(int i, int ohi)
 
 void osrec::setAmpsakot(wchar_t *st)
 {
-	wcstoansi(ampsakot, st, sizeof(ampsakot));
+	// At most LSAKOT shootings; keep the lap counter in ampsakot[LSAKOT],
+	// which the terminator would overwrite with LSAKOT shootings (H-186).
+	char laps = ampsakot[LSAKOT];
+	wcstoansi(ampsakot, st, LSAKOT);
+	ampsakot[LSAKOT] = laps;
 }
 
 wchar_t *kilptietue::Maa(wchar_t *st)

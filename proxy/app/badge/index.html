@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f5fbf">
+<title>Kortin vaihto</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<!-- Card change application of the tulospalvelu proxy: set the punching
+     card of a competitor by bib. Role entry, operation badge. -->
+<header>
+  <h1 id="title">Kortin vaihto</h1>
+  <p id="details" class="muted"></p>
+  <p id="link" class="link" hidden></p>
+</header>
+
+<main>
+  <p id="message" class="message" role="alert" hidden></p>
+
+  <form id="keyform" class="keyform" hidden>
+    <label for="key">API-avain (rooli entry, toiminto badge)</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <button type="submit">Ota käyttöön</button>
+  </form>
+
+  <form id="bibform" class="bibform" hidden>
+    <label for="bib">Kilpailunumero</label>
+    <div class="bibrow">
+      <input id="bib" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" required>
+      <button type="submit">Hae</button>
+    </div>
+  </form>
+
+  <section id="card" class="card" hidden aria-live="polite">
+    <div class="who">
+      <span id="c-bib" class="bibno"></span>
+      <span id="c-name" class="name"></span>
+      <span id="c-status" class="status" hidden></span>
+    </div>
+    <p id="c-facts" class="facts"></p>
+    <nav id="legs" class="legs" aria-label="Osuus" hidden></nav>
+    <div id="legrow" class="legrow" hidden>
+      <label for="leg">Osuus</label>
+      <input id="leg" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" value="1">
+    </div>
+    <p id="c-note" class="note" hidden></p>
+    <form id="cardform" class="cardform" novalidate>
+      <label for="newcard">Uusi kortti</label>
+      <div class="cardrow">
+        <input id="newcard" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off" required>
+        <button type="submit" id="save" class="primary">Tallenna</button>
+      </div>
+      <div class="options">
+        <label><input type="checkbox" id="second"> Toinen kortti (kun kilpailussa on kaksi korttia)</label>
+        <label>Vuokrakortti
+          <select id="rental">
+            <option value="">ei muutosta</option>
+            <option value="yes">kyllä</option>
+            <option value="no">ei</option>
+          </select>
+        </label>
+      </div>
+    </form>
+    <div id="c-result" class="result" role="status" hidden></div>
+    <div class="actions">
+      <button type="button" id="next" class="secondary">Seuraava kilpailija</button>
+    </div>
+  </section>
+
+  <section id="recent" class="recent" hidden>
+    <h2>Viimeisimmät vaihdot</h2>
+    <ol id="recent-list"></ol>
+  </section>
+</main>
+
+<footer>
+  <p class="muted">Anna kilpailunumero ja uuden kortin numero (myös viivakoodinlukijalla) ja paina
+  Enter: vaihto tallentuu heti ohjelmaan. Jos kortti on jo toisella kilpailijalla, sovellus kertoo
+  kenellä, eikä vaihtoa tehdä: vaihda ensin sille kilpailijalle toinen kortti. Vaihdot näkyvät
+  ohjelman audit-lokissa avaimen nimellä.
+  <a href="#" id="forget" hidden>Unohda avain</a></p>
+</footer>
+</body>
+</html>

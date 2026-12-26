@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Applications - tulospalvelu</title>
+<link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body>
+<!--
+  Application portal (V-PRX-20). Caddy renders this file as a template on
+  every request: every directory under /app/ with an index.html or an
+  app.json is listed, so a newly copied application appears without any
+  other change. A missing or invalid app.json is shown, not fatal. All
+  values from app.json are HTML-escaped (Caddy templates do not escape).
+-->
+<header>
+  <h1>Applications</h1>
+  <p>Web applications installed on this server. They use the tulospalvelu REST API at <code>/api</code>.</p>
+</header>
+<main>
+<ul class="apps">
+{{- $count := 0 }}
+{{- range $name := listFiles "/app" }}
+  {{- $dir := printf "/app/%s/" $name }}
+  {{- $manifest := printf "/app/%s/app.json" $name }}
+  {{- $hasIndex := fileExists (printf "/app/%s/index.html" $name) }}
+  {{- $hasManifest := fileExists $manifest }}
+  {{- if or $hasIndex $hasManifest }}
+    {{- $count = add1 $count }}
+    {{- $m := dict }}
+    {{- if $hasManifest }}{{ $m = include $manifest | fromJson }}{{ end }}
+  <li class="app">
+    <h2><a href="{{ $dir | html }}">{{ if $m.title }}{{ $m.title | html }}{{ else }}{{ $name | html }}{{ end }}</a></h2>
+    {{- if $m.description }}
+    <p>{{ $m.description | html }}</p>
+    {{- end }}
+    <p class="meta">
+      <span>{{ $dir | html }}</span>
+      {{- if $m.version }} <span>version {{ $m.version | html }}</span>{{ end }}
+      {{- if $m.api }} <span>API {{ $m.api | html }}</span>{{ end }}
+      {{- if $m.title }}
+        {{- if $m.roles }} <span class="key">API key with role: {{ join " or " $m.roles | html }}</span>
+        {{- else }} <span>no API key needed</span>{{ end }}
+      {{- end }}
+    </p>
+    {{- if not $m.title }}
+    <p class="warn">app.json is missing or invalid; see the developer guide.</p>
+    {{- end }}
+    {{- if not $hasIndex }}
+    <p class="warn">index.html is missing.</p>
+    {{- end }}
+  </li>
+  {{- end }}
+{{- end }}
+</ul>
+{{- if eq $count 0 }}
+<p class="warn">No applications are installed. Copy an application directory to <code>app/</code> on this server.</p>
+{{- end }}
+</main>
+<footer>
+  <p><a href="/developer/">Developer guide: REST and WebSocket API, access rights, adding an application</a></p>
+</footer>
+</body>
+</html>

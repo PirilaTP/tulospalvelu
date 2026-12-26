@@ -2046,7 +2046,7 @@ int kirjXmlOoOsuus(TextFl *outfl, kilptietue &kilp, int os, int piste, int level
 		if ((piste < -9 || piste == -3) && (kirjXMLkaikki || Sarjat[kilp.sarja].paikat[os] || kilp.ostiet[os].sakko)) {
 			outfl->put_wtag(srjtag[TAGPenalty], level++);
 			if (Sarjat[kilp.sarja].paikat[os]) {
-				outfl->put_wxml_s(srjtag[TAGBiathlon], ansitowcs(ln, kilp.ostiet[os].ampsakot, 10), level);
+				outfl->put_wxml_s(srjtag[TAGBiathlon], kilp.ostiet[os].Ampsakot(ln), level);
 				}
 			if (kilp.ostiet[os].sakko) {
 				outfl->put_wxml_d(srjtag[TAGSecs], kilp.ostiet[os].sakko/SEK, level);
@@ -2152,6 +2152,10 @@ void kirjVainRadatXml(wchar_t *outfname, IOFCourseData *CseData)
 #endif // !defined(LUENTA)
 void kirjEventXml(wchar_t *outfname, bool kirjSarjat, bool kirjRadat, bool kirjOsanottajat)
 {
+#ifndef _CONSOLE
+	if (kirjSarjat || kirjRadat)
+		restSarjaMuutos();
+#endif
 #ifdef XMLSARJAT
 	TextFl *outfl;
 	INT   level = 0;

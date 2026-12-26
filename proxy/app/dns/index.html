@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f5fbf">
+<title>Ei lähteneet</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<!-- Start application of the tulospalvelu proxy: mark competitors not
+     started by bib. Role entry, operation dns. -->
+<header>
+  <h1 id="title">Ei lähteneet</h1>
+  <p id="details" class="muted"></p>
+  <p id="link" class="link" hidden></p>
+</header>
+
+<main>
+  <p id="message" class="message" role="alert" hidden></p>
+
+  <form id="keyform" class="keyform" hidden>
+    <label for="key">API-avain (rooli entry, toiminto dns)</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <button type="submit">Ota käyttöön</button>
+  </form>
+
+  <form id="bibform" class="bibform" hidden>
+    <label for="bib">Kilpailunumero</label>
+    <div class="bibrow">
+      <input id="bib" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" required>
+      <button type="submit">Hae</button>
+    </div>
+  </form>
+
+  <section id="card" class="card" hidden aria-live="polite">
+    <div class="who">
+      <span id="c-bib" class="bibno"></span>
+      <span id="c-name" class="name"></span>
+      <span id="c-status" class="status" hidden></span>
+    </div>
+    <p id="c-facts" class="facts"></p>
+    <nav id="legs" class="legs" aria-label="Osuus" hidden></nav>
+    <div id="legrow" class="legrow" hidden>
+      <label for="leg">Osuus</label>
+      <input id="leg" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" value="1">
+    </div>
+    <p id="c-note" class="note" hidden></p>
+    <div class="actions">
+      <button type="button" id="mark" class="danger">Ei lähtenyt</button>
+      <button type="button" id="reopen" class="secondary">Palauta avoimeksi</button>
+    </div>
+    <div id="c-result" class="result" role="status" hidden></div>
+    <div class="actions">
+      <button type="button" id="next" class="secondary">Seuraava kilpailija</button>
+    </div>
+  </section>
+
+  <details id="list" class="list" hidden>
+    <summary>Merkitse useita kerralla (lista)</summary>
+    <p id="list-help" class="muted">Kirjoita kilpailunumerot välilyönnein, pilkuin tai riveittäin.</p>
+    <textarea id="list-text" aria-label="Kilpailunumerot" autocomplete="off"></textarea>
+    <div class="actions">
+      <button type="button" id="list-check" class="secondary">Tarkista lista</button>
+      <button type="button" id="list-send" class="danger" hidden></button>
+    </div>
+    <p id="list-note" class="note" hidden></p>
+    <ol id="list-results"></ol>
+  </details>
+
+  <section id="recent" class="recent" hidden>
+    <h2>Viimeisimmät merkinnät</h2>
+    <ol id="recent-list"></ol>
+  </section>
+</main>
+
+<footer>
+  <p class="muted">Anna kilpailunumero ja paina Enter: sovellus näyttää kilpailijan. Toinen Enter
+  (tai painike <em>Ei lähtenyt</em>) tallentaa merkinnän heti ohjelmaan. Vahingossa tehdyn
+  merkinnän saa pois painikkeella <em>Palauta avoimeksi</em> tai viimeisimpien merkintöjen
+  <em>Palauta</em>-painikkeella. Ohjelma merkitsee vain avoimen kilpailijan, jolla ei ole aikaa
+  eikä luettua korttia. Merkinnät näkyvät ohjelman audit-lokissa avaimen nimellä.
+  <a href="#" id="forget" hidden>Unohda avain</a></p>
+</footer>
+</body>
+</html>

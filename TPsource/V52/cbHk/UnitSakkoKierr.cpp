@@ -30,6 +30,169 @@ void HaeAvoimetTh(LPVOID lpCn);
 CRITICAL_SECTION sakkoKierrCriticalSection;
 
 //---------------------------------------------------------------------------
+// Penalty lap log (see UnitSakkoKierr.h). The REST API thread and the
+// window both use it, so every access takes cs. The file is read once and
+// rewritten after each change with "wt" (H-086: "at" empties the file).
+// Lock order: tall_CriticalSection before cs; cs is never held while
+// taking another lock.
+namespace {
+struct LapLog {
+	CRITICAL_SECTION cs;
+	std::vector<std::wstring> lines;
+	bool loaded;
+	int version;
+	LapLog() : loaded(false), version(0) { InitializeCriticalSection(&cs); }
+	~LapLog() { DeleteCriticalSection(&cs); }
+};
+LapLog lapLogData;
+wchar_t lapLogFile[] = L"SakkoKierr.txt";
+
+// Bib of a line "hh.mm.ss bib name": the number after the first space.
+int lapLineBib(const std::wstring &ln)
+{
+	size_t sp = ln.find(L' ');
+	return sp == std::wstring::npos ? 0 : _wtoi(ln.c_str() + sp + 1);
+}
+
+// Under cs.
+void lapLogLoadLocked(void)
+{
+	if (lapLogData.loaded)
+		return;
+	lapLogData.loaded = true;
+	TextFl *f = new TextFl(lapLogFile, L"rt", L'8');
+	if (f->IsOpen()) {
+		while (!f->Feof()) {
+			wchar_t line[200];
+			line[0] = 0;
+			f->ReadLine(line, 198);
+			wtrimline(line);
+			if (wcslen(line) > 15)
+				lapLogData.lines.push_back(line);
+			}
+		}
+	delete f;
+	lapLogData.version++;
+}
+
+// Under cs.
+void lapLogSaveLocked(void)
+{
+	TextFl *f = new TextFl(lapLogFile, L"wt", L'8');
+	if (f->IsOpen()) {
+		for (size_t i = 0; i < lapLogData.lines.size(); i++) {
+			std::wstring ln = lapLogData.lines[i] + L"\n";
+			f->WriteLine((wchar_t *)ln.c_str());
+			}
+		f->Flush();
+		}
+	delete f;
+	lapLogData.version++;
+}
+} // namespace
+
+int lapLogCount(int kno)
+{
+	int n = 0;
+	EnterCriticalSection(&lapLogData.cs);
+	lapLogLoadLocked();
+	for (size_t i = 0; i < lapLogData.lines.size(); i++)
+		if (lapLineBib(lapLogData.lines[i]) == kno)
+			n++;
+	LeaveCriticalSection(&lapLogData.cs);
+	return n;
+}
+
+int lapLogAdd(int kno, int n, const wchar_t *name)
+{
+	wchar_t ln[80];
+	SYSTEMTIME t;
+	GetLocalTime(&t);
+	// The form of the window's lines (kello(): "hh.mm.ss").
+	swprintf(ln, L"%02d.%02d.%02d %04d %-30.30s", t.wHour, t.wMinute, t.wSecond, kno,
+		name ? name : L"");
+	EnterCriticalSection(&lapLogData.cs);
+	lapLogLoadLocked();
+	int count = 0;
+	for (size_t i = 0; i < lapLogData.lines.size(); i++)
+		if (lapLineBib(lapLogData.lines[i]) == kno)
+			count++;
+	if (n < 0 && count < -n) {
+		LeaveCriticalSection(&lapLogData.cs);
+		return -1;
+		}
+	if (n > 0) {
+		for (int i = 0; i < n; i++)
+			lapLogData.lines.push_back(ln);
+		}
+	else {
+		// The latest laps of kno come off first.
+		int left = -n;
+		for (size_t i = lapLogData.lines.size(); i > 0 && left > 0; i--)
+			if (lapLineBib(lapLogData.lines[i-1]) == kno) {
+				lapLogData.lines.erase(lapLogData.lines.begin() + (i-1));
+				left--;
+				}
+		}
+	count += n;
+	if (n != 0)
+		lapLogSaveLocked();
+	LeaveCriticalSection(&lapLogData.cs);
+	return count;
+}
+
+void lapLogBibs(std::vector<int> &bibs)
+{
+	bibs.clear();
+	EnterCriticalSection(&lapLogData.cs);
+	lapLogLoadLocked();
+	for (size_t i = 0; i < lapLogData.lines.size(); i++)
+		bibs.push_back(lapLineBib(lapLogData.lines[i]));
+	LeaveCriticalSection(&lapLogData.cs);
+}
+
+int lapLogVersion(void)
+{
+	EnterCriticalSection(&lapLogData.cs);
+	lapLogLoadLocked();
+	int v = lapLogData.version;
+	LeaveCriticalSection(&lapLogData.cs);
+	return v;
+}
+
+void lapLogLines(std::vector<std::wstring> &lines, int &version)
+{
+	EnterCriticalSection(&lapLogData.cs);
+	lapLogLoadLocked();
+	lines = lapLogData.lines;
+	version = lapLogData.version;
+	LeaveCriticalSection(&lapLogData.cs);
+}
+
+bool lapLogRemoveAt(int index)
+{
+	bool done = false;
+	EnterCriticalSection(&lapLogData.cs);
+	lapLogLoadLocked();
+	if (index >= 0 && index < (int)lapLogData.lines.size()) {
+		lapLogData.lines.erase(lapLogData.lines.begin() + index);
+		lapLogSaveLocked();
+		done = true;
+		}
+	LeaveCriticalSection(&lapLogData.cs);
+	return done;
+}
+
+void lapLogClear(void)
+{
+	EnterCriticalSection(&lapLogData.cs);
+	lapLogData.loaded = true;
+	lapLogData.lines.clear();
+	lapLogSaveLocked();
+	LeaveCriticalSection(&lapLogData.cs);
+}
+
+//---------------------------------------------------------------------------
 __fastcall TFormSakkoKierr::TFormSakkoKierr(TComponent* Owner)
 	: TForm(Owner)
 {
@@ -42,10 +205,11 @@ __fastcall TFormSakkoKierr::TFormSakkoKierr(TComponent* Owner)
 void __fastcall TFormSakkoKierr::Poistakaikkimerkinnt1Click(TObject *Sender)
 {
 	LBKirjatut->Clear();
-	if (KierrFile) {
-		KierrFile->Close();
-		KierrFile->Open(L"wt");
-		}
+	// No entries left: every penalty lap is open again (H-183).
+	lapLogClear();
+	NaytaKirjaukset();
+	LaskeKierrokset();
+	LaskeAvoimet();
 }
 //---------------------------------------------------------------------------
 void __fastcall TFormSakkoKierr::Vaihdatiedosto1Click(TObject *Sender)
@@ -102,6 +266,10 @@ void TFormSakkoKierr::LaskeAvoimet(void)
 		kilp.GETREC(d);
 		if (kilp.kilpstatus != 0)
 			continue;
+		// Laps already skied come from the list of this window (Kierretyt,
+		// LaskeKierrokset). The record has no room for a counter in the
+		// individual competition: ampsakot holds LSAKKO characters only
+		// (H-183, review of #126).
 		Avoimet[d] = kilp.asakkolkm() - Kierretyt[d];
 		}
 	LeaveCriticalSection(&tall_CriticalSection);
@@ -121,6 +289,34 @@ void TFormSakkoKierr::LaskeKierrokset(void)
 			}
 		}
 */
+	// Laps skied per record from the lap log of this computer, which also
+	// holds the laps entered through the REST API; so the count survives a
+	// restart on this machine (H-183).
+	std::vector<int> bibs;
+	lapLogBibs(bibs);
+	memset(Kierretyt, 0, (maxrec+1)*sizeof(int));
+	for (size_t r = 0; r < bibs.size(); r++) {
+		int d = getpos(bibs[r]);
+		if (d > 0 && d <= maxrec)
+			Kierretyt[d]++;
+		}
+}
+//---------------------------------------------------------------------------
+// Shows the lines of the lap log in LBKirjatut; the selection stays on the
+// same row when it still exists.
+void TFormSakkoKierr::NaytaKirjaukset(void)
+{
+	std::vector<std::wstring> lines;
+	int sel = LBKirjatut->ItemIndex;
+	lapLogLines(lines, NaytettyVersio);
+	LBKirjatut->Items->BeginUpdate();
+	LBKirjatut->Items->Clear();
+	for (size_t r = 0; r < lines.size(); r++)
+		LBKirjatut->Items->Add(lines[r].c_str());
+	LBKirjatut->Items->EndUpdate();
+	if (sel >= LBKirjatut->Count)
+		sel = LBKirjatut->Count - 1;
+	LBKirjatut->ItemIndex = sel;
 }
 //---------------------------------------------------------------------------
 void __fastcall TFormSakkoKierr::EdtKirjausKeyPress(TObject *Sender, System::WideChar &Key)
@@ -131,20 +327,17 @@ void __fastcall TFormSakkoKierr::EdtKirjausKeyPress(TObject *Sender, System::Wid
 		kno = _wtoi(EdtKirjaus->Text.c_str());
 		if ((d = getpos(kno)) > 0) {
 			kilptietue kilp;
-			wchar_t ln[80], st[40];
+			wchar_t st[40];
 
+			// Only the name is read; the lap goes to the lap log of this
+			// computer (H-183), which LaskeKierrokset counts.
 			EnterCriticalSection(&tall_CriticalSection);
 			kilp.GETREC(d);
-			kilp.pv[k_pv].asakot[LSAKKO]++;
-			kilp.tallenna(d, 0, 0, 0, 0);
 			LeaveCriticalSection(&tall_CriticalSection);
-			swprintf(ln, L"%s %04d %-30.30s", wkello(), kno, kilp.nimi(st, 30, false));
-			LBKirjatut->Items->Add(ln);
+			lapLogAdd(kno, 1, kilp.nimi(st, 30, false));
+			NaytaKirjaukset();
 			LBKirjatut->ItemIndex = LBKirjatut->Count-1;
-			wcscat(ln, L"\n");
-			if (KierrFile)
-				KierrFile->WriteLine(ln);
-//			Kierretyt[d]++;
+			LaskeKierrokset();
 			LaskeAvoimet();
 			if (memcmp(Avoimet, EdAvoimet, (maxrec+1)*sizeof(int))) {
 				PaivitaAvoimet();
@@ -158,9 +351,11 @@ void __fastcall TFormSakkoKierr::FormCreate(TObject *Sender)
 {
 	wcscpy(KierrFlName, L"SakkoKierr.txt");
 //	Kierretyt = new int[maxrec+1];
+	Kierretyt = new int[maxrec+1];
 	Avoimet = new int[maxrec+1];
 	EdAvoimet = new int[maxrec+1];
 //	memset(Kierretyt, 0, (maxrec+1)*sizeof(int));
+	memset(Kierretyt, 0, (maxrec+1)*sizeof(int));
 	memset(Avoimet, 0, (maxrec+1)*sizeof(int));
 	memset(EdAvoimet, 0, (maxrec+1)*sizeof(int));
 	SGAvoimet->ColWidths[0] = 40 * Screen->PixelsPerInch / 96;
@@ -181,26 +376,15 @@ void __fastcall TFormSakkoKierr::FormDestroy(TObject *Sender)
 	delete[] EdAvoimet;
 	delete[] Avoimet;
 //	delete[] Kierretyt;
+	delete[] Kierretyt;
 }
 //---------------------------------------------------------------------------
 void __fastcall TFormSakkoKierr::FormShow(TObject *Sender)
 {
-	if (!KierrFile) {
-		KierrFile = new TextFl(KierrFlName, L"rt", L'8');
-		if (KierrFile) {
-			if (KierrFile->IsOpen()) {
-				while (!KierrFile->Feof()) {
-					wchar_t line[200];
-					KierrFile->ReadLine(line, 198);
-					wtrimline(line);
-					if (wcslen(line) > 15)
-						LBKirjatut->Items->Add(line);
-					}
-				}
-			KierrFile->Close();
-			KierrFile->Open(L"at");
-			}
-		}
+	// The lap log (lapLog*) reads SakkoKierr.txt once and keeps the laps
+	// of earlier sessions; it replaces the file handle KierrFile of the
+	// window (H-183, REST batch 7).
+	NaytaKirjaukset();
 	LaskeKierrokset();
 	LaskeAvoimet();
 }
@@ -217,26 +401,15 @@ void __fastcall TFormSakkoKierr::FormResize(TObject *Sender)
 
 void __fastcall TFormSakkoKierr::BtnPeruutaClick(TObject *Sender)
 {
-	if (LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].Length() > 15) {
-		int kno, d;
-		kno = _wtoi(LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].SubString(10, 4).c_str());
-		if ((d = getpos(kno)) > 0) {
-			kilptietue kilp;
-			EnterCriticalSection(&tall_CriticalSection);
-			kilp.GETREC(d);
-			kilp.pv[k_pv].asakot[LSAKKO]++;
-			kilp.tallenna(d, 0, 0, 0, 0);
-			LeaveCriticalSection(&tall_CriticalSection);
-			}
-		LBKirjatut->Items->Delete(LBKirjatut->ItemIndex);
+	// No selected row: nothing to cancel (H-183).
+	if (LBKirjatut->ItemIndex >= 0 &&
+		LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].Length() > 15) {
+		// The rows of the list are the lines of the lap log in the same
+		// order (NaytaKirjaukset); the lap comes off the count when
+		// LaskeKierrokset below reads the log (H-183).
+		lapLogRemoveAt(LBKirjatut->ItemIndex);
 		}
-	if (KierrFile) {
-		KierrFile->Close();
-		KierrFile->Open(L"wt");
-		for (int r = 0; r < LBKirjatut->Count; r++)
-			if (LBKirjatut->Items->Strings[r].Length() > 15)
-				KierrFile->WriteLine((LBKirjatut->Items->Strings[r]+L"\n").c_str());
-		}
+	NaytaKirjaukset();
 	LaskeKierrokset();
 	LaskeAvoimet();
 }
@@ -246,6 +419,11 @@ MESSAGE void __fastcall TFormSakkoKierr::HaeAvoimetHandler(TMyMessage &msg)
 {
 	if (!FormSakkoKierr->Visible)
 		return;
+	// Laps entered through the REST API since the list was shown.
+	if (lapLogVersion() != NaytettyVersio) {
+		NaytaKirjaukset();
+		LaskeKierrokset();
+		}
 	LaskeAvoimet();
 	if (memcmp(Avoimet, EdAvoimet, (maxrec+1)*sizeof(int))) {
 		PaivitaAvoimet();

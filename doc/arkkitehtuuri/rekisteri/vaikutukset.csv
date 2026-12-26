@@ -2863,3 +2863,83 @@ H-180,poikkeustilanne,vahvistettu,Tyhjällä Henkilot.csv-tiedostolla nuolinäpp
 H-180,havaittavuus,vahvistettu,Ruudulle tulee virheilmoitus Access violation (GUI-ajo).,"H-180; GUI-ajo, PR #122"
 H-180,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus: älä käytä nuolinäppäimiä tai kaksoisnapsautusta tyhjässä luettelossa.","H-180; GUI-ajo, PR #122"
 H-180,palautuminen,mahdollinen,"Perusteltu, testaamaton suositus: sulje ilmoitus OK-painikkeella.","H-180; GUI-ajo, PR #122"
+H-181,tulokset,vahvistettu,"Väliajat ja väliaikasijat muuttuvat lähtöajan muutoksen verran vääriksi, koska väliajat on tallennettu lähdöstä laskettuina eikä kaavake siirrä niitä. Maalitulos pysyy oikeana.",cbHk/UnitKilpailijatiedot.cpp:862-873; Hk/HkTls.cpp:1173-1189
+H-181,ajanotto,ei_perusteltu,Kaavake muuttaa vain tallennettuja aikoja; ajanotto ja uusien aikojen kirjaus jatkuvat.,riskiarvio.csv H-181
+H-181,leimaukset,ei_sovellu,"Havainto koskee lähtöajan käsin tehtyä muutosta, ei leimausten vastaanottoa.",
+H-181,tietojen_sailyminen,mahdollinen,"Väliaikojen oikeat kellonajat eivät katoa: ne saa takaisin siirtämällä väliaikoja lähtöajan muutoksen verran. Tietueeseen tallentuu kuitenkin väärä väliaika, ja se lähtee tiedonsiirrossa muille koneille.",riskiarvio.csv H-181
+H-181,kaatuminen,ei_perusteltu,Havainto on laskennallinen; muistia tai osoittimia se ei koske.,cbHk/UnitKilpailijatiedot.cpp:862-873
+H-181,lukkiutuminen,ei_sovellu,Havainto ei koske lukkoja.,
+H-181,hiljainen_hairio,vahvistettu,Kaavake ei ilmoita väliaikojen muuttumisesta; vain maalitulos päivittyy ruudulle.,cbHk/UnitKilpailijatiedot.cpp:862-873
+H-181,tiedonsiirto,mahdollinen,"Muutettu tietue lähetetään muille työasemille tavalliseen tapaan, joten väärät väliajat leviävät niihin. Tiedonsiirto itse toimii.",riskiarvio.csv H-181
+H-181,laitteet,ei_sovellu,"Havainto koskee tallennettuja aikoja, ei laitteita.",
+H-181,julkaisu,mahdollinen,"Väärät väliajat ja väliaikasijat näkyvät väliaikatulosteissa, tulospalvelussa ja rajapinnassa. Tätä ei ole ajettu.",riskiarvio.csv H-181
+H-181,tietoturva,ei_perusteltu,Havainto vaatii kaavakkeen käyttöä; ulkopuolinen ei voi käyttää sitä.,riskiarvio.csv H-181
+H-181,normaalikaytto,vahvistettu,"Ilmenee aina, kun lähtöaikaa muutetaan kaavakkeella kilpailijalle, jolla on jo väliaikoja (esim. myöhästyneen lähdön korjaus kesken kilpailun). Erityisasetusta ei tarvita.",cbHk/UnitKilpailijatiedot.cpp:862-873
+H-181,poikkeustilanne,ei_perusteltu,Vika ei vaadi virhettä tai katkoa; se ilmenee tavallisessa korjauksessa.,riskiarvio.csv H-181
+H-181,havaittavuus,mahdollinen,"Näkyy, jos käyttäjä vertaa väliaikoja ennen ja jälkeen muutoksen tai huomaa väliajan poikkeavan; ohjelma ei ilmoita siitä.",riskiarvio.csv H-181
+H-181,kiertotapa,mahdollinen,"Perusteltu, testaamaton: lähtöaika korjataan ennen kuin väliaikoja on kirjattu, tai väliajat korjataan käsin samalla. REST-rajapinnan lähtöajan muutos siirtää kaikki ajat (ratkaisu 159).",doc/rest-api-toteutus.md luku 13.7
+H-181,palautuminen,mahdollinen,"Perusteltu, testaamaton: väliajat voi korjata käsin siirtämällä niitä lähtöajan muutoksen verran.",riskiarvio.csv H-181
+H-182,tulokset,ei_perusteltu,"Riskiarvion mukaan tuloksiin ei ole vaikutusta: vika koski vain radan tietoja vientitiedostossa, ei laskettuja tuloksia.",riskiarvio.csv H-182
+H-182,ajanotto,ei_perusteltu,Vienti kirjoittaa tiedoston; ajanottoon tai tallennukseen vika ei vaikuttanut.,riskiarvio.csv H-182
+H-182,leimaukset,ei_sovellu,"Havainto koskee vientitiedostoa, ei leimausten vastaanottoa.",
+H-182,tietojen_sailyminen,ei_perusteltu,Ohjelman omat tiedot eivät muuttuneet; vain vientitiedoston sisältö oli väärä.,riskiarvio.csv H-182
+H-182,kaatuminen,ei_perusteltu,Elementin nimi oli väärä; muistia tai osoittimia vika ei koskenut.,doc/rest-api-toteutus.md luku 12.10
+H-182,lukkiutuminen,ei_sovellu,Havainto ei koske lukkoja.,
+H-182,hiljainen_hairio,vahvistettu,Ohjelma kirjoitti skeemaan sopimattoman tiedoston ilmoittamatta. IOF XML 3.0 -skeema hylkäsi ydintestien tulosteen.,Tests/iof/ValidateIof.java; doc/rest-api-toteutus.md luku 12.10
+H-182,tiedonsiirto,ei_sovellu,"Havainto koskee vientitiedostoa, ei työasemien välistä tiedonsiirtoa.",
+H-182,laitteet,ei_sovellu,"Havainto koskee vientitiedostoa, ei laitteita.",
+H-182,julkaisu,mahdollinen,"IOF XML 3.0 -tulostiedostossa oli kaksi Length-elementtiä, kun radalla oli nousu. Tiedoston vastaanottava palvelu voi hylätä sen tai lukea nousun radan pituudeksi; yksittäisten palvelujen käytöstä ei ole tietoa.",doc/rest-api-toteutus.md luku 12.10
+H-182,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,riskiarvio.csv H-182
+H-182,normaalikaytto,vahvistettu,"Ilmeni jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle oli annettu nousu; erityisasetusta ei tarvittu.",riskiarvio.csv H-182
+H-182,poikkeustilanne,ei_perusteltu,Vika ei vaatinut virhettä tai katkoa.,riskiarvio.csv H-182
+H-182,havaittavuus,mahdollinen,"Näkyy, jos tiedosto validoidaan skeemaa vasten tai jos vastaanottava palvelu hylkää sen; ohjelma ei ilmoita siitä.",Tests/iof/ValidateIof.java
+H-182,kiertotapa,mahdollinen,"Perusteltu, testaamaton: radan nousun jättäminen pois olisi estänyt toisen Length-elementin. Tehoa ei ole kokeiltu.",kortti H-182 luku 9
+H-182,palautuminen,ei_sovellu,Ohjelman tietoja ei menetetty; korjatulla versiolla tiedoston voi viedä uudelleen.,riskiarvio.csv H-182
+H-183,tulokset,ei_perusteltu,Kaatuva kohta vain lukee; tuloksia ja sakkoja ei muuteta. Rajapinnan sakot säilyivät ajossa ennallaan.,H-183; GUI-ajo 2026-12-25
+H-183,ajanotto,mahdollinen,"Virheilmoituksia tulee sekunnin välein, kun ikkuna on auki, joten muiden ikkunoiden käyttö häiriintyy; ohjelma jatkoi toimintaansa ajossa.",H-183; GUI-ajo 2026-12-25
+H-183,leimaukset,ei_perusteltu,Vika ei kosketa korttien lukua.,H-183; GUI-ajo 2026-12-25
+H-183,tietojen_sailyminen,ei_perusteltu,Kaatuva kohta lukee taulukkoa ennen kirjoitusta; mitään ei kirjoiteta.,H-183; lähdekoodi cbHk/UnitSakkoKierr.cpp:105
+H-183,kaatuminen,mahdollinen,Access violation -ilmoitus nähtiin ajossa; ohjelma ei kaatunut ilmoitusten aikana.,H-183; GUI-ajo 2026-12-25
+H-183,lukkiutuminen,ei_perusteltu,Aineisto ei kuvaa lukkiutumista.,H-183; GUI-ajo 2026-12-25
+H-183,hiljainen_hairio,ei_perusteltu,Vika näkyy heti virheilmoituksena.,H-183; GUI-ajo 2026-12-25
+H-183,tiedonsiirto,ei_sovellu,Vika koskee paikallista ikkunaa.,H-183; lähdekoodi
+H-183,laitteet,ei_sovellu,"Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia.",H-183; lähdekoodi
+H-183,julkaisu,ei_perusteltu,Ikkuna ei ole tulosten julkaisun lähde.,H-183; lähdekoodi
+H-183,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,H-183; riskiarvio
+H-183,normaalikaytto,vahvistettu,Laukeaa aina HkKisaWinin ampumahiihtokilpailussa sakkokierrosten seurannan avauksessa.,H-183; GUI-ajo 2026-12-25
+H-183,poikkeustilanne,ei_perusteltu,Vika laukeaa tavallisessa käytössä; poikkeustilannetta ei tarvita.,H-183; GUI-ajo 2026-12-25
+H-183,havaittavuus,vahvistettu,Ruudulle tulee virheilmoitus Access violation (GUI-ajo).,H-183; GUI-ajo 2026-12-25
+H-183,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus ennen korjausta: älä avaa sakkokierrosten seurantaa.",H-183; lähdekoodi
+H-183,palautuminen,mahdollinen,"Perusteltu, testaamaton suositus: sulje seurantaikkuna tai ohjelma; ilmoitukset loppuvat, kun ikkuna ei ole näkyvissä.",H-183; lähdekoodi cbHk/UnitSakkoKierr.cpp:247
+H-185,tulokset,ei_perusteltu,Virhe syntyy ennen kuin laskuriin tai tietueeseen kosketaan; tuloksia ja sakkoja ei muuteta. Rajapinnan sakot säilyivät ajossa ennallaan.,H-185; GUI-ajo 2026-12-26
+H-185,ajanotto,ei_perusteltu,Yksi virheilmoitus painallusta kohden; ilmoituksen sulkemisen jälkeen ikkuna ja ohjelma toimivat ajossa normaalisti.,H-185; GUI-ajo 2026-12-26
+H-185,leimaukset,ei_perusteltu,Vika ei kosketa korttien lukua.,H-185; GUI-ajo 2026-12-26
+H-185,tietojen_sailyminen,ei_perusteltu,Virhe syntyy ennen kirjoitusta; tietuetta ja kierroslokia ei muuteta.,H-185; GUI-ajo 2026-12-26
+H-185,kaatuminen,ei_perusteltu,"Ajossa VCL näytti virheilmoituksen, ja ohjelma jatkoi toimintaansa.",H-185; GUI-ajo 2026-12-26
+H-185,lukkiutuminen,ei_perusteltu,Virhe syntyy ennen tallennuslukon ottamista; ohjelma suljettiin ajossa normaalisti.,H-185; GUI-ajo 2026-12-26
+H-185,hiljainen_hairio,ei_perusteltu,Vika näkyy heti virheilmoituksena.,H-185; GUI-ajo 2026-12-26
+H-185,tiedonsiirto,ei_sovellu,Vika koskee paikallista ikkunaa; mitään ei lähetetä.,H-185; GUI-ajo 2026-12-26
+H-185,laitteet,ei_sovellu,"Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia.",H-185; GUI-ajo 2026-12-26
+H-185,julkaisu,ei_perusteltu,Ikkuna ei ole tulosten julkaisun lähde.,H-185; GUI-ajo 2026-12-26
+H-185,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,H-185; GUI-ajo 2026-12-26
+H-185,normaalikaytto,vahvistettu,"Laukeaa ViestiWinin sakkoseurannassa aina, kun peruutusta painetaan ilman valittua riviä (ajettu tyhjällä ja täydellä luettelolla).",H-185; GUI-ajo 2026-12-26
+H-185,poikkeustilanne,ei_perusteltu,Vika laukeaa tavallisessa käytössä; poikkeustilannetta ei tarvita.,H-185; GUI-ajo 2026-12-26
+H-185,havaittavuus,vahvistettu,Ruudulle tulee virheilmoitus List index out of bounds (-1) (GUI-ajo).,H-185; GUI-ajo 2026-12-26
+H-185,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus ennen korjausta: valitse peruutettava rivi ennen painallusta.",H-185; GUI-ajo 2026-12-26
+H-185,palautuminen,vahvistettu,Ilmoituksen sulkeminen riittää; ikkuna toimi ajossa sen jälkeen normaalisti.,H-185; GUI-ajo 2026-12-26
+H-186,tulokset,vahvistettu,Epäsuora: ohilaukausten summa (saksum) laski testikehyksessä laskurin ja sakko-kentän tavun ohilaukauksiksi: ammunnat 1+2+0+1+0 antoivat summan 7 eikä 4. Lisätiedot-kaavakkeen joukkokopiointi (strcpy) muutti kohdeosuuden sakko-kenttää (luettu koodista). Sakkoaika lasketaan muualla (ASakkoLkm rajaa paikat-määrään).,"H-186; testikehys TpCoreJuk 2026-12-26 (juk-h186-set, juk-h186-sum korjaamattomalla koodilla)"
+H-186,ajanotto,ei_perusteltu,Kirjoitus ja luku osuvat saman tietueen kenttiin; maali- ja väliaikojen kirjaus ei käytä näitä kohtia.,H-186; luettu koodista 2026-12-26
+H-186,leimaukset,ei_perusteltu,Vika ei kosketa korttien lukua.,H-186; luettu koodista 2026-12-26
+H-186,tietojen_sailyminen,vahvistettu,"Testikehyksessä ammuntojen asettaminen (setAmpsakot) viidellä ammunnalla nollasi sakkokierrosten laskurin (3 -> 0), ja liian pitkä merkkijono kirjoitti nollatavun sakko-kenttään (0x01020304 -> 0x01020300). Ammuntasakkojen ikkuna, joukkueen taulukko ja konsoli tallentavat tietueen ja lähettävät sen (luettu koodista).","H-186; testikehys TpCoreJuk 2026-12-26 (juk-h186-set, juk-h186-sum korjaamattomalla koodilla)"
+H-186,kaatuminen,ei_tiedossa,"Luku jatkuu taulukon ohi sakko-kenttään, joka on yleensä pieni luku ja päättää merkkijonon; kaatumista ei ole todettu eikä ajettu.",H-186; luettu koodista 2026-12-26
+H-186,lukkiutuminen,ei_perusteltu,Vika ei muuta lukitusta.,H-186; luettu koodista 2026-12-26
+H-186,hiljainen_hairio,mahdollinen,Laskurin nollautuminen ja virheellinen ohilaukausten summa eivät näytä virheilmoitusta.,H-186; luettu koodista 2026-12-26
+H-186,tiedonsiirto,mahdollinen,Nollattu laskuri ja Lisätiedot-kopioinnin muuttama sakko-kenttä lähtevät muille koneille tallennuksen mukana.,H-186; luettu koodista 2026-12-26
+H-186,laitteet,ei_sovellu,"Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia.",H-186; luettu koodista 2026-12-26
+H-186,julkaisu,mahdollinen,Tulosteiden ohilaukausten summa ja vienti (merkkijono sisältää laskurin merkkinä) voivat olla väärin. Ei ajettu.,H-186; luettu koodista 2026-12-26
+H-186,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole; luku ja kirjoitus pysyvät saman tietueen sisällä tavallisilla arvoilla.,H-186; luettu koodista 2026-12-26
+H-186,normaalikaytto,mahdollinen,"Tarvitaan viestin osuus, jolla on viisi ammuntaa, ja kirjattuja sakkokierroksia (ikkuna tai rajapinnan penalty_laps).",H-186; luettu koodista 2026-12-26
+H-186,poikkeustilanne,ei_perusteltu,"Laukeaa tavallisessa käytössä, kun ehto (viisi ammuntaa) täyttyy.",H-186; luettu koodista 2026-12-26
+H-186,havaittavuus,mahdollinen,Laskurin nollautuminen näkyy sakkoseurannan suorittamattomina kierroksina; muuten vaikutus näkyy vain vääränä lukuna.,H-186; luettu koodista 2026-12-26
+H-186,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus ennen korjausta: viiden ammunnan osuuksilla kirjaa ammuntasakot ennen sakkokierroksia, äläkä tallenna sakkoja uudelleen kierrosten jälkeen.",H-186; luettu koodista 2026-12-26
+H-186,palautuminen,mahdollinen,Laskurin voi kirjata uudelleen sakkoseurannassa tai rajapinnan penalty_laps-toiminnolla; muuttunut sakko-kenttä korjataan käsin.,H-186; luettu koodista 2026-12-26

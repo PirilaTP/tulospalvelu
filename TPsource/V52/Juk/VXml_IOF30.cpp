@@ -969,13 +969,14 @@ static INT32 IOF30yhtTulos(kilptietue& kilp, int tosuus)
 
 int xmlIOF30ots(tulostusparamtp *tulprm)
    {
-   wchar_t ln[602], level = 0;
+   wchar_t ln[602], level = 0, pvmbuf[16], *pvm;
+   int dn;
    TextFl *outfl;
 
 
    outfl = tulprm->lstf->u.Fl;
 
-	if (wcslen(kilpparam.kilpkoodi) == 0) {
+	if (wcslen(kilpparam.kilpkoodi) == 0 && !tulprm->vainluku) {   // V-TLS-2: the API changes no settings
 		wcscpy(kilpparam.kilpkoodi, L"KOODI");
 		}
 	outfl->WriteLine(L"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n");
@@ -985,19 +986,24 @@ int xmlIOF30ots(tulostusparamtp *tulprm)
 			L"\tcreateTime=\"%s\"\n"
 			L"\tcreator=\"ViestiWin %s\"\n"
 			L"\tstatus=\"%s\"",
-		XMLhae_tagName(TAGResultList, IOF3Tags, nIOF3Tags), ISOdatetime(0, true), Build(), L"Complete");
+		XMLhae_tagName(TAGResultList, IOF3Tags, nIOF3Tags), ISOdatetime(0, true), Build(),
+		tulprm->dociofstatus ? tulprm->dociofstatus : L"Complete");
 	outfl->put_wtag(ln, level++);
 
 	outfl->put_wtag(XMLhae_tagName(TAGEvent, IOF3Tags, nIOF3Tags), level++);
-	outfl->put_wxml_s(XMLhae_tagName(TAGId, IOF3Tags, nIOF3Tags), kilpparam.kilpkoodi, level);
+	outfl->put_wxml_s(XMLhae_tagName(TAGId, IOF3Tags, nIOF3Tags),
+		kilpparam.kilpkoodi[0] ? kilpparam.kilpkoodi : (wchar_t *)L"KOODI", level);
 	outfl->put_wxml_s(XMLhae_tagName(TAGName, IOF3Tags, nIOF3Tags), kilpparam.Name[0] ? kilpparam.Name : kilpailu, level);
 	outfl->put_wtag(XMLhae_tagName(TAGStartTime, IOF3Tags, nIOF3Tags), level++);
-	outfl->put_wxml_s(XMLhae_tagName(TAGDate, IOF3Tags, nIOF3Tags), kilpparam.Date, level);
+	// xs:date needs yyyy-mm-dd; older competitions may still hold dd.mm.yyyy (V-TLS-44)
+	dn = DateNoTarkka(kilpparam.Date);
+	pvm = dn > 0 ? stDateNo(pvmbuf, dn) : kilpparam.Date;
+	outfl->put_wxml_s(XMLhae_tagName(TAGDate, IOF3Tags, nIOF3Tags), pvm, level);
 	{
 	INT32 alku = IOF30kilpailunAlku();
 	if (alku != TMAALI0)
 		{
-		wchar_t *p = ISOtimeLocal(kilpparam.Date, alku), *klo = wcschr(p, L'T');
+		wchar_t *p = ISOtimeLocal(pvm, alku), *klo = wcschr(p, L'T');
 		outfl->put_wxml_s(XMLhae_tagName(TAGTime, IOF3Tags, nIOF3Tags), klo ? klo + 1 : p, level);
 		}
 	}
@@ -1205,7 +1211,7 @@ void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 	   tul_tied->put_wtag(XMLhae_tagName(TAGTeamMemberResult, IOF3Tags, nIOF3Tags), level++);
 
 	   tul_tied->put_wtag(XMLhae_tagName(TAGPerson, IOF3Tags, nIOF3Tags), level++);
-	   if (kilp.ostiet[os].lisno)
+	   if (kilp.ostiet[os].lisno && !tulprm->docnoids)
 		  tul_tied->put_wxml_d(XMLhae_tagName(TAGId, IOF3Tags, nIOF3Tags), kilp.ostiet[os].lisno, level);
 	   tul_tied->put_wtag(XMLhae_tagName(TAGName, IOF3Tags, nIOF3Tags), level++);
 	   tul_tied->put_wxml_s(XMLhae_tagName(TAGFamily, IOF3Tags, nIOF3Tags), kilp.SukuNimi(ln, 40, os), level);
