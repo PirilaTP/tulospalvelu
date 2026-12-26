@@ -74,8 +74,20 @@ function askKey(reason) {
   $('key').focus();
 }
 
-function clockTime(d) {
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+// Clock time of an API time stamp as the competition shows it. The API writes
+// local competition time with its offset (V-API-5), so the digits are taken
+// from the string; converting to the browser's time zone would show another
+// time on a device set to another zone (review of #126).
+function apiClock(iso, withSeconds = true, sep = '.') {
+  const m = /T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(iso || '');
+  if (!m) return '';
+  return m[1] + sep + m[2] + (withSeconds ? sep + (m[3] || '00') : '');
+}
+
+// Clock time of this device, for notes made here (not competition times).
+function deviceClock(d, sep = '.') {
+  const p = (n) => String(n).padStart(2, '0');
+  return p(d.getHours()) + sep + p(d.getMinutes()) + sep + p(d.getSeconds());
 }
 
 function showLink(connected) {
@@ -159,9 +171,7 @@ async function readPublic(path) {
 }
 
 function startClock(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return isNaN(d) ? '' : clockTime(d);
+  return apiClock(iso);
 }
 
 async function lookup(bib, wantLeg) {
@@ -221,7 +231,7 @@ async function send(action, force) {
   busy = true;
   cur.result = { cls: 'info', text: 'Tallennetaan...' };
   render();
-  const entry = { time: clockTime(new Date()), bib, leg, action };
+  const entry = { time: deviceClock(new Date()), bib, leg, action };
   const body = force ? { force: true } : undefined;
   try {
     const d = await api(dnsPath(bib, leg), { method: action === 'dns' ? 'POST' : 'DELETE', body });
@@ -271,7 +281,7 @@ function afterWrite(d, entry) {
 async function undo(r) {
   if (busy) return;
   busy = true;
-  const entry = { time: clockTime(new Date()), bib: r.bib, leg: r.leg, action: 'open' };
+  const entry = { time: deviceClock(new Date()), bib: r.bib, leg: r.leg, action: 'open' };
   try {
     const d = await api(dnsPath(r.bib, r.leg), { method: 'DELETE' });
     afterWrite(d, entry);
@@ -338,7 +348,7 @@ async function sendList() {
   try {
     const d = await api('/api/v1/dns', { method: 'POST', body: { entries } });
     $('list-note').textContent = 'Merkitty ' + d.changed + ', virheitä ' + d.failed + ', yhteensä ' + d.total + '.';
-    const time = clockTime(new Date());
+    const time = deviceClock(new Date());
     $('list-results').replaceChildren(...d.results.map(r => {
       const li = document.createElement('li');
       li.className = r.error ? 'err' : (r.changed ? 'ok' : '');

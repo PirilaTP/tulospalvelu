@@ -67,9 +67,14 @@ function withSub(main, sub) {
   return cell;
 }
 
-function clockTime(iso) {
-  const d = iso ? new Date(iso) : null;
-  return d && !isNaN(d) ? d.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+// Clock time of an API time stamp as the competition shows it. The API writes
+// local competition time with its offset (V-API-5), so the digits are taken
+// from the string; converting to the browser's time zone would show another
+// time on a device set to another zone (review of #126).
+function apiClock(iso, withSeconds = true, sep = '.') {
+  const m = /T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(iso || '');
+  if (!m) return '';
+  return m[1] + sep + m[2] + (withSeconds ? sep + (m[3] || '00') : '');
 }
 
 function personName(r) {
@@ -88,7 +93,7 @@ function freshness(body) {
   if (!body || !body.generated) return;
   const age = body.source && body.source.last_update_age_s;
   const stale = age != null && age > STALE_S;
-  $('freshness').textContent = 'Päivitetty ' + clockTime(body.generated) +
+  $('freshness').textContent = 'Päivitetty ' + apiClock(body.generated) +
     (stale ? ' – tiedot ' + Math.round(age / 60) + ' min vanhoja' : '');
   $('freshness').classList.toggle('stale', stale);
 }
@@ -180,7 +185,7 @@ function renderStandings(s) {
     if (r.rank === 1) tr.className = 'lead';
     if (r.result_age_s != null && r.result_age_s < FRESH_S) tr.classList.add('fresh-row');
     const who = state.relay ? withSub((r.team && r.team.name) || r.club || '', personName(r)) : td(personName(r));
-    const time = s.point.point === 'start' ? clockTime(r.start_time) : (r.time || '');
+    const time = s.point.point === 'start' ? apiClock(r.start_time) : (r.time || '');
     let note = statusText(r);
     if (!note && r.time == null && r.last_passed) note = 'ohitti ' + r.last_passed.point + ' ' + r.last_passed.time +
       (r.last_passed.rank ? ' (' + r.last_passed.rank + '.)' : '');
@@ -324,7 +329,7 @@ function renderPassings(fresh) {
     let note = statusText(x);
     if (x.type === 'correction') note = x.cleared ? 'aika poistettu' : 'korjaus';
     if (x.point === 'finish' && !note) note = 'maali';
-    tr.append(td(clockTime(x.clock_time || x.recorded_at)), td((x.class || '') + (x.leg ? ' / ' + x.leg + '.' : '')),
+    tr.append(td(apiClock(x.clock_time || x.recorded_at)), td((x.class || '') + (x.leg ? ' / ' + x.leg + '.' : '')),
       td(x.bib, 'num'), td(x.name), td(x.club || ''), td(x.time || '', 'num'),
       td(x.rank ? x.rank + '.' : '', 'num'), td(note, x.type === 'correction' ? 'out' : ''));
     return tr;
@@ -397,7 +402,7 @@ function renderCompetitor(c) {
   if (c.team && c.team.name) info.push(c.team.name);
   else if (c.club) info.push(c.club);
   if (c.country) info.push(c.country);
-  if (c.start_time) info.push('lähtö ' + clockTime(c.start_time));
+  if (c.start_time) info.push('lähtö ' + apiClock(c.start_time));
   $('c-info').textContent = info.join(' · ');
   $('c-ids').textContent = idsText(c.ids);
   const st = statusText(c);
@@ -409,7 +414,7 @@ function renderCompetitor(c) {
     const tr = document.createElement('tr');
     tr.append(td(x.point === 'finish' ? 'Maali' : (x.name ? x.name + ' (' + x.point + ')' : x.point)),
       td(x.time || '', 'num'), td(x.rank ? x.rank + '.' : '', 'num'), td(x.behind || '', 'num'),
-      td(clockTime(x.clock_time), 'num'));
+      td(apiClock(x.clock_time), 'num'));
     return tr;
   });
   $('c-table').tBodies[0].replaceChildren(...rows);

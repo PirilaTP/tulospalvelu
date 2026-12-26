@@ -75,8 +75,10 @@ function askKey(reason) {
   $('key').focus();
 }
 
-function clockTime(d) {
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+// Clock time of this device, for notes made here (not competition times).
+function deviceClock(d, sep = '.') {
+  const p = (n) => String(n).padStart(2, '0');
+  return p(d.getHours()) + sep + p(d.getMinutes()) + sep + p(d.getSeconds());
 }
 
 function showLink(connected) {
@@ -242,7 +244,7 @@ async function save(n, misses) {
   rowState.set(n, { cls: 'saving', text: 'Tallennetaan...' });
   render();
   const bib = cur.bib, leg = cur.leg;
-  const entry = { time: clockTime(new Date()), bib, leg: relay ? leg : null, n, from: before, to: misses };
+  const entry = { time: deviceClock(new Date()), bib, leg: relay ? leg : null, n, from: before, to: misses };
   try {
     const d = await api(penaltiesPath(bib, leg) + '/' + n, { method: 'PUT', body: { misses } });
     if (cur && cur.bib === bib && cur.leg === leg) applyData(d);

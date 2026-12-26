@@ -266,7 +266,7 @@ def entry_ops_data():
 def public_detail(bib, rec):
     return {"class": {"id": 1, "name": "H21"}, "bib": bib, "first_name": None, "last_name": None,
             "name": rec["name"], "club": "OK Testi", "status": "Open" if rec["status"] == "-" else "Status",
-            "status_code": rec["status"], "start_time": "2026-11-29T10:%02d:00+02:00" % (bib % 60),
+            "status_code": rec["status"], "start_time": "2026-11-29T10:%02d:00-03:00" % (bib % 60),
             "splits": [], "result": {"time_ms": None, "time": None, "rank": None, "behind_ms": None, "behind": None},
             "running": None}
 
@@ -1097,6 +1097,10 @@ async function relay() {
 ''' + ENTRY_DRIVER_TAIL
 
 
+# A clock in the browser's 12-hour format: the apps must not show one.
+AMPM = re.compile(r'\d\d?[:.]\d\d(?:[:.]\d\d)?\s?[AaPp]\.?[Mm]')
+
+
 def driver_result(dom):
     m = re.search(r'<pre id="out">(.*?)</pre>', dom, re.S)
     try:
@@ -1174,6 +1178,7 @@ def main():
     results = []
 
     def check(name, ok, detail=''):
+        ok = bool(ok)    # a failed re.search is None; sum() needs booleans
         results.append(ok)
         print('%s %s%s' % ('ok  ' if ok else 'FAIL', name, (' - ' + detail) if detail and not ok else ''))
 
@@ -1309,6 +1314,8 @@ def main():
             check('browser: developer guide lists WebSocket messages', 'server to client' in dom and 'subscribe' in dom)
             dom = dump_dom(browser, base + '/app/mobile-status/', prof)
             check('browser: mobile-status shows the competition', 'E2E-kisa Äänekoski' in dom)
+            check('browser: mobile-status shows the server time from the API string',
+                  'server time 12:00:00' in dom and not AMPM.search(dom), str(re.findall(r'server time [^<]*', dom)[:1]))
             check('browser: mobile-status asks for a key on 401',
                   re.search(r'<form id="keyform"[^>]*>', dom) is not None and 'hidden' not in re.search(r'<form id="keyform"[^>]*>', dom).group(0))
             FakeApi.anonymous_status = True
@@ -1449,7 +1456,7 @@ def main():
             r = driver_result(dump_dom(browser, base + '/app/dns/e2e-drive.html?mode=individual', prof))
             check('browser: dns driver finished (individual)', r.get('done') and 'error' not in r, str(r)[:300])
             check('browser: dns shows the competitor read without the entry key',
-                  r.get('name') == 'Kivi Kalle' and 'H21' in r.get('facts', '') and re.search(r'lähtö 10[.:]12', r.get('facts', ''))
+                  r.get('name') == 'Kivi Kalle' and 'H21' in r.get('facts', '') and 'lähtö 10.12.00' in r.get('facts', '') and not AMPM.search(r.get('facts', ''))
                   and 'avoin' in r.get('status', '') and r.get('markShown') and not r.get('reopenShown')
                   and r.get('focusMark'), str(r)[:300])
             check('browser: dns header: competition and link',
@@ -1569,6 +1576,9 @@ def main():
             dom = dump_dom(browser, cis + '#view=competitor&bib=1', prof)
             check('browser: cis competitor splits and result',
                   '1 Aalto Anna' in dom and '2.1 km (31)' in dom and '40:00, 1.' in dom and 'IOF 12345' in dom)
+            check('browser: cis clock times from the API string (start, split)',
+                  'lähtö 10.01.00' in dom and '10.11.00' in dom and not AMPM.search(dom),
+                  str(re.findall(r'lähtö [^<]*', dom)[:1]))
             FakeApi.anonymous_commentator = False
             dom = dump_dom(browser, cis + '#view=passings&control=31', prof)
             form = re.search(r'<form id="keyform"[^>]*>', dom)
@@ -1613,6 +1623,8 @@ def main():
                 if 'päivittyy heti' in dom:
                     break
             cards = re.findall(r'<div class="card[^"]*"><div class="n">(\d+)</div><div class="t">([^<]+)</div>', dom)
+            check('browser: dashboard clock times from the API string', '12.00' in dom and not AMPM.search(dom),
+                  str(re.findall(r'Päivitetty [^<]*', dom)[:1]))
             check('browser: dashboard summary cards',
                   ('3', 'maastossa') in cards and ('1', 'myöhässä') in cards and ('21', 'maalissa') in cards, str(cards))
             check('browser: dashboard class table marks the overdue class',

@@ -55,10 +55,17 @@ const UNCERTAIN = {
   start_unknown: 'lähtöaika puuttuu',
 };
 
-function clockTime(iso) {
-  const d = iso ? new Date(iso) : null;
-  return d && !isNaN(d) ? d.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' }) : '';
+// Clock time of an API time stamp as the competition shows it. The API writes
+// local competition time with its offset (V-API-5), so the digits are taken
+// from the string; converting to the browser's time zone would show another
+// time on a device set to another zone (review of #126).
+function apiClock(iso, withSeconds = true, sep = '.') {
+  const m = /T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(iso || '');
+  if (!m) return '';
+  return m[1] + sep + m[2] + (withSeconds ? sep + (m[3] || '00') : '');
 }
+
+function clockTime(iso) { return apiClock(iso, false); }
 
 function message(text) {
   $('message').textContent = text || '';

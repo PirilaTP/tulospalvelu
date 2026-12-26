@@ -56,9 +56,10 @@ function askKey(reason) {
   $('key').focus();
 }
 
-function clockTime(iso) {
-  const d = iso ? new Date(iso) : null;
-  return d && !isNaN(d) ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+// Clock time of this device, for notes made here (not competition times).
+function deviceClock(d, sep = '.') {
+  const p = (n) => String(n).padStart(2, '0');
+  return p(d.getHours()) + sep + p(d.getMinutes()) + sep + p(d.getSeconds());
 }
 
 function msOf(iso) {
@@ -278,7 +279,7 @@ async function refresh() {
     await Promise.all(workers);
     render();
     message(classes.length ? '' : 'Kilpailussa ei ole sarjoja.');
-    $('freshness').textContent = 'Päivitetty ' + clockTime(new Date().toISOString());
+    $('freshness').textContent = 'Päivitetty ' + deviceClock(new Date());
     $('forget').hidden = !key();
     schedule(POLL_MS);
   } catch (e) {
