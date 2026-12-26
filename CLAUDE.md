@@ -79,6 +79,11 @@ run `TpTest.exe`, or with g++ `make test` in `TPsource/V52` (the same test files
 `TpTest.vcxproj`; `Tests/run.sh` builds only two of them); CI runs
 the latter on Linux.
 
+Integration tests: HkMaali workstations in Docker containers exchanging data over
+UDP, as user stories (`TPsource/V52/Tests/integration/README.md`):
+`python3 -I -m unittest discover -s Tests/integration` in `TPsource/V52` (needs Docker);
+CI runs them in the `integration` job.
+
 ## Architecture documentation and editing rules
 
 Detailed, bilingual (Finnish/English) architecture docs are in `doc/arkkitehtuuri/`;
