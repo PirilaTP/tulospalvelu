@@ -1,6 +1,6 @@
 /**
  * Payload types of the Tulospalvelu live API.
- * See webadmin/MQTT-API.md — these mirror it field for field.
+ * See live-mqtt/MQTT-API.md — these mirror it field for field.
  */
 
 export type CompetitorStatus =

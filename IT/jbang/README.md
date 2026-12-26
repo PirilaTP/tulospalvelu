@@ -21,7 +21,9 @@ Erot/edut:
   (1 493 kilpailijaa, ennen lähtöä). Nimet ja numerot on pseudonymisoitu
   (`Tests/data/hk/README.md`).
 - Webadmin-jar paketoitu: `cd webadmin && mvn package -DskipTests`
-- pirila-comm asennettu paikallisrepoon: `cd pirila-comm && mvn install -DskipTests`
+- MQTT-testiin live-mqtt paketoitu: `cd pirila-station && mvn install && cd ../live-mqtt && mvn package -DskipTests`
+- pirila-comm ja pirila-station asennettu paikallisrepoon: `cd pirila-comm && mvn install -DskipTests`,
+  `cd pirila-station && mvn install`
 - Playwrightin chromium: jbang lataa driverin automaattisesti, mutta
   järjestelmäkirjastot (libnss3, libnspr4, libasound2, libcups2 jne.)
   tarvitaan. JBang varoittaa puuttuvista mutta selain ajetaan silti.
@@ -41,7 +43,7 @@ Erot/edut:
 | `TwoDayAllDone.java` | Kaikki osat valmiina → vaihto viimeiseen osaan. |
 | `FourNodeNikondata.java` | Sama topologia kuin FourNodeWithWebadmin, mutta `Tests/data/hk/kevat2025` (1493 kilpailijaa). Tuotantovolyymin sync-testi. |
 | `DnsApiE2E.java` | Webadminin DNS-REST-API (`/api/v1/...`) päästä päähän oikeaa HkMaalia vasten: ping→connected, 401/404-vahdit, `/dns`→'E' ja `/open`→'-' etenevät serverin KILP.DAT:iin. Käytä Linuxissa (macOS:n C++ UDP-comm ei toimi). |
-| `MqttApiE2E.java` | **Read-only MQTT-rajapinta** (`webadmin/MQTT-API.md`) päästä päähän. Synteettinen Netty-peer syöttää oikeita `VAIN_TULOST`-kehyksiä webadminille → mosquitto → testi. Kattaa: retained-tilannekuva tilatessa, väliaika (`vali=1`) → `passing/{sarja}/1`, maali (`vali=0`) → `passing/{sarja}/finish` + `FINISHED`, tilamuutos (`vali=valuku+1`) → `DNF`, ja että `valuku=0`-KILPPVT **ei** nollaa väliaikoja. Ei HkMaalia ⇒ toimii myös macOS:llä. Vaatii brokerin: `cd mqtt && docker compose up -d` (muualla: `-Dmqtt.host=...`). Skippaa siististi jos brokeria ei ole. |
+| `MqttApiE2E.java` | **Read-only MQTT-rajapinta** (`live-mqtt/MQTT-API.md`) päästä päähän. Synteettinen Netty-peer syöttää oikeita `VAIN_TULOST`-kehyksiä live-mqtt:lle → mosquitto → testi. Kattaa: retained-tilannekuva tilatessa, väliaika (`vali=1`) → `passing/{sarja}/1`, maali (`vali=0`) → `passing/{sarja}/finish` + `FINISHED`, tilamuutos (`vali=valuku+1`) → `DNF`, ja että `valuku=0`-KILPPVT **ei** nollaa väliaikoja. Ei HkMaalia ⇒ toimii myös macOS:llä. Vaatii brokerin: `cd mqtt && docker compose up -d` (muualla: `-Dmqtt.host=...`). Skippaa siististi jos brokeria ei ole. |
 | `DnsPirilaE2E.java` | **Koko pino:** HkMaali (server) + webadmin (J1) + [DNS-sovellus](https://github.com/mstahv/dns) (branch `pirila-sync`, ajetaan `mvn spring-boot:test-run`, Testcontainers-Postgres DinD:ssä). Skripti generoi IOF-XML-lähtölistan (bib=kilpno, ~puolella lähtöaika jo ohi), tarjoilee sen DNS:n staattisena tiedostona, ja Playwrightilla luo kilpailun + konfiguroi pirilä-yhteyden. DNS:n ajastettu reconcile merkitsee ohitetut ei lähteneiksi → webadmin → serverin KILP.DAT:iin 'E'; tulevat jäävät avoimiksi. Lisäksi rekisteröi yhden myöhässä lähteneen DNS-näkymästä korttia klikkaamalla ja varmistaa että tila palautuu avoimeksi ('-') serverille asti. **Vaatii Dockerin** (DinD) ja Linuxin. |
 
 ## Testidatan generointi (manuaalinen testaus)

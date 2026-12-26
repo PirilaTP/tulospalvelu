@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
  * Publishes to an external MQTT broker (mosquitto, HiveMQ, ...) over MQTT 5.
  *
  * <p>Reconnection is left to the client library's exponential backoff. Losing
- * the broker mid-race must never take webadmin's own timing connection down
+ * the broker mid-race must never take live-mqtt's own timing connection down
  * with it, so every failure here is logged and swallowed.
  */
 public class ExternalMqttPublisher implements MqttPublisher {

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        The read-only live results feed over MQTT (MQTT-API.md) as its own
+        process: a workstation of the competition network that publishes what it
+        receives to an MQTT broker, or runs one itself. No web server and no user
+        interface, so it can run where webadmin is not wanted.
+
+            cd pirila-station && mvn install
+            cd live-mqtt && mvn package
+            java -jar target/live-mqtt.jar
+    -->
+    <groupId>in.virit.pirila</groupId>
+    <artifactId>live-mqtt</artifactId>
+    <name>Pirilä live results over MQTT</name>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.1</version>
+        <relativePath/>
+    </parent>
+
+    <properties>
+        <java.version>21</java.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>in.virit.pirila</groupId>
+            <artifactId>pirila-station</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <!-- MQTT client. The *shaded* build relocates its own Netty and RxJava, so
+             it cannot collide with the Netty that pirila-udp/pirila-tcp run the
+             Pirilä protocol on. -->
+        <dependency>
+            <groupId>com.hivemq</groupId>
+            <artifactId>hivemq-mqtt-client-shaded</artifactId>
+            <version>1.4.2</version>
+        </dependency>
+        <!-- Optional in-process broker, so a competition centre laptop doesn't
+             need a second program. Enabled with tulospalvelu.mqtt.embedded=true.
+             Exclusions: reload4j would fight Boot's logback, bugsnag declares a
+             version *range* (non-reproducible builds), and the metrics/pooling
+             stack is only used by features we don't turn on. -->
+        <dependency>
+            <groupId>io.moquette</groupId>
+            <artifactId>moquette-broker</artifactId>
+            <version>0.17</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-reload4j</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.bugsnag</groupId>
+                    <artifactId>bugsnag</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.librato.metrics</groupId>
+                    <artifactId>metrics-librato</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.librato.metrics</groupId>
+                    <artifactId>librato-java</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.zaxxer</groupId>
+                    <artifactId>HikariCP</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>live-mqtt</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

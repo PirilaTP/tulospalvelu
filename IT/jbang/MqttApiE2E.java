@@ -10,11 +10,11 @@
 //DEPS com.fasterxml.jackson.core:jackson-databind:2.23.1
 
 /**
- * End-to-end test of the read-only MQTT live API (webadmin/MQTT-API.md).
+ * End-to-end test of the read-only MQTT live API (live-mqtt/MQTT-API.md).
  *
  * Topology:
  *    synthetic peer (Netty + TulospalveluConnection.passive)
- *        ──UDP──▶ webadmin ──MQTT──▶ mosquitto ──▶ this test
+ *        ──UDP──▶ live-mqtt ──MQTT──▶ mosquitto ──▶ this test
  *
  * No HkMaali: driving the C++ TUI to record split times is fragile, and the
  * synthetic peer emits the exact same VAIN_TULOST frames the C++ side would.
@@ -25,7 +25,7 @@
  *   2. an intermediate time (vali=1) becomes a passing on .../passing/{class}/1
  *   3. a finish (vali=0) becomes a passing on .../passing/{class}/finish
  *   4. a status change (vali=valuku+1, the wchar_t branch) reaches the API as
- *      DNF — the message type webadmin used to drop entirely
+ *      DNF — the message type the feed used to drop entirely
  *   5. a valuku=0 KILPPVT does NOT wipe locally known split times
  *
  * Requires a broker:  cd mqtt && docker compose up -d
@@ -68,13 +68,12 @@ public class MqttApiE2E {
 
     static final int PORT_PEER = 46921;
     static final int PORT_WB = 46922;
-    static final int HTTP_PORT = 48097;
 
     static final String MQTT_HOST = System.getProperty("mqtt.host", "localhost");
     static final int MQTT_PORT = Integer.getInteger("mqtt.port", 1883);
     static final String MQTT_USER = System.getProperty("mqtt.user", "tulospalvelu");
     static final String MQTT_PASS = System.getProperty("mqtt.pass", "tulospalvelu");
-    /** Under tp/ so the shipped ACL grants webadmin write access. */
+    /** Under tp/ so the shipped ACL grants the publisher account write access. */
     static final String PREFIX = "tp/e2e" + System.currentTimeMillis();
 
     static final ObjectMapper JSON = new ObjectMapper();
@@ -112,8 +111,7 @@ public class MqttApiE2E {
         Channel chan = bs.bind(PORT_PEER).sync().channel();
         out.printf("  Synthetic peer listening on UDP %d%n", PORT_PEER);
 
-        Harness.Webadmin wb = new Harness.Webadmin(dirWb, HTTP_PORT, null,
-                "--tulospalvelu.mqtt.enabled=true",
+        Harness.LiveMqtt wb = new Harness.LiveMqtt(dirWb,
                 "--tulospalvelu.mqtt.url=tcp://" + MQTT_HOST + ":" + MQTT_PORT,
                 "--tulospalvelu.mqtt.username=" + MQTT_USER,
                 "--tulospalvelu.mqtt.password=" + MQTT_PASS,
@@ -125,10 +123,10 @@ public class MqttApiE2E {
         boolean okStatus = false, okNoWipe = false;
 
         try {
-            out.println("\n[1] Starting webadmin with the MQTT feed enabled...");
+            out.println("\n[1] Starting live-mqtt...");
             wb.start();
 
-            out.println("\n[2] Waiting for webadmin's ALKUT handshake...");
+            out.println("\n[2] Waiting for live-mqtt's ALKUT handshake...");
             if (!peer.awaitConnected(15, TimeUnit.SECONDS)) {
                 out.println("FAIL: handshake timed out");
                 System.exit(1);
@@ -242,7 +240,7 @@ public class MqttApiE2E {
         out.println("    valuku=0 KILPPVT keeps splits:  " + Harness.tag(noWipe));
         out.println("    finish → passing + state:       " + Harness.tag(finish));
         out.println("    keskhyl → DNF in the API:       " + Harness.tag(status));
-        out.println("    " + (success ? "PASS ✓" : "FAIL — see /tmp/webadmin-" + HTTP_PORT + ".log"));
+        out.println("    " + (success ? "PASS ✓" : "FAIL — see /tmp/live-mqtt-jb_mqtt_WB.log"));
         return success;
     }
 

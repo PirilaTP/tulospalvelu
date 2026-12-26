@@ -78,11 +78,16 @@ Näin saat julkisen osoitteen joka ohjautuu lokaaliin palveluun.
 
 ## Kehittäjille
 
-Vaatii `pirila-comm`-kirjastot asennettuna lokaaliin Maven-repoon. Eli ensin `../pirila-comm` hakemistossa: 
+Vaatii `pirila-comm`- ja `pirila-station`-kirjastot asennettuna lokaaliin Maven-repoon:
 
 ```bash
-mvn install -DskipTests=true
+cd ../pirila-comm && mvn install -DskipTests=true
+cd ../pirila-station && mvn install
 ```
+
+`pirila-station` on työaseman ydin (yhteys tulospalveluun ja oma KILP.DAT), jota myös
+[live-mqtt](../live-mqtt/MQTT-API.md) käyttää. Elävät tulokset MQTT:llä julkaisee live-mqtt
+omana ohjelmanaan; webadmin ei julkaise niitä itse.
 
 Sitten tässä hakemistossa, riippuen mitä haluaa tehdä:
 ```bash

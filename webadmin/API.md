@@ -6,7 +6,7 @@ the [DNS start-line app](https://github.com/mstahv/dns), which marks competitors
 that did not start.
 
 > **Reading** the competition is a separate API: a read-only MQTT live feed of
-> results and intermediate times, documented in [MQTT-API.md](MQTT-API.md).
+> results and intermediate times, documented in [MQTT-API.md](../live-mqtt/MQTT-API.md) and published by the separate program live-mqtt.
 > Use that for announcer tools, scoreboards and broadcast graphics — this REST
 > API is only for changing competitor status.
 

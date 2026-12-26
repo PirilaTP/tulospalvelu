@@ -42,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIf("brokerAvailable")
 class LiveMqttBrokerIT {
 
-    private static final Path SOURCE = Path.of("../kisat/HkMaaliData");
+    private static final Path SOURCE = Path.of("../TPsource/V52/Tests/data/hk/demo");
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String HOST = System.getProperty("mqtt.test.host", "localhost");
     private static final int PORT = Integer.getInteger("mqtt.test.port", 1883);
@@ -81,7 +81,7 @@ class LiveMqttBrokerIT {
         MqttProperties props = new MqttProperties();
         props.setUrl("tcp://" + HOST + ":" + PORT);
         props.setTopicPrefix(prefix);
-        props.setClientId("webadmin-it-" + System.nanoTime());
+        props.setClientId("live-mqtt-it-" + System.nanoTime());
         props.setStateFlushMillis(50);
         // The shipped ACL is what makes the API read-only, so publishing needs
         // the publisher account — matches mqtt/passwords.
@@ -129,10 +129,10 @@ class LiveMqttBrokerIT {
                         new String(p.get().getPayloadAsBytes(), StandardCharsets.UTF_8));
             }
 
-            assertTrue(retained.containsKey(prefix + "/v1/KOODI/meta/event"),
+            assertTrue(retained.containsKey(prefix + "/v1/DEMO/meta/event"),
                     "expected event metadata, got topics: " + retained.keySet());
-            assertTrue(retained.containsKey(prefix + "/v1/KOODI/meta/class/H18"));
-            JsonNode online = JSON.readTree(retained.get(prefix + "/v1/KOODI/meta/online"));
+            assertTrue(retained.containsKey(prefix + "/v1/DEMO/meta/class/H18"));
+            JsonNode online = JSON.readTree(retained.get(prefix + "/v1/DEMO/meta/online"));
             assertTrue(online.get("online").asBoolean());
 
             long competitors = retained.keySet().stream()
@@ -145,8 +145,8 @@ class LiveMqttBrokerIT {
             int recordIndex = tulospalvelu.getCompetitorByKilpno(kilpno).recordIndex;
             live.onSplit(recordIndex, 0, 1, 654_000);
 
-            String passingTopic = prefix + "/v1/KOODI/passing/H18/1";
-            String stateTopic = prefix + "/v1/KOODI/competitor/H18/" + kilpno;
+            String passingTopic = prefix + "/v1/DEMO/passing/H18/1";
+            String stateTopic = prefix + "/v1/DEMO/competitor/H18/" + kilpno;
             boolean sawPassing = false, sawState = false;
             long deadline = System.currentTimeMillis() + 5000;
             while ((!sawPassing || !sawState) && System.currentTimeMillis() < deadline) {
@@ -186,7 +186,7 @@ class LiveMqttBrokerIT {
         try (var publishes = subscriber.publishes(
                 com.hivemq.client.mqtt.MqttGlobalPublishFilter.ALL)) {
             subscriber.subscribeWith()
-                    .topicFilter(prefix + "/v1/KOODI/competitor/H18/" + kilpno)
+                    .topicFilter(prefix + "/v1/DEMO/competitor/H18/" + kilpno)
                     .qos(MqttQos.AT_LEAST_ONCE).send();
             var msg = publishes.receive(3, TimeUnit.SECONDS).orElseThrow();
             JsonNode node = JSON.readTree(

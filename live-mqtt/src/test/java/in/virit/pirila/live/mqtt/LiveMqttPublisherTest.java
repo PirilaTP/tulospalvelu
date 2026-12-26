@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class LiveMqttPublisherTest {
 
-    private static final Path SOURCE = Path.of("../kisat/HkMaaliData");
+    private static final Path SOURCE = Path.of("../TPsource/V52/Tests/data/hk/demo");
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private TulospalveluService tulospalvelu;
@@ -108,29 +108,29 @@ class LiveMqttPublisherTest {
     void publishesMetadataAndFullStateOnStartup() {
         Map<String, String> state = mqtt.retainedState();
 
-        assertTrue(state.containsKey("tp/v1/KOODI/meta/event"));
-        assertTrue(state.containsKey("tp/v1/KOODI/meta/online"));
-        assertTrue(state.containsKey("tp/v1/KOODI/meta/class/H18"));
+        assertTrue(state.containsKey("tp/v1/DEMO/meta/event"));
+        assertTrue(state.containsKey("tp/v1/DEMO/meta/online"));
+        assertTrue(state.containsKey("tp/v1/DEMO/meta/class/H18"));
 
-        JsonNode event = json(state.get("tp/v1/KOODI/meta/event"));
-        assertEquals("KOODI", event.get("eventId").asString());
+        JsonNode event = json(state.get("tp/v1/DEMO/meta/event"));
+        assertEquals("DEMO", event.get("eventId").asString());
         assertEquals("1.0", event.get("apiVersion").asString());
         assertEquals("2026-08-15", event.get("eventDate").asString());
 
         // Every competitor gets a retained state topic under their class.
         long competitorTopics = state.keySet().stream()
-                .filter(t -> t.startsWith("tp/v1/KOODI/competitor/")).count();
+                .filter(t -> t.startsWith("tp/v1/DEMO/competitor/")).count();
         assertEquals(live.snapshot().size(), competitorTopics);
         assertTrue(competitorTopics > 0);
     }
 
     @Test
     void connectsWithALastWillThatClearsTheOnlineFlag() {
-        assertEquals("tp/v1/KOODI/meta/online", mqtt.willTopic);
+        assertEquals("tp/v1/DEMO/meta/online", mqtt.willTopic);
         JsonNode will = json(mqtt.willPayload);
         assertFalse(will.get("online").asBoolean());
 
-        JsonNode live = json(mqtt.retainedState().get("tp/v1/KOODI/meta/online"));
+        JsonNode live = json(mqtt.retainedState().get("tp/v1/DEMO/meta/online"));
         assertTrue(live.get("online").asBoolean());
         assertFalse(live.get("connectedToTimingSystem").asBoolean(),
                 "no laskenta.cfg in this fixture, so there is no timing connection");
@@ -141,7 +141,7 @@ class LiveMqttPublisherTest {
         int kilpno = live.snapshot().stream()
                 .filter(c -> c.classId().equals("H18")).findFirst().orElseThrow().kilpno();
         int recordIndex = tulospalvelu.getCompetitorByKilpno(kilpno).recordIndex;
-        String topic = "tp/v1/KOODI/competitor/H18/" + kilpno;
+        String topic = "tp/v1/DEMO/competitor/H18/" + kilpno;
         mqtt.clear();
 
         live.onSplit(recordIndex, 0, 2, 900_000);
@@ -168,7 +168,7 @@ class LiveMqttPublisherTest {
         settle();
 
         var passing = mqtt.nonRetained().stream()
-                .filter(m -> m.topic().equals("tp/v1/KOODI/passing/H18/3"))
+                .filter(m -> m.topic().equals("tp/v1/DEMO/passing/H18/3"))
                 .findFirst().orElseThrow();
         JsonNode node = json(passing.payload());
         assertEquals(kilpno, node.get("kilpno").asInt());
@@ -192,10 +192,10 @@ class LiveMqttPublisherTest {
         live.onFinish(recordIndex, 0, 3_000_000);
         settle();
 
-        String topic = "tp/v1/KOODI/passing/" + open.classId() + "/finish";
+        String topic = "tp/v1/DEMO/passing/" + open.classId() + "/finish";
         assertTrue(mqtt.lastOn(topic).isPresent(), "expected a passing on " + topic);
         JsonNode state = json(mqtt.retainedState()
-                .get("tp/v1/KOODI/competitor/" + open.classId() + "/" + open.kilpno()));
+                .get("tp/v1/DEMO/competitor/" + open.classId() + "/" + open.kilpno()));
         assertEquals("FINISHED", state.get("status").asString());
         assertEquals(3_000_000, state.get("totalTimeMs").asInt());
     }
@@ -230,13 +230,13 @@ class LiveMqttPublisherTest {
         settle();
 
         JsonNode chaserState = json(mqtt.retainedState()
-                .get("tp/v1/KOODI/competitor/H18/" + chaser));
+                .get("tp/v1/DEMO/competitor/H18/" + chaser));
         JsonNode chaserSplit = chaserState.get("splits").valueStream()
                 .filter(s -> s.get("order").asInt() == 1).findFirst().orElseThrow();
         assertEquals(1, chaserSplit.get("position").asInt(),
                 "the chaser must be republished as the new leader");
         JsonNode leaderState = json(mqtt.retainedState()
-                .get("tp/v1/KOODI/competitor/H18/" + leader));
+                .get("tp/v1/DEMO/competitor/H18/" + leader));
         assertEquals("DNF", leaderState.get("status").asString());
     }
 }

@@ -16,7 +16,7 @@ package in.virit.pirila.live;
  * @param position       placement at this point, null when unranked
  * @param behindLeaderMs gap to the fastest time at this point, null when unranked
  * @param leaderKilpno   who currently holds the fastest time at this point, null if none
- * @param receivedAt     epoch milliseconds when webadmin processed the message
+ * @param receivedAt     epoch milliseconds when live-mqtt processed the message
  * @param seq            monotonically increasing event counter
  */
 public record LivePassing(

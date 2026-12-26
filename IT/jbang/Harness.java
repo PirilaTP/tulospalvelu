@@ -269,6 +269,45 @@ public class Harness {
         }
     }
 
+    // --- live-mqtt (the MQTT live results feed as its own process) ---
+
+    public static final Path LIVE_MQTT_JAR = PROJECT_ROOT.resolve("live-mqtt/target/live-mqtt.jar");
+
+    /** live-mqtt as a workstation with its own data directory; log in /tmp/live-mqtt-NAME.log. */
+    public static class LiveMqtt implements AutoCloseable {
+        private final Path dataDir;
+        private final List<String> extraArgs;
+        private Process proc;
+
+        public LiveMqtt(Path dataDir, String... extraArgs) {
+            this.dataDir = dataDir;
+            this.extraArgs = List.of(extraArgs);
+        }
+
+        public void start() throws IOException {
+            if (!Files.exists(LIVE_MQTT_JAR)) {
+                throw new IOException(LIVE_MQTT_JAR + " not found — run 'mvn package' in live-mqtt first");
+            }
+            List<String> cmd = new ArrayList<>(List.of("java", "-jar", LIVE_MQTT_JAR.toString(),
+                    "--tulospalvelu.data-dir=" + dataDir));
+            cmd.addAll(extraArgs);
+            proc = new ProcessBuilder(cmd)
+                    .directory(dataDir.toFile())
+                    .redirectErrorStream(true)
+                    .redirectOutput(new File("/tmp/live-mqtt-" + dataDir.getFileName() + ".log"))
+                    .start();
+        }
+
+        @Override
+        public void close() {
+            if (proc != null) {
+                proc.destroy();
+                try { proc.waitFor(10, TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+                if (proc.isAlive()) proc.destroyForcibly();
+            }
+        }
+    }
+
     // --- Webadmin (Spring Boot jar + Playwright UI) ---
 
     public static class Webadmin implements AutoCloseable {

@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Settings for the read-only MQTT live feed.
  *
  * <p>Disabled by default, matching how the write REST API stays off until an
- * api key is configured: starting webadmin should not begin talking to a broker
+ * api key is configured: starting live-mqtt should not begin talking to a broker
  * nobody asked for.
  */
 @ConfigurationProperties(prefix = "tulospalvelu.mqtt")
@@ -16,7 +16,7 @@ public class MqttProperties {
     private boolean enabled = false;
 
     /**
-     * Run the broker inside webadmin instead of connecting to an external one,
+     * Run the broker inside live-mqtt instead of connecting to an external one,
      * so a competition centre laptop needs only the one process.
      */
     private boolean embedded = false;
@@ -25,7 +25,7 @@ public class MqttProperties {
     private String url = "tcp://localhost:1883";
 
     /**
-     * External mode: the account webadmin publishes with.
+     * External mode: the account live-mqtt publishes with.
      * Embedded mode: the account consumers may log in with — same credential,
      * one side of the connection each. Blank means no account.
      */
@@ -54,8 +54,8 @@ public class MqttProperties {
     /** Whether consumers may connect to the embedded broker without credentials. */
     private boolean allowAnonymous = true;
 
-    /** MQTT client identifier of this webadmin instance. */
-    private String clientId = "tulospalvelu-webadmin";
+    /** MQTT client identifier of this live-mqtt instance. */
+    private String clientId = "tulospalvelu-live-mqtt";
 
     /** First level of the topic tree. */
     private String topicPrefix = "tp";

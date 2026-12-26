@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 import java.util.Properties;
 
 /**
- * Runs the broker inside webadmin, so an event needs one process instead of two.
+ * Runs the broker inside live-mqtt, so an event needs one process instead of two.
  *
  * <p>Messages are injected with {@link Server#internalPublish}, below the
  * network layer — there is no client connection to ourselves, and consequently
@@ -28,10 +28,10 @@ import java.util.Properties;
  *       external broker when consumers are out of your control.</li>
  *   <li><b>No last will.</b> There is no connection to lose, so the online flag
  *       is only cleared on orderly shutdown. In practice this loses nothing:
- *       the broker dies <em>with</em> webadmin, so a crash drops every
+ *       the broker dies <em>with</em> live-mqtt, so a crash drops every
  *       subscriber's connection outright — a louder signal than a will message.</li>
  *   <li><b>Retained state is in memory.</b> Persistence is off, so restarting
- *       webadmin starts the broker empty. Also fine: the model is rebuilt from
+ *       live-mqtt starts the broker empty. Also fine: the model is rebuilt from
  *       KILP.DAT and republished during the same startup.</li>
  * </ul>
  */
@@ -39,7 +39,7 @@ public class EmbeddedMqttPublisher implements MqttPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(EmbeddedMqttPublisher.class);
     /** Client id attributed to our own injected messages. */
-    private static final String INTERNAL_CLIENT_ID = "tulospalvelu-webadmin";
+    private static final String INTERNAL_CLIENT_ID = "tulospalvelu-live-mqtt";
 
     private final MqttProperties props;
     private final Server broker = new Server();

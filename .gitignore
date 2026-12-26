@@ -42,3 +42,6 @@ announcer/*.tsbuildinfo
 IT/jbang/webadmin.log*
 webadmin/src/main/bundles
 webadmin/src/main/frontend/index.html
+pirila-station/target
+live-mqtt/target
+live-mqtt/live-mqtt.log*

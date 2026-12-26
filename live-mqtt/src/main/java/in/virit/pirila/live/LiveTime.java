@@ -20,7 +20,7 @@ import java.time.ZoneId;
  *
  * <p>Turning a wall-clock value into an epoch timestamp needs the competition
  * date, which <b>KilpSrj.xml does not contain</b> — it only carries a year and
- * the file's creation time. The date therefore defaults to the day webadmin is
+ * the file's creation time. The date therefore defaults to the day live-mqtt is
  * running on (correct during a live competition) and can be pinned with
  * {@code tulospalvelu.live.event-date}.
  */

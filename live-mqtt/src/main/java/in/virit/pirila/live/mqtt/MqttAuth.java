@@ -14,7 +14,7 @@ import java.security.MessageDigest;
  * broker: the live feed is read-only <em>by contract</em>, and this is what
  * enforces it.
  *
- * <p>No connected client may publish anything, ever. webadmin's own messages
+ * <p>No connected client may publish anything, ever. live-mqtt's own messages
  * don't go through here — {@code Server.internalPublish} injects them below the
  * network layer — so denying every client write costs us nothing and closes the
  * hole completely.

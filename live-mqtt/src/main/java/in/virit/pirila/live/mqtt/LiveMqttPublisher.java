@@ -214,7 +214,7 @@ public class LiveMqttPublisher implements LiveUpdateListener {
     }
 
     /**
-     * @param online                  whether webadmin itself is publishing; false
+     * @param online                  whether live-mqtt itself is publishing; false
      *                                arrives via the last will when it dies
      * @param connectedToTimingSystem whether the Pirilä link is up — lets a client
      *                                tell "feed is stale" from "nothing happening"

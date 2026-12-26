@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The embedded broker, end to end and in-process: start webadmin's own broker,
+ * The embedded broker, end to end and in-process: start live-mqtt's own broker,
  * connect a real MQTT client to it over TCP, and check the same guarantees the
  * external setup gives.
  *
@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class EmbeddedBrokerIT {
 
-    private static final Path SOURCE = Path.of("../kisat/HkMaaliData");
+    private static final Path SOURCE = Path.of("../TPsource/V52/Tests/data/hk/demo");
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private TulospalveluService tulospalvelu;
@@ -122,10 +122,10 @@ class EmbeddedBrokerIT {
                 msg = publishes.receive(2, TimeUnit.SECONDS);
             }
 
-            assertTrue(retained.containsKey(prefix + "/v1/KOODI/meta/event"),
+            assertTrue(retained.containsKey(prefix + "/v1/DEMO/meta/event"),
                     "expected event metadata, got: " + retained.keySet());
-            JsonNode event = JSON.readTree(retained.get(prefix + "/v1/KOODI/meta/event"));
-            assertEquals("KOODI", event.get("eventId").asString());
+            JsonNode event = JSON.readTree(retained.get(prefix + "/v1/DEMO/meta/event"));
+            assertEquals("DEMO", event.get("eventId").asString());
 
             long competitors = retained.keySet().stream()
                     .filter(t -> t.contains("/competitor/")).count();
@@ -153,10 +153,10 @@ class EmbeddedBrokerIT {
                 String topic = msg.get().getTopic().toString();
                 JsonNode node = JSON.readTree(
                         new String(msg.get().getPayloadAsBytes(), StandardCharsets.UTF_8));
-                if (topic.equals(prefix + "/v1/KOODI/passing/H18/1")) {
+                if (topic.equals(prefix + "/v1/DEMO/passing/H18/1")) {
                     assertEquals(654_000, node.get("timeMs").asInt());
                     sawPassing = true;
-                } else if (topic.equals(prefix + "/v1/KOODI/competitor/H18/" + kilpno)) {
+                } else if (topic.equals(prefix + "/v1/DEMO/competitor/H18/" + kilpno)) {
                     assertTrue(node.get("splits").valueStream()
                             .anyMatch(s -> s.get("order").asInt() == 1));
                     sawState = true;
@@ -177,7 +177,7 @@ class EmbeddedBrokerIT {
         subscriber = connect();
         try (var publishes = subscriber.publishes(MqttGlobalPublishFilter.ALL)) {
             subscriber.subscribeWith()
-                    .topicFilter(prefix + "/v1/KOODI/competitor/H18/" + kilpno)
+                    .topicFilter(prefix + "/v1/DEMO/competitor/H18/" + kilpno)
                     .qos(MqttQos.AT_LEAST_ONCE).send();
             var msg = publishes.receive(3, TimeUnit.SECONDS).orElseThrow();
             JsonNode node = JSON.readTree(
@@ -197,7 +197,7 @@ class EmbeddedBrokerIT {
         // reply, so a QoS 1 send from a blocking client would wait for a PUBACK
         // that never comes. Assert on the outcome that actually matters instead
         // — nothing was stored.
-        String forged = prefix + "/v1/KOODI/competitor/H18/999";
+        String forged = prefix + "/v1/DEMO/competitor/H18/999";
         Mqtt3BlockingClient attacker = connect();
         attacker.publishWith()
                 .topic(forged)

@@ -4,12 +4,15 @@ A **read-only** feed of a running competition, meant for building announcer
 tools, TV/stream graphics, scoreboards and anything else that needs to know
 what is happening on the course right now.
 
-The model is webadmin's own, not the Pirilä wire format: epoch-millisecond
+The feed is published by **live-mqtt**, a program of its own: a workstation of
+the competition network (like webadmin, which it shares its network code with)
+that needs no user interface or web server. The model is live-mqtt's own, not
+the Pirilä wire format: epoch-millisecond
 timestamps, string class ids, splits as a list. You do not need to know
 anything about KILP.DAT or the UDP protocol to consume it.
 
 > Writing to the competition is a separate, deliberately narrow REST API — see
-> [API.md](API.md). Nothing you publish over MQTT will ever change the race.
+> [webadmin's API.md](../webadmin/API.md). Nothing you publish over MQTT will ever change the race.
 
 **Scope.** Results and intermediate timing points ("väliaikapisteet"). Raw Emit
 punches and Emit-derived leg times are out of scope.
@@ -32,11 +35,14 @@ punches and Emit-derived leg times are out of scope.
 # 1. A broker with both a TCP and a WebSocket listener
 cd mqtt && docker compose up -d
 
-# 2. webadmin, publishing to it
-java -jar webadmin.jar --tulospalvelu.mqtt.enabled=true \
-                       --tulospalvelu.mqtt.url=tcp://localhost:1883 \
-                       --tulospalvelu.mqtt.username=tulospalvelu \
-                       --tulospalvelu.mqtt.password=tulospalvelu
+# 2. live-mqtt, publishing to it. The data directory is that of a workstation:
+#    KILP.DAT, KilpSrj.xml and a laskenta.cfg with the connection to the result
+#    service (Kone=..., yhteys1=udp:...), as for webadmin.
+cd pirila-station && mvn install && cd ../live-mqtt && mvn package
+java -jar target/live-mqtt.jar --tulospalvelu.data-dir=/path/to/data \
+                               --tulospalvelu.mqtt.url=tcp://localhost:1883 \
+                               --tulospalvelu.mqtt.username=tulospalvelu \
+                               --tulospalvelu.mqtt.password=tulospalvelu
 
 # 3. Watch everything — consumers need no credentials
 mosquitto_sub -h localhost -t 'tp/#' -v
@@ -45,7 +51,7 @@ mosquitto_sub -h localhost -t 'tp/#' -v
 The development credentials above are the ones in `mqtt/passwords`. **Change
 them for a real event** — see the comment in `mqtt/mosquitto.conf`.
 
-Or skip step 1 entirely and let webadmin be the broker — see
+Or skip step 1 entirely and let live-mqtt be the broker — see
 [Broker: external or embedded](#broker-external-or-embedded).
 
 ## Broker: external or embedded
@@ -53,12 +59,12 @@ Or skip step 1 entirely and let webadmin be the broker — see
 The feed is identical either way — same topics, same payloads, same guarantees.
 Pick on operations, not on features:
 
-| | External (mosquitto) | Embedded in webadmin |
+| | External (mosquitto) | Embedded in live-mqtt |
 |---|---|---|
 | Processes to run at an event | two | **one** |
 | MQTT protocol versions | 5 and 3.1.1 | **3.1.1 only** |
-| Retained state across a webadmin restart | survives | lost, then republished |
-| `meta/online: false` when webadmin crashes | via last will | connection simply drops |
+| Retained state across a live-mqtt restart | survives | lost, then republished |
+| `meta/online: false` when live-mqtt crashes | via last will | connection simply drops |
 | Read-only enforcement | `mqtt/acl` | built in, no client may publish |
 
 **Use the external broker unless you have a reason not to.** The embedded one
@@ -80,8 +86,8 @@ from a misbehaving client waits for a PUBACK that never arrives.
 ### Running embedded
 
 ```bash
-java -jar webadmin.jar --tulospalvelu.mqtt.enabled=true \
-                       --tulospalvelu.mqtt.embedded=true
+java -jar live-mqtt.jar --tulospalvelu.data-dir=/path/to/data \
+                        --tulospalvelu.mqtt.embedded=true
 ```
 
 That is the whole setup: MQTT on 1883, WebSockets on 8083, consumers may
@@ -90,11 +96,13 @@ with a `username`/`password` to require credentials from consumers.
 
 ## Enabling the feed
 
-Off by default: webadmin does not connect to, or start, a broker unless asked.
+On by default in live-mqtt (its `application.properties`); without `embedded`
+it connects to the broker at `tulospalvelu.mqtt.url`.
 
 | Property | Default | Meaning |
 |---|---|---|
-| `tulospalvelu.mqtt.enabled` | `false` | Master switch |
+| `tulospalvelu.mqtt.enabled` | `true` | Master switch |
+| `tulospalvelu.data-dir` | `.` | Data directory of this workstation |
 | `tulospalvelu.mqtt.embedded` | `false` | Run the broker in-process instead of connecting out |
 | `tulospalvelu.mqtt.topic-prefix` | `tp` | First topic level |
 | `tulospalvelu.mqtt.state-flush-millis` | `200` | Coalescing window for state updates |
@@ -106,8 +114,8 @@ External broker only:
 | Property | Default | Meaning |
 |---|---|---|
 | `tulospalvelu.mqtt.url` | `tcp://localhost:1883` | Broker, `tcp://` or `ssl://` |
-| `tulospalvelu.mqtt.username` / `.password` | empty | The account webadmin publishes with |
-| `tulospalvelu.mqtt.client-id` | `tulospalvelu-webadmin` | MQTT client identifier |
+| `tulospalvelu.mqtt.username` / `.password` | empty | The account live-mqtt publishes with |
+| `tulospalvelu.mqtt.client-id` | `tulospalvelu-live-mqtt` | MQTT client identifier |
 
 Embedded broker only:
 
@@ -126,12 +134,12 @@ As usual with Spring Boot these work as `application.properties` entries,
 ### Access control
 
 With the **embedded** broker this is built in: no connected client may publish
-anywhere, ever. webadmin's own messages bypass the network layer entirely, so
+anywhere, ever. live-mqtt's own messages bypass the network layer entirely, so
 there is no publishing account to protect.
 
 With an **external** broker, the API is read-only *by contract* and `mqtt/acl`
 is what enforces it: only the
-account webadmin publishes with may write under `tp/#`; everyone else gets read
+account live-mqtt publishes with may write under `tp/#`; everyone else gets read
 access only. Consumers may connect anonymously by default, which is what you
 want on an event LAN. For an internet-facing broker, set
 `allow_anonymous false` in `mqtt/mosquitto.conf` and give each consumer an
@@ -225,7 +233,7 @@ version — ignore what you don't recognise.
 }
 ```
 
-`stage` is the 1-based competition day this feed covers. webadmin is
+`stage` is the 1-based competition day this feed covers. live-mqtt is
 single-stage for now and always reports `1`.
 
 ### Online
@@ -234,9 +242,9 @@ single-stage for now and always reports `1`.
 { "online": true, "connectedToTimingSystem": true, "since": 1786000000000 }
 ```
 
-`online` is whether webadmin is publishing at all — it flips to `false` via the
+`online` is whether live-mqtt is publishing at all — it flips to `false` via the
 MQTT last will if the process dies, so a stale feed is detectable.
-`connectedToTimingSystem` is whether webadmin's link to the Pirilä server is
+`connectedToTimingSystem` is whether live-mqtt's link to the Pirilä server is
 up. The two together let a client distinguish "the race is quiet" from "we
 stopped hearing about it".
 
@@ -353,7 +361,7 @@ Two distinct kinds, and mixing them up is the classic mistake:
 
 ⚠️ **The competition date is an assumption.** `KilpSrj.xml` records a year and
 the file's creation time, but not the date the race is run. Wall-clock
-timestamps are therefore anchored to the day webadmin is running on — correct
+timestamps are therefore anchored to the day live-mqtt is running on — correct
 during a live competition, wrong when replaying an old dataset. Pin it with
 `tulospalvelu.live.event-date=2026-08-15` (and `tulospalvelu.live.timezone`)
 when it matters. The date actually used is published in `meta/event`, so a
@@ -372,10 +380,10 @@ If you only ever need elapsed times and relative gaps, none of this affects you.
   re-ranks everyone slower in the class, and this collapses that burst into one
   message per competitor. A state whose payload didn't actually change is not
   republished at all.
-- When webadmin reconnects to the broker it **republishes the entire state**,
+- When live-mqtt reconnects to the broker it **republishes the entire state**,
   because the broker may have restarted and lost its retained set. Your client
   needs no special handling — the messages simply arrive again.
-- If webadmin dies, the broker publishes its last will and `meta/online` flips
+- If live-mqtt dies, the broker publishes its last will and `meta/online` flips
   to `{"online": false}`. With the embedded broker there is no will, because
   the broker dies too — your connection drops instead, which is at least as
   clear a signal.
@@ -428,8 +436,9 @@ client.on('message', (topic, payload) => {
 ```
 
 A complete worked example — live control feed, results per class and a
-head-to-head split comparison — is in [`announcer/`](../announcer/), served by
-webadmin itself at `/announcer/`.
+head-to-head split comparison — is in [`announcer/`](../announcer/), a static
+browser app that any web server can serve (the demo container serves it at
+`/announcer/`).
 
 ### Java (HiveMQ client)
 

@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class LiveResultsServiceTest {
 
     /** The demo dataset: 20 competitors, 2 stages, valuku=10. */
-    private static final Path SOURCE = Path.of("../kisat/HkMaaliData");
+    private static final Path SOURCE = Path.of("../TPsource/V52/Tests/data/hk/demo");
 
     private TulospalveluService tulospalvelu;
     private LiveResultsService live;
@@ -96,7 +96,7 @@ class LiveResultsServiceTest {
     @Test
     void eventAndClassMetadata() {
         LiveEventInfo info = live.getEventInfo();
-        assertEquals("KOODI", info.eventId());
+        assertEquals("DEMO", info.eventId());
         assertEquals("Orienteering", info.discipline());
         assertEquals("2026-08-15", info.eventDate());
         assertEquals("Europe/Helsinki", info.timezone());

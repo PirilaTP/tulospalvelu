@@ -60,62 +60,16 @@
             <version>8.5.0.6</version>
         </dependency>
 
+        <!-- The workstation: connection to the result service and the local
+             KILP.DAT (../pirila-station, on top of ../pirila-comm). -->
         <dependency>
-            <groupId>fi.pirila</groupId>
-            <artifactId>pirila-udp</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <groupId>in.virit.pirila</groupId>
+            <artifactId>pirila-station</artifactId>
+            <version>1.0-SNAPSHOT</version>
         </dependency>
-        <dependency>
-            <groupId>fi.pirila</groupId>
-            <artifactId>pirila-tcp</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
-        </dependency>
-
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
-        </dependency>
-
-        <!-- MQTT client for the read-only live results API. The *shaded* build
-             relocates its own Netty and RxJava, so it cannot collide with the
-             Netty that pirila-udp/pirila-tcp run the Pirilä protocol on. -->
-        <dependency>
-            <groupId>com.hivemq</groupId>
-            <artifactId>hivemq-mqtt-client-shaded</artifactId>
-            <version>1.4.2</version>
-        </dependency>
-
-        <!-- Optional in-process broker, so a competition centre laptop doesn't
-             need a second process. Enabled with tulospalvelu.mqtt.embedded=true.
-             Exclusions: reload4j would fight Boot's logback, bugsnag declares a
-             version *range* (non-reproducible builds), and the metrics/pooling
-             stack is only used by features we don't turn on. -->
-        <dependency>
-            <groupId>io.moquette</groupId>
-            <artifactId>moquette-broker</artifactId>
-            <version>0.17</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.slf4j</groupId>
-                    <artifactId>slf4j-reload4j</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>com.bugsnag</groupId>
-                    <artifactId>bugsnag</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>com.librato.metrics</groupId>
-                    <artifactId>metrics-librato</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>com.librato.metrics</groupId>
-                    <artifactId>librato-java</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>com.zaxxer</groupId>
-                    <artifactId>HikariCP</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <dependency>
@@ -167,73 +121,5 @@
         </plugins>
     </build>
 
-    <profiles>
-        <!--
-            Bundles the announcer example SPA (../announcer) into the jar, served
-            at /announcer/. Opt-in because it needs a node toolchain, which the
-            normal Java build does not.
-
-                mvn package -Pannouncer
-
-            META-INF/resources rather than static/: the Vaadin servlet is mapped
-            to /* and serves reliably from there.
-        -->
-        <profile>
-            <id>announcer</id>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>exec-maven-plugin</artifactId>
-                        <version>3.5.0</version>
-                        <executions>
-                            <execution>
-                                <id>announcer-npm-install</id>
-                                <phase>generate-resources</phase>
-                                <goals><goal>exec</goal></goals>
-                                <configuration>
-                                    <executable>npm</executable>
-                                    <workingDirectory>${project.basedir}/../announcer</workingDirectory>
-                                    <arguments><argument>install</argument></arguments>
-                                </configuration>
-                            </execution>
-                            <execution>
-                                <id>announcer-npm-build</id>
-                                <phase>generate-resources</phase>
-                                <goals><goal>exec</goal></goals>
-                                <configuration>
-                                    <executable>npm</executable>
-                                    <workingDirectory>${project.basedir}/../announcer</workingDirectory>
-                                    <arguments>
-                                        <argument>run</argument>
-                                        <argument>build</argument>
-                                    </arguments>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-resources-plugin</artifactId>
-                        <executions>
-                            <execution>
-                                <id>copy-announcer</id>
-                                <phase>process-resources</phase>
-                                <goals><goal>copy-resources</goal></goals>
-                                <configuration>
-                                    <outputDirectory>${project.build.outputDirectory}/META-INF/resources/announcer</outputDirectory>
-                                    <resources>
-                                        <resource>
-                                            <directory>${project.basedir}/../announcer/dist</directory>
-                                        </resource>
-                                    </resources>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-    </profiles>
 
 </project>

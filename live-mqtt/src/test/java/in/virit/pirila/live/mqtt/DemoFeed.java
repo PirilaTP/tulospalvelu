@@ -16,18 +16,18 @@ import java.util.Random;
  *
  * <pre>
  *   cd mqtt &amp;&amp; docker compose up -d
- *   cd webadmin &amp;&amp; mvn -o test-compile exec:java \
+ *   cd live-mqtt &amp;&amp; mvn -o test-compile exec:java \
  *       -Dexec.classpathScope=test \
  *       -Dexec.mainClass=in.virit.pirila.live.mqtt.DemoFeed
  * </pre>
  *
  * Arguments: {@code [brokerHost] [brokerPort]}, default localhost:1883, or
- * {@code embedded} to run webadmin's own in-process broker instead (1883 plain,
+ * {@code embedded} to run live-mqtt's own in-process broker instead (1883 plain,
  * 8083 WebSocket) — no external broker needed at all.
  */
 public final class DemoFeed {
 
-    private static final Path SOURCE = Path.of("../kisat/HkMaaliData");
+    private static final Path SOURCE = Path.of("../TPsource/V52/Tests/data/hk/demo");
     private static final long TICK_MS = 2500;
 
     public static void main(String[] args) throws Exception {
