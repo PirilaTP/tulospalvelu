@@ -1,0 +1,117 @@
+# Caddy configuration of the tulospalvelu REST API proxy package
+# (requirements doc/rest-api-vaatimukset.md 9.6, V-PRX-8, V-PRX-19..26).
+#
+# Paths served:
+#   /api/*        HkKisaWin / ViestiWin REST API (and WebSocket later)
+#   /portal/      list of the installed web applications (template)
+#   /developer/   API guide for application developers
+#   /app/<name>/  web applications, one directory each (V-PRX-21)
+#   /             redirects to /portal/
+#
+# Network layout (K30, V-SEC-6):
+#   - HkKisaWin / ViestiWin runs on the API machine in the timing network
+#     and listens on 127.0.0.1:8080 only (restapi.xml: bind_address).
+#   - Caddy runs on the same machine and is the only service visible to
+#     the user network. Users have no access to the timing network: the
+#     program's own data transfer ports (laskenta.cfg yhteys<n>, UDP/TCP)
+#     must not be reachable from the user network. Check this with the
+#     firewall before the competition.
+#
+# Before use: replace USER_NETWORK_ADDRESS with the API machine's address
+# in the user network (or a host name with TLS), and start Caddy in this
+# directory (caddy run --config Caddyfile), or set the environment variable
+# TULOSPALVELU_PROXY_ROOT to it. See README.md. Tested Caddy version: 2.11.9.
+
+{
+	# No automatic HTTPS for a plain address in a closed network; use a
+	# host name and remove this line to get certificates (V-PRX-5).
+	auto_https off
+}
+
+http://USER_NETWORK_ADDRESS:80 {
+	# Listen only on the user network interface, not on the timing network.
+	bind USER_NETWORK_ADDRESS
+
+	# The files of this package (portal/, developer/, app/).
+	root * {$TULOSPALVELU_PROXY_ROOT:.}
+
+	log {
+		output file caddy-access.log
+		format filter {
+			wrap json
+			# The API key never ends up in the access log (V-PRX-12).
+			fields {
+				request>headers>Authorization delete
+				request>headers>X-Api-Key delete
+				request>uri query {
+					replace key ***
+				}
+			}
+		}
+	}
+
+	redir / /portal/
+	redir /portal /portal/
+	redir /developer /developer/
+
+	# Forwarded (RFC 7239) is handled like X-Forwarded-For: Caddy appends
+	# its own hop, for=<client address>, to the header the client sent.
+	# The application takes the right-most address that is not in
+	# server.trusted_proxies, so addresses a client writes into the header
+	# are never used (V-SEC-5). IPv6 addresses are quoted and bracketed.
+	map {client_ip} {tp_forwarded_for} {
+		~^(.*:.*)$ "\"[${1}]\""
+		default {client_ip}
+	}
+	map {http.request.header.Forwarded} {tp_forwarded_prev} {
+		~^(.+)$ "${1}, "
+		default ""
+	}
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8080 {
+			header_up Forwarded "{tp_forwarded_prev}for={tp_forwarded_for}"
+			# Health check of the application (V-VER-7, V-PRX-7 d).
+			health_uri /api/health
+			health_interval 10s
+			# WebSocket upgrades are passed on automatically; keep idle
+			# connections longer than websocket.ping_interval_s (V-PRX-7 a).
+			transport http {
+				read_timeout 120s
+			}
+			# The application trusts X-Forwarded-* only from 127.0.0.1
+			# (server.trusted_proxies, V-SEC-5).
+		}
+	}
+
+	handle /api {
+		reverse_proxy 127.0.0.1:8080 {
+			header_up Forwarded "{tp_forwarded_prev}for={tp_forwarded_for}"
+		}
+	}
+
+	# Portal: built from /app/*/app.json on every request (V-PRX-20). Only
+	# this directory is a template; application files are served as is.
+	handle /portal/* {
+		templates
+		header Cache-Control no-cache
+		file_server
+	}
+
+	handle /developer/* {
+		header Cache-Control no-cache
+		file_server
+	}
+
+	# Web applications (V-PRX-21). HTML is revalidated on every load so a
+	# new version is used after a reload (V-PRX-15). No directory listing.
+	handle /app/* {
+		@html path *.html */
+		header @html Cache-Control no-cache
+		file_server
+	}
+
+	handle {
+		respond "Not found. Applications: /portal/" 404
+	}
+}
