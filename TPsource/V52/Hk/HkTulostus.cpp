@@ -934,16 +934,56 @@ private:
 	SivuTulosteLukko &operator=(const SivuTulosteLukko &);
 };
 
+// Aborts the printer document of one page print unless the print reached
+// enddoc. Without it an exception left inGDIdoc = 1 and the document open,
+// and the next GDI print skipped starting its own document (review of #118,
+// 2026-12-26). Declared after SivuTulosteLukko, so it runs under the lock.
+struct SivuTulosteDoc {
+	tulostusparamtp *prm;
+	bool valmis;
+	SivuTulosteDoc(tulostusparamtp *p) : prm(p), valmis(false) {}
+	~SivuTulosteDoc()
+	{
+		if (valmis)
+			return;
+		try {
+			abortdoc(prm);
+		}
+		catch (...) {
+		}
+		inGDIdoc = 0;
+	}
+private:
+	SivuTulosteDoc(const SivuTulosteDoc &);
+	SivuTulosteDoc &operator=(const SivuTulosteDoc &);
+};
+
+static void sivuTulosteKentatOletus(kilptietue *kilp, tulostusparamtp *tulprm);
+
+// Prints the fields of one page; replaced only by tests.
+void (*sivuTulosteKentat)(kilptietue *kilp, tulostusparamtp *tulprm) = sivuTulosteKentatOletus;
+
 void sivuTuloste(kilptietue *kilp)
 {
 	tulostusparamtp tulprm;
-	wchar_t st[80];
 
 	tulprm = sivutulostusparam;
 	if (tulprm.lstf == NULL || tulprm.printer != GDIPRINTER)
 		return;
 	SivuTulosteLukko lukko;
+	SivuTulosteDoc doc(&tulprm);
 	initpage(&tulprm, NULL);
+	sivuTulosteKentat(kilp, &tulprm);
+	endpage(&tulprm);
+	enddoc(&tulprm);
+	doc.valmis = true;
+}
+
+static void sivuTulosteKentatOletus(kilptietue *kilp, tulostusparamtp *ptulprm)
+{
+	tulostusparamtp &tulprm = *ptulprm;
+	wchar_t st[80];
+
 	for (UINT i = 0; i < PageFieldCount; i++) {
 		if (PageField[i].len == 0)
 			continue;
@@ -972,8 +1012,6 @@ void sivuTuloste(kilptietue *kilp)
 				break;
 			}
 		}
-	endpage(&tulprm);
-	enddoc(&tulprm);
 }
 
 // H-091: the continuous page print (lisaToimet) is started from tallenna,

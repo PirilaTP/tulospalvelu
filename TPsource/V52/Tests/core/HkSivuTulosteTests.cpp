@@ -169,3 +169,53 @@ TEST_CASE("H-091 page print thread survives an exception and releases the print 
 	REQUIRE(r.outcome == tp::THREAD_FINISHED);
 	CHECK(g_lockFree == 1);
 }
+
+namespace {
+
+volatile LONG g_fieldCalls = 0;
+
+void throwingFields(kilptietue *, tulostusparamtp *)
+{
+	InterlockedIncrement(&g_fieldCalls);
+	throw std::bad_alloc();
+}
+
+} // namespace
+
+// Review of #118 (2026-12-26): an exception after the page print has
+// started its printer document must not leave the document open. Before
+// the fix enddoc was skipped, inGDIdoc stayed 1, and the next GDI print
+// skipped starting its own document. The printer handle is a dummy, so the
+// GDI helpers return without drawing; inGDIdoc is set all the same.
+TEST_CASE("H-091 page print exception aborts the printer document")
+{
+	fixture();
+	PRFILE dummy;
+	memset(&dummy, 0, sizeof(dummy));
+	sivutulostusparam.printer = GDIPRINTER;
+	sivutulostusparam.lstf = &dummy;
+	inGDIdoc = 0;
+	void (*saved)(kilptietue *, tulostusparamtp *) = sivuTulosteKentat;
+	sivuTulosteKentat = throwingFields;
+	g_fieldCalls = 0;
+	g_lockFree = 0;
+
+	bool thrown = false;
+	kilptietue k;
+	k.GETREC(1);
+	try {
+		sivuTuloste(&k);
+	}
+	catch (std::bad_alloc &) {
+		thrown = true;
+	}
+	sivuTulosteKentat = saved;
+	sivutulostusparam.lstf = NULL;
+
+	REQUIRE(thrown);
+	CHECK(g_fieldCalls == 1);
+	CHECK(inGDIdoc == 0);
+	tp::ThreadRun r = tp::runOnThread(tryPrintLock, NULL, 5000, "trylock");
+	REQUIRE(r.outcome == tp::THREAD_FINISHED);
+	CHECK(g_lockFree == 1);
+}

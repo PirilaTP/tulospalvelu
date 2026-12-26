@@ -3437,6 +3437,29 @@ Tehty 2026-12-17 omistajan pyynnöstä. Katselmointi koski versiota `961b16c`; k
 haaroihin järjestyksessä. Ristiriidat olivat CHANGELOGissa ja rekistereissä; molempien haarojen
 rivit säilytettiin.
 
+### 12.20 Neljäs katselmointi (#118, 2026-12-26)
+
+Katselmoija luki revision `0b2560c` muutokset (sivutulosteen säie, numerointi ja mainin yhdistys).
+Estäviä havaintoja ei ollut, yksi matala:
+
+**Epäonnistunut sivutuloste voi pilata seuraavan GDI-tulosteen (korjattu).** `sivuTuloste`
+(`Hk/HkTulostus.cpp`) aloittaa tulostinasiakirjan `initpage`-kutsulla, jolloin `inGDIdoc` saa arvon
+1. Jos tulostus heitti poikkeuksen, `SivuTulosteLukko` vapautti lukon, mutta `endpage` ja `enddoc`
+jäivät kutsumatta: `inGDIdoc` jäi arvoon 1 ja asiakirja auki, ja seuraava GDI-tuloste ohitti oman
+`initdoc`-kutsunsa. Havainto perustui koodin lukemiseen; `H-091-exception` ei kata sitä, koska se
+korvaa koko funktion.
+
+- Korjaus: uusi vartija `SivuTulosteDoc` kutsuu `abortdoc`ia ja nollaa `inGDIdoc`in, jos funktio
+  ei ehtinyt `enddoc`iin. Vartija esitellään lukon jälkeen, joten se puretaan lukon alla.
+  `abortdocGDI` ei tee mitään, jos asiakirja ei ole auki.
+- Testattavuus: kenttien tulostus siirrettiin funktioon, jota kutsutaan osoittimen
+  `sivuTulosteKentat` kautta (vain testit vaihtavat sen, kuten `sivuTulosteTulostin`).
+- Uusi ydintesti `H-091-docabort`: kenttätulostus heittää, ja testi tarkistaa, että `inGDIdoc` on 0
+  ja tulostuslukko vapaa. Ilman vartijaa testi epäonnistuu (tarkistettu poistamalla vartija
+  väliaikaisesti käytöstä).
+- Ajettu: ydintestit MSVC:llä (Release) PASS 70, XFAIL 24 (tunnetut havainnot), ei FAILia. C++Builder-käännös
+  ajettiin vaiheen 5 haarassa tämän korjauksen yhdistämisen jälkeen (luku 13.16).
+
 ## 13. Vaihe 5 (tietojen syöttö): aloitus
 
 Kirjattu 2026-12-15. Luvut 13.1 ja 13.2 kuvaavat nykyistä koodia (laji A, luettu revisiosta
