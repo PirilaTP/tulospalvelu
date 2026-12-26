@@ -1,0 +1,197 @@
+/*
+ * Dark by default and generously sized: this runs on an announcer's laptop in a
+ * tent or on a studio monitor, read at arm's length and often in poor light.
+ */
+
+:root {
+  --bg: #12141a;
+  --panel: #1b1e26;
+  --panel-2: #232733;
+  --line: #2f3441;
+  --text: #eef1f6;
+  --dim: #98a1b3;
+  --accent: #5ac8fa;
+  --good: #4ade80;
+  --bad: #f87171;
+  --best: #facc15;
+  font-size: 18px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.app { max-width: 1400px; margin: 0 auto; padding: 0 1rem 3rem; }
+
+/* --- Top bar --------------------------------------------------------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.title h1 { margin: 0; font-size: 1.35rem; }
+.title small { color: var(--dim); font-size: 0.8rem; }
+
+.tabs { display: flex; gap: 0.25rem; margin-left: auto; }
+
+.tab {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--dim);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.tab.on { background: var(--accent); border-color: var(--accent); color: #06202b; font-weight: 600; }
+
+.connection { display: flex; align-items: center; gap: 0.75rem; font-size: 0.8rem; }
+.dot::before {
+  content: '';
+  display: inline-block;
+  width: 0.55rem; height: 0.55rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.dot.up { color: var(--good); }
+.dot.down { color: var(--bad); }
+
+.gear {
+  background: none; border: 1px solid var(--line); border-radius: 6px;
+  color: var(--dim); cursor: pointer; font-size: 1rem; padding: 0.25rem 0.5rem;
+}
+
+.settings {
+  display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;
+  padding: 1rem; margin-top: 1rem;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+}
+.settings label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; color: var(--dim); }
+.settings input {
+  min-width: 18rem; padding: 0.5rem;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; color: var(--text);
+}
+.settings button {
+  padding: 0.55rem 1.25rem; border: none; border-radius: 6px;
+  background: var(--accent); color: #06202b; font-weight: 600; cursor: pointer;
+}
+
+.error {
+  margin: 1rem 0; padding: 0.75rem 1rem;
+  background: #3a1d1d; border: 1px solid var(--bad); border-radius: 8px; color: #ffd9d9;
+}
+
+/* --- Panels ---------------------------------------------------------- */
+
+.panel {
+  margin-top: 1.25rem; padding: 1rem 1.25rem 1.5rem;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+}
+
+.panel-head {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.panel-head h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+
+.filters { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; }
+.filters select {
+  padding: 0.4rem 0.6rem; font-size: 1rem;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; color: var(--text);
+}
+.hint { color: var(--dim); font-size: 0.8rem; }
+
+.empty { color: var(--dim); font-style: italic; }
+
+/* --- Passing feed ---------------------------------------------------- */
+
+.feed { list-style: none; margin: 0; padding: 0; }
+
+.feed-row {
+  display: grid;
+  grid-template-columns: 5.5rem 3rem minmax(10rem, 1fr) 9rem 7rem;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.feed-row:first-child { animation: flash 1.2s ease-out; }
+@keyframes flash { from { background: rgba(90, 200, 250, 0.18); } to { background: transparent; } }
+
+.feed-clock { color: var(--dim); font-size: 0.9rem; }
+.feed-pos { font-weight: 700; font-size: 1.15rem; text-align: right; color: var(--accent); }
+.feed-name { display: flex; flex-direction: column; font-size: 1.05rem; }
+.feed-name small { color: var(--dim); font-size: 0.8rem; }
+.feed-meta { display: flex; flex-direction: column; color: var(--dim); font-size: 0.85rem; }
+.feed-meta em { color: var(--text); font-style: normal; font-weight: 600; }
+.feed-time { display: flex; flex-direction: column; text-align: right; font-size: 1.1rem; }
+.feed-time small { font-size: 0.8rem; }
+.feed-time .leader { color: var(--good); }
+.feed-time .behind { color: var(--dim); }
+
+/* --- Tables ---------------------------------------------------------- */
+
+.scroll-x { overflow-x: auto; }
+
+.results { width: 100%; border-collapse: collapse; }
+.results th, .results td {
+  padding: 0.45rem 0.6rem; text-align: left; border-bottom: 1px solid var(--line);
+}
+.results thead th { color: var(--dim); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; }
+.results .num { text-align: right; }
+.results .time { font-size: 1.05rem; }
+.results .club { color: var(--dim); }
+.results .behind { color: var(--dim); }
+.results .status { color: var(--bad); }
+.results.secondary { margin-top: 1rem; opacity: 0.75; }
+
+.matrix th[scope='row'] { color: var(--dim); font-weight: 600; white-space: nowrap; }
+.matrix thead th small { display: block; color: var(--dim); font-weight: 400; font-size: 0.75rem; }
+.matrix td small { display: block; color: var(--dim); font-size: 0.75rem; }
+.matrix td.best .time { color: var(--best); font-weight: 700; }
+.matrix td.pending { color: var(--line); }
+
+/* --- Competitor picker ----------------------------------------------- */
+
+.picker { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
+.chip {
+  padding: 0.35rem 0.75rem; font-size: 0.9rem; cursor: pointer;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; color: var(--dim);
+}
+.chip.on { background: var(--accent); border-color: var(--accent); color: #06202b; font-weight: 600; }
+
+.footer { margin-top: 2rem; color: var(--dim); font-size: 0.8rem; text-align: center; }
+
+/* --- Light theme ------------------------------------------------------ */
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f7fa;
+    --panel: #ffffff;
+    --panel-2: #eef0f5;
+    --line: #d9dde6;
+    --text: #171a20;
+    --dim: #626b7d;
+    --accent: #0b76c4;
+    --good: #167a3c;
+    --bad: #b3261e;
+    --best: #a06800;
+  }
+  .tab.on, .chip.on, .settings button { color: #ffffff; }
+}

@@ -1,0 +1,16 @@
+# Access control for the Tulospalvelu live API.
+#
+# The API is read-only by contract, and this file is what actually enforces it:
+# no client except the publisher account may write anywhere.
+
+# Anonymous clients: subscribe to the whole live feed, publish nothing.
+topic read tp/#
+
+# Any authenticated consumer account: same deal. Mosquitto logs
+# "ACL pattern 'tp/#' does not contain '%c' or '%u'" for this line — expected,
+# and exactly the point: every user gets the same read-only view.
+pattern read tp/#
+
+# webadmin. Must match --tulospalvelu.mqtt.username.
+user tulospalvelu
+topic readwrite tp/#

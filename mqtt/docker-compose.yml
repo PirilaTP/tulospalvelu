@@ -1,0 +1,23 @@
+# MQTT broker for the Tulospalvelu read-only live API.
+#
+#   docker compose up -d
+#   mosquitto_sub -h localhost -t 'tp/#' -v
+#
+# 1883 = plain MQTT (webadmin, backend consumers)
+# 8083 = MQTT over WebSockets (browser clients, e.g. the announcer SPA)
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: tulospalvelu-mqtt
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      - "8083:8083"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./acl:/mosquitto/config/acl:ro
+      - ./passwords:/mosquitto/config/passwords:ro
+      - mosquitto-data:/mosquitto/data
+
+volumes:
+  mosquitto-data:
