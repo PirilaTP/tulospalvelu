@@ -45,6 +45,10 @@ public class TulospalveluConnection extends SimpleChannelInboundHandler<Datagram
     private volatile Instant lastMessageTime;
 
     private byte outPacketId = 1;
+    /** Id of the ALKUT sent, and how many times it has been sent again after a NAK. */
+    private byte alkutId = 1;
+    private int alkutResends;
+    private static final int MAX_ALKUT_RESENDS = 10;
     private byte inPacketId = 0;
     private boolean inPacketIdInit = true;
 
@@ -334,8 +338,19 @@ public class TulospalveluConnection extends SimpleChannelInboundHandler<Datagram
 
     private void handleNak() {
         if (!connected) {
-            log.error("ALKUT rejected by server");
-            connectedLatch.countDown();
+            // A NAK before the handshake does not mean the peer refuses us: HkMaali
+            // answers NAK to a packet it could not take just then (e.g. one that
+            // crossed its own ALKUT) and sends unacknowledged packets again with the
+            // same id. Do the same, instead of giving up with the send queue stuck.
+            if (alkutResends < MAX_ALKUT_RESENDS && ctx != null) {
+                alkutResends++;
+                log.warn("NAK before the handshake; sending ALKUT again in 2 s ({}/{})",
+                        alkutResends, MAX_ALKUT_RESENDS);
+                ctx.executor().schedule(this::resendAlkut, 2, TimeUnit.SECONDS);
+            } else {
+                log.error("ALKUT rejected by server");
+                connectedLatch.countDown();
+            }
             return;
         }
         if (pendingFuture != null) {
@@ -470,9 +485,21 @@ public class TulospalveluConnection extends SimpleChannelInboundHandler<Datagram
     private void sendAlkut(ChannelHandlerContext ctx) {
         byte[] data = buildAlkutData(machineId, nrec);
         enqueueSend(() -> {
+            alkutId = outPacketId;
             sendProtocolMessage(ctx, PKGCLASS_ALKUT, data, "ALKUT");
             advancePacketId();
         });
+    }
+
+    /** The same ALKUT again, with the same id, as HkMaali resends a packet. */
+    private void resendAlkut() {
+        if (connected || ctx == null) {
+            return;
+        }
+        byte next = outPacketId;
+        outPacketId = alkutId;
+        sendProtocolMessage(ctx, PKGCLASS_ALKUT, buildAlkutData(machineId, nrec), "ALKUT again");
+        outPacketId = next;
     }
 
     private void sendProtocolMessage(ChannelHandlerContext ctx, byte pkgclass, byte[] data, String label) {
