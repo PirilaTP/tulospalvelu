@@ -22,7 +22,8 @@ import time
 import traceback
 
 from pywinauto import Desktop, keyboard
-from PIL import ImageGrab
+
+from hkkisawin import grab_windows
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 V52 = os.path.dirname(os.path.dirname(HERE))
@@ -32,6 +33,14 @@ PORT = 15900
 
 def log(*args):
     print(*args, flush=True)
+
+
+def picture(pids, path):
+    """Only the programs' own windows (hkkisawin.grab_windows), not the desktop."""
+    try:
+        grab_windows(pids, path)
+    except Exception as e:
+        log('  picture failed: %s' % e)
 
 
 def write_cfg(path, lines):
@@ -179,14 +188,14 @@ def main(exe, out, menus):
                 log('  buttons:', buttons)
             except Exception as e:
                 log('  listing failed: %s' % e)
-        ImageGrab.grab().save(os.path.join(out, 'desktop_after_a.png'))
+        picture({pa.pid}, os.path.join(out, 'windows_after_a.png'))
 
         for n, path in enumerate(menus, 1):
             log('--- A: %s' % ' -> '.join(path))
             open_menu(pa.pid, path)
             time.sleep(2)
             rec.watch(pa.pid, 20, quiet=4, answer=False)
-            ImageGrab.grab().save(os.path.join(out, 'desktop_menu_%d.png' % n))
+            picture({pa.pid}, os.path.join(out, 'windows_menu_%d.png' % n))
 
         b = prepare(out, 'b', 2, 1)
         log('--- starting B in', b)
@@ -195,7 +204,7 @@ def main(exe, out, menus):
         time.sleep(2)
         rec.watch(pb.pid, 60)
         log('B running:', pb.poll() is None, ' windows:', [(w.window_text(), w.class_name()) for w in rec.windows(pb.pid)])
-        ImageGrab.grab().save(os.path.join(out, 'desktop_after_b.png'))
+        picture({pa.pid, pb.pid}, os.path.join(out, 'windows_after_b.png'))
     finally:
         for p in procs:
             if p.poll() is None:

@@ -27,6 +27,29 @@ TIMEOUT = float(os.environ.get('TP_GUI_TIMEOUT', '20'))
 DFM = os.path.join(V52, 'cbHk')
 
 
+def grab_windows(pids, path):
+    """Saves a picture of the top-level windows of the processes pids and of nothing
+    else: the pictures go into a CI artifact of a public repository, so the rest of
+    the desktop is left blank.  False if the processes have no window to show."""
+    from PIL import Image, ImageGrab
+    rects = []
+    for w in Desktop(backend='uia').windows():
+        if w.process_id() in pids:
+            r = w.rectangle()
+            # A minimised window is parked far outside the screen.
+            if r.width() > 0 and r.height() > 0 and r.left > -30000:
+                rects.append((r.left, r.top, r.right, r.bottom))
+    if not rects:
+        return False
+    left, top = min(r[0] for r in rects), min(r[1] for r in rects)
+    right, bottom = max(r[2] for r in rects), max(r[3] for r in rects)
+    picture = Image.new('RGB', (right - left, bottom - top), 'white')
+    for r in rects:
+        picture.paste(ImageGrab.grab(bbox=r, all_screens=True), (r[0] - left, r[1] - top))
+    picture.save(path)
+    return True
+
+
 def write_cfg(path, lines):
     # The programs read their settings files as UTF-8 with a BOM.
     with open(path, 'w', encoding='utf-8-sig', newline='') as f:
@@ -156,9 +179,8 @@ class Workstation:
         except AssertionError as e:
             raise AssertionError('%s; last: %r' % (e, last[0] if last else None))
 
-    def screenshot(self, path):
-        from PIL import ImageGrab
-        ImageGrab.grab().save(path)
+    def pid(self):
+        return self.proc.pid if self.proc and self.proc.poll() is None else None
 
 
 class Form:

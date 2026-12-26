@@ -287,6 +287,19 @@ Jos runnerin työhakemisto on eri, korjaa polku: se on muotoa
 `<työhakemisto>\<repo>\<repo>\TPexe\Hk\V521\HkKisaWin.exe`. Sama
 sääntö ViestiWinille lisätään, kun sille tulee testejä.
 
+Sääntö sallii saapuvan UDP-liikenteen mistä tahansa verkosta, vaikka testit
+tarvitsevat vain koneen sisäistä liikennettä. Suppeampi sääntö rajaa
+lähettäjän: lisää komentoon `-RemoteAddress 127.0.0.1` (tai aseta säännön
+ominaisuuksissa Vaikutusalue > Etä-IP-osoite > 127.0.0.1). Rajattua sääntöä
+ei ole vielä kokeiltu tällä koneella: jos palomuurin kysymysikkuna palaa,
+käytä rajaamatonta sääntöä.
+
+Näytön lukitus on pois ja palomuurissa on aukko, joten koneen pitää olla
+vain tätä käyttöä varten. Nykyinen runner on virtuaalikone, jolla ei ole
+muuta käyttöä eikä muita tietoja; pidä se sellaisena, äläkä kirjaudu sillä
+muihin palveluihin. Testien kuvakaappauksiin tallennetaan vain HkKisaWinin
+omat ikkunat, koska ne päätyvät julkisen repon artifakteihin.
+
 ## Vianetsintä
 
 - **`bds.exe windows: ...`-rivit CI-lokissa.** Käännösskripti tulostaa 15 s

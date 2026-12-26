@@ -12,7 +12,7 @@ import os
 import tempfile
 import unittest
 
-from hkkisawin import V52, Workstation
+from hkkisawin import V52, Workstation, grab_windows
 from forms import CompetitorForm, EmitCodesForm, TimingForm
 
 EXE = os.environ.get('TP_GUI_EXE') or os.path.join(os.path.dirname(os.path.dirname(V52)),
@@ -30,20 +30,22 @@ class TwoWorkstations(unittest.TestCase):
         self.b = Workstation(EXE, self.root, 'b', 2, peers=[1])
         for ws in (self.a, self.b):
             self.addCleanup(ws.stop)
+        # Registered after the stops, so it runs before them, while the windows
+        # are still there.
+        self.addCleanup(self.picture)
         self.a.start()
         self.b.start()
         self.original = self.a.competitor(KILPNO)
 
-    def run(self, result=None):
-        # A screenshot of the desktop when a test fails, into the test's directory.
-        before = len(result.failures) + len(result.errors) if result else 0
-        out = super().run(result)
-        if result and len(result.failures) + len(result.errors) > before:
-            try:
-                self.a.screenshot(os.path.join(self.root, 'failure.png'))
-            except Exception as e:
-                print('no screenshot: %s' % e)
-        return out
+    def picture(self):
+        """The windows of both workstations as the test left them, into the test's
+        directory: what was on the screen when a test failed."""
+        try:
+            pids = set(p for p in (self.a.pid(), self.b.pid()) if p)
+            if pids:
+                grab_windows(pids, os.path.join(self.root, 'windows_at_end.png'))
+        except Exception as e:
+            print('no picture of the windows: %s' % e)
 
     def test_competitor_change(self):
         """A changes a competitor's first name in Kilpailijatiedot; B gets it."""

@@ -42,8 +42,9 @@ python -m unittest discover -s Tests\gui -v
 
 Do not use the mouse or keyboard while they run: the tests type into the
 windows. Each test leaves its workstations' directories in `TP_GUI_OUT`
-(in CI the artifact `gui-tests`), and a screenshot of the desktop when it
-fails.
+(in CI the artifact `gui-tests`) with `windows_at_end.png`, a picture of the
+two programs' windows as the test left them. The pictures show only
+HkKisaWin's own windows, not the rest of the desktop.
 
 ## How
 

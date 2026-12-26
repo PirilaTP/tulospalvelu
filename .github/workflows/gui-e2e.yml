@@ -76,21 +76,34 @@ jobs:
           name: windows-gui-win32
           path: TPexe
 
+      # The program runs on this machine, so take it only from a Build run of
+      # this repository's own code: started by a push or by hand (not by a pull
+      # request), with the head in this repository, on this branch or else on
+      # the default branch. An artifact exists only if the gui job built it.
       - name: HkKisaWin.exe from the latest Build run
         if: ${{ !inputs.from_build_run }}
         env:
           TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           $h = @{ Authorization = "Bearer $env:TOKEN"; Accept = 'application/vnd.github+json' }
-          $runs = Invoke-RestMethod "https://api.github.com/repos/$env:REPO/actions/workflows/build.yml/runs?status=completed&per_page=30" -Headers $h
           $art = $null
-          foreach ($r in $runs.workflow_runs) {
-            $a = (Invoke-RestMethod $r.artifacts_url -Headers $h).artifacts |
-              Where-Object { $_.name -eq 'windows-gui-win32' -and -not $_.expired } | Select-Object -First 1
-            if ($a) { $art = $a; Write-Host "Build run $($r.id) ($($r.head_branch) $($r.head_sha))"; break }
+          foreach ($branch in @($env:BRANCH, $env:DEFAULT_BRANCH) | Where-Object { $_ } | Select-Object -Unique) {
+            $b = [uri]::EscapeDataString($branch)
+            $runs = Invoke-RestMethod "https://api.github.com/repos/$env:REPO/actions/workflows/build.yml/runs?status=completed&branch=$b&per_page=30" -Headers $h
+            foreach ($r in $runs.workflow_runs) {
+              if ($r.event -notin @('push', 'workflow_dispatch')) { continue }
+              if ($r.head_repository.full_name -ne $env:REPO) { continue }
+              if ($r.head_branch -ne $branch) { continue }
+              $a = (Invoke-RestMethod $r.artifacts_url -Headers $h).artifacts |
+                Where-Object { $_.name -eq 'windows-gui-win32' -and -not $_.expired } | Select-Object -First 1
+              if ($a) { $art = $a; Write-Host "Build run $($r.id) ($($r.event), $($r.head_branch) $($r.head_sha))"; break }
+            }
+            if ($art) { break }
           }
-          if (-not $art) { throw 'no windows-gui-win32 artifact in recent Build runs' }
+          if (-not $art) { throw "no windows-gui-win32 artifact in the Build runs of this repository on $env:BRANCH or $env:DEFAULT_BRANCH" }
           Invoke-WebRequest $art.archive_download_url -Headers $h -OutFile gui.zip
           Expand-Archive gui.zip -DestinationPath TPexe -Force
 
