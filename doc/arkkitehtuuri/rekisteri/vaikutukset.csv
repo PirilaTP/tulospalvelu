@@ -2911,3 +2911,19 @@ H-183,poikkeustilanne,ei_perusteltu,Vika laukeaa tavallisessa käytössä; poikk
 H-183,havaittavuus,vahvistettu,Ruudulle tulee virheilmoitus Access violation (GUI-ajo).,H-183; GUI-ajo 2026-12-25
 H-183,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus ennen korjausta: älä avaa sakkokierrosten seurantaa.",H-183; lähdekoodi
 H-183,palautuminen,mahdollinen,"Perusteltu, testaamaton suositus: sulje seurantaikkuna tai ohjelma; ilmoitukset loppuvat, kun ikkuna ei ole näkyvissä.",H-183; lähdekoodi cbHk/UnitSakkoKierr.cpp:247
+H-185,tulokset,ei_perusteltu,Virhe syntyy ennen kuin laskuriin tai tietueeseen kosketaan; tuloksia ja sakkoja ei muuteta. Rajapinnan sakot säilyivät ajossa ennallaan.,H-185; GUI-ajo 2026-12-26
+H-185,ajanotto,ei_perusteltu,Yksi virheilmoitus painallusta kohden; ilmoituksen sulkemisen jälkeen ikkuna ja ohjelma toimivat ajossa normaalisti.,H-185; GUI-ajo 2026-12-26
+H-185,leimaukset,ei_perusteltu,Vika ei kosketa korttien lukua.,H-185; GUI-ajo 2026-12-26
+H-185,tietojen_sailyminen,ei_perusteltu,Virhe syntyy ennen kirjoitusta; tietuetta ja kierroslokia ei muuteta.,H-185; GUI-ajo 2026-12-26
+H-185,kaatuminen,ei_perusteltu,"Ajossa VCL näytti virheilmoituksen, ja ohjelma jatkoi toimintaansa.",H-185; GUI-ajo 2026-12-26
+H-185,lukkiutuminen,ei_perusteltu,Virhe syntyy ennen tallennuslukon ottamista; ohjelma suljettiin ajossa normaalisti.,H-185; GUI-ajo 2026-12-26
+H-185,hiljainen_hairio,ei_perusteltu,Vika näkyy heti virheilmoituksena.,H-185; GUI-ajo 2026-12-26
+H-185,tiedonsiirto,ei_sovellu,Vika koskee paikallista ikkunaa; mitään ei lähetetä.,H-185; GUI-ajo 2026-12-26
+H-185,laitteet,ei_sovellu,"Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia.",H-185; GUI-ajo 2026-12-26
+H-185,julkaisu,ei_perusteltu,Ikkuna ei ole tulosten julkaisun lähde.,H-185; GUI-ajo 2026-12-26
+H-185,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,H-185; GUI-ajo 2026-12-26
+H-185,normaalikaytto,vahvistettu,"Laukeaa ViestiWinin sakkoseurannassa aina, kun peruutusta painetaan ilman valittua riviä (ajettu tyhjällä ja täydellä luettelolla).",H-185; GUI-ajo 2026-12-26
+H-185,poikkeustilanne,ei_perusteltu,Vika laukeaa tavallisessa käytössä; poikkeustilannetta ei tarvita.,H-185; GUI-ajo 2026-12-26
+H-185,havaittavuus,vahvistettu,Ruudulle tulee virheilmoitus List index out of bounds (-1) (GUI-ajo).,H-185; GUI-ajo 2026-12-26
+H-185,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus ennen korjausta: valitse peruutettava rivi ennen painallusta.",H-185; GUI-ajo 2026-12-26
+H-185,palautuminen,vahvistettu,Ilmoituksen sulkeminen riittää; ikkuna toimi ajossa sen jälkeen normaalisti.,H-185; GUI-ajo 2026-12-26

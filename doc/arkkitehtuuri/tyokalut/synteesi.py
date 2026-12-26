@@ -53,8 +53,9 @@ H_BATCH = [(1, 6, "K1"), (7, 21, "C-1"), (22, 39, "C-2"), (40, 54, "C-3"),
            (128, 144, "C-8"), (145, 158, "C-9"), (159, 170, "C-10"), (171, 177, "C-12"),
            # Found after the audit, during the REST API work (doc/rest-api-toteutus.md).
            # H-178..H-180 are findings of the main branch (issue #121); the IOF
-           # finding first recorded as H-178 here was renumbered H-182.
-           (181, 182, "REST")]
+           # finding first recorded as H-178 here was renumbered H-182. H-184 is
+           # not used here: the branch feature/sportident-reader (PR #45) uses it.
+           (181, 183, "REST"), (185, 185, "REST")]
 T_BATCH = [(1, 10, "C-1"), (11, 14, "C-2"), (15, 19, "C-3"), (20, 22, "C-4"),
            (23, 29, "C-5"), (30, 33, "C-6"), (34, 37, "C-7"), (38, 39, "C-8"),
            (40, 42, "C-9"), (43, 49, "C-10"), (50, 52, "C-12")]

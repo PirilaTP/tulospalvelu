@@ -4698,3 +4698,19 @@ yhdistetään ensin järjestyksessä; tämä PR tuo muuten ne kaikki kerralla.
 tähän haaraan (`578906f`). Luvussa 12.20 mainittu C++Builder-käännös ajettiin tässä haarassa
 yhdistämisen jälkeen, ja `Hk/HkTulostus.cpp` käännettiin osana HkKisaWiniä virheittä. Sivutulosteen
 poikkeuspolkua ei ajettu GUI-ohjelmalla; sen kattaa ydintesti `H-091-docabort`.
+
+**Uusi havainto H-185: viestin sakkoseurannan peruutus (korjattu, `9db0662`).** ViestiWinin käyttöohjeen
+luvun 14.1 tarkistuksessa löytyi sama vika kuin H-183:n peruutusosassa: *Peruuta valittu kirjaus* luki
+valitun rivin tarkistamatta valintaa ja antoi ilman valittua riviä virheen "List index out of bounds (-1)".
+
+- Korjaus: peruutus ei tee mitään laskureille ilman valittua riviä.
+- Ajettu: C++Builder-käännös ja GUI-ajo ViestiWinillä viestin testikilpailussa (joukkue 101, osuus 1,
+  ohilaukauksia 2). Korjaamaton ohjelma antoi virheen tyhjällä ja täydellä luettelolla, korjattu ei.
+  Valittu kirjaus peruttiin, suorittamattomia kierroksia näkyi oikein, ja sakot pysyivät ennallaan.
+- Rekisteri: H-185 (`havainnot.md`, `riskiarvio.csv`, `vaikutukset.csv`, kortti), kokonaisuus
+  KK-C13-15 ja käsikirjan toiminto *Sakkokierroslomake*. Tunnus H-184 jätettiin käyttämättä, koska
+  haara `feature/sportident-reader` (PR #45) käyttää sitä. Saman haaran tunnukset H-181–H-183 ovat
+  päällekkäin tämän haaran tunnusten kanssa; ristiriita ratkaistaan, kun haarat yhdistetään.
+- Erätaulukko (`synteesi.py`) kattaa nyt H-183:n ja H-185:n (erä REST).
+- Testiaineistosta: viestin sopimustestin hakemiston `Init.cfg` osoittaa hakemistoon `contract\relay`,
+  joten kopion on osoitettava omaan hakemistoonsa.
