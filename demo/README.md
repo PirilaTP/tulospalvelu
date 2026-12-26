@@ -8,8 +8,9 @@ Yksi Docker-kontti, jossa pyörii pieni kisaverkko tutustumista ja demoamista va
 | **HkMaali MA** | Linux-versio, tulospalvelun keskuskone |
 | **HkMaali M2** | Linux-versio, maalikone, yhteydessä MA:han |
 | **Simulaattori SI** | ohjaamon sisällä oleva työasema, yhteydessä MA:han; simuloidut juoksijat |
-| **Webadmin J1** | `webadmin/`, yhteydessä MA:han; julkaisee tulokset MQTT:hen |
-| **Kuuluttajan näkymä** | `announcer/`, webadminin sisällä polussa `/webadmin/announcer/index.html`; lukee MQTT:tä selaimessa |
+| **Webadmin J1** | `webadmin/`, yhteydessä MA:han |
+| **live-mqtt MQ** | `live-mqtt/`, oma työasemansa, yhteydessä MA:han; julkaisee tulokset MQTT:hen |
+| **Kuuluttajan näkymä** | `announcer/`, Caddyn tarjoilema polussa `/announcer/`; lukee MQTT:tä selaimessa |
 | **Mosquitto** | MQTT-välittäjä (WebSocket polussa `/mqtt`) |
 | **Caddy** | Kontin ainoa portti 8080, yksi yhteinen salasana kaikelle |
 
@@ -88,11 +89,13 @@ Tiedot ovat taltiossa `/data` (compose: `demo-data`); `docker compose down -v` p
 
 ## Rakenne
 
-- `Dockerfile` kääntää HkMaalin (`TPsource/V52/Makefile`), pirila-commin, webadminin
-  (`-Pannouncer`) ja ohjaamon, ja kokoaa ajokontin (JRE, mosquitto, Caddy, tini).
-- `entrypoint.sh` arpoo webadminin MQTT-salasanan, käynnistää mosquiton, Caddyn ja
+- `Dockerfile` kääntää HkMaalin (`TPsource/V52/Makefile`), pirila-commin, pirila-stationin,
+  webadminin, live-mqtt:n, kuuluttajan näkymän ja ohjaamon, ja kokoaa ajokontin (JRE,
+  mosquitto, Caddy, tini).
+- `entrypoint.sh` arpoo live-mqtt:n MQTT-salasanan, käynnistää mosquiton, Caddyn ja
   ohjaamon; jos jokin niistä pysähtyy, kontti pysähtyy (compose käynnistää sen uudelleen).
 - Ohjaamo (`ohjaamo/`, Spring Boot ja Vaadin) käynnistää HkMaalit pseudopäätteillä (pty4j)
-  ja webadminin, ja kirjoittaa asemille asetukset (`DemoNetwork.java`). HkMaalin ruutu
+  sekä webadminin ja live-mqtt:n omina prosesseinaan, ja kirjoittaa asemille asetukset
+  (`DemoNetwork.java`). HkMaalin ruutu
   piirretään kokonaan uudelleen, kun uusi katsoja avaa sivun (SIGWINCH,
   `TPsource/V52/posix/terminal.cpp`).

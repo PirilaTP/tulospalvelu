@@ -34,7 +34,7 @@ public class MainView extends VerticalLayout {
 
     private static final AtomicInteger VISITORS = new AtomicInteger();
     private static final String MQTT_DOC =
-            "https://github.com/PirilaTP/tulospalvelu/blob/java-comm/webadmin/MQTT-API.md";
+            "https://github.com/PirilaTP/tulospalvelu/blob/java-comm/live-mqtt/MQTT-API.md";
 
     private final DemoNetwork network;
     private final String viewerName = "Kävijä " + VISITORS.incrementAndGet();
@@ -48,8 +48,8 @@ public class MainView extends VerticalLayout {
         this.status = new StatusRow();
         this.simulation = new SimulationPanel();
         Paragraph about = new Paragraph("Yksi kisaverkko tässä palvelimessa: kaksi HkMaali-työasemaa "
-                        + "(Linux-versio) ja webadmin, jotka vaihtavat tietoja UDP:llä kuten "
-                        + "kisatoimiston koneet. Aineistona on kevään 2025 suunnistuskilpailu ennen "
+                        + "(Linux-versio), webadmin, MQTT-syötteen julkaiseva live-mqtt ja simulaattori, "
+                        + "jotka vaihtavat tietoja UDP:llä kuten kisatoimiston koneet. Aineistona on kevään 2025 suunnistuskilpailu ennen "
                         + "lähtöä (1 493 kilpailijaa, nimet ja numerot vaihdettu). Kaikki kävijät "
                         + "näkevät samat ruudut; ota vuoro, kun haluat näppäillä. Nollaa kisa, jos "
                         + "jokin menee sekaisin.");
@@ -85,15 +85,18 @@ public class MainView extends VerticalLayout {
         private final Span stations = new Span();
         private final Span webadmin = new Span();
         private final Span broker = new Span();
+        private final Span feed = new Span();
 
         StatusRow() {
             setWrap(true);
             setAlignItems(Alignment.CENTER);
             Button restartWebadmin = new Button("Käynnistä webadmin uudelleen", e -> run(network::restartWebadmin));
             restartWebadmin.addThemeVariants(ButtonVariant.SMALL);
+            Button restartFeed = new Button("Käynnistä live-mqtt uudelleen", e -> run(network::restartLiveMqtt));
+            restartFeed.addThemeVariants(ButtonVariant.SMALL);
             Button reset = new Button("Nollaa kisa", e -> new ResetDialog().open());
             reset.addThemeVariants(ButtonVariant.SMALL, ButtonVariant.ERROR);
-            add(stations, webadmin, broker, restartWebadmin, reset);
+            add(stations, webadmin, feed, broker, restartWebadmin, restartFeed, reset);
             for (Station s : network.getStations()) {
                 Button b = new Button("Käynnistä " + s.getName() + " uudelleen", e -> run(() -> network.restart(s)));
                 b.addThemeVariants(ButtonVariant.SMALL);
@@ -108,8 +111,10 @@ public class MainView extends VerticalLayout {
             }
             webadmin.removeAll();
             webadmin.add(new StatusBadge("Webadmin", network.isWebadminRunning()));
+            feed.removeAll();
+            feed.add(new StatusBadge("live-mqtt", network.isLiveMqttRunning()));
             broker.removeAll();
-            broker.add(new StatusBadge("MQTT", network.isBrokerRunning()));
+            broker.add(new StatusBadge("MQTT-välittäjä", network.isBrokerRunning()));
         }
     }
 
@@ -236,7 +241,7 @@ public class MainView extends VerticalLayout {
         ui.getPage().fetchCurrentURL(url -> {
             String ws = ("https".equals(url.getProtocol()) ? "wss" : "ws") + "://" + url.getAuthority() + "/mqtt";
             // index.html explicitly: the bare directory path goes to the Vaadin router.
-            announcer.setHref("/webadmin/announcer/index.html?broker="
+            announcer.setHref("/announcer/index.html?broker="
                     + java.net.URLEncoder.encode(ws, java.nio.charset.StandardCharsets.UTF_8));
             brokerUrl.setText("MQTT WebSocket: " + ws + " (aiheet tp/#)");
         });

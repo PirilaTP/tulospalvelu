@@ -8,11 +8,15 @@ pirila-comm/*/target
 !announcer
 announcer/node_modules
 announcer/dist
+!pirila-station
+pirila-station/target
 !webadmin
 webadmin/target
 webadmin/node_modules
 webadmin/src/main/frontend/generated
 webadmin/src/main/bundles
+!live-mqtt
+live-mqtt/target
 !mqtt/acl
 !demo/Caddyfile
 !demo/mosquitto.conf

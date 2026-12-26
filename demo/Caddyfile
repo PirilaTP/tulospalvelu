@@ -20,6 +20,11 @@
 	handle /webadmin* {
 		reverse_proxy 127.0.0.1:8082
 	}
+	# The announcer view: a static app (announcer/) reading the MQTT feed.
+	handle /announcer* {
+		root * /opt/demo
+		file_server
+	}
 	handle {
 		reverse_proxy 127.0.0.1:8081
 	}

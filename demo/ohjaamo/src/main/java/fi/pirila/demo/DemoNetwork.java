@@ -24,9 +24,10 @@ import java.util.stream.Stream;
 
 /**
  * The competition network of the demo: HkMaali MA (the result service, hub),
- * HkMaali M2 (a finish line workstation) and webadmin J1, connected over UDP on
- * 127.0.0.1 as in IT/jbang/ThreeNodeSync.java. Each has its own copy of the
- * competition data in {@code demo.data-dir}.
+ * HkMaali M2 (a finish line workstation), webadmin J1, the live results feed
+ * live-mqtt MQ and the simulator SI, connected over UDP on 127.0.0.1 (like
+ * IT/jbang/ThreeNodeSync.java). Each has its own copy of the competition data in
+ * {@code demo.data-dir}.
  */
 @Component
 @EnableScheduling
@@ -34,8 +35,8 @@ public class DemoNetwork {
 
     private static final Logger log = LoggerFactory.getLogger(DemoNetwork.class);
 
-    // UDP ports: MA talks to M2 on 15901 <-> 15911, to J1 on 15902 <-> 15921 and
-    // to the simulator SI on 15903 <-> 15931.
+    // UDP ports: MA talks to M2 on 15901 <-> 15911, to J1 on 15902 <-> 15921, to
+    // the simulator SI on 15903 <-> 15931 and to live-mqtt MQ on 15904 <-> 15941.
     private static final String CFG_MA = """
             Kone=MA
             Emit
@@ -45,6 +46,8 @@ public class DemoNetwork {
             lähemit2
             yhteys3=udp:15903/127.0.0.1:15931
             lähemit3
+            yhteys4=udp:15904/127.0.0.1:15941
+            lähemit4
             """;
     /**
      * Reset on boot and on schedule: started an hour ago, starts 4 times as dense,
@@ -66,6 +69,12 @@ public class DemoNetwork {
             yhteys1=udp:15921/127.0.0.1:15902
             lähemit1
             """;
+    private static final String CFG_MQ = """
+            Kone=MQ
+            Emit
+            yhteys1=udp:15941/127.0.0.1:15904
+            lähemit1
+            """;
     private static final String[] DATA_FILES = {"KILP.DAT", "KilpSrj.xml", "radat1.xml"};
 
     private final Path home;
@@ -77,7 +86,8 @@ public class DemoNetwork {
     private final Station ma;
     private final Station m2;
     private final Simulator simulator;
-    private volatile Process webadmin;
+    private final JavaApp webadmin;
+    private final JavaApp liveMqtt;
 
     public DemoNetwork(@Value("${demo.home:/opt/tulospalvelu}") Path home,
                        @Value("${demo.data-dir:/data/kisa}") Path dataDir,
@@ -94,6 +104,8 @@ public class DemoNetwork {
         this.ma = new Station("MA", "Tulospalvelu (keskuskone)", exe, dataDir.resolve("MA"));
         this.m2 = new Station("M2", "Maalikone", exe, dataDir.resolve("M2"));
         this.simulator = new Simulator(dataDir.resolve("MA"), "127.0.0.1", 15903, 15931);
+        this.webadmin = new JavaApp("webadmin", home.resolve("webadmin.jar"), dataDir.resolve("J1"), "384m");
+        this.liveMqtt = new JavaApp("live-mqtt", home.resolve("live-mqtt.jar"), dataDir.resolve("MQ"), "256m");
     }
 
     public Simulator getSimulator() {
@@ -142,19 +154,24 @@ public class DemoNetwork {
         deleteRecursively(dataDir);
         prepare(ma.getDirectory(), CFG_MA);
         prepare(m2.getDirectory(), CFG_M2);
-        prepare(dataDir.resolve("J1"), CFG_J1);
+        prepare(webadmin.getDirectory(), CFG_J1);
+        prepare(liveMqtt.getDirectory(), CFG_MQ);
         int firstStart = DemoData.fromClock(LocalTime.now().plusMinutes(firstStartMin));
         int moved = 0;
-        for (Path dir : List.of(ma.getDirectory(), m2.getDirectory(), dataDir.resolve("J1"))) {
-            moved = DemoData.shiftStartTimes(dir.resolve("KILP.DAT"), firstStart, compress);
+        for (Path kilp : dataFiles()) {
+            moved = DemoData.shiftStartTimes(kilp, firstStart, compress);
         }
         log.info("Competition data reset from {}: {} start times from {}, gaps / {}",
                 sourceData, moved, DemoData.toClock(firstStart), compress);
         if (prefill) {
-            simulator.prefill(List.of(ma.getDirectory().resolve("KILP.DAT"),
-                    m2.getDirectory().resolve("KILP.DAT"), dataDir.resolve("J1/KILP.DAT")));
+            simulator.prefill(dataFiles());
         }
         startAll();
+    }
+
+    private List<Path> dataFiles() {
+        return Stream.of(ma.getDirectory(), m2.getDirectory(), webadmin.getDirectory(), liveMqtt.getDirectory())
+                .map(d -> d.resolve("KILP.DAT")).toList();
     }
 
     /** Optional scheduled reset, e.g. DEMO_RESET_CRON="0 0 4 * * *" every night at 4. */
@@ -171,55 +188,70 @@ public class DemoNetwork {
     public synchronized void startAll() throws IOException {
         ma.start();
         m2.start();
-        startWebadminWhenMaIsReady();
+        awaitMa();
+        startWebadmin();
+        startLiveMqtt();
     }
 
     /**
-     * webadmin's handshake is rejected if MA is still answering its start-up
-     * questions, and webadmin does not try again; so it starts only once MA shows
-     * its main menu (as IT/jbang starts it after HkMaali.acceptAndWait()).
+     * The Java workstations start once MA shows its main menu (as IT/jbang starts
+     * webadmin after HkMaali.acceptAndWait()): a handshake while MA is still
+     * answering its start-up questions gets a NAK.
      */
-    private void startWebadminWhenMaIsReady() throws IOException {
+    private void awaitMa() {
         try {
             if (!ma.awaitText("PÄÄVALIKKO", 60_000)) {
-                log.warn("MA did not reach its main menu; starting webadmin anyway");
+                log.warn("MA did not reach its main menu; starting the Java workstations anyway");
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        startWebadmin();
     }
 
     @PreDestroy
     public synchronized void stopAll() {
         simulator.stop();
-        stopWebadmin();
+        webadmin.stop();
+        liveMqtt.stop();
         ma.stop();
         m2.stop();
     }
 
     public synchronized void restart(Station station) throws IOException {
         if (station == ma) {
-            // webadmin and the simulator are connected to MA and would have to
-            // shake hands again.
+            // The Java workstations and the simulator are connected to MA and
+            // would have to shake hands again.
             simulator.stop();
-            stopWebadmin();
+            webadmin.stop();
+            liveMqtt.stop();
         }
         station.stop();
         station.start();
         if (station == ma) {
-            startWebadminWhenMaIsReady();
+            awaitMa();
+            startWebadmin();
+            startLiveMqtt();
         }
     }
 
     public synchronized void restartWebadmin() throws IOException {
-        stopWebadmin();
-        startWebadminWhenMaIsReady();
+        webadmin.stop();
+        awaitMa();
+        startWebadmin();
+    }
+
+    public synchronized void restartLiveMqtt() throws IOException {
+        liveMqtt.stop();
+        awaitMa();
+        startLiveMqtt();
     }
 
     public boolean isWebadminRunning() {
-        Process p = webadmin;
-        return p != null && p.isAlive() && isListening(webadminPort);
+        return webadmin.isAlive() && isListening(webadminPort);
+    }
+
+    public boolean isLiveMqttRunning() {
+        return liveMqtt.isAlive();
     }
 
     public boolean isBrokerRunning() {
@@ -227,47 +259,26 @@ public class DemoNetwork {
     }
 
     private void startWebadmin() throws IOException {
-        if (webadmin != null && webadmin.isAlive()) {
-            return;
-        }
-        Path dir = dataDir.resolve("J1");
-        List<String> cmd = new ArrayList<>(List.of(
-                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-Xmx384m",
-                "-jar", home.resolve("webadmin.jar").toString(),
-                "--tulospalvelu.data-dir=" + dir,
+        List<String> args = new ArrayList<>(List.of(
+                "--tulospalvelu.data-dir=" + webadmin.getDirectory(),
                 "--tulospalvelu.auto-start=true",
                 "--server.port=" + webadminPort,
                 "--server.servlet.context-path=/webadmin",
                 "--server.forward-headers-strategy=framework",
-                "--vaadin.launch-browser=false",
-                "--tulospalvelu.mqtt.enabled=true",
+                "--vaadin.launch-browser=false"));
+        if (!apiKey.isBlank()) {
+            args.add("--tulospalvelu.api.key=" + apiKey);
+        }
+        webadmin.start(args);
+    }
+
+    /** The live results feed: its own workstation MQ, publishing to mosquitto. */
+    private void startLiveMqtt() throws IOException {
+        liveMqtt.start(List.of(
+                "--tulospalvelu.data-dir=" + liveMqtt.getDirectory(),
                 "--tulospalvelu.mqtt.url=tcp://127.0.0.1:1883",
                 "--tulospalvelu.mqtt.username=tulospalvelu",
                 "--tulospalvelu.mqtt.password=" + mqttPassword));
-        if (!apiKey.isBlank()) {
-            cmd.add("--tulospalvelu.api.key=" + apiKey);
-        }
-        webadmin = new ProcessBuilder(cmd)
-                .directory(dir.toFile())
-                .redirectErrorStream(true)
-                .redirectOutput(dir.resolve("webadmin-console.log").toFile())
-                .start();
-    }
-
-    private void stopWebadmin() {
-        Process p = webadmin;
-        webadmin = null;
-        if (p != null) {
-            p.destroy();
-            try {
-                if (!p.waitFor(15, java.util.concurrent.TimeUnit.SECONDS)) {
-                    p.destroyForcibly();
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }
     }
 
     private void prepare(Path dir, String cfg) throws IOException {
