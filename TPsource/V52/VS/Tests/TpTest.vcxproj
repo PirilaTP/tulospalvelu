@@ -98,6 +98,8 @@
     <ClCompile Include="..\..\Tests\PaivamaaraTest.cpp" />
     <ClCompile Include="..\..\tputilv2\DateNo.cpp" />
     <ClCompile Include="..\..\Tests\Wtext16Test.cpp" />
+    <ClCompile Include="..\..\Tests\Oem2AnsiTest.cpp" />
+    <ClCompile Include="..\..\tputilv2\oem2ansi.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\Juk\VRinnakkaisOsuus.h" />

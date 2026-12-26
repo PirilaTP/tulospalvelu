@@ -78,8 +78,14 @@ wchar_t ansitowchar(char ch)
 {
 	wchar_t buf[3];
 
-	if (mbtowc(buf, &ch, 1) < 0)
+	if (mbtowc(buf, &ch, 1) < 0) {
+		// Reset the conversion state: in a UTF-8 locale (the Linux build) a byte
+		// 0x80-0xFF is the start of an incomplete sequence and leaves mbtowc's
+		// internal state pending, after which every byte, even '+', came back
+		// as '?' (e.g. the terminator keys of a field after a redraw with "ä").
+		mbtowc(NULL, NULL, 0);
 		return(L'?');
+		}
 	return(buf[0]);
 }
 
