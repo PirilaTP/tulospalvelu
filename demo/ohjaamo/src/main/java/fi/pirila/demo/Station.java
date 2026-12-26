@@ -13,6 +13,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
@@ -40,6 +43,16 @@ public class Station {
             {"Paina Enter", "\r"},
     };
     private static final long STARTUP_WINDOW_MS = 30_000;
+    /**
+     * Output is passed on at most this often, gathered into one piece: one push
+     * to the browsers instead of one for every small write of the program.
+     */
+    private static final long FLUSH_MS = 25;
+    private static final ScheduledExecutorService FLUSHER = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "pty-flush");
+        t.setDaemon(true);
+        return t;
+    });
 
     private final String name;
     private final String role;
@@ -49,6 +62,7 @@ public class Station {
     private final List<Runnable> turnListeners = new CopyOnWriteArrayList<>();
 
     private final StringBuilder screenTail = new StringBuilder();
+    private final StringBuilder pending = new StringBuilder();
     private volatile PtyProcess process;
     private volatile Object turn;
     private volatile String turnName;
@@ -59,6 +73,21 @@ public class Station {
         this.role = role;
         this.executable = executable;
         this.directory = directory;
+        FLUSHER.scheduleWithFixedDelay(this::flush, FLUSH_MS, FLUSH_MS, TimeUnit.MILLISECONDS);
+    }
+
+    private void flush() {
+        String out;
+        synchronized (pending) {
+            if (pending.isEmpty()) {
+                return;
+            }
+            out = pending.toString();
+            pending.setLength(0);
+        }
+        for (Consumer<String> l : listeners) {
+            l.accept(out);
+        }
     }
 
     public String getName() {
@@ -157,8 +186,8 @@ public class Station {
     }
 
     private void broadcast(String chunk) {
-        for (Consumer<String> l : listeners) {
-            l.accept(chunk);
+        synchronized (pending) {
+            pending.append(chunk);
         }
     }
 

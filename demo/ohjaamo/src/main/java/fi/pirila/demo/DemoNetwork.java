@@ -62,6 +62,7 @@ public class DemoNetwork {
     private final int webadminPort;
     private final String mqttPassword;
     private final String apiKey;
+    private final String mqttWsToken;
     private final Station ma;
     private final Station m2;
     private volatile Process webadmin;
@@ -70,13 +71,15 @@ public class DemoNetwork {
                        @Value("${demo.data-dir:/data/kisa}") Path dataDir,
                        @Value("${demo.webadmin-port:8082}") int webadminPort,
                        @Value("${demo.mqtt-password:}") String mqttPassword,
-                       @Value("${demo.api-key:}") String apiKey) {
+                       @Value("${demo.api-key:}") String apiKey,
+                       @Value("${demo.mqtt-ws-token:}") String mqttWsToken) {
         this.home = home;
         this.dataDir = dataDir;
         this.sourceData = home.resolve("data/kevat2025");
         this.webadminPort = webadminPort;
         this.mqttPassword = mqttPassword;
         this.apiKey = apiKey;
+        this.mqttWsToken = mqttWsToken;
         Path exe = home.resolve("HkMaali");
         this.ma = new Station("MA", "Tulospalvelu (keskuskone)", exe, dataDir.resolve("MA"));
         this.m2 = new Station("M2", "Maalikone", exe, dataDir.resolve("M2"));
@@ -84,6 +87,11 @@ public class DemoNetwork {
 
     public List<Station> getStations() {
         return List.of(ma, m2);
+    }
+
+    /** Key that opens the MQTT WebSocket path without the password (Caddyfile). */
+    public String getMqttWsToken() {
+        return mqttWsToken;
     }
 
     public int getWebadminPort() {

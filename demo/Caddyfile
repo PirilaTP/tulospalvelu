@@ -7,17 +7,29 @@
 }
 
 :8080 {
-	basic_auth {
-		{$DEMO_USER} {$DEMO_PASSWORD_HASH}
+	# MQTT over WebSockets for browser clients (the announcer view). Safari does
+	# not send HTTP Basic credentials when it opens a WebSocket, so this path is
+	# opened by a key in the address instead; ohjaamo puts it in its link.
+	@mqttws {
+		path /mqtt*
+		query t={$MQTT_WS_TOKEN}
 	}
-	# MQTT over WebSockets for browser clients (the announcer view).
-	handle /mqtt* {
+	handle @mqttws {
 		reverse_proxy 127.0.0.1:8083
 	}
-	handle /webadmin* {
-		reverse_proxy 127.0.0.1:8082
-	}
+
 	handle {
-		reverse_proxy 127.0.0.1:8081
+		basic_auth {
+			{$DEMO_USER} {$DEMO_PASSWORD_HASH}
+		}
+		handle /mqtt* {
+			reverse_proxy 127.0.0.1:8083
+		}
+		handle /webadmin* {
+			reverse_proxy 127.0.0.1:8082
+		}
+		handle {
+			reverse_proxy 127.0.0.1:8081
+		}
 	}
 }

@@ -16,6 +16,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.dom.Style;
 import fi.pirila.demo.DemoNetwork;
 import fi.pirila.demo.Station;
 
@@ -82,13 +83,24 @@ public class MainView extends VerticalLayout {
         }
 
         void refresh() {
-            StringBuilder sb = new StringBuilder();
+            stations.removeAll();
             for (Station s : network.getStations()) {
-                sb.append(s.getName()).append(s.isRunning() ? " ● " : " ○ ");
+                stations.add(new StatusBadge(s.getName(), s.isRunning()));
             }
-            stations.setText("HkMaali: " + sb);
-            webadmin.setText("Webadmin " + (network.isWebadminRunning() ? "●" : "○"));
-            broker.setText("MQTT " + (network.isBrokerRunning() ? "●" : "○"));
+            webadmin.removeAll();
+            webadmin.add(new StatusBadge("Webadmin", network.isWebadminRunning()));
+            broker.removeAll();
+            broker.add(new StatusBadge("MQTT", network.isBrokerRunning()));
+        }
+    }
+
+    /** A name with a green "käynnissä" or red "pysähtynyt" mark. */
+    private static class StatusBadge extends Span {
+        StatusBadge(String name, boolean running) {
+            super((running ? "● " : "○ ") + name + (running ? " käynnissä" : " pysähtynyt"));
+            getStyle().setColor(running ? "#1a7f37" : "#c62828");
+            getStyle().setMarginRight("0.75em");
+            getStyle().setFontWeight(Style.FontWeight.BOLD);
         }
     }
 
@@ -138,8 +150,12 @@ public class MainView extends VerticalLayout {
         // MQTT WebSocket at /mqtt on this same address.
         ui.getPage().fetchCurrentURL(url -> {
             String ws = ("https".equals(url.getProtocol()) ? "wss" : "ws") + "://" + url.getAuthority() + "/mqtt";
+            if (!network.getMqttWsToken().isBlank()) {
+                ws += "?t=" + network.getMqttWsToken();
+            }
             // index.html explicitly: the bare directory path goes to the Vaadin router.
-            announcer.setHref("/webadmin/announcer/index.html?broker=" + ws);
+            announcer.setHref("/webadmin/announcer/index.html?broker="
+                    + java.net.URLEncoder.encode(ws, java.nio.charset.StandardCharsets.UTF_8));
             brokerUrl.setText("MQTT WebSocket: " + ws + " (aiheet tp/#)");
         });
     }
