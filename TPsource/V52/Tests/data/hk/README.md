@@ -22,6 +22,12 @@ Clubs, countries, classes, bibs, start times, results and courses are as in the
 original. Workstation settings are not included; a test writes the
 `laskenta.cfg` it needs.
 
+The data is pseudonymised, not anonymous: because the club, class, bib and start
+time of a row are the original ones, a row of `kevat2025/` can be matched to the
+real person by anyone who has that event's published start list. The data holds
+nothing about a person beyond what such a start list holds (no birth years,
+addresses or contact details).
+
 Copy a directory to a working directory before running a program on it; the
 programs write to these files.
 
