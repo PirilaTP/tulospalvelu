@@ -66,6 +66,9 @@ END_MESSAGE_MAP(TComponent)
 	TLabel *LblOdotus;
 	TTimer *TmrOdotus;
 	int OdotusAvain;
+	// Set while the operator is asked whether the next card is read
+	bool KysymysAuki;
+	UnicodeString OdotusTeksti;
 	int haeOdotusAvain(void);
 	void naytaOdotus(void);
 	void sijoitaOdotus(void);
@@ -73,6 +76,9 @@ END_MESSAGE_MAP(TComponent)
 public:		// User declarations
 	__fastcall TFormNaytaTulos(TComponent* Owner);
 	void __fastcall NaytaTulos(wchar_t *nimi, wchar_t trk, int tls, int sj, int ntls, int nro, int osuus);
+	// Hides the check result while the question about the second card is open
+	void kysymysAlkaa(wchar_t *nimi);
+	void kysymysPaattyy(void);
 	int applyParams(void);
 	void haeParams(void);
 	NaytaTulosIkkParamClass IkkParam;

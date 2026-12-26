@@ -56,6 +56,8 @@ __fastcall TFormNaytaTulos::TFormNaytaTulos(TComponent* Owner)
 	LblOdotus->Font->Color = clBlack;
 	LblOdotus->Font->Style = TFontStyles() << fsBold;
 	LblOdotus->Caption = L"Lue toinen kortti\n\nRead your second card\n\nL\u00e4s ditt andra kort";
+	OdotusTeksti = LblOdotus->Caption;
+	KysymysAuki = false;
 	OdotusAvain = 0;
 	TmrOdotus = new TTimer(this);
 	TmrOdotus->Interval = 300;
@@ -172,11 +174,54 @@ void TFormNaytaTulos::sijoitaOdotus(void)
 	LblOdotus->Font->Size = (ClientWidth * 18) / 450;
 }
 //---------------------------------------------------------------------------
+// The check result is shown before the operator is asked about the second card. The
+// runner must not be sent away while the answer is open.
+void TFormNaytaTulos::kysymysAlkaa(wchar_t *nimi)
+{
+	KysymysAuki = true;
+	// The form may hold another competitor's result: do not show it under this name
+	if (Label1->Caption != UnicodeString(nimi)) {
+		Label1->Caption = nimi;
+		LblTulos->Caption = L"";
+		LblSija->Caption = L"";
+		LblEro->Caption = L"";
+		}
+	Panel1->Visible = false;
+	Memo1->Visible = false;
+	sijoitaOdotus();
+	LblOdotus->Caption = L"Odota hetki\n\nPlease wait\n\nV\u00e4nta ett \u00f6gonblick";
+	LblOdotus->Visible = true;
+}
+//---------------------------------------------------------------------------
+// Called after the answer: shows the wait text if the wait started, else the result
+void TFormNaytaTulos::kysymysPaattyy(void)
+{
+	int Vast;
+
+	if (!KysymysAuki)
+		return;
+	KysymysAuki = false;
+	LblOdotus->Caption = OdotusTeksti;
+	int avain = haeOdotusAvain();
+	if (avain) {
+		OdotusAvain = avain;
+		naytaOdotus();
+		return;
+		}
+	LblOdotus->Visible = false;
+	// The question is asked only for a rejected result: show the text for problems
+	Panel1->Visible = false;
+	Memo1->Visible = true;
+	Aika = 5*Kesto[1];
+	if (!NaytaTulosTimerThreadOn)
+		_beginthread(NaytaTulosTimerThread, 10240, &Vast);
+}
+//---------------------------------------------------------------------------
 // The wait starts and ends in several places, so the form follows the state itself.
 // A result read during the wait is shown for its normal time, then the wait text returns.
 void __fastcall TFormNaytaTulos::OdotusAjastin(TObject *Sender)
 {
-	if (!Visible)
+	if (!Visible || KysymysAuki)
 		return;
 	int avain = haeOdotusAvain();
 	if (!avain) {
@@ -199,6 +244,8 @@ void __fastcall TFormNaytaTulos::NaytaTulos(wchar_t *nimi, wchar_t trk, int tls,
 	wchar_t st[60];
 
 	LblOdotus->Visible = false;
+	LblOdotus->Caption = OdotusTeksti;
+	KysymysAuki = false;
 	Label1->Caption = nimi;
 	LblTulos->Caption = aikatowstr_cols_n(st, tls, 0, 0, 8);
 	LblSija->Visible = (sj != 0 || ntls != 0);

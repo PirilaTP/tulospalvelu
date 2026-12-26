@@ -1027,6 +1027,11 @@ void __fastcall TFormEmit::TarjoaToinenKortti(void)
 		return;
 		}
 	KasittelyKesken = true;
+	if (FormNaytaTulos) {
+		wchar_t st[60];
+		Kilp.nimi(st, 40, false);
+		FormNaytaTulos->kysymysAlkaa(st);
+		}
 	int Vast = Application->MessageBoxW(
 		L"Kortilta puuttuu rasteja.\n\nLuetaanko kilpailijan seuraava kortti? "
 		L"Siit‰ haetaan vain puuttuvat rastit.",
@@ -1041,6 +1046,8 @@ void __fastcall TFormEmit::TarjoaToinenKortti(void)
 		}
 	else
 		emit_rap_viivastetty();
+	if (FormNaytaTulos)
+		FormNaytaTulos->kysymysPaattyy();
 	emitlisa_tallenna();
 	// Dialogin aikana luettu kortti k‰sitell‰‰n nyt
 	if (emithead2 < emithead)
