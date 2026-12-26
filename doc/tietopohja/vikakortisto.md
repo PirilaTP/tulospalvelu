@@ -316,7 +316,7 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `9dfc16a`, `ab10f88`, `c273b9f`, `d14abbb`, `d4d0bf0`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `fcac289`.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `19bca24`.
 - Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 2e2a9a778153; `riskiarvio.csv` 29242e11b4d9; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` baf1bc4ef164; `korjauskokonaisuudet.csv` cde8c04fed31.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
@@ -33464,8 +33464,9 @@ kolmannella eikä kilpailijalla ollut enää suorittamattomia kierroksia; sakot 
 Rajoitus jää: kierrokset lasketaan sen koneen kierroslokista, jolla ikkuna on auki; muut työasemat ja
 rajapinta eivät näe kirjattuja kierroksia (luettu koodista). `TextFl::Open` tyhjentää edelleen tiedoston
 lisäystilassa (H-086, avoin); tämä ikkuna ei enää käytä lisäystilaa.
-HkKisaWinin käyttöohjeen luku 14.3 sanoo, että kirjattujen kierrosten määrä siirtyy muillekin koneille.
-Nykyisessä HkKisaWinissä näin ei ole (luettu koodista); ViestiWinissä laskuri on tietueessa.
+HkKisaWinin käyttöohjeen luku 14.3 sanoi, että kirjattujen kierrosten määrä siirtyy muillekin koneille.
+Nykyisessä HkKisaWinissä näin ei ole (luettu koodista); ViestiWinissä laskuri on tietueessa. Ohjeen luku
+on korjattu (`docs-site/docs/hkkisawin/luku_14._ampumahiihto.md`).
 
 ### 13. Miten vika korjattiin
 

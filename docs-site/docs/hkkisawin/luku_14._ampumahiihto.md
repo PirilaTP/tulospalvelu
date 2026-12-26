@@ -90,17 +90,27 @@ suoritetuiksi.
 Ohjelma
 tallentaa tiedostoon SakkoKierr.txt syötetyt sakkokierrokset ja lukee ne,
 kun sakkokierrosten seurantakaavake avataan. Ennen uutta kilpailua on
-varmistettava, että tätä tiedostoa ei ole tai tiedosto on tyhjä. Virheelliesti
+varmistettava, että tätä tiedostoa ei ole tai tiedosto on tyhjä. Virheellisesti
 syötetty tieto voidaan poistaa siirtymällä sitä koskevalle riville ja
 klikkaamalla *Peruuta valittu kirjaus*
 .
 
 Tiedosto SakkoKierr.txt on
-käytettävissä vain konella, jolla syöttö on tehty. Tieto kirjattujen kierrosten
-määrästä siirtyy muillekin tietkoneille, joten kirjaamattomien kierrosten
-määriä voi katsella myös
-muilta
-koneilta.
+käytettävissä vain koneella, jolla syöttö on tehty. Ohjelma laskee kirjatut
+kierrokset tästä tiedostosta, joten kirjaamattomien kierrosten määrät näkyvät
+oikein vain tällä koneella. Muilla koneilla kaavake näyttää kaikki sakkokierrokset
+kirjaamattomina. Kirjaa siksi sakkokierrokset koko kilpailun ajan samalla koneella.
+
+!!! note "Korjaus sakkokierrosten seurantaan (H-183)"
+    Aiemmin tässä luvussa luki, että tieto kirjattujen kierrosten määrästä siirtyy muillekin
+    tietokoneille. HkKisaWinissä näin ei ole: kirjaukset ovat vain koneen omassa tiedostossa
+    SakkoKierr.txt. (ViestiWinissä kirjattujen kierrosten määrä siirtyy muille koneille.)
+
+    Korjatussa ohjelmassa kaavake avautuu ilman virheilmoitusta, ja kirjatut kierrokset
+    säilyvät, kun ohjelma suljetaan ja käynnistetään uudelleen: ne luetaan tiedostosta
+    SakkoKierr.txt, kun kaavake avataan. Siksi tiedosto on tyhjennettävä ennen uutta
+    kilpailua, joko poistamalla tiedosto tai kaavakkeen valinnalla
+    *Tiedosto → Poista kaikki merkinnät*.
 
 ### 14.4 Ammunnan laukaustasoinen seuranta
 
