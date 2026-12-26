@@ -1916,8 +1916,9 @@ paths:
         minus laps; negative when more laps than misses have been recorded). Needs the rights of
         the penalty_laps operation; no link check and no audit entry. Not cached (no-store).
         In the individual competition the laps are kept in the lap log of the computer that runs
-        the API (SakkoKierr.txt, the program's penalty loop window; lap_store local_log): they are
-        not in the record and are not sent to other computers (V-SYO-28).
+        the API (SakkoKierr.txt, SakkoKierrN.txt for stage N > 1, the program's penalty loop window;
+        lap_store local_log): they are not in the record and are not sent to other computers
+        (V-SYO-28).
       x-roles: [entry]
       x-feature: entry
       parameters:

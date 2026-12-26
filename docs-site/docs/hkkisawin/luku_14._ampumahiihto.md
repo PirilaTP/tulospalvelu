@@ -112,6 +112,12 @@ kirjaamattomina. Kirjaa siksi sakkokierrokset koko kilpailun ajan samalla koneel
     kilpailua, joko poistamalla tiedosto tai kaavakkeen valinnalla
     *Tiedosto → Poista kaikki merkinnät*.
 
+    Monivaiheisessa kilpailussa kullakin vaiheella on oma tiedostonsa: vaihe 1 käyttää
+    tiedostoa SakkoKierr.txt, vaihe 2 tiedostoa SakkoKierr2.txt ja niin edelleen, koska
+    ammunnan sakot ovat vaihekohtaisia. Aiemmin edellisen vaiheen kierrokset laskettiin myös
+    seuraavassa vaiheessa. *Poista kaikki merkinnät* tyhjentää vain nykyisen vaiheen tiedoston.
+    Nämä korjaukset eivät ole vielä julkaistussa versiossa.
+
 !!! note "Sakkokierrokset selainsovelluksella (REST-rajapinta)"
     Sakkokierrokset voi kirjata myös puhelimen tai tabletin selaimella sovelluksella
     *Sakkokierrokset*, joka käyttää ohjelman REST-rajapintaa (ks.

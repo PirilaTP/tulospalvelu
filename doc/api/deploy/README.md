@@ -174,7 +174,7 @@ sakot ja kierrokset kilpailijoittain. Se tarvitsee toiminnon `penalty_laps`, esi
 `<key client_id="kierros" roles="entry" entry_ops="penalty_laps" .../>`; luettelon näkee myös
 ampumapaikan avaimella. Jos `<entry>`-rivillä on oma `operations`-luettelo, lisää siihen
 `penalty_laps`. HkKisaWinissä kierrokset tallentuvat vain rajapintakoneen sakkokierroslokiin
-(`SakkoKierr.txt`) eivätkä siirry muille koneille; ViestiWinissä ne ovat osuuden tiedoissa ja
+(`SakkoKierr.txt`, vaiheessa N > 1 `SakkoKierrN.txt`) eivätkä siirry muille koneille; ViestiWinissä ne ovat osuuden tiedoissa ja
 siirtyvät tiedonsiirrolla. Käyttöohje: `docs-site/docs/rest-api/sovellukset.md`.
 
 Lähtöpaikan sovellus (`app/dns/`, *Ei lähteneet*) merkitsee kilpailijat ei lähteneiksi

@@ -143,8 +143,8 @@ sovelluksen kirjaukset lasketaan yhteen.
 
 !!! note "Erot henkilökilpailun ja viestin välillä"
     - **HkKisaWin (henkilökilpailu):** kilpailijan tiedoissa ei ole kierroslaskuria. Kierrokset
-      tallentuvat tiedostoon `SakkoKierr.txt` sen koneen kilpailukansioon, jolla rajapinta toimii,
-      eivätkä ne siirry muille koneille. Ohjelman *Sakkokierrosten seuranta* -ikkuna näyttää
+      tallentuvat tiedostoon `SakkoKierr.txt` (vaiheessa 2 `SakkoKierr2.txt` jne.) sen koneen
+      kilpailukansioon, jolla rajapinta toimii, eivätkä ne siirry muille koneille. Ohjelman *Sakkokierrosten seuranta* -ikkuna näyttää
       sovelluksen kirjaukset vain samalla koneella; aja ikkunaa ja rajapintaa siis samalla koneella.
       Kirjaukset säilyvät ohjelman uudelleenkäynnistyksessä. Sovellus kertoo tämän
       huomautuksella ensimmäisen haun jälkeen.

@@ -293,7 +293,8 @@ Sakkokierroslomake (`UnitSakkoKierr`) kirjaa sakkokierrokset joukkueen osuudelle
 julkaistu) [todennettu: koodi ja GUI-ajo 2026-12-26]. `POST /api/v1/competitors/{bib}/penalty-laps` ja
 `POST /api/v1/teams/{bib}/legs/{leg}/penalty-laps` lisäävät tai perivät kierroksia (`laps` −20…20), ja
 `GET /api/v1/penalties` listaa ammuntasakot ja kierretyt kierrokset kilpailijoittain. Säilytys eroaa
-ohjelmittain: HkKisaWinissä kierrokset ovat sakkokierrosikkunan lokissa `SakkoKierr.txt` sillä koneella,
+ohjelmittain: HkKisaWinissä kierrokset ovat sakkokierrosikkunan lokissa `SakkoKierr.txt` (vaiheessa N > 1
+`SakkoKierrN.txt`; katselmoinnin korjaus, ei vielä julkaistu) sillä koneella,
 jolla rajapinta toimii (`lap_store` = `local_log`; ikkuna ja rajapinta jakavat saman lokin, muut työasemat
 eivät näe kierroksia), ViestiWinissä osuuden laskurissa `ampsakot[LSAKOT]`, joka tallennetaan ja
 lähetetään muille koneille (`lap_store` = `record`). Kirjausoikeus on syöttötoiminto `penalty_laps`.

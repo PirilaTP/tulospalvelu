@@ -319,8 +319,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `7eccfb7`, `9dfc16a`, `ab10f88`, `b999652`, `c273b9f`, `d14abbb`, `d4d0bf0`, `e23eebc`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `3a6dc6e`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` d0db298735a6; `riskiarvio.csv` 9cb018233a48; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 5490b65aa10a; `korjauskokonaisuudet.csv` 50fb7d1f5804.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `b151770`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` d0db298735a6; `riskiarvio.csv` cab0ba099d7f; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 5490b65aa10a; `korjauskokonaisuudet.csv` 50fb7d1f5804.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -33441,10 +33441,11 @@ ikkunoiden käyttöä. Ohjelma jatkoi toimintaansa ajossa. Sakot ja tulokset eiv
 
 ### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
 
-- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaukset (commitit `8b8a141` ja `fcac289`). Peruste:
-  GUI-ajot 2026-12-25 ja 2026-12-26, avaus ja kirjaukset ilman virheitä, kierrokset säilyvät uudelleenkäynnistyksessä.
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa on korjaukset (commitit `8b8a141`, `fcac289` ja
+  `b151770`). Peruste: GUI-ajot 2026-12-25 ja 2026-12-26, avaus ja kirjaukset ilman virheitä, kierrokset
+  säilyvät uudelleenkäynnistyksessä, ja vaiheessa 2 lasketaan vain vaiheen 2 kierrokset.
 - [Perusteltu, testaamaton suositus] Kirjaa sakkokierrokset aina samalla koneella: laskenta on koneen oma
-  (tiedosto `SakkoKierr.txt` kilpailuhakemistossa).
+  (tiedosto `SakkoKierr.txt`, vaiheessa N > 1 `SakkoKierrN.txt`, kilpailuhakemistossa).
 - [Perusteltu, testaamaton suositus] Vanhassa ohjelmassa älä avaa sakkokierrosten seurantaa.
 
 ### 10. Tekninen juurisyy
@@ -33464,6 +33465,12 @@ valintaa ilman virhettä, ei ilmoituksia taustasäikeestä, kierrosloki kirjoite
 Jatkokorjauksella `fcac289` (GUI-ajo 2026-12-26, ohilaukauksia 2 + 1): kaksi kirjausta ensimmäisellä
 käynnistyksellä, molemmat luettiin takaisin ja yksi lisättiin toisella, kaikki kolme luettiin takaisin
 kolmannella eikä kilpailijalla ollut enää suorittamattomia kierroksia; sakot eivät muuttuneet.
+Jatkokorjauksella `b151770` (GUI-ajo 2026-12-26, kaksivaiheinen pikakilpailu avattuna vaiheeseen 2, vaiheen 1
+lokissa kaksi kilpailijan 101 kierrosta): korjaamaton ohjelma laski ne vaiheessa 2 (101: kierretty 2,
+avoimia −1), kirjoitti vaiheen 2 kierrokset samaan tiedostoon, ja valitun 101:n rivin peruutus sen jälkeen,
+kun rajapinta oli poistanut aiemman 103:n rivin, poisti 102:n rivin. Korjattu ohjelma: kierretty 0 ja avoimia 1,
+vaiheen 2 kierrokset tiedostossa `SakkoKierr2.txt` (vaiheen 1 tiedosto ennallaan, väliaikaista tiedostoa ei
+jäänyt), ikkuna näytti vain vaiheen 2 kierrokset, ja peruutus poisti valitun 101:n rivin.
 (b) Käytännön seuraus: toistuvat virheilmoitukset on nähty.
 
 ### 12. Mitä ei vielä tiedetä
@@ -33476,6 +33483,8 @@ lisäystilassa (H-086, avoin); tämä ikkuna ei enää käytä lisäystilaa.
 HkKisaWinin käyttöohjeen luku 14.3 sanoi, että kirjattujen kierrosten määrä siirtyy muillekin koneille.
 Nykyisessä HkKisaWinissä näin ei ole (luettu koodista); ViestiWinissä laskuri on tietueessa. Ohjeen luku
 on korjattu (`docs-site/docs/hkkisawin/luku_14._ampumahiihto.md`).
+Väliaikaisen tiedoston kautta kirjoitusta ei ole kokeiltu katkoksella; ajossa tiedosto päivittyi eikä
+väliaikaista tiedostoa jäänyt. Vaiheen vaihtoa kesken ajon ei ajettu (ohjelma avattiin suoraan vaiheeseen 2).
 
 ### 13. Miten vika korjattiin
 
@@ -33488,6 +33497,17 @@ taulukko `Kierretyt` varataan ja täytetään ikkunan kirjauksista, jotka luetaa
 kirjoitetaan luetuilla riveillä uudelleen tilassa `"wt"`, joten tulos ei riipu H-086:n korjauksesta, ja
 jokainen kirjoitus tyhjennetään levylle. Haara `feature/rest-api-phase5`, PR #126.
 
+PR #126:n toisessa katselmoinnissa huomattiin kolme puutetta kierroslokissa, ja ne korjattiin commitissa
+`b151770`:
+- Monivaiheisessa kilpailussa aiempien vaiheiden kierrokset laskettiin myöhemmässä vaiheessa, koska lokissa
+  ei ollut vaihetta. Nyt jokaisella vaiheella on oma tiedostonsa (`SakkoKierr.txt` vaiheelle 1,
+  `SakkoKierrN.txt` vaiheelle N), ja loki luetaan uudelleen, kun vaihe vaihtuu.
+- Peruutus poisti rivin sen paikan perusteella; jos rajapinta oli juuri poistanut aiemman rivin, poistui
+  toinen kirjaus. Nyt poistetaan vain rivi, jonka teksti on valitun rivin teksti, ja luettelon valinta pysyy
+  samalla rivillä päivityksessä.
+- Loki kirjoitettiin suoraan tiedoston päälle; nyt se kirjoitetaan väliaikaiseen tiedostoon, joka korvaa
+  lokin (`MoveFileEx`).
+
 ### 14. Tekniset tiedot ja lähteet
 
 | Kenttä | Arvo |
@@ -33495,13 +33515,13 @@ jokainen kirjoitus tyhjennetään levylle. Haara `feature/rest-api-phase5`, PR #
 | Tunnus | H-183 |
 | Rekisterin kuvaus | HkKisaWin Sakkokierrosten seuranta: ikkunan avaaminen antoi virheen "Access violation ... Read of address 00000004" ja taustasäie toisti sen sekunnin välein niin kauan kuin ikkuna oli auki, joten virheilmoituksia tuli myös muita ikkunoita avattaessa. `LaskeAvoimet` vähensi ohilaukauksista taulukon `Kierretyt[d]`, jonka varaus oli kommentoitu pois vuoden 2015 muutoksessa (ViestiWinissä sama rivi vaihdettiin lukemaan tietueen laskuria `ampsakot[LSAKOT]`). Lisäksi "Peruuta valittu kirjaus" kasvatti kierroslaskuria vähentämisen sijaan ja luki ilman valittua riviä indeksin −1 / opening the penalty-lap window read the never-allocated `Kierretyt` table (access violation, repeated every second by the background thread); cancel incremented the lap counter and read index -1 without a selection |
 | Erä | REST |
-| Tila | korjattu (korjaus: 8b8a141 and fcac289 (branch feature/rest-api-phase5, PR #126; cbHk/UnitSakkoKierr.cpp); version: not released yet; test of fcac289: GUI run of HkKisaWin built 2026-12-26 with C++Builder, biathlon sprint, misses 2 + 1 set through the REST API: two laps in run 1, both read back from SakkoKierr.txt and one more in run 2, all three read back in run 3 and the competitor has no open laps, no error dialogs, penalties unchanged; test of 8b8a141: GUI run of HkKisaWin built 2026-12-25 with a biathlon sprint (2 shootings, misses set through the REST API): the window opens without an error, open laps 3 -> 1 after two recorded laps and back to 2 after cancelling one, cancel with no selection gives no error, no error dialogs from the background thread, the lap log is written; the old build showed the access violation on opening) |
+| Tila | korjattu (korjaus: 8b8a141, fcac289 and b151770 (branch feature/rest-api-phase5, PR #126; cbHk/UnitSakkoKierr.cpp, .h); version: not released yet; test of b151770: GUI run of HkKisaWin built 2026-12-26 with C++Builder, two-stage biathlon sprint opened at stage 2, two stage-1 laps of bib 101 in SakkoKierr.txt: the unfixed build counted them (101 skied 2, open -1), wrote stage-2 laps into SakkoKierr.txt, and cancelling the selected 101 row after the REST API had removed an earlier 103 line deleted the 102 line; the fixed build counts 0 skied and 1 open, writes SakkoKierr2.txt (stage-1 file unchanged, no temporary file left), lists only stage-2 laps and removes the selected 101 line; the single-stage test of fcac289 passes again; test of fcac289: GUI run of HkKisaWin built 2026-12-26 with C++Builder, biathlon sprint, misses 2 + 1 set through the REST API: two laps in run 1, both read back from SakkoKierr.txt and one more in run 2, all three read back in run 3 and the competitor has no open laps, no error dialogs, penalties unchanged; test of 8b8a141: GUI run of HkKisaWin built 2026-12-25 with a biathlon sprint (2 shootings, misses set through the REST API): the window opens without an error, open laps 3 -> 1 after two recorded laps and back to 2 after cancelling one, cancel with no selection gives no error, no error dialogs from the background thread, the lap log is written; the old build showed the access violation on opening) |
 | Vakavuus (rekisteri) | keskitaso / medium |
 | Varmuus (rekisteri) | [todennettu] koodi ja ajo (GUI, ampumahiihdon pikakilpailu: avaus antoi virheen, korjattu ohjelma ei) / code and run verified |
 | Todennus (rekisteri) | ei tarkastettu / not reviewed |
 | Prioriteetti | P4 |
 | Riskiarvio | vakavuus keskitaso; saavutettavuus normaalikaytto; todennus koe_tai_testikehys; tulokset ei; ajanotto hairitsee; palautettavuus kasin; tietoturva ei |
-| Riskiarvion peruste | The penalty-lap window of a biathlon competition cannot be used at all: opening it gives an access violation, repeated every second while the window is open, so the operator also sees errors in other windows; no effect on results or stored data. Reproduced and verified fixed in GUI runs. P4: biathlon with penalty loops only, seen at once, workaround is not to open the window. The first fix (8b8a141) counted laps in asakot[LSAKKO] as ViestiWin does, but in HkKisaWin that slot is not in the KILP.DAT field (ampsakot holds 6 characters) and the receiving side copies asakot with wcsncpy (Hk/HkCom32.cpp:287), so laps were lost on a restart (review of PR #126). The follow-up fcac289 counts laps from the window's lap log as the original code did, rewrites the file on opening with the entries read, in mode "wt" so that the result does not depend on TextFl::Open emptying the file in append mode (H-086, still open), and flushes every write. Remaining limitation: the count is local to the computer that runs the window; other workstations do not see recorded laps. Since REST batch 7 (penalty laps) the window and the REST API of the same computer share the lap log (lapLog*, cbHk/UnitSakkoKierr.cpp): laps entered through the API are shown and counted in the window, and the file is written only through TextFl constructors. |
+| Riskiarvion peruste | The penalty-lap window of a biathlon competition cannot be used at all: opening it gives an access violation, repeated every second while the window is open, so the operator also sees errors in other windows; no effect on results or stored data. Reproduced and verified fixed in GUI runs. P4: biathlon with penalty loops only, seen at once, workaround is not to open the window. The first fix (8b8a141) counted laps in asakot[LSAKKO] as ViestiWin does, but in HkKisaWin that slot is not in the KILP.DAT field (ampsakot holds 6 characters) and the receiving side copies asakot with wcsncpy (Hk/HkCom32.cpp:287), so laps were lost on a restart (review of PR #126). The follow-up fcac289 counts laps from the window's lap log as the original code did, rewrites the file on opening with the entries read, in mode "wt" so that the result does not depend on TextFl::Open emptying the file in append mode (H-086, still open), and flushes every write. Remaining limitation: the count is local to the computer that runs the window; other workstations do not see recorded laps. Since REST batch 7 (penalty laps) the window and the REST API of the same computer share the lap log (lapLog*, cbHk/UnitSakkoKierr.cpp): laps entered through the API are shown and counted in the window, and the file is written only through TextFl constructors. Second review of PR #126: the log had no stage, so on a later stage the laps of earlier stages still counted; cancel removed a line by its position, which could hit another line after the REST API had removed an earlier one; the log was rewritten in place. Follow-up b151770: one log file per stage (SakkoKierr.txt for stage 1, SakkoKierrN.txt for stage N), read again on a stage change; cancel removes only a line with the text of the selected row; the file is written to a temporary file that replaces it. |
 | Lähde (raportti) | käyttäjän ilmoitus REST-vaiheen 5 testissä / user report while testing REST phase 5 |
 | Näytön laji | ajo ja staattinen, lähdekoodi / run and static, source |
 | Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
@@ -33513,7 +33533,7 @@ jokainen kirjoitus tyhjennetään levylle. Haara `feature/rest-api-phase5`, PR #
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio d14abbb, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitSakkoKierr.cpp:105`, `:160`, `:163`, `:220`, `:227`, `:255-262`; vertailu / compare `ViestiWin/UnitSakkoKierr.cpp:116`, `:256`; `Hk/BuildNo.h:74` |
 
-Rekisteririvien tiiviste nyt: `038f2236efae`.
+Rekisteririvien tiiviste nyt: `7eac130dc2fa`.
 
 
 ---

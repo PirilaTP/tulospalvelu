@@ -4857,3 +4857,31 @@ sakkokierrosten laskurin säilymistä ei tarkistettu tässä ajossa.
 
 **Ei korjattu:** sarjan muokkauslomakkeet ja XML-tuonti eivät edelleenkään rajaa `paikat`-arvoa
 ylhäältä (H-187:n pahentava juurisyy JS-1); vaikutusta muualla ei jäljitetty.
+
+### 13.20 Toisen katselmoinnin korjaukset: HkKisaWinin kierrosloki (tehty 2026-12-26)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A). PR #126:n toinen katselmointi (head `b999652`)
+löysi kolme puutetta lokista `lapLog*` (`cbHk/UnitSakkoKierr.cpp`); korjaus `b151770`.
+
+1. **Vaiheet.** Loki on vaihekohtainen: `SakkoKierr.txt` vaiheelle 1 (alkuperäisen ikkunan nimi) ja
+   `SakkoKierrN.txt` vaiheelle N > 1. `lapLogLoadLocked` lukee nykyisen vaiheen (`k_pv`) tiedoston ja lukee
+   uudelleen, kun vaihe vaihtuu; *Poista kaikki merkinnät* tyhjentää vain nykyisen vaiheen.
+2. **Peruutus.** `lapLogRemoveLine(index, rivi)` poistaa indeksin rivin vain, jos sillä on valitun rivin
+   teksti, muuten viimeisen samantekstisen rivin, muuten ei mitään. `NaytaKirjaukset` pitää valinnan samalla
+   rivitekstillä, kun luettelo päivittyy.
+3. **Kirjoitus.** Loki kirjoitetaan tiedostoon `<nimi>.tmp`, joka korvaa lokin `MoveFileExW`-kutsulla
+   (`MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH`); jos korvaus epäonnistuu, loki kirjoitetaan
+   paikalleen kuten ennen.
+
+**Testit.** C++Builder-käännös, kaikki projektit OK. Uusi kaksivaiheinen testikilpailu (sprinttigeneraattorin
+kopio, `VAIHE=2`), vaiheen 1 lokissa kaksi kilpailijan 101 kierrosta, ohilaukaukset rajapinnan kautta:
+- korjaamaton ohjelma: 101 kierretty 2 ja avoimia −1, vaiheen 2 kierrokset tiedostoon `SakkoKierr.txt`,
+  ja valitun 101:n rivin peruutus rajapinnan poistettua aiemman 103:n rivin poisti 102:n rivin;
+- korjattu ohjelma: kierretty 0 ja avoimia 1, kierrokset tiedostoon `SakkoKierr2.txt`, vaiheen 1 tiedosto
+  ennallaan, ei jäänyttä väliaikaista tiedostoa, ikkunassa vain vaiheen 2 kierrokset, peruutus poisti
+  valitun rivin;
+- yksivaiheinen testi (kolme ohjelman ajoa, kierrokset luetaan takaisin) menee edelleen läpi.
+
+**Ei todennettu:** vaiheen vaihto kesken ajon ja kirjoituksen keskeytys (katkos) väliaikaisen tiedoston
+aikana. Dokumentaatio: HkKisaWinin ohjeen luku 14.3, sovellusohje, käyttöönotto-ohje, vaatimus V-SYO-28,
+OpenAPI-kuvaus ja käsikirjan luku 06 mainitsevat vaihekohtaiset tiedostot.

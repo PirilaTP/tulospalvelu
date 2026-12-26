@@ -3977,7 +3977,7 @@
         ],
         "operationId": "getPenaltyLaps",
         "summary": "Shooting penalties and penalty laps skied of the competitor (V-SYO-26, -28). Individual competition only.",
-        "description": "Reads the misses of each shooting, the penalty laps skied and the laps still open (misses\nminus laps; negative when more laps than misses have been recorded). Needs the rights of\nthe penalty_laps operation; no link check and no audit entry. Not cached (no-store).\nIn the individual competition the laps are kept in the lap log of the computer that runs\nthe API (SakkoKierr.txt, the program's penalty loop window; lap_store local_log): they are\nnot in the record and are not sent to other computers (V-SYO-28).\n",
+        "description": "Reads the misses of each shooting, the penalty laps skied and the laps still open (misses\nminus laps; negative when more laps than misses have been recorded). Needs the rights of\nthe penalty_laps operation; no link check and no audit entry. Not cached (no-store).\nIn the individual competition the laps are kept in the lap log of the computer that runs\nthe API (SakkoKierr.txt, SakkoKierrN.txt for stage N > 1, the program's penalty loop window;\nlap_store local_log): they are not in the record and are not sent to other computers\n(V-SYO-28).\n",
         "x-roles": [
           "entry"
         ],
