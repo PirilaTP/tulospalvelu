@@ -20,7 +20,13 @@ vaatimusta:
 Runnerin pitää siis pyöriä kirjautuneen käyttäjän työpöydällä `run.cmd`-
 komennolla, ei palveluna.
 
-Runnerin hakemisto tässä ohjeessa: `C:\actions-runner\pirilaTP`.
+Hakemistot tässä ohjeessa:
+
+- **Asennushakemisto** `C:\actions-runner`: `run.cmd`, `config.cmd`, `bin`.
+- **Työhakemisto** `C:\actions-runner\pirilaTP`: repon checkout
+  (`tulospalvelu\tulospalvelu`), `_actions`, `_temp`, `_tool`. Se annettiin
+  runnerin asetuksissa (`config.cmd`, "work folder"), eikä siinä ole
+  `run.cmd`:tä.
 C++ Builder: `C:\Program Files (x86)\Embarcadero\Studio\37.0`.
 
 ## 1. Pysäytä ja poista palvelu käytöstä
@@ -40,7 +46,7 @@ Halutessasi poista palvelu kokonaan:
 sc.exe delete "<palvelun nimi>"
 ```
 
-Poista tällöin myös runnerin hakemistosta `.service`-tiedosto, jos sellainen on.
+Poista tällöin myös asennushakemistosta `.service`-tiedosto, jos sellainen on.
 
 ## 2. Käynnistä runner interaktiivisesti
 
@@ -48,7 +54,7 @@ Kirjaudu koneelle sinä käyttäjänä, joka on rekisteröinyt C++ Builderin
 lisenssin. Avaa tavallinen PowerShell tai cmd **ilman** admin-oikeuksia:
 
 ```powershell
-cd C:\actions-runner\pirilaTP
+cd C:\actions-runner
 .\run.cmd
 ```
 
@@ -107,8 +113,8 @@ pikakuvake käyttäjän Käynnistys-kansioon (aja runner-käyttäjänä):
 $startup = [Environment]::GetFolderPath('Startup')
 $ws = New-Object -ComObject WScript.Shell
 $sc = $ws.CreateShortcut("$startup\GitHub Runner.lnk")
-$sc.TargetPath = "C:\actions-runner\pirilaTP\run.cmd"
-$sc.WorkingDirectory = "C:\actions-runner\pirilaTP"
+$sc.TargetPath = "C:\actions-runner\run.cmd"
+$sc.WorkingDirectory = "C:\actions-runner"
 $sc.Save()
 ```
 
@@ -119,6 +125,180 @@ Lisäksi:
   kannalta hyväksyttävää.
 - Estä nukkuminen virransäästöasetuksista. Näytön lukitus ei haittaa, kunhan
   istunto pysyy kirjautuneena.
+
+## 5. Python ja pywinauto (GUI-ohjelmien E2E-testit)
+
+GUI-ohjelmien päästä päähän -testit (`TPsource/V52/Tests/gui/`)
+käynnistävät HkKisaWinin kaksi kertaa samalla koneella ja ohjaavat sen
+ikkunoita Pythonista pywinauto-kirjastolla Windowsin UI Automationin kautta.
+Koneelle asennetaan käsin vain Python 3 (5.1); kirjastot testityö asentaa
+itse (5.3).
+
+Tee kaikki kohdat **runner-käyttäjänä** (sama käyttäjä, jonka työpöydällä
+`run.cmd` pyörii), ellei kohdassa sanota toisin.
+
+### 5.1 Python 3
+
+Suositus: Python 3.12, 64-bittinen, vain runner-käyttäjälle asennettuna.
+Uudempi 3.x käy myös, kunhan pywinauto ja pywin32 asentuvat (kohta 5.3).
+
+**Vaihtoehto A, winget** (Windows 10/11, tavallinen PowerShell):
+
+```powershell
+winget install --exact --id Python.Python.3.12 --scope user
+```
+
+**Vaihtoehto B, asennusohjelma** osoitteesta
+<https://www.python.org/downloads/windows/> ("Windows installer (64-bit)"):
+
+- Ensimmäisellä sivulla rasti **Add python.exe to PATH**.
+- Poista rasti **Use admin privileges when installing py.exe**, jolloin kaikki
+  asentuu käyttäjälle.
+- Valitse **Install Now**.
+
+### 5.1b Visual C++ -ajonaikaiskirjasto (64-bit)
+
+pywinauton tarvitsema pywin32 käyttää Microsoftin MFC-kirjastoa, joka vaatii
+Visual C++ 2015–2022 -ajonaikaiskirjaston 64-bittisen version
+(`msvcp140.dll`). Python ei tuo sitä mukanaan, eikä C++ Builder asenna sitä.
+Ilman sitä testityö kaatuu virheeseen `DLL load failed while importing
+win32ui`, ja työn loki näyttää `msvcp140.dll MISSING`.
+
+PowerShell **järjestelmänvalvojana**:
+
+```powershell
+winget install --exact --id Microsoft.VCRedist.2015+.x64
+```
+
+tai lataa ja aja <https://aka.ms/vs/17/release/vc_redist.x64.exe>.
+Runneria ei tarvitse käynnistää uudelleen tämän takia.
+
+### 5.2 Microsoft Storen python-pikakuvakkeet pois
+
+Windowsissa on valmiina `python.exe`- ja `python3.exe`-"aliakset", jotka
+avaavat Microsoft Storen eivätkä aja Pythonia. Jos ne ovat PATHissa ennen
+oikeaa Pythonia, komento `python` ei tee mitään tai avaa Storen.
+
+Asetukset > Sovellukset > Sovellusten lisäasetukset > **Sovellusten
+suoritusaliakset** (Settings > Apps > Advanced app settings > App execution
+aliases): kytke pois **python.exe** ja **python3.exe** ("Sovellusten
+asennusohjelma").
+
+### 5.3 Kirjastot: työnkulku asentaa itse
+
+Testityö (`.github/workflows/gui-e2e.yml`) luo ensimmäisellä ajolla oman
+Python-virtuaaliympäristön runnerin työkaluhakemistoon
+(`<työhakemisto>\_tool\tp-gui-e2e-venv`) ja asentaa sinne kirjastot
+tiedostosta `TPsource/V52/Tests/gui/requirements.txt`: `pywinauto` (ohjaa
+ikkunoita; tuo mukanaan `pywin32`:n ja `comtypes`:n) ja `pillow`
+(kuvakaappaukset, jotka tallentuvat CI-ajon artifakteiksi). Myöhemmillä
+ajoilla pip vain tarkistaa ne. Käsin ei tarvitse asentaa mitään.
+
+Älä asenna kirjastoja komennolla `pip install --user`: pywin32 ei toimi
+käyttäjäkohtaisena asennuksena luotettavasti (`ImportError: DLL load failed
+while importing win32ui`). Jos olet jo asentanut ne niin, ne eivät haittaa,
+koska virtuaaliympäristö ei näe niitä.
+
+### 5.4 Tarkista asennus
+
+Python itse, uudessa PowerShell-ikkunassa:
+
+```powershell
+python --version                      # Python 3.12.x
+python -c "import sys; print('64-bit:', sys.maxsize > 2**32)"
+```
+
+Ikkunoiden ohjauksen voi kokeilla käsin samalla tavalla kuin työnkulku sen
+tekee:
+
+```powershell
+python -m venv $env:TEMP\tp-gui-kokeilu
+& $env:TEMP\tp-gui-kokeilu\Scripts\python.exe -m pip install pywinauto pillow
+& $env:TEMP\tp-gui-kokeilu\Scripts\python.exe -c "from pywinauto import Desktop; print([w.window_text() for w in Desktop(backend='uia').windows()][:10])"
+```
+
+Viimeinen komento listaa työpöydän avoimia ikkunoita, esimerkiksi runnerin
+`run.cmd`-ikkunan otsikon. Jos lista on tyhjä tai tulee virhe, UI Automation
+ei pääse työpöytään: tarkista, että olet kirjautuneena runner-käyttäjänä etkä
+etäistunnossa, joka on katkaistu (katso 5.6).
+
+### 5.5 Käynnistä runner uudelleen
+
+Runner lukee PATHin käynnistyessään, joten se ei näe juuri asennettua
+Pythonia ennen uudelleenkäynnistystä.
+
+1. Mene `run.cmd`-ikkunaan (ikkunassa `Listening for Jobs`). Paina **Ctrl+C**. Jos ikkuna kysyy
+   `Terminate batch job (Y/N)?`, vastaa `Y`. Sulje ikkuna.
+2. Avaa **uusi** PowerShell-ikkuna ilman järjestelmänvalvojan oikeuksia (uusi
+   ikkuna saa päivitetyn PATHin) ja käynnistä runner:
+
+   ```powershell
+   cd C:\actions-runner
+   .\run.cmd
+   ```
+
+   Voit ennen `.\run.cmd`:tä tarkistaa samassa ikkunassa, että Python
+   löytyy: `python --version`.
+3. Odota, että ikkunaan tulee `Listening for Jobs`, ja jätä ikkuna auki.
+
+Jos runner käynnistyy kirjautumisen yhteydessä kohdan 4 pikakuvakkeesta,
+voit myös kirjautua ulos ja takaisin sisään. Älä käynnistä toista `run.cmd`:tä
+vanhan rinnalle: sama runner voi pyöriä vain kerran.
+
+### 5.6 Työpöytä ja näyttö
+
+Ikkunoiden ohjaus tarvitsee aktiivisen työpöydän:
+
+- **Näytön lukitus pois.** Lukitulla näytöllä Windows ei ota vastaan
+  ohjelman lähettämiä näppäimiä eikä hiiren klikkauksia. Asetukset > Tilit >
+  Kirjautumisasetukset > "Jos olet ollut poissa, milloin Windowsin pitäisi
+  vaatia sinua kirjautumaan uudelleen?" = **Ei koskaan**, eikä
+  näytönsäästäjää, joka vaatii kirjautumisen. Näytön sammuminen virransäästön
+  takia ei haittaa; koneen nukkuminen haittaa (kohta 4).
+- **Etätyöpöytä (RDP).** Jos kirjaudut koneelle etätyöpöydällä, älä sulje
+  yhteyttä ikkunan ruksista: istunnon työpöytä lakkaa olemasta aktiivinen,
+  ja ikkunoiden ohjaus epäonnistuu. Siirrä istunto takaisin konsoliin
+  järjestelmänvalvojan komentokehotteessa ennen yhteyden sulkemista:
+
+  ```
+  for /f "skip=1 tokens=3" %s in ('query user %USERNAME%') do tscon.exe %s /dest:console
+  ```
+
+- **Älä käytä konetta testien aikana.** Testit kirjoittavat kenttiin ja
+  painavat nappeja; samaan aikaan hiirellä tai näppäimistöllä tehty työ
+  sotkee ne.
+
+### 5.7 Palomuurin sääntö HkKisaWinille
+
+Kun HkKisaWin avaa ensimmäisen kerran UDP-portin, Windowsin palomuuri voi
+avata kysymysikkunan "Windows Defender -palomuuri on estänyt joitakin
+ominaisuuksia". Ikkuna jää odottamaan, ja testi aikakatkaistaan. Testit
+käyttävät vain koneen sisäistä liikennettä (127.0.0.1), mutta kysymys tulee
+silti. Lisää sääntö etukäteen PowerShellissä **järjestelmänvalvojana**;
+polku on CI:n käännöksen tulos runnerin työhakemistossa:
+
+```powershell
+$exe = "C:\actions-runner\pirilaTP\tulospalvelu\tulospalvelu\TPexe\Hk\V521\HkKisaWin.exe"
+New-NetFirewallRule -DisplayName "HkKisaWin (CI-testit)" -Direction Inbound `
+    -Program $exe -Protocol UDP -Action Allow -Profile Any
+```
+
+Jos runnerin työhakemisto on eri, korjaa polku: se on muotoa
+`<työhakemisto>\<repo>\<repo>\TPexe\Hk\V521\HkKisaWin.exe`. Sama
+sääntö ViestiWinille lisätään, kun sille tulee testejä.
+
+Sääntö sallii saapuvan UDP-liikenteen mistä tahansa verkosta, vaikka testit
+tarvitsevat vain koneen sisäistä liikennettä. Suppeampi sääntö rajaa
+lähettäjän: lisää komentoon `-RemoteAddress 127.0.0.1` (tai aseta säännön
+ominaisuuksissa Vaikutusalue > Etä-IP-osoite > 127.0.0.1). Rajattua sääntöä
+ei ole vielä kokeiltu tällä koneella: jos palomuurin kysymysikkuna palaa,
+käytä rajaamatonta sääntöä.
+
+Näytön lukitus on pois ja palomuurissa on aukko, joten koneen pitää olla
+vain tätä käyttöä varten. Nykyinen runner on virtuaalikone, jolla ei ole
+muuta käyttöä eikä muita tietoja; pidä se sellaisena, äläkä kirjaudu sillä
+muihin palveluihin. Testien kuvakaappauksiin tallennetaan vain HkKisaWinin
+omat ikkunat, koska ne päätyvät julkisen repon artifakteihin.
 
 ## Vianetsintä
 
@@ -148,7 +328,19 @@ Lisäksi:
   IDE kerran käsin ja uusi lisenssi.
 - **PowerShellin execution policy.** Workflow ohittaa sen itse
   (`-ExecutionPolicy Bypass`), koneelle ei tarvitse tehdä mitään.
+- **`run.cmd`:tä ei löydy.** Se on asennushakemistossa (`C:\actions-runner`),
+  ei työhakemistossa (`...\pirilaTP`). Kun runner pyörii, asennushakemiston
+  näkee komennolla `Get-CimInstance Win32_Process -Filter
+  "name='Runner.Listener.exe'" | Select-Object ExecutablePath`
+  (`<asennushakemisto>\bin\Runner.Listener.exe`).
 - **Git puuttuu.** `actions/checkout` tarvitsee gitin runner-koneella.
+- **GUI-testit: `DLL load failed while importing win32ui`.** Visual C++
+  -ajonaikaiskirjasto puuttuu, katso 5.1b.
+- **GUI-testit: `python` ei löydy tai avaa Microsoft Storen.** Katso 5.2 ja
+  5.5 (runner lukee PATHin käynnistyessään).
+- **GUI-testit kaatuvat heti ikkunan etsintään.** Työpöytä ei ole aktiivinen:
+  näyttö lukittu tai etäistunto katkaistu (5.6).
+- **GUI-testi jää odottamaan ja CI-lokissa näkyy palomuurin ikkuna.** Katso 5.7.
 
 Käännösskripti ja sen parametrit: `TPsource/V52/RADStudio10/build-gui.ps1`.
 Workflowt: `.github/workflows/build.yml` (job `gui`, joka pushilla) ja

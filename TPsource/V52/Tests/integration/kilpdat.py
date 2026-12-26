@@ -30,9 +30,13 @@ class Competitor:
         stage = BASE_SIZE                       # stage 1
         self.badge = struct.unpack_from('<i', rec, stage + 68)[0]
         self.status = chr(struct.unpack_from('<H', rec, stage + 128)[0] or 32)
-        # The time entries of stage 1 follow its fields: entry 1 is the result at the
-        # finish, in milliseconds (0: none).
+        # The time entries of stage 1 follow its fields: entry 0 is the start time,
+        # relative to the competition's zero time (t0, 12.00 by default, Hk/HkGlobals.cpp),
+        # entry 1 the result at the finish, both in milliseconds (result 0: none).
+        self.start = struct.unpack_from('<i', rec, stage + STAGE_SIZE)[0]
         self.result = struct.unpack_from('<i', rec, stage + STAGE_SIZE + 1 * SPLIT_SIZE)[0]
+        # The finish time is not stored; the program derives it the same way (kilp.maali).
+        self.finish = self.start + self.result if self.result else None
 
     def __repr__(self):
         return '<%d %s %s %s badge %d status %r result %d>' % (
