@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila
 
 // This program is free software: you can redistribute it and/or modify
@@ -307,7 +307,7 @@ TShiftState IntShiftState(int state)
 	return(SS);
 }
 
-/* Avoid System.SysUtils.hpp Win32MajorVersion � across RTL versions it can break C++ resolution (E2034). */
+/* Avoid System.SysUtils.hpp Win32MajorVersion — across RTL versions it can break C++ resolution (E2034). */
 static bool cbTpApu_IsOsVistaOrLater(void)
 {
 	OSVERSIONINFO osvi;

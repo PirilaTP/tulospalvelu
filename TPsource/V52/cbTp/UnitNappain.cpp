@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -73,11 +73,11 @@ void __fastcall TFormNappain::FormShow(TObject *Sender)
 		(KeyShift.Contains(ssCtrl) ? UnicodeString(L" Ctrl") : UnicodeString(L"")) +
 		(KeyShift.Contains(ssAlt) ? UnicodeString(L" Alt") : UnicodeString(L""));
 	CBPiste->Clear();
-	CBPiste->Items->Add(L"Automaattisesti määräytyvä");
-	CBPiste->Items->Add(L"Lähtö");
+	CBPiste->Items->Add(L"Automaattisesti mÃ¤Ã¤rÃ¤ytyvÃ¤");
+	CBPiste->Items->Add(L"LÃ¤htÃ¶");
 	CBPiste->Items->Add(L"Maali");
 	for (int i = 1; i <= MaxVa; i++)
-		CBPiste->Items->Add(UnicodeString(i)+L". väliaika");
+		CBPiste->Items->Add(UnicodeString(i)+L". vÃ¤liaika");
 	CBPiste->ItemIndex = Piste + 2;
 }
 //---------------------------------------------------------------------------

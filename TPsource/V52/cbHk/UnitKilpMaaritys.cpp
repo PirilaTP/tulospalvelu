@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -34,7 +34,7 @@ static wchar_t TunnType[] = L" ETSO", orig_laji, orig_alalajit[N_PV+1];;
 static int orig_n_pv;
 static wchar_t YhtTlsLaji[] = L"SLPV";
 
-// P‰iv‰m‰‰r‰ muodossa p.k.vvvv (ilman etunollia)
+// P√§iv√§m√§√§r√§ muodossa p.k.vvvv (ilman etunollia)
 static wchar_t *pvmTeksti(wchar_t *st, int pvm)
 {
 	swprintf(st, L"%d.%d.%d", dDateNo(pvm), mDateNo(pvm), yDateNo(pvm));
@@ -56,7 +56,7 @@ __fastcall TFormKilpMaaritys::TFormKilpMaaritys(TComponent* Owner)
 	CBVaihe[3] = CBVaihe4;
 	CBVaihe[4] = CBVaihe5;
 	Label3->Caption = L"Vaiheiden tilavaraus (version max. "+UnicodeString(N_PV)+L")";
-	Label4->Caption = L"V‰liaikojen tilavaraus (version max. "+UnicodeString(VALUKU)+L")";
+	Label4->Caption = L"V√§liaikojen tilavaraus (version max. "+UnicodeString(VALUKU)+L")";
 }
 //---------------------------------------------------------------------------
 void __fastcall TFormKilpMaaritys::ButtonOKClick(TObject *Sender)
@@ -271,7 +271,7 @@ void __fastcall TFormKilpMaaritys::EditTiedPvExit(TObject *Sender)
 		}
 	else {
 		if (_wtoi(EditPv->Text.c_str()) > n) {
-			Application->MessageBoxW((L"Kilpailun aktiivisten vaiheiden lukum‰‰r‰ksi asetettu "+UnicodeString(n)).c_str(),
+			Application->MessageBoxW((L"Kilpailun aktiivisten vaiheiden lukum√§√§r√§ksi asetettu "+UnicodeString(n)).c_str(),
 				L"Muutos", MB_OK);
 			}
 		EditPv->Text = n;
@@ -290,7 +290,7 @@ void __fastcall TFormKilpMaaritys::EditTiedVaExit(TObject *Sender)
 		EditTiedVa->Text = kilpparam.valuku;
 		}
 	if (n < 1 || n > VALUKU) {
-		Application->MessageBox(L"V‰liaikojen tilavaraus ei sallitulla alueella", L"Virhe",
+		Application->MessageBox(L"V√§liaikojen tilavaraus ei sallitulla alueella", L"Virhe",
 			MB_OK);
 		EditTiedVa->Text = kilpparam.valuku;
 		}
@@ -328,7 +328,7 @@ void __fastcall TFormKilpMaaritys::RGlajiClick(TObject *Sender)
 	else if (RGlaji->ItemIndex == 5) {
 		if (!sotilas && wcswcind(kilpparam.kilplaji, L"NPB") < 0) {
 			wchar_t st[20] = L"", ch = 0;
-			inputstr_prompt(st, 19, L"Anna lis‰toimintojen tunnus", &ch, this);
+			inputstr_prompt(st, 19, L"Anna lis√§toimintojen tunnus", &ch, this);
 			if (wmemcmpU(st, L"SOTILASLA", 9) == 0)
 				sotilas = 1;
 			}
@@ -416,7 +416,7 @@ void __fastcall TFormKilpMaaritys::RGMuuLajiClick(TObject *Sender)
 			CBVaihe[i]->Items->Clear();
 			CBVaihe[i]->Items->Add(L"Esterata");
 			CBVaihe[i]->Items->Add(L"Pelastusuinti");
-			CBVaihe[i]->Items->Add(L"Teht‰v‰uinti");
+			CBVaihe[i]->Items->Add(L"Teht√§v√§uinti");
 			CBVaihe[i]->Items->Add(L"Merimiestaito");
 			CBVaihe[i]->Items->Add(L"Maastorata");
 			CBVaihe[i]->ItemIndex = i;
@@ -445,17 +445,17 @@ void __fastcall TFormKilpMaaritys::EditPvExit(TObject *Sender)
 	int n = _wtoi(EditPv->Text.c_str());
 	if (ToimintaTila == 2 && n != kilpparam.n_pv_akt) {
 		n = kilpparam.n_pv_akt;
-		Application->MessageBoxW(L"Kilpailun vaiheiden lukum‰‰r‰n muuttaminen on mahdollista vain esivalmistelutilassa",
+		Application->MessageBoxW(L"Kilpailun vaiheiden lukum√§√§r√§n muuttaminen on mahdollista vain esivalmistelutilassa",
 			L"Rajoitus", MB_OK);
 		}
 	else if (n < 1) {
 		n = 1;
-		Application->MessageBoxW((L"Kilpailun vaiheiden lukum‰‰r‰ksi asetettu "+UnicodeString(n)).c_str(),
+		Application->MessageBoxW((L"Kilpailun vaiheiden lukum√§√§r√§ksi asetettu "+UnicodeString(n)).c_str(),
 			L"Rajoitus", MB_OK);
 		}
 	else if (n > _wtoi(EditTiedPv->Text.c_str())) {
 		n = _wtoi(EditTiedPv->Text.c_str());
-		Application->MessageBoxW((L"Kilpailun vaiheiden lukum‰‰r‰ksi asetettu "+UnicodeString(n)+
+		Application->MessageBoxW((L"Kilpailun vaiheiden lukum√§√§r√§ksi asetettu "+UnicodeString(n)+
 			L". Muuta tarvittaessa tiedostomuoto ensin.").c_str(), L"Rajoitus", MB_OK);
 		}
 	EditPv->Text = n;
@@ -497,7 +497,7 @@ void __fastcall TFormKilpMaaritys::FormShow(TObject *Sender)
 void __fastcall TFormKilpMaaritys::FormCloseQuery(TObject *Sender, bool &CanClose)
 {
 	if (hyvaksyMuutokset == 0) {
-		int vast = Application->MessageBoxW(L"Kaavake suljetaan. Hyv‰ksyt‰‰ntˆ tehdyt muutokset? (Cancel: Palaa kaavakkeelle)",
+		int vast = Application->MessageBoxW(L"Kaavake suljetaan. Hyv√§ksyt√§√§nt√∂ tehdyt muutokset? (Cancel: Palaa kaavakkeelle)",
 			L"Muutosten vahvistus", MB_YESNOCANCEL);
 		switch (vast) {
 			case idYes:
@@ -519,19 +519,19 @@ void __fastcall TFormKilpMaaritys::FormCloseQuery(TObject *Sender, bool &CanClos
 		ModalResult = mrCancel;
 		}
 	else {
-		// Kilpailun p‰iv‰m‰‰r‰ on pakollinen (mm. IOF XML -tiedostot): tarkistetaan ennen
-		// muita muutoksia, jotta virheellinen kaavake j‰‰ auki muuttamatta tietoja
+		// Kilpailun p√§iv√§m√§√§r√§ on pakollinen (mm. IOF XML -tiedostot): tarkistetaan ennen
+		// muita muutoksia, jotta virheellinen kaavake j√§√§ auki muuttamatta tietoja
 		int pvm = DateNoTarkka(EdtPvm->Text.c_str());
 		if (pvm <= 0) {
-			Application->MessageBoxW(L"Anna kilpailun p‰iv‰m‰‰r‰ muodossa pp.kk.vvvv (esim. 27.9.2026)."
-				L" P‰iv‰m‰‰r‰ tarvitaan mm. IOF XML -tiedostoihin.", L"P‰iv‰m‰‰r‰ puuttuu tai on virheellinen", MB_OK);
+			Application->MessageBoxW(L"Anna kilpailun p√§iv√§m√§√§r√§ muodossa pp.kk.vvvv (esim. 27.9.2026)."
+				L" P√§iv√§m√§√§r√§ tarvitaan mm. IOF XML -tiedostoihin.", L"P√§iv√§m√§√§r√§ puuttuu tai on virheellinen", MB_OK);
 			EdtPvm->SetFocus();
 			CanClose = false;
 			hyvaksyMuutokset = 0;
 			return;
 			}
-		// 1. vaihe saa annetun p‰iv‰n, myˆhempien vaiheiden p‰iv‰t annetaan kohdassa
-		// Vaihekohtaiset lis‰m‰‰ritykset
+		// 1. vaihe saa annetun p√§iv√§n, my√∂hempien vaiheiden p√§iv√§t annetaan kohdassa
+		// Vaihekohtaiset lis√§m√§√§ritykset
 		pvparam[0].Date = pvm;
 		wchar_t lajit[] = L"SHJAUM", muutlajit[] = L"PNB", alalajit[] = L" SEDA", NSrj = 0;
 		FILE *sfl;
@@ -544,13 +544,13 @@ void __fastcall TFormKilpMaaritys::FormCloseQuery(TObject *Sender, bool &CanClos
 		kilpparam.n_pv = _wtoi(EditTiedPv->Text.c_str());
 		kilpparam.valuku = _wtoi(EditTiedVa->Text.c_str());
 		if (EditPv->Text.ToInt() > kilpparam.n_pv) {
-			Application->MessageBox(L"Kilpailun vaiheiden lukum‰‰r‰ ei voi ylitt‰‰ tiedoston tilavarausta. Korjaa tiedot.", L"Virhe",
+			Application->MessageBox(L"Kilpailun vaiheiden lukum√§√§r√§ ei voi ylitt√§√§ tiedoston tilavarausta. Korjaa tiedot.", L"Virhe",
 				MB_OK);
 			return;
 			}
 		ed_n_pv_akt = kilpparam.n_pv_akt;
 		if (ToimintaTila == 1 && nyilmt > 0 && EditPv->Text.ToInt() > ed_n_pv_akt) {
-			pohjustus = select3(3, L"Pohjustetaanko lis‰tyt vaiheet? Pohjustus h‰vitt‰‰ mahdolliset vanhat tiedot, mutta on tarpeen, ellei vanhoja tietoja ole.", L"Tallennus",
+			pohjustus = select3(3, L"Pohjustetaanko lis√§tyt vaiheet? Pohjustus h√§vitt√§√§ mahdolliset vanhat tiedot, mutta on tarpeen, ellei vanhoja tietoja ole.", L"Tallennus",
 				L"Pohjusta", L"Ohita pohjustus", L"Peruuta muutosten tallennus", this);
 			if (pohjustus == 3)
 				return;
@@ -667,7 +667,7 @@ void __fastcall TFormKilpMaaritys::FormCloseQuery(TObject *Sender, bool &CanClos
 				kirjEventXml(sarjaxmlfname, true, false, false);
 				}
 			else {
-				Application->MessageBox(L"Sarjalukum‰‰r‰ ei sallitulla alueella", L"Virhe",
+				Application->MessageBox(L"Sarjalukum√§√§r√§ ei sallitulla alueella", L"Virhe",
 					MB_OK);
 				return;
 				}
@@ -675,12 +675,12 @@ void __fastcall TFormKilpMaaritys::FormCloseQuery(TObject *Sender, bool &CanClos
 		if (sarjaluku > 0) {
 			if (sarjaluku < MAXSARJALUKU && kilpparam.kilplaji == L'S' && !Sarjat[sarjaluku-1].vakanttisarja && haesarja_w(L"VAKANTIT", false) < 0) {
 				if (ToimintaTila == 0)
-					vakantit = select3(2, L"Sarjojen viimeiseksi suositellaan suunnistuksessa vakanttisarjaa. Lis‰t‰‰nkˆ", L"Vakanttisarja",
-						L"Lis‰‰ sarja", L"ƒl‰ lis‰‰ sarjaa", L"", this);
+					vakantit = select3(2, L"Sarjojen viimeiseksi suositellaan suunnistuksessa vakanttisarjaa. Lis√§t√§√§nk√∂", L"Vakanttisarja",
+						L"Lis√§√§ sarja", L"√Ñl√§ lis√§√§ sarjaa", L"", this);
 				else
-					vakantit = select3(3, L"Sarjojen viimeiseksi suositellaan suunnistuksessa vakanttisarjaa ja siihen v‰hint‰‰n 20 kilpailijaa. Lis‰t‰‰nkˆ", L"Vakanttisarja",
-						L"Lis‰‰ sarja", L"ƒl‰ lis‰‰ sarjaa",
-							(UnicodeString(L"Lis‰‰ sarja ja ") + UnicodeString(minvakanttiluku) + L" vakanttikilpailijaa").c_str(), this);
+					vakantit = select3(3, L"Sarjojen viimeiseksi suositellaan suunnistuksessa vakanttisarjaa ja siihen v√§hint√§√§n 20 kilpailijaa. Lis√§t√§√§nk√∂", L"Vakanttisarja",
+						L"Lis√§√§ sarja", L"√Ñl√§ lis√§√§ sarjaa",
+							(UnicodeString(L"Lis√§√§ sarja ja ") + UnicodeString(minvakanttiluku) + L" vakanttikilpailijaa").c_str(), this);
 				if (vakantit != 2) {
 					sarjaluku++;
 					Sarjat[sarjaluku-1].nollaa();
@@ -743,7 +743,7 @@ void __fastcall TFormKilpMaaritys::BtnVaiheMaarClick(TObject *Sender)
 {
 	kilpparam.n_pv = _wtoi(EditTiedPv->Text.c_str());
 	kilpparam.n_pv_akt = EditPv->Text.ToInt();
-	// 1. vaiheen p‰iv‰m‰‰r‰ kilpailun p‰iv‰m‰‰r‰st‰ (peruutus palauttaa pvparam0:n)
+	// 1. vaiheen p√§iv√§m√§√§r√§ kilpailun p√§iv√§m√§√§r√§st√§ (peruutus palauttaa pvparam0:n)
 	{
 	int pvm = DateNoTarkka(EdtPvm->Text.c_str());
 	if (pvm > 0)
@@ -762,7 +762,7 @@ void __fastcall TFormKilpMaaritys::BtnVaiheMaarClick(TObject *Sender)
 	FormVaiheMaar = new TFormVaiheMaar(this);
 	FormVaiheMaar->ShowModal();
 	delete FormVaiheMaar;
-	// 1. vaiheen p‰iv‰m‰‰r‰ on voitu muuttaa vaihekohtaisissa m‰‰rityksiss‰
+	// 1. vaiheen p√§iv√§m√§√§r√§ on voitu muuttaa vaihekohtaisissa m√§√§rityksiss√§
 	if (pvparam[0].Date > 0) {
 		wchar_t st[16];
 		EdtPvm->Text = pvmTeksti(st, pvparam[0].Date);

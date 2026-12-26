@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -254,7 +254,7 @@ void __fastcall TFormPartio::Partio(kilptietue *kilp, int d)
 			}
 		else if (!kilpparam.rogaining) {
 			k = 0;
-//			swprintf(line, L"    %2d  %3d  Leimausten järjestysnumerot :", ii+1, rt->rastikoodi[i]);
+//			swprintf(line, L"    %2d  %3d  Leimausten jÃ¤rjestysnumerot :", ii+1, rt->rastikoodi[i]);
 			Cells[0][ii+1].text = ii+1;
 			Cells[1][ii+1].text = rt->rastikoodi[i];
 			Cells[2][ii+1].text = ljcode;
@@ -285,7 +285,7 @@ void __fastcall TFormPartio::Partio(kilptietue *kilp, int d)
 //				if (p_tulkinta[ii-1][j])
 //					break;
 			if (p_tulkinta[ii-1][0]) {
-//				swprintf(line, L"    %2d  %3d  %3d Leimausten järjestysnumerot :", ii, rt->rastikoodi[i], rogpisteet(rt,i));
+//				swprintf(line, L"    %2d  %3d  %3d Leimausten jÃ¤rjestysnumerot :", ii, rt->rastikoodi[i], rogpisteet(rt,i));
 //				Cells[3][ii+1].text = Cells[2][ii+1].text;
 				for (j = 0; j <= OsLuku; j++) {
 					if (p_tulkinta[ii-1][j])
@@ -340,7 +340,7 @@ void __fastcall TFormPartio::DG1DrawCell(TObject *Sender, int ACol, int ARow, TR
 			pBitmap->Canvas->Brush->Color = clYellow;  //clYellow;
 			break;
 		case 3:
-			pBitmap->Canvas->Brush->Color = TColor(0xc0ffc0);  //vihreä
+			pBitmap->Canvas->Brush->Color = TColor(0xc0ffc0);  //vihreÃ¤
 			break;
 		case 4:
 			pBitmap->Canvas->Brush->Color = clLime;

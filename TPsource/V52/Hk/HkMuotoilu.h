@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -85,7 +85,7 @@ int LueXMLMuotoilu(wchar_t *MuotFile);
 void TallXMLMuotoilu(wchar_t *MuotFile);
 wchar_t *css_string(tulostusparamtp *tulprm, int laji);
 
-// tulosmuottp.cssfl: 0: sis‰inen css, 1: css-tiedosto, 2: ei css:‰‰, 3: responsiivinen html
+// tulosmuottp.cssfl: 0: sis√§inen css, 1: css-tiedosto, 2: ei css:√§√§, 3: responsiivinen html
 #define CSS_RESP 3
 bool html_resp(tulostusparamtp *tulprm);
 const wchar_t *html_fldclass(int id);

@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -172,7 +172,7 @@ int askellasarja(int srj, int osuus, int *aos, int piste, int p, int *lj)
 //	2	srjaakindex	keysa   	32	sarja:2 	nimi:30
 //	3	lahtoindex	keyla   	23	lno:1   	tlahto:4	sarja:2	kilpno:2
 //		- ilman aikoja		    	lno:1   	seura:20	kilpno:2
-//	4	ljarjindex	keyjrj  	16	sarja:2 	tlahto:4	tulos:4	edlahto:4	kilpno:2		jos takaa-ajo tai l‰htˆvali != 0
+//	4	ljarjindex	keyjrj  	16	sarja:2 	tlahto:4	tulos:4	edlahto:4	kilpno:2		jos takaa-ajo tai l√§ht√∂vali != 0
 //									sarja:2 	kilpno:2								tulosfl=0
 //									sarja:2 	edtulos:4								tulosfl=1 tai -1
 //	5	aakkosindex	keyaak    	32	nimi:30 	sarja:2
@@ -548,13 +548,13 @@ char *keysrjnro(void *vkilp, char *key, int keylen, int flags)
    return(key);
 }
 
-//  entsija etsii kilpailijan sijan linkitetyll‰ listalla l‰htien
-//  kilpailijasta *p seuraten j‰senen JarjSeur(yhd, piste, dKilp) mukaista linkki‰ listan
-//  seuraavaan. Etsint‰ p‰‰ttyy, kun seuraava on -1. Numerot viittaavat
+//  entsija etsii kilpailijan sijan linkitetyll√§ listalla l√§htien
+//  kilpailijasta *p seuraten j√§senen JarjSeur(yhd, piste, dKilp) mukaista linkki√§ listan
+//  seuraavaan. Etsint√§ p√§√§ttyy, kun seuraava on -1. Numerot viittaavat
 //  sijaintiin ketjussa JarjSeur. (Sijainti on sama kuin tiedostossa KILP.DAT).
-//  Jos kilpailijaa ei lˆydy on sija 9999.
-//  p osoittaa lˆytymist‰ edelt‰v‰‰n tietueeseen, paitsi tapauksessa sj=1
-//  itse tietueeseen (siis t‰llˆin *p == d)
+//  Jos kilpailijaa ei l√∂ydy on sija 9999.
+//  p osoittaa l√∂ytymist√§ edelt√§v√§√§n tietueeseen, paitsi tapauksessa sj=1
+//  itse tietueeseen (siis t√§ll√∂in *p == d)
 
 INT entsija(INT d, INT *p, int osuus, INT piste, INT yhd, int *keskeyta)
 	{
@@ -600,13 +600,13 @@ INT entossija(INT d, INT *p, int srj, int osuus, int *osseur, INT yhd, int *kesk
 	return(sj);
 	}
 
-//  intsija etsii kilpailijan sijan linkitetyll‰ listalla l‰htien
-//  kilpailijasta *p seuraten j‰senen JarjSeur(yhd, piste, dKilp) mukaista linkki‰ listan
-//  seuraavaan. Etsint‰ p‰‰ttyy, kun on lˆytyy huonompi tulos. Numerot viittaavat
+//  intsija etsii kilpailijan sijan linkitetyll√§ listalla l√§htien
+//  kilpailijasta *p seuraten j√§senen JarjSeur(yhd, piste, dKilp) mukaista linkki√§ listan
+//  seuraavaan. Etsint√§ p√§√§ttyy, kun on l√∂ytyy huonompi tulos. Numerot viittaavat
 //  sijaintiin ketjussa JarjSeur. (Sijainti on sama kuin tiedostossa KILP.DAT).
-//  Jos kilpailijaa ei lˆydy on sija 9999.
-//  p osoittaa lˆytymist‰ edelt‰v‰‰n tietueeseen, paitsi tapauksessa sj=1
-//  itse tietueeseen (siis t‰llˆin *p == d)
+//  Jos kilpailijaa ei l√∂ydy on sija 9999.
+//  p osoittaa l√∂ytymist√§ edelt√§v√§√§n tietueeseen, paitsi tapauksessa sj=1
+//  itse tietueeseen (siis t√§ll√∂in *p == d)
 
 INT intsija(__int64 tl, INT *p, int osuus, INT piste, INT yhd, int *keskeyta)
 	{
@@ -661,34 +661,34 @@ void paivJoukkLkm(int srj, int muutos)
 #define RAJA 12*TUNTI
 #define RAJA2 12*TUNTI
 
-//  J‰rjestystiedoista huolehditaan taulukoiden jarjtulos ja jrjseur avulla.
-//  Taulukoissa on maxrec+2 alkiota (viimeist‰ ei tarvita). Taulukko jrjseur
+//  J√§rjestystiedoista huolehditaan taulukoiden jarjtulos ja jrjseur avulla.
+//  Taulukoissa on maxrec+2 alkiota (viimeist√§ ei tarvita). Taulukko jrjseur
 //  on
 //  Osuustulosta vastaava indeksi on aina kilpparam.valuku+1.
 //  Tietojen sijainti taulukoissa vastaa kilpailijan sijaintia kilpailija-
 //  tietotaulukossa ja se saadaan taulukosta posarr kilpailijanumeron
 //  perusteella.
-//  Taulukko jarjtulos sis‰lt‰‰ kutakin tulosta ja v‰liaikaa vastaavat 64-bittisen
-//  j‰rjestysmuuttujan ja taulukko jrjseur viittauksen j‰rjestyksess‰ seuraavaan kilpailijaan.
+//  Taulukko jarjtulos sis√§lt√§√§ kutakin tulosta ja v√§liaikaa vastaavat 64-bittisen
+//  j√§rjestysmuuttujan ja taulukko jrjseur viittauksen j√§rjestyksess√§ seuraavaan kilpailijaan.
 //  Jos seuraavaa kilpailijaa ei ole on viittaus -1.
 //  Taulukon jrjseur ketjulinkit on jaettu osajonoihin, joita on jokaiselle
 //  sarjalle korkeintaan 10+kilpparam.valuku. Kunkin jonon alkupiste kerrotaan
 //  taulukossa jalku seuraavassa annetun indeksin kohdalla.
 //  Osuuden tuloksille on varattu osajonot
-//    0 : hyv‰ksytty tulos
-//    1 : keskeytt‰neet
-//    2 : hyl‰tyt
-//    3 : ei-l‰hteneet
+//    0 : hyv√§ksytty tulos
+//    1 : keskeytt√§neet
+//    2 : hyl√§tyt
+//    3 : ei-l√§hteneet
 //    4 : muut eli avoimet
-//  Poissa olevia ei sis‰llytet‰ taulukkoon.
+//  Poissa olevia ei sis√§llytet√§ taulukkoon.
 //  Osuuden tulosten osalta vastaava tulos on tapauksessa
 //    0 : tulos kertaa AIKAJAK
 //    1, 2, 3 : aikaisempiin osuuksiin perustuva luku. Viimeisin hyv. vaihe ja sen tulos
 //    4 : Viimeisin hyv. vaihe ja sen tulos
 //
-//  V‰liajoille jonot
+//  V√§liajoille jonot
 //    5 .. kilpparam.valuku+4
-//  vastava j‰rjestystulos on tulos. Ilman v‰liaikaa olevia ei indeksoida.
+//  vastava j√§rjestystulos on tulos. Ilman v√§liaikaa olevia ei indeksoida.
 //
 //  Osuustuloksille on varattu jono:
 //
@@ -801,7 +801,7 @@ void addjarjarr(kilptietue *kilp, int d, int osuus, INT piste, int *keskeyta)
 		if (tllj >= 0) {
 			p = jalku[srj][osuus][tllj];
 			sj = intsija(tl,&p,osuus, piste,yhd,keskeyta);
-				// p osoittaa alkuun tai uutta kilpailijaa paremmuudessa edelt‰v‰‰n
+				// p osoittaa alkuun tai uutta kilpailijaa paremmuudessa edelt√§v√§√§n
 			if (d < 0 || d > maxrec || p < -1 || (p == -1 && sj > 1) || p > maxrec)
 				{
 				if (keskeyta)
@@ -812,28 +812,28 @@ void addjarjarr(kilptietue *kilp, int d, int osuus, INT piste, int *keskeyta)
 				kilp->settSija(osuus, piste, sj);
 			else
 				kilp->settSija(osuus, piste, 0);
-			if (sj == 1) {   // Jos tulos menee k‰rkeen, uudelle kilpailijalle tallentuu aiempi alkulinkki
+			if (sj == 1) {   // Jos tulos menee k√§rkeen, uudelle kilpailijalle tallentuu aiempi alkulinkki
 				SetJarjSeur(yhd, osuus, piste, d, p);
-						 // Jos tulos menee k‰rkeen, vaihtuu jalku osoittamaan uuteen kilpailijaan
+						 // Jos tulos menee k√§rkeen, vaihtuu jalku osoittamaan uuteen kilpailijaan
 				jalku[srj][osuus][tllj] = d;
-						 //  K‰rkitulos tallennetaan hyv‰ksytyn tuloksen saaneille
+						 //  K√§rkitulos tallennetaan hyv√§ksytyn tuloksen saaneille
 				if (piste > 0 || tllj == 0) {
 					pkarki[srj][osuus][piste] = kilp->tTulos(osuus, piste);
 					}
 				}
-			else  {  // Jos tulos ei mene k‰rkeen, vaihdetaan edellisen jatkolinkki uudelle
+			else  {  // Jos tulos ei mene k√§rkeen, vaihdetaan edellisen jatkolinkki uudelle
 				SetJarjSeur(yhd, osuus, piste, d, JarjSeur(yhd, osuus, piste, p));
 					 // ja edellisellelinkki uuteen
 				SetJarjSeur(yhd, osuus, piste, p, d);
 				}
-				// tauluun jarjtulos tallennetaan j‰rjestystulos.
+				// tauluun jarjtulos tallennetaan j√§rjestystulos.
 			SetJarjTulos(yhd, osuus, piste, d, tl);
 			}
 		if (yhd == 0 && tllj == (piste == 0 ? 0 : piste+4) && ntulosix[kilp->sarja][osuus][piste] >= sj && !lataus)
 			merk_sijat(kilp->sarja,osuus,piste,sj);
 		tlsmuutos[srj][osuus][piste] = 1;
-		if (ToimintaTila == 2 && piste == 0) {    //  Vaihdon ja maalin osuustulosten j‰rjestys
-				// Vain hyv‰ksytyt tulokset kirjataan
+		if (ToimintaTila == 2 && piste == 0) {    //  Vaihdon ja maalin osuustulosten j√§rjestys
+				// Vain hyv√§ksytyt tulokset kirjataan
 			for (int aos = Sarjat[srj].aosuus[osuus] + 1; aos <= Sarjat[srj].aosuus[osuus+1]; aos++) {
 				sj = 0;
 				if ((tl = jtulos(kilp, aos, kilpparam.valuku+1)) < kilpparam.jtulosaskel) {
@@ -842,20 +842,20 @@ void addjarjarr(kilptietue *kilp, int d, int osuus, INT piste, int *keskeyta)
 					ntulos[kilp->sarja][osuus][kilpparam.valuku+1]++;
 					p = JosAlku(srj, osuus, &osseur);
 					sj = intossija(tl, &p, srj, &osseur, yhd, keskeyta);
-					// p osoittaa alkuun tai uutta kilpailijaa paremmuudessa edelt‰v‰‰n
+					// p osoittaa alkuun tai uutta kilpailijaa paremmuudessa edelt√§v√§√§n
 					if (d < 0 || d > maxrec || p < -1 || (p == -1 && sj > 1) ||
 						p > kilpparam.maxnosuus*maxrec) {
 						if (keskeyta)
 							*keskeyta = *keskeyta | 8;
 						return;
 						}
-					if (sj == 1) {   // Jos tulos menee k‰rkeen, uudelle kilpailijalle tallentuu aiempi alkulinkki
+					if (sj == 1) {   // Jos tulos menee k√§rkeen, uudelle kilpailijalle tallentuu aiempi alkulinkki
 						SetOsJarjSeur(yhd, srj, aos, d, osseur, p);
-							 // Jos tulos menee k‰rkeen, vaihtuu jalku osoittamaan uuteen kilpailijaan
+							 // Jos tulos menee k√§rkeen, vaihtuu jalku osoittamaan uuteen kilpailijaan
 						setJosAlku(srj, aos, d);
 						pkarki[srj][osuus][kilpparam.valuku+1] = kilp->osTulos(aos, 0, true);
 						}
-					else  {  // Jos tulos ei mene k‰rkeen, vaihdetaan edellisen jatkolinkki uudelle
+					else  {  // Jos tulos ei mene k√§rkeen, vaihdetaan edellisen jatkolinkki uudelle
 						int eos = osseur;
 						int p1 = OsJarjSeur(yhd, srj, &eos, p);
 						SetOsJarjSeur(yhd, srj, aos, d, eos, p1);
@@ -997,7 +997,7 @@ void remjarjarr(kilptietue *kilp, int d, int osuus, INT piste, int *keskeyta)
 					ntulos[kilp->sarja][osuus][kilpparam.valuku+1]--;
 					p = JosAlku(srj, osuus, &eos);
 					sj = entossija(d, &p, srj, aos, &eos, yhd, keskeyta);
-					// p osoittaa alkuun tai uutta kilpailijaa paremmuudessa edelt‰v‰‰n
+					// p osoittaa alkuun tai uutta kilpailijaa paremmuudessa edelt√§v√§√§n
 					if (d < 0 || d > maxrec || p < -1 || (p == -1 && sj > 1) ||
 						p > maxrec) {
 						if (keskeyta)
@@ -1006,7 +1006,7 @@ void remjarjarr(kilptietue *kilp, int d, int osuus, INT piste, int *keskeyta)
 						}
 					eos1 = aos;
 					p1 = OsJarjSeur(yhd, srj, &eos1, d);
-					if (sj == 1) {   // Jos tulos menee k‰rkeen, uudelle kilpailijalle tallentuu aiempi alkulinkki
+					if (sj == 1) {   // Jos tulos menee k√§rkeen, uudelle kilpailijalle tallentuu aiempi alkulinkki
 	//					kilptietue tkilp;
 						setJosAlku(srj, eos1, p1);
 						if (p1 > 0) {
@@ -1067,7 +1067,7 @@ int teejarj(void)
    kilptietue vkilp,kilp;
    char ch, st[80], prs[100];
    char *ip;
-   char ppnimi[] = "Odjj`OhqhkÉ";
+   char ppnimi[] = "Odjj`Ohqhk\x83";
    INT32 bdg;
    int ok = 1;
 
@@ -1112,7 +1112,7 @@ int teejarj(void)
 			free(bdg_kno[0]);
 			bdg_kno[0] = NULL;
 			}
-		 writeerror("Muisti ei riit‰ leimantarkastukselle", 0);
+		 writeerror("Muisti ei riit√§ leimantarkastukselle", 0);
 		 emitfl = 0;
 		 }
 	  }

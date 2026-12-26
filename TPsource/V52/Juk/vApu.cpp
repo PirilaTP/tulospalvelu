@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -438,7 +438,7 @@ __int64 jtulos(kilptietue *kilp, int osuus, int va)
 
    int khi = 0, a = 0;
 
-   // osuusaikoihin liittyvä jtulos on jtulosjak*ostulos
+   // osuusaikoihin liittyvÃ¤ jtulos on jtulosjak*ostulos
    // kun osuusaika puuttu jtulos = 4*jtulosaskel
 
    if (va == kilpparam.valuku+1) {
@@ -641,7 +641,7 @@ void merk_yht_lahdot(int srj, bool nayta)
    if (os == Sarjat[srj].ntosuus)
 	   return;
    if (nayta) {
-	   vidspmsg(ySize-1,0,7,0,"Kirjaa yhteislähtöjä, sarja :");
+	   vidspmsg(ySize-1,0,7,0,"Kirjaa yhteislÃ¤htÃ¶jÃ¤, sarja :");
 	   vidspmsg(ySize-1,40,7,0,(char *)Sarjat[srj].sarjanimi);
 	   }
    EnterCriticalSection(&tall_CriticalSection);
@@ -663,8 +663,8 @@ void merk_yht_lahdot(int srj, bool nayta)
 			(cjseur[1] + OUTBUFL - cjens[1]) % OUTBUFL > (3*OUTBUFL)/4)) {
 #ifdef _CONSOLE
 			vidspmsg(ySize-3,0,7,0,"Odottaa tiedonsiirron "
-				"etenemistä.  'Esc' lopettaa"
-				" yhteislähtöjen kirjauksen");
+				"etenemistÃ¤.  'Esc' lopettaa"
+				" yhteislÃ¤htÃ¶jen kirjauksen");
 			if (readkbd(&ch, FALSE, spoolfl) == ESC)
 				goto escape;
 #endif
@@ -947,7 +947,7 @@ void lopetus1(void)
    // kaynnistysvaihe = 0    Ennen kaikkia initialiaointeja
    //                   1    Kun sarjat luettu
    //                   2    KILP.DAT luettu kokonaan ja indeksoitu
-   //                   3    ajanotto ja tiedonsiirto käynnistetty
+   //                   3    ajanotto ja tiedonsiirto kÃ¤ynnistetty
    //                   4    kaikki initialisoinnit tehty
 
 
@@ -966,7 +966,7 @@ void lopetus1(void)
    inkirjSQLThread = false;
 
    scpclr();
-   vidspmsg(3,3,7,0,"Odota hetki, tiedostoja ja yhteyksiä suljetaan");
+   vidspmsg(3,3,7,0,"Odota hetki, tiedostoja ja yhteyksiÃ¤ suljetaan");
    if (kaynnistysvaihe > 2) {
 #if defined(ALGETAULU) || defined(TAULU)
 	  if (taulu_com || udptaulu) {

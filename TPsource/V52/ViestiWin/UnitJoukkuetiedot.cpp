@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -38,7 +38,7 @@ ColTp OsGridCols0[] = {
 	{L"Badge", 65, 0, 1, 0, true},
 	{L"L", 15, 0, 1, 0, true},
 	{L"Tark", 45, 0, 1, 0, true},
-	{L"L‰htˆ", 75, 0, 1, 0, true},
+	{L"L√§ht√∂", 75, 0, 1, 0, true},
 	{L"Lht-lj", 45, 0, 1, 0, true},
 	{L"Maali", 75, 0, 1, 0, true},
 	{L"Tulos", 75, 0, 1, 0, true},
@@ -94,8 +94,8 @@ void __fastcall TFormJoukkuetiedot::EdtKilpnoChanged(TObject *Sender)
 		if (!salliNumeromuutos) {
 			int vast;
 			vast = select3(3, L"Yritys muuttaa joukkueen numeroa muokkaustilassa. Valitse toimintatapa",
-				L"Valitse", L"S‰ilyt‰ aiempi numero ja tallenna muut muutokset",
-				L"S‰ilyt‰ aiempi numero ja jatka muiden tietojen muokkaamista",
+				L"Valitse", L"S√§ilyt√§ aiempi numero ja tallenna muut muutokset",
+				L"S√§ilyt√§ aiempi numero ja jatka muiden tietojen muokkaamista",
 				L"Salli joukkueen numeron muuttaminen", this);
 			switch (vast) {
 				case 1:
@@ -299,7 +299,7 @@ void __fastcall TFormJoukkuetiedot::naytaTiedot(void)
 										wcscpy(line, L"Hyl");
 										break;
 									case L'E' :
-										wcscpy(line, L"Eil‰ht.");
+										wcscpy(line, L"Eil√§ht.");
 										break;
 									case L'T' :
 										wcscpy(line, L"Tark.");
@@ -481,7 +481,7 @@ int __fastcall TFormJoukkuetiedot::tallennaTiedot(void)
 //	   Kilp.setId(EdtKilpno->Text.ToInt());
 //	   haeTiedot(&Kilp);
 	   if ((ToimintaTila == 2 && !Kilp.kilpno) || getpos(Kilp.kilpno) > 0) {
-			Application->MessageBox(L"Kilpailijanumero ei ole k‰ytett‰viss‰, ei tallenneta", L"Virhe",
+			Application->MessageBox(L"Kilpailijanumero ei ole k√§ytett√§viss√§, ei tallenneta", L"Virhe",
 				MB_OK);
 			return(1);
 			}
@@ -498,13 +498,13 @@ int __fastcall TFormJoukkuetiedot::tallennaTiedot(void)
 	   return(0);
 	   }
    if (Kilp1 == Kilp) {
-	  Application->MessageBox(L"Kilpailijan tiedot eiv‰t ole muuttuneet", L"Ei tallenneta",
+	  Application->MessageBox(L"Kilpailijan tiedot eiv√§t ole muuttuneet", L"Ei tallenneta",
 		  MB_OK);
 	  return(1);
 	  }
 
 	if (Kilp1.kilpno != Kilp.kilpno && getpos(Kilp.kilpno) > 0) {
-	  Application->MessageBox(L"Kilpailijanumero ei ole k‰ytett‰viss‰, ei tallenneta", L"Virhe",
+	  Application->MessageBox(L"Kilpailijanumero ei ole k√§ytett√§viss√§, ei tallenneta", L"Virhe",
 		  MB_OK);
 	  return(1);
 	  }
@@ -1345,7 +1345,7 @@ void __fastcall TFormJoukkuetiedot::Perusnumerohaku1Click(TObject *Sender)
 			naytaKilpailija(d);
 			}
 		else {
-			Application->MessageBoxW(L"Numero ei ole k‰ytˆss‰", L"Ei lˆydy", MB_OK);
+			Application->MessageBoxW(L"Numero ei ole k√§yt√∂ss√§", L"Ei l√∂ydy", MB_OK);
 		}
 	}
 }
@@ -1364,7 +1364,7 @@ void __fastcall TFormJoukkuetiedot::Liskilpailija1Click(TObject *Sender)
 
 void __fastcall TFormJoukkuetiedot::Poistakilpailija1Click(TObject *Sender)
 {
-	if (Application->MessageBoxW(L"Poista n‰ytetty kilpailija", L"Vahvista poisto", MB_YESNO) == IDYES)	{
+	if (Application->MessageBoxW(L"Poista n√§ytetty kilpailija", L"Vahvista poisto", MB_YESNO) == IDYES)	{
 		deltall(dKilp, 0);
 		EdBtnClick(Sender);
 		}

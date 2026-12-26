@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -40,25 +40,25 @@ ColTp GridCols0[] = {
 	{L"ViimVaihe", 55, 0, 1, 0, false},
 	{L"Luonne", 40, 0, N_PV, 0, false},
 	{L"BibAlku", 55, 0, N_PV, 0, false},
-	{L"L‰htˆv‰li", 55, 0, N_PV, 0, true},
-	{L"Ens. l‰htˆ", 60, 0, N_PV, 0, true},
+	{L"L√§ht√∂v√§li", 55, 0, N_PV, 0, true},
+	{L"Ens. l√§ht√∂", 60, 0, N_PV, 0, true},
 	{L"Ens. j.ilm", 60, 0, N_PV, 0, false},
-	{L"L‰htˆ", 40, 0, N_PV, 0, true},
+	{L"L√§ht√∂", 40, 0, N_PV, 0, true},
 	{L"Jono", 40, 0, N_PV, 0, false},
 	{L"Maali", 40, 0, N_PV, 0, true},
 	{L"Pari", 40, 0, N_PV, 0, false},
 	{L"Amp.paikat", 60, 0, N_PV, 0, false},
 	{L"Sakkoyks.", 60, 0, N_PV, 0, false},
-	{L"Pisteit‰", 60, 0, N_PV, 0, false},
+	{L"Pisteit√§", 60, 0, N_PV, 0, false},
 	{L"Maksu", 60, 0, 1, 0, true},
 	{L"Maksu-1", 60, 0, 1, 0, false},
 	{L"Maksu-ale", 60, 0, 1, 0, false},
 	{L"Matka", 60, 0, N_PV, 0, true},
 	{L"Tapa", 40, 0, N_PV, 0, false},
-	{L"Pitk‰ nimi", 180, 0, 1, 0, true},
+	{L"Pitk√§ nimi", 180, 0, 1, 0, true},
 	{L"Lukum", 40, 0, 1, 0, false},
-	{L"L‰sn‰", 40, 0, N_PV, 0, false},
-	{L"Viim.l‰htˆ", 60, 0, N_PV, 0, false},
+	{L"L√§sn√§", 40, 0, N_PV, 0, false},
+	{L"Viim.l√§ht√∂", 60, 0, N_PV, 0, false},
 	{L"ViimNo", 40, 0, N_PV, 0, false}
 };
 
@@ -73,25 +73,25 @@ ColTp GridColsArv[] = {
 	{L"ViimPv", 60, 0, 1, 0, false},
 	{L"Luonne", 40, 0, N_PV, 0, false},
 	{L"BibAlku", 55, 0, 1, 0, false},
-	{L"L‰htˆv‰li", 60, 0, 1, 0, true},
-	{L"Ens. l‰htˆ", 60, 0, 1, 0, true},
+	{L"L√§ht√∂v√§li", 60, 0, 1, 0, true},
+	{L"Ens. l√§ht√∂", 60, 0, 1, 0, true},
 	{L"Ens. j.ilm", 60, 0, 1, 0, false},
-	{L"L‰htˆ", 40, 0, 1, 0, true},
+	{L"L√§ht√∂", 40, 0, 1, 0, true},
 	{L"Jono", 40, 0, 1, 0, true},
 	{L"Maali", 40, 0, 1, 0, false},
 	{L"Pari", 40, 0, 1, 0, false},
 	{L"Amp.paikat", 60, 0, 1, 0, false},
 	{L"Amp.sakot", 60, 0, 1, 0, false},
-	{L"Pisteit‰", 60, 0, 1, 0, false},
+	{L"Pisteit√§", 60, 0, 1, 0, false},
 	{L"Maksu", 60, 0, 1, 0, false},
 	{L"Maksu-1", 60, 0, 1, 0, false},
 	{L"Maksu-ale", 60, 0, 1, 0, false},
 	{L"Matka", 60, 0, 1, 0, false},
 	{L"Tapa", 40, 0, 1, 0, false},
-	{L"Pitk‰ nimi", 180, 0, 1, 0, false},
+	{L"Pitk√§ nimi", 180, 0, 1, 0, false},
 	{L"Lukum", 40, 0, 1, 0, true},
-	{L"L‰sn‰", 40, 0, 1, 0, true},
-	{L"Viim.l‰htˆ", 60, 0, 1, 0, true},
+	{L"L√§sn√§", 40, 0, 1, 0, true},
+	{L"Viim.l√§ht√∂", 60, 0, 1, 0, true},
 	{L"ViimNo", 40, 0, 1, 0, true}
 };
 
@@ -104,25 +104,25 @@ ColTp GridColsPerus[] = {
 	{L"ViimPv", 60, 0, 1, 0, false},
 	{L"Luonne", 40, 0, N_PV, 0, false},
 	{L"BibAlku", 55, 0, 1, 0, false},
-	{L"L‰htˆv‰li", 60, 0, 1, 0, false},
-	{L"Ens. l‰htˆ", 60, 0, 1, 0, false},
+	{L"L√§ht√∂v√§li", 60, 0, 1, 0, false},
+	{L"Ens. l√§ht√∂", 60, 0, 1, 0, false},
 	{L"Ens. j.ilm", 60, 0, 1, 0, false},
-	{L"L‰htˆ", 40, 0, 1, 0, true},
+	{L"L√§ht√∂", 40, 0, 1, 0, true},
 	{L"Jono", 40, 0, 1, 0, false},
 	{L"Maali", 40, 0, 1, 0, false},
 	{L"Pari", 40, 0, 1, 0, false},
 	{L"Amp.paikat", 60, 0, 1, 0, false},
 	{L"Amp.sakot", 60, 0, 1, 0, false},
-	{L"Pisteit‰", 60, 0, 1, 0, false},
+	{L"Pisteit√§", 60, 0, 1, 0, false},
 	{L"Maksu", 60, 0, 1, 0, false},
 	{L"Maksu-1", 60, 0, 1, 0, false},
 	{L"Maksu-ale", 60, 0, 1, 0, false},
 	{L"Matka", 60, 0, 1, 0, false},
 	{L"Tapa", 40, 0, 1, 0, false},
-	{L"Pitk‰ nimi", 180, 0, 1, 0, false},
+	{L"Pitk√§ nimi", 180, 0, 1, 0, false},
 	{L"Lukum", 40, 0, 1, 0, true},
-	{L"L‰sn‰", 40, 0, 1, 0, false},
-	{L"Viim.l‰htˆ", 60, 0, 1, 0, false},
+	{L"L√§sn√§", 40, 0, 1, 0, false},
+	{L"Viim.l√§ht√∂", 60, 0, 1, 0, false},
 	{L"ViimNo", 40, 0, 1, 0, true}
 };
 
@@ -690,7 +690,7 @@ void __fastcall TFormSarjatiedot::TallennaSarjat(void)
 						if (!kilpparam.bibvaihtelee || CBTiedot->ItemIndex < 2) {
 							int sa = SG1->Cells[col][ir].ToInt();
 							if (Sarjat[srj].sarjaalku != sa && kilpparam.bibvaihtelee && myosbibalku < 0) {
-								if (Application->MessageBoxW(L"Tallennetaanko kaikki alkunumeromuutokset myˆs vaiheisiin?", L"Valitse", MB_YESNO) == IDYES)
+								if (Application->MessageBoxW(L"Tallennetaanko kaikki alkunumeromuutokset my√∂s vaiheisiin?", L"Valitse", MB_YESNO) == IDYES)
 									myosbibalku = 1;
 								else
 									myosbibalku = 0;
@@ -839,10 +839,10 @@ void __fastcall TFormSarjatiedot::BtnTallennaClick(TObject *Sender)
 	TallennaSarjat();
 	BtnPeruutaClick(Sender);
 	if (ToimintaTila == 2 && comfl && maxyhteys && memnullcmp((char *)lah_tiedostot, sizeof(lah_tiedostot))) {
-		if (Application->MessageBoxW(L"L‰hetet‰‰nkˆ tiedosto verkon muille tietokoneille?",
-			L"L‰hetys", MB_YESNO) == IDYES) {
+		if (Application->MessageBoxW(L"L√§hetet√§√§nk√∂ tiedosto verkon muille tietokoneille?",
+			L"L√§hetys", MB_YESNO) == IDYES) {
 			if (lah_tiedosto(sarjaxmlfname, 0, 2))
-				Application->MessageBoxW(L"Tiedoston l‰hett‰minen ei onnistunut.", L"Ei l‰hetetty", MB_OK);
+				Application->MessageBoxW(L"Tiedoston l√§hett√§minen ei onnistunut.", L"Ei l√§hetetty", MB_OK);
 			}
 		}
 }
@@ -1019,7 +1019,7 @@ void __fastcall TFormSarjatiedot::Vapaataaikaasarjojenvliss1Click(TObject *Sende
 {
 	wchar_t ch;
 
-	inputint_prompt(&VapAika, L"Anna vapaa aika sekunteina (sarjan viim. l‰htij‰st‰ seur. sarjan alkuun)", &ch, this);
+	inputint_prompt(&VapAika, L"Anna vapaa aika sekunteina (sarjan viim. l√§htij√§st√§ seur. sarjan alkuun)", &ch, this);
 }
 //---------------------------------------------------------------------------
 
@@ -1028,7 +1028,7 @@ void __fastcall TFormSarjatiedot::Mrsarjojenalkunumerot1Click(TObject *Sender)
 	int i_pv;
 
 	if (CBJarj->ItemIndex != 1) {
-		Application->MessageBoxW(L"Valitse j‰rjestykseksi alkunumero",
+		Application->MessageBoxW(L"Valitse j√§rjestykseksi alkunumero",
 			L"Edellytys", MB_OK);
 		return;
 		}
@@ -1068,7 +1068,7 @@ void __fastcall TFormSarjatiedot::Mrsarjojenlhtajat1Click(TObject *Sender)
 	int i_pv;
 
 	if ((i_pv = CBTiedot->ItemIndex-2) < 0 || CBJarj->ItemIndex != 2) {
-		Application->MessageBoxW(L"Valitse n‰ytett‰v‰ksi yksi vaihe ja j‰rjestykseksi L‰htˆ/L‰htˆaika",
+		Application->MessageBoxW(L"Valitse n√§ytett√§v√§ksi yksi vaihe ja j√§rjestykseksi L√§ht√∂/L√§ht√∂aika",
 			L"Edellytys", MB_OK);
 		return;
 		}
@@ -1358,10 +1358,10 @@ void __fastcall TFormSarjatiedot::Kirjoitacsvtiedostoon1Click(TObject *Sender)
 			wchar_t line[2000], as[20], as2[20];
 			wchar_t *sakstr[5] = {L"Ei-sakkoja", L"Lasten", L"RR-sakot", L"Tasoituksellinen", L"Sakollinen"};
 
-			wcscpy(line, L"Sarja;\"Pitk‰ nimi\";\"Ens. vaihe\";\"Viim.vaihe\";Alkuno;Sakollisuus;Maksu;\"Maksu-1\";\"Maksu-al\"");
+			wcscpy(line, L"Sarja;\"Pitk√§ nimi\";\"Ens. vaihe\";\"Viim.vaihe\";Alkuno;Sakollisuus;Maksu;\"Maksu-1\";\"Maksu-al\"");
 			for (int ipv = 0; ipv < kilpparam.n_pv_akt; ipv++) {
-				swprintf(line+wcslen(line), L";\"Luonne-%d\";\"Alkuno-%d\";\"EnsL‰htˆ-%d\";\"EnsJIlm-%d\";\"Lv‰li-%d\";\"Aalto-%d\""
-				";\"L‰htˆ-%d\";\"Jono-%d\";\"'Maali-%d\";\"Paikat-%d\";\"Sakkoyks-%d\";\"Matka-%d\";\"Tapa-%d\"",
+				swprintf(line+wcslen(line), L";\"Luonne-%d\";\"Alkuno-%d\";\"EnsL√§ht√∂-%d\";\"EnsJIlm-%d\";\"Lv√§li-%d\";\"Aalto-%d\""
+				";\"L√§ht√∂-%d\";\"Jono-%d\";\"'Maali-%d\";\"Paikat-%d\";\"Sakkoyks-%d\";\"Matka-%d\";\"Tapa-%d\"",
 					ipv+1, ipv+1, ipv+1, ipv+1, ipv+1, ipv+1, ipv+1,  ipv+1, ipv+1, ipv+1, ipv+1, ipv+1, ipv+1);
 				}
 			wcscat(line, L"\n");
@@ -1495,7 +1495,7 @@ void __fastcall TFormSarjatiedot::Kiinteitsarakkeita11Click(TObject *Sender)
 		if (FC > SG1->ColCount)
 			FC = SG1->ColCount;
 		SG1->FixedCols = FC;
-		Kiinteitsarakkeita11->Caption = L"Kiinteit‰ sarakkeita "+UnicodeString(FC);
+		Kiinteitsarakkeita11->Caption = L"Kiinteit√§ sarakkeita "+UnicodeString(FC);
 		}
 }
 //---------------------------------------------------------------------------
@@ -1507,19 +1507,19 @@ void __fastcall TFormSarjatiedot::Hiihtokilpailunperusmalli1Click(TObject *Sende
 	bool ohitatyhjat, enssrj = true, asetaperus = false;
 
 	if ((i_pv = CBTiedot->ItemIndex-2) < 0 || CBJarj->ItemIndex != 1) {
-		Application->MessageBoxW(L"Valitse n‰ytett‰v‰ksi yksi vaihe ja j‰rjestykseksi alkunumero",
+		Application->MessageBoxW(L"Valitse n√§ytett√§v√§ksi yksi vaihe ja j√§rjestykseksi alkunumero",
 			L"Edellytys", MB_OK);
 		return;
 		}
-	if (Application->MessageBoxW(L"Sek‰ numerot ett‰ l‰htˆajat annetaan yhten‰iseksi jonoksi. "
-			L"Jokaisen sarjan alkuun lis‰t‰‰n valittu m‰‰r‰ vakantteja."
-			L"Valittu alkunumero annetaan ensimm‰iselle vakantille."
-			L"Alkunumerot ja l‰htˆajat merkit‰‰n arvontaan osallistuvien mukaan.",
+	if (Application->MessageBoxW(L"Sek√§ numerot ett√§ l√§ht√∂ajat annetaan yhten√§iseksi jonoksi. "
+			L"Jokaisen sarjan alkuun lis√§t√§√§n valittu m√§√§r√§ vakantteja."
+			L"Valittu alkunumero annetaan ensimm√§iselle vakantille."
+			L"Alkunumerot ja l√§ht√∂ajat merkit√§√§n arvontaan osallistuvien mukaan.",
 			L"Vahvista", MB_YESNO) != IDYES) {
 		return;
 		}
-	if ((vast = Application->MessageBoxW(L"Lis‰t‰‰nkˆ vakanttaja myˆs tyhjiin sarjoihin?",
-		L"Tyhj‰t sarjat", MB_YESNOCANCEL)) == IDCANCEL) {
+	if ((vast = Application->MessageBoxW(L"Lis√§t√§√§nk√∂ vakanttaja my√∂s tyhjiin sarjoihin?",
+		L"Tyhj√§t sarjat", MB_YESNOCANCEL)) == IDCANCEL) {
 		return;
 		}
 	ohitatyhjat = (vast == IDNO);
@@ -1633,7 +1633,7 @@ void __fastcall TFormSarjatiedot::Lisvakantitsarjojenedelle1Click(TObject *Sende
 
 	memset(varattu, 0, sizeof(varattu));
 	if ((i_pv = CBTiedot->ItemIndex-2) < 0 || CBJarj->ItemIndex != 1) {
-		Application->MessageBoxW(L"Valitse n‰ytett‰v‰ksi yksi vaihe ja j‰rjestykseksi alkunumero",
+		Application->MessageBoxW(L"Valitse n√§ytett√§v√§ksi yksi vaihe ja j√§rjestykseksi alkunumero",
 			L"Edellytys", MB_OK);
 		return;
 		}
@@ -1641,13 +1641,13 @@ void __fastcall TFormSarjatiedot::Lisvakantitsarjojenedelle1Click(TObject *Sende
 		kilptietue kilp;
 		kilp.GETREC(d);
 		if (kilp.kilpstatus == 0 && kilp.kilpno == 0) {
-			Application->MessageBoxW(L"Toimintoa voi k‰ytt‰‰ vasta, kun kaikki kilpailijat on numeroitu.",
+			Application->MessageBoxW(L"Toimintoa voi k√§ytt√§√§ vasta, kun kaikki kilpailijat on numeroitu.",
 				L"Edellytys", MB_OK);
 			return;
 			}
 		varattu[kilp.kilpno] = 1;
 		}
-	if (Application->MessageBoxW(L"Kaikki sarjaa edelt‰v‰t vapaat paikat t‰ytet‰‰n edelt‰vill‰ "
+	if (Application->MessageBoxW(L"Kaikki sarjaa edelt√§v√§t vapaat paikat t√§ytet√§√§n edelt√§vill√§ "
 			L"numeroilla ja ajoilla. ", L"Vahvista", MB_YESNO) != IDYES) {
 		return;
 		}
@@ -1686,7 +1686,7 @@ void __fastcall TFormSarjatiedot::Haematkatratatiedoista1Click(TObject *Sender)
 {
 	int n = 0;
 	if (ToimintaTila != 2 || nrata == 0) {
-		Application->MessageBoxW(L"Toiminto on k‰ytett‰viss‰ vain tulospalvelutilassa, kun radatiedot on luettu", L"Este", MB_OK);
+		Application->MessageBoxW(L"Toiminto on k√§ytett√§viss√§ vain tulospalvelutilassa, kun radatiedot on luettu", L"Este", MB_OK);
 		return;
 		}
 	if (!SG1->Options.Contains(goEditing))
@@ -1694,7 +1694,7 @@ void __fastcall TFormSarjatiedot::Haematkatratatiedoista1Click(TObject *Sender)
 	for (int srj = 0; srj < sarjaluku; srj++) {
 		ratatp *rt;
 		// haerata_sarja() ottaa huomioon sarjalle mahdollisesti kohdennetun
-		// radan (Sarjat[srj].rata[k_pv]), ei pelkk‰‰ sarjan nimen mukaista rataa.
+		// radan (Sarjat[srj].rata[k_pv]), ei pelkk√§√§ sarjan nimen mukaista rataa.
 		if ((rt = haerata_sarja(srj, k_pv)) != NULL && rt->ratapit > 0) {
 			swprintf(Sarjat[srj].matka[k_pv], L"%d,%d", (rt->ratapit+50)/1000, ((rt->ratapit+50)%1000)/100);
 			n++;

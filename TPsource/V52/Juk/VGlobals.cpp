@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -122,8 +122,8 @@ void ajanotto(void);
    char  tarstr[13][13] = {
 				  "",
 				  "Keskeytt.",
-				  "Hyl‰tty",
-				  "Ei l‰ht.",
+				  "Hyl√§tty",
+				  "Ei l√§ht.",
 				  ". os",
 				  "Korj.",
 				  "Maali:",
@@ -381,8 +381,8 @@ void ajanotto(void);
    int valiajat = -1;
    int maxnvaika = MAXNVAIKA;
    int vainvaliajat;
-   char aika_int_mask = 17;    // N‰m‰ kaksi rivi‰ ovat aina mukana
-   int aika_esto=2;            // koska muuttujat esiintyv‰t ASYNCH:ssa
+   char aika_int_mask = 17;    // N√§m√§ kaksi rivi√§ ovat aina mukana
+   int aika_esto=2;            // koska muuttujat esiintyv√§t ASYNCH:ssa
    int va_mpiste[MAXJONO];
    int ol_osuus, os_raja = MAXOSUUSLUKU;
    int aika_com=0;

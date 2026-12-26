@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -102,7 +102,7 @@ void __fastcall TFormSprinthiihto::Karsinnasta(bool suoraan)
 	if (kilpparam.bibvaihtelee)
 		numAlku = _wtoi(EdtNumAlku->Text.c_str());
 	if (lsrj[0] < 0 || ml < eria) {
-		Application->MessageBoxW(L"Määrittelyt ristiriitaisia", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"MÃ¤Ã¤rittelyt ristiriitaisia", L"Virhe", MB_OK);
 		return;
 		}
 	EnterCriticalSection(&tall_CriticalSection);
@@ -194,7 +194,7 @@ void __fastcall TFormSprinthiihto::Semi(void)
 	erakoko = _wtoi(EdKoko->Text.c_str());
 	nsj = (eria * erakoko - _wtoi(EdAjalla->Text.c_str())) / nl;
 	if (nm < eria) {
-		Application->MessageBoxW(L"Määrittelyt ristiriitaisia", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"MÃ¤Ã¤rittelyt ristiriitaisia", L"Virhe", MB_OK);
 		return;
 		}
 	EnterCriticalSection(&tall_CriticalSection);
@@ -317,7 +317,7 @@ void __fastcall TFormSprinthiihto::Finaalit(void)
 //	numAlku = _wtoi(EdtNumAlku->Text.c_str());
 	nsj = (erakoko - ajalla) / nl;
 	if (nm < eria) {
-		Application->MessageBoxW(L"Määrittelyt ristiriitaisia", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"MÃ¤Ã¤rittelyt ristiriitaisia", L"Virhe", MB_OK);
 		return;
 		}
 	EnterCriticalSection(&tall_CriticalSection);
@@ -503,7 +503,7 @@ void __fastcall TFormSprinthiihto::BtnPohjustaClick(TObject *Sender)
 		vpv = epv;
 	HaeSprintsarjat(lsrj, &nl, msrj, &nm);
 	if (!nl || epv > kilpparam.n_pv_akt - 1) {
-		Application->MessageBoxW(L"Valinnat eivät salli toteutusta", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Valinnat eivÃ¤t salli toteutusta", L"Virhe", MB_OK);
 		return;
 		}
 	lisays = _wtoi(EdPohjLisays->Text.c_str());

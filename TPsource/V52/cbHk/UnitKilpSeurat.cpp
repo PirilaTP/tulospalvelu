@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -239,8 +239,8 @@ void __fastcall TFormKilpSeurat::Nayta(void)
 	clisa = 2 + ((vpv - epv) ? (vpv -epv + 1) : 0) + (sralaji-1)/2;
 	SG1->ColCount = sarjaluku + clisa;
 	SG1->FixedRows = 2;
-	wcscpy(sra[0].seura, L"Yhteens‰");
-	wcscpy(sra[0].lyhenne, L"Yhteens‰");
+	wcscpy(sra[0].seura, L"Yhteens√§");
+	wcscpy(sra[0].lyhenne, L"Yhteens√§");
 	if (sralaji != 2) {
 		sracol = Lyhennejrj->Checked ? 1 : 0;
 		SG1->Cells[sracol][0] = L"Seura";
@@ -297,14 +297,14 @@ void __fastcall TFormKilpSeurat::NaytaSarjat(void)
 	SG1->ColWidths[0] = 70 * Screen->PixelsPerInch / 96;
 	SG1->ColWidths[1] = 60 * Screen->PixelsPerInch / 96;
 	SG1->Cells[0][0] = L"Sarja";
-	SG1->Cells[1][0] = L"Yhteens‰";
+	SG1->Cells[1][0] = L"Yhteens√§";
 	SG1->Cells[1][1] = nyilmt;
 	for (i_pv = 0; i_pv < kilpparam.n_pv_akt; i_pv++) {
 		SG1->Cells[i_pv+2][0] = UnicodeString(i_pv+1) + L". vaihe";
 		SG1->ColWidths[i_pv+2] = 60 * Screen->PixelsPerInch / 96;
 		SG1->Cells[i_pv+2][1] = npv[i_pv];
 		}
-	SG1->Cells[0][1] = L"Yhteens‰";
+	SG1->Cells[0][1] = L"Yhteens√§";
 	for (srj = 0; srj < sarjaluku; srj++) {
 		SG1->Cells[0][srj+2] = Sarjat[srj].sarjanimi;
 		SG1->Cells[1][srj+2] = nyilm[srj];

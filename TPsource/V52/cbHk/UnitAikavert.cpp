@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -139,7 +139,7 @@ void __fastcall TFormAikavert::naytaRivi(int grid, int r, aikatp &pt, aikatp &pt
 				if (kilp.kilpno)
 					Cells[grid][c][r].text = kilp.nimi(as, 35, false);
 				else {
-					swprintf(as, L"Badge: %d, Lähde: %3d%c", pt.badge, (int) pt.kanava, pt.tapahtuma ? L'D' : L' ');
+					swprintf(as, L"Badge: %d, LÃ¤hde: %3d%c", pt.badge, (int) pt.kanava, pt.tapahtuma ? L'D' : L' ');
 					Cells[grid][c][r].text = as;
 					}
 				break;
@@ -381,9 +381,9 @@ void __fastcall TFormAikavert::FormCreate(TObject *Sender)
 		}
 	else if (lajatfl) {
 		CBJono1->Items->Add(L"Aika");
-		CBJono1->Items->Add(L"Lähtö");
+		CBJono1->Items->Add(L"LÃ¤htÃ¶");
 		CBJono2->Items->Add(L"Aika");
-		CBJono2->Items->Add(L"Lähtö");
+		CBJono2->Items->Add(L"LÃ¤htÃ¶");
 		}
 	else {
 		CBJono1->Items->Add(L"Jono 1");

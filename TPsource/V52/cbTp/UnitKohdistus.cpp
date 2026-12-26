@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -289,7 +289,7 @@ void __fastcall TFormKohdistus::Button2Click(TObject *Sender)
 {
 	if (FormRadat) {
 		FormRadat->nayta_koordinaatit();
-		Application->MessageBoxW(L"Muutosten tallentaminen tiedostoon on teht‰v‰ kaavakkella Ratatiedot",
+		Application->MessageBoxW(L"Muutosten tallentaminen tiedostoon on teht√§v√§ kaavakkella Ratatiedot",
 			L"Ohje", MB_OK);
 		}
 }

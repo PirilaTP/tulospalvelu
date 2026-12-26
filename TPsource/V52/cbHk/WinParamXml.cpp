@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -48,8 +48,8 @@ extern TTilanneForm *TilFrm[NTILANNEFORM];
 extern TTapForm *FrmTap[NTAPFORM];
 extern TFormEmit *FormEmit;
 
-static wchar_t IkkLaji[16] = L"PTVENISARBCDHMK", *IkkLajiSt[15] = {L"P‰‰kaavake", L"Tilanne", L"Tapahtumat",
-	L"Emitluenta", L"N‰yt‰luentatulos", L"Ilmoittautumiset", L"Status", L"Ajanotto", L"Aikavertailu",
+static wchar_t IkkLaji[16] = L"PTVENISARBCDHMK", *IkkLajiSt[15] = {L"P√§√§kaavake", L"Tilanne", L"Tapahtumat",
+	L"Emitluenta", L"N√§yt√§luentatulos", L"Ilmoittautumiset", L"Status", L"Ajanotto", L"Aikavertailu",
 	L"AHSakot", L"AmpPaikat", L"SakkoKierr", L"Henkilotietokanta", L"Tarkastusmerkinnat",
 	L"Kilpailijatiedot"};
 static wchar_t *Pr[4] = {L"1", L"0,1", L"0,01", L"0,001"};
@@ -228,8 +228,8 @@ static tagListTp IkkTags[] = {
 	{TAGParasSija, L"ParasSija"},
 	{TAGPalkJako, L"PalkJako"},
 	{TAGYhteysIkkuna, L"YhteysIkkuna"},
-	{TAGNaytaAlisarja, L"N‰yt‰Alisarja"},
-	{TAGNaytaMaa, L"N‰yt‰Maa"},
+	{TAGNaytaAlisarja, L"N√§yt√§Alisarja"},
+	{TAGNaytaMaa, L"N√§yt√§Maa"},
 	{TAGRajaus, L"Rajaus"},
 	{TAGEtuSuku, L"EtuSuku"},
 	{TAGSeuratieto, L"Seuratieto"},
@@ -237,9 +237,9 @@ static tagListTp IkkTags[] = {
 	{TAGEroaika, L"Eroaika"},
 	{TAGKierrosaika, L"Kierrosaika"},
 	{TAGKaikkiajat, L"Kaikkiajat"},
-	{TAGVainjarjestys, L"Vainj‰rjestys"},
+	{TAGVainjarjestys, L"Vainj√§rjestys"},
 	{TAGSmart, L"Smart"},
-	{TAGLahtoaika, L"L‰htˆaika"},
+	{TAGLahtoaika, L"L√§ht√∂aika"},
 	{TAGYhteistulos, L"Yhteistulos"},
 	{TAGLaskeYhtpisteet, L"LaskeYhtpisteet"},
 	{TAGKirjasinkoko, L"Kirjasinkoko"},
@@ -247,7 +247,7 @@ static tagListTp IkkTags[] = {
 	{TAGSarakeLev, L"SarakeLev"},
 	{TAGKorotusraja1, L"Korotusraja1"},
 	{TAGKorotusraja2, L"Korotusraja2"},
-	{TAGSkrollausvali, L"Skrollausv‰li"},
+	{TAGSkrollausvali, L"Skrollausv√§li"},
 	{TAGSkrollaus, L"Skrollaus"},
 	{TAGSkrollRiviKesto, L"SkrollRiviKesto"},
 	{TAGSkrollaustapa, L"Skrollaustapa"},
@@ -264,7 +264,7 @@ static tagListTp IkkTags[] = {
 	{TAGOkKesto, L"OkKesto"},
 	{TAGOngKesto, L"OngKesto"},
 	{TAGTeksti, L"Teksti"},
-	{TAGLahtoRaja, L"L‰htˆRaja"},
+	{TAGLahtoRaja, L"L√§ht√∂Raja"},
 	{TAGEnnakoi, L"Ennakoi"},
 	{TAGSuppeat, L"Suppeat"},
 	{TAGVaadiVahvistus, L"VaadiVahvistus"},
@@ -632,7 +632,7 @@ int lueIkkunaXml(wchar_t *filename)
 				continue;
 			nd.depth = depth;
 			for (int i = 0; i <= depth; i++)
-				nd.nodeno[i] = k[i];           // merkit‰‰n eri tasojen j‰rjestysnumerot solmuun
+				nd.nodeno[i] = k[i];           // merkit√§√§n eri tasojen j√§rjestysnumerot solmuun
 			if (lntype > 0)
 				nd.tagid = XMLhae_tagid(nd.tag, IkkTags, nIkkTags);
 			if (lntype == 1) {
@@ -657,13 +657,13 @@ int lueIkkunaXml(wchar_t *filename)
 					--depth;
 					}
 				}
-			else if (lntype == 8) {                  // sulkeva tag uudella rivill‰
+			else if (lntype == 8) {                  // sulkeva tag uudella rivill√§
 				int jnode;
 				depth--;
-				k[depth]++;                 // kasvatetaan tason laskuria sulkev‰n tagin tasolla
-				// Etsit‰‰n vastaava avaava tag aiemmasta ketjusta
+				k[depth]++;                 // kasvatetaan tason laskuria sulkev√§n tagin tasolla
+				// Etsit√§√§n vastaava avaava tag aiemmasta ketjusta
 				for (jnode = inode; jnode > 0 && tree.node[jnode].depth > depth; jnode--) ;
-				if (wcscmp(tag, tree.node[jnode].tag)) {      // Varmistetaan, ett‰ tagit ovat pari
+				if (wcscmp(tag, tree.node[jnode].tag)) {      // Varmistetaan, ett√§ tagit ovat pari
 					er = 1;
 					swprintf(msg, L"XML-tiedoston tulkinta ei onnnistu. Rivi %d, Tag: '%.30s', odotettu: '%.30s'",
 						rv, tag, tree.node[jnode].tag);
@@ -689,11 +689,11 @@ int lueIkkunaXml(wchar_t *filename)
 	delete infile;
 	if (depth) {
 		er = 1;
-		swprintf(msg, L"XML-iedosto %s p‰‰ttyi rivill‰ %d tasolla %d", filename, rv, depth);
+		swprintf(msg, L"XML-iedosto %s p√§√§ttyi rivill√§ %d tasolla %d", filename, rv, depth);
 		}
 	if (er) {
 		if (!msg[0]) {
-			swprintf(msg, L"Tiedostossa %s virhe rivill‰ %d tai aikaisemmin", filename, rv);
+			swprintf(msg, L"Tiedostossa %s virhe rivill√§ %d tai aikaisemmin", filename, rv);
 			}
 		writeerror_w(msg, 0);
 		}
@@ -1587,7 +1587,7 @@ void __fastcall TFormMain::TallennaIkkunat(UnicodeString FlNm)
 		tallfl->WriteLine(L"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n");
 		swprintf(ln, L"%s createTime=\"%s\" creator=\"HkKisaWin %s\"", L"Ikkunat", ISOdatetime(0,1), Build());
 		tallfl->put_wtag(ln, level++);
-		tallfl->put_wtag(L"Ikkuna Laji=\"P‰‰kaavake\"", level++);
+		tallfl->put_wtag(L"Ikkuna Laji=\"P√§√§kaavake\"", level++);
 		TallennaIkkunaYht(tallfl, FormMain, level);
 		tallfl->put_wantitag(L"Ikkuna", --level);
 		for (int i = 0; i < NTILANNEFORM; i++) {
@@ -1644,7 +1644,7 @@ void __fastcall TFormMain::TallennaIkkunat(UnicodeString FlNm)
 			tallfl->put_wantitag(L"Ikkuna", --level);
 			}
 		if (FormNaytaTulos && FormNaytaTulos->Visible) {
-			tallfl->put_wtag(L"Ikkuna Laji=\"N‰yt‰luentatulos\"", level++);
+			tallfl->put_wtag(L"Ikkuna Laji=\"N√§yt√§luentatulos\"", level++);
 			TallennaIkkunaYht(tallfl, FormNaytaTulos, level);
 			tallfl->put_wtag(L"IkkunaParametrit", level++);
 			FormNaytaTulos->haeParams();

@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -158,8 +158,8 @@ MESSAGE void __fastcall TFormNaytaTulos::DisplTimerHandler(TMyMessage &msg)
 void __fastcall TFormNaytaTulos::Nytnkesto1Click(TObject *Sender)
 {
 	wchar_t ch;
-	inputint_prompt(&Kesto[0], L"OK - näytön kesto sekunteina", &ch, this);
-	inputint_prompt(&Kesto[1], L"Virhenäytön kesto sekunteina", &ch, this);
+	inputint_prompt(&Kesto[0], L"OK - nÃ¤ytÃ¶n kesto sekunteina", &ch, this);
+	inputint_prompt(&Kesto[1], L"VirhenÃ¤ytÃ¶n kesto sekunteina", &ch, this);
 }
 //---------------------------------------------------------------------------
 void __fastcall TFormNaytaTulos::Teksti1Click(TObject *Sender)
@@ -241,7 +241,7 @@ void __fastcall TFormNaytaTulos::Esiluennanlhtraja1Click(TObject *Sender)
 {
 #ifndef MAXOSUUSLUKU
 	wchar_t ch;
-	inputint_prompt(&IkkParam.LahtoRaja, L"Varoitusraja lähtöajalle (min)", &ch, this);
+	inputint_prompt(&IkkParam.LahtoRaja, L"Varoitusraja lÃ¤htÃ¶ajalle (min)", &ch, this);
 #endif
 }
 //---------------------------------------------------------------------------

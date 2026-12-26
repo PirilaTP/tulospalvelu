@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -40,13 +40,13 @@ extern TFormArvonta *FormArvonta;
 #define RNDDIVIDOR 131072L
 #define SEKOITA
 
-// Taulukoiden sis‰llˆt tyypillisess‰ k‰yttˆtilanteessa
-// Taulukoiden tiedot koskevat aina yht‰ sarjaa kerrallaan
-//    jsat    l‰htˆj‰rjestyksen ilmaisevat numerot indeksin antamassa
-//            j‰rjestyksess‰, ennen rutiinia jarj arvotut luvut
-//    jd      tietueiden sijainnit tietokannassa l‰htˆj‰rjestyksess‰
-//    jd[1]     tilap‰isversio jd1:st‰ uutta muodostettaessa
-//    jsa     seurat l‰htˆj‰rjestyksess‰
+// Taulukoiden sis√§ll√∂t tyypillisess√§ k√§ytt√∂tilanteessa
+// Taulukoiden tiedot koskevat aina yht√§ sarjaa kerrallaan
+//    jsat    l√§ht√∂j√§rjestyksen ilmaisevat numerot indeksin antamassa
+//            j√§rjestyksess√§, ennen rutiinia jarj arvotut luvut
+//    jd      tietueiden sijainnit tietokannassa l√§ht√∂j√§rjestyksess√§
+//    jd[1]     tilap√§isversio jd1:st√§ uutta muodostettaessa
+//    jsa     seurat l√§ht√∂j√§rjestyksess√§
 
 #ifdef DBGARVONTA
 FILE *dbgarvfile;
@@ -61,12 +61,12 @@ static INT listavaat;
 typedef wchar_t smnsarja[SNMLEN+1];
 
 //  Huom: Taulukolle js1[] varataan kaksi erikoispaikkaa alkuun
-//  Ensimm‰inen seuranimi tallennetaan paikkaan js1[2]
+//  Ensimm√§inen seuranimi tallennetaan paikkaan js1[2]
 static smnsarja  *jsa[N_PV];
 static kilpindex  *aktindex;
 
-//  Aliohjelma jarj m‰‰r‰‰ taulukon ia alkioiden ia[a-1] ... ia[y-1]
-//  suuruusj‰rjestyksen. Suuruusj‰rjestyst‰ kuvaava j‰rjestysnumero
+//  Aliohjelma jarj m√§√§r√§√§ taulukon ia alkioiden ia[a-1] ... ia[y-1]
+//  suuruusj√§rjestyksen. Suuruusj√§rjestyst√§ kuvaava j√§rjestysnumero
 //  1, 2, ..., y-a+1 tallennetaan ao. luvun paikalle.
 
 static UINT32 *lsat;
@@ -155,9 +155,9 @@ static void satunn_sarja(int n)
    for ( i = 0; i < n; i++) jsat[0][i] = irand()/RNDDIVIDOR;
    }
 
-// change vaihtaa j1:nten‰ l‰htev‰lle kilpailijalle j2:nnen
-// l‰htˆajan ja tekee vastaavat vaihdot taulukoihin jd, ja js.
-// lis‰ksi n‰ytet‰‰n seura uudella paikalla, jos nayta on tosi.
+// change vaihtaa j1:nten√§ l√§htev√§lle kilpailijalle j2:nnen
+// l√§ht√∂ajan ja tekee vastaavat vaihdot taulukoihin jd, ja js.
+// lis√§ksi n√§ytet√§√§n seura uudella paikalla, jos nayta on tosi.
 
 static void change(INT *jd, wchar_t (*js)[SNMLEN+1],
    INT j1, INT j2, INT a, INT nayta)
@@ -199,10 +199,10 @@ static void sekoita(INT *jd, wchar_t (*js)[SNMLEN+1],
 
    if (n < 3) return;
 
-   //  Alkuun tehd‰‰n kaksi erilaista 'seuraa'. Kilpailijoiden
+   //  Alkuun tehd√§√§n kaksi erilaista 'seuraa'. Kilpailijoiden
    //  seurat ovat alueella js[2] ... js[n+1]
-   //  Vaihdettavaa paria ilmaisevat muuttujat i1 ja i2 ovat v‰lill‰
-   //  1 ... n, jos vaihto tehd‰‰n, muuten niiden arvo om 0.
+   //  Vaihdettavaa paria ilmaisevat muuttujat i1 ja i2 ovat v√§lill√§
+   //  1 ... n, jos vaihto tehd√§√§n, muuten niiden arvo om 0.
 
    js[1][0] = L'-';
    js[0][0] = L'+';
@@ -211,23 +211,23 @@ static void sekoita(INT *jd, wchar_t (*js)[SNMLEN+1],
    kerroin = teho ? 10 : 3;
    for (k = 0; k < kerroin*n; k++) {
 
-	  // Ensin etsit‰‰n purettavaksi saman seuran per‰kk‰isi‰ l‰htijˆit‰
+	  // Ensin etsit√§√§n purettavaksi saman seuran per√§kk√§isi√§ l√§htij√∂it√§
 
 	  for ( i = 2; i <= n; i++) {
 		 i1 = 0;
 		 i2 = 0;
 		 if (!wmemcmp(js[i], js[i+1], SNMLEN)) {
 
-			// Vaihtoyritysten j‰rjestyst‰ vuorotellaan, jotta ei syntyisi
+			// Vaihtoyritysten j√§rjestyst√§ vuorotellaan, jotta ei syntyisi
 			// biasia
 
 			for (j = 0; j < 2; j++) {
 
 			   switch (vuoro) {
 
-			// T‰ss‰ yritet‰‰n parin alemman j‰senen vaihtoa edellisen kanssa
-			// Edellytyksen‰ on, ett‰ vaihdettavat eroavat ja, ett‰ ei
-			// synny uutta paria yht‰ alemman kanssa
+			// T√§ss√§ yritet√§√§n parin alemman j√§senen vaihtoa edellisen kanssa
+			// Edellytyksen√§ on, ett√§ vaihdettavat eroavat ja, ett√§ ei
+			// synny uutta paria yht√§ alemman kanssa
 
 				  case 0 :
 					 if (i > 2 && wmemcmp(js[i], js[i-1], SNMLEN) &&
@@ -237,9 +237,9 @@ static void sekoita(INT *jd, wchar_t (*js)[SNMLEN+1],
 						}
 					 break;
 
-			// T‰ss‰ yritet‰‰n vaihtaa ylempi j‰sen seuraavan kanssa
-			// Edellytyksen‰ on, ett‰ vaihdettavat eroavat ja, ett‰ ei
-			// synny uutta paria yht‰ ylemm‰n kanssa
+			// T√§ss√§ yritet√§√§n vaihtaa ylempi j√§sen seuraavan kanssa
+			// Edellytyksen√§ on, ett√§ vaihdettavat eroavat ja, ett√§ ei
+			// synny uutta paria yht√§ ylemm√§n kanssa
 
 				  case 1:
 					 if (i < n && wmemcmp(js[i+1], js[i+2], SNMLEN) &&
@@ -256,11 +256,11 @@ static void sekoita(INT *jd, wchar_t (*js)[SNMLEN+1],
 			}
 		 }
 
-	  // Jos edell‰ ei lˆytynyt purettavaa valitaan satunnainen kohta
+	  // Jos edell√§ ei l√∂ytynyt purettavaa valitaan satunnainen kohta
 	  // vaihdolle ja tarkastetaan, onko kohta sopiva
-	  // i voi saada arvon v‰lilt‰ 2 ... n ja osoittaa vaihtoehdokkaan
-	  // ensimm‰iseen j‰seneen.
-	  // T‰m‰ vaihe ohitetaan monip‰iv‰isen arvonnassa, jossa ylim‰‰r‰inen
+	  // i voi saada arvon v√§lilt√§ 2 ... n ja osoittaa vaihtoehdokkaan
+	  // ensimm√§iseen j√§seneen.
+	  // T√§m√§ vaihe ohitetaan monip√§iv√§isen arvonnassa, jossa ylim√§√§r√§inen
 	  // sekoittaminen on turhaa.
 
 	  if (teho >= 0 && !i1) {
@@ -305,7 +305,7 @@ static void tarkarv(INT *jd, wchar_t (*js)[SNMLEN+1], INT n)
    char   ch,ci;
 	wchar_t prs[200];
 
-   wcscpy(prs, L" . PƒIVƒ");
+   wcscpy(prs, L" . P√ÑIV√Ñ");
    prs[0] = L'1' + arv_pv;
    js[1][0] = L'-';
    js[0][0] = L'+';
@@ -328,7 +328,7 @@ static void tarkarv(INT *jd, wchar_t (*js)[SNMLEN+1], INT n)
 			   ch = 'T';
 			   }
 			}
-		 selectopt("H)yv‰ksy, T)ee vaihtoja      <Esc> : keskeyt‰ arvonta",
+		 selectopt("H)yv√§ksy, T)ee vaihtoja      <Esc> : keskeyt√§ arvonta",
 			"HT\x1B",&ch);
 		 if (ch == 27) exfl = TRUE;
 		 if (ch == 'T') {
@@ -433,12 +433,12 @@ static void ranki(INT n)
 
 static void jaatasan(INT nseura, INT nsrj, INT njako, INT *rs, INT *nilmrs, char *vs)
    {
-//	nseura:	seurasta mukaan tulevien lukum‰‰r‰
-//	nsrj:	sarjasta poimittujen m‰‰r‰ mukaanlukien aiemmin k‰sitellyt seura ja t‰m‰ seura
-//	njako:	kohdesarjojen lukum‰‰r‰
+//	nseura:	seurasta mukaan tulevien lukum√§√§r√§
+//	nsrj:	sarjasta poimittujen m√§√§r√§ mukaanlukien aiemmin k√§sitellyt seura ja t√§m√§ seura
+//	njako:	kohdesarjojen lukum√§√§r√§
 //	rs[i], 0 <= i < njako:	kohdesarjat, joihin jaetaan
-//	nilmrs[i], 0 <= i < njako:	t‰h‰nastinen lukum‰‰r‰ kohdesarjassa i ml. kaikki seurat
-//	vs		avain hakuun indeksist‰ sarjaindex, sis‰lt‰‰ seuralyhenteen, vs[0] ilmaisee sarjan
+//	nilmrs[i], 0 <= i < njako:	t√§h√§nastinen lukum√§√§r√§ kohdesarjassa i ml. kaikki seurat
+//	vs		avain hakuun indeksist√§ sarjaindex, sis√§lt√§√§ seuralyhenteen, vs[0] ilmaisee sarjan
 
    INT   d, i,is,js,ix,nn,nsra,x[10],rsjako[10], nsra0 = 0, smin, smax, jmin, jmax;
    char keys[MAXINDL];
@@ -458,7 +458,7 @@ static void jaatasan(INT nseura, INT nsrj, INT njako, INT *rs, INT *nilmrs, char
 	  nsra0 += rsjako[i];
 	  }
 
-//	Nyt rsjako sis‰lt‰‰ kussakin muodostettavassa sarjassa tarkasteltavasta seurasta jo olevien suunnistajien lukum‰‰r‰n
+//	Nyt rsjako sis√§lt√§√§ kussakin muodostettavassa sarjassa tarkasteltavasta seurasta jo olevien suunnistajien lukum√§√§r√§n
 
    memset(x, 0, sizeof(x));
    nsra = nseura;
@@ -467,9 +467,9 @@ static void jaatasan(INT nseura, INT nsrj, INT njako, INT *rs, INT *nilmrs, char
    nn = nsrj - nseura + 1;
    jarj(jsat[0],nn,nsrj);
 
-//	Nyt jsat[0][i], i = nn, .., nsrj-1  sis‰lt‰‰ nyt satunnaiset j‰rjestysluvut jaettaville kilpailijoille
+//	Nyt jsat[0][i], i = nn, .., nsrj-1  sis√§lt√§√§ nyt satunnaiset j√§rjestysluvut jaettaville kilpailijoille
 
-//	Ensin jaetaan kilpailijat, jotka menev‰t tasan kaikkiin kohdesarjoihin
+//	Ensin jaetaan kilpailijat, jotka menev√§t tasan kaikkiin kohdesarjoihin
 
    while (nseura >= njako) {
 	  nn = 0;
@@ -522,7 +522,7 @@ static void jaatasan(INT nseura, INT nsrj, INT njako, INT *rs, INT *nilmrs, char
 			}
 		 }
 
-//	poistu, kun t‰llaista paikkaa ei en‰‰ lˆydy
+//	poistu, kun t√§llaista paikkaa ei en√§√§ l√∂ydy
 
 	  if (i == njako)
 		 break;
@@ -638,7 +638,7 @@ static INT jarj2pv(INT srj, wchar_t tyyli, INT sailpo)
 	  n++;
 	  }
 #ifdef DBGARVONTA
-	fwprintf(dbgarvfile, L"J‰rjest‰ jsat[0]\n");
+	fwprintf(dbgarvfile, L"J√§rjest√§ jsat[0]\n");
 	fclose(dbgarvfile);
 	dbgarvfile = _wfopen(L"ArvDebug.txt", L"at");
 #endif
@@ -666,7 +666,7 @@ static INT jarj2pv(INT srj, wchar_t tyyli, INT sailpo)
 	  }
    nd = 0;
 #ifdef DBGARVONTA
-	fwprintf(dbgarvfile, L"L‰htˆaikojen merkint‰\n");
+	fwprintf(dbgarvfile, L"L√§ht√∂aikojen merkint√§\n");
 	fclose(dbgarvfile);
 	dbgarvfile = _wfopen(L"ArvDebug.txt", L"at");
 #endif
@@ -705,7 +705,7 @@ void arvonumerot(INT srj, bool yhtlahtoajat, bool kaikkipaivat, kilpindex *aktin
    else
 	   nn = nilm_pv[arv_pv][srj] - (FormArvonta->CBOhitaVakantit->Checked ? nvak[arv_pv][srj] : 0) - 1;
    if ((jsatn = (int *) malloc(nn*sizeof(INT))) == NULL) {
-	  writeerror_w(L"Muisti ei riit‰ arvonnalle", 0);
+	  writeerror_w(L"Muisti ei riit√§ arvonnalle", 0);
 	  }
    else {
 	  for (i = 0; i < nn; i++) {
@@ -767,11 +767,11 @@ int arvovaihe(int srj, int nn, int ipv, int sailpo, int hiihtoarv, bool osasarja
 			if (!Sarjat[srj].lahtovali[arv_pv]) {
 				int retval;
 
-				swprintf(msg, L"Sarjassa %s yhteisl‰htˆ. L‰htˆajat merkit‰‰n. Arvotaanko samalla kaikkien vaiheiden numerot?, Peruuta keskeytt‰‰ arvonnan",
+				swprintf(msg, L"Sarjassa %s yhteisl√§ht√∂. L√§ht√∂ajat merkit√§√§n. Arvotaanko samalla kaikkien vaiheiden numerot?, Peruuta keskeytt√§√§ arvonnan",
 					Sarjat[srj].sarjanimi);
-				if ((retval = Application->MessageBoxW(msg, L"Yhteisl‰htˆsarja", MB_YESNOCANCEL)) == IDYES) {
+				if ((retval = Application->MessageBoxW(msg, L"Yhteisl√§ht√∂sarja", MB_YESNOCANCEL)) == IDYES) {
 #ifdef DBGARVONTA
-					fwprintf(dbgarvfile, L"Yhteisl‰hdˆn numeroiden arvonta\n");
+					fwprintf(dbgarvfile, L"Yhteisl√§hd√∂n numeroiden arvonta\n");
 					fclose(dbgarvfile);
 					dbgarvfile = _wfopen(L"ArvDebug.txt", L"at");
 #endif
@@ -917,7 +917,7 @@ int arvovaihe(int srj, int nn, int ipv, int sailpo, int hiihtoarv, bool osasarja
 			}
 		if (!uusinta)
 			break;
-		}  // T‰h‰n p‰‰ttyy toistosilmukka
+		}  // T√§h√§n p√§√§ttyy toistosilmukka
 	if (eimahdu)
 		exfl = -2;
 	return(exfl);
@@ -1209,7 +1209,7 @@ void arvo(int Toiminto)
 		Sleep(100);
 		if (!hiihtoarv && kilpparam.n_pv_akt > 2 && cpv == L'M' && Sarjat[srj].viimpv > 1) {
 #ifdef DBGARVONTA
-			fwprintf(dbgarvfile, L"Monip‰iv‰isen arvonta\n");
+			fwprintf(dbgarvfile, L"Monip√§iv√§isen arvonta\n");
 			fclose(dbgarvfile);
 			dbgarvfile = _wfopen(L"ArvDebug.txt", L"at");
 #endif
@@ -1231,7 +1231,7 @@ void arvo(int Toiminto)
 				ret = arvovaihe(srj, nn, arv_pv, sailpo, hiihtoarv, osasarja, srjtyyli, cpv, aktindex);
 				if (ret == -2)
 					break;
-				} // T‰h‰n p‰‰ttyy p‰iv‰t l‰pik‰yv‰ for - silmukka
+				} // T√§h√§n p√§√§ttyy p√§iv√§t l√§pik√§yv√§ for - silmukka
 			if (kilpparam.n_pv_akt < 2)
 				arv_pv = 0;
 			else

@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -247,8 +247,8 @@ void __fastcall TFormEmit::InitTila(void)
 		Panel1->Visible = false;
 		BtnOhita->Visible = true;
 		if (esiluenta == 2) {
-			Caption = L"V‰liaikatulosteet";
-			EdtBdgMsg->Text = L"Lue kortti tai syˆt‰ KilpNo";
+			Caption = L"V√§liaikatulosteet";
+			EdtBdgMsg->Text = L"Lue kortti tai sy√∂t√§ KilpNo";
 			Height = 350 * Screen->PixelsPerInch / 96;
 			BtnOhita->Visible = false;
 			}
@@ -604,9 +604,9 @@ void __fastcall TFormEmit::Paivita(emittp *pEm)
 			int Vast;
 			setEmitJarr(-1, Kilp.kilpno, 0);
 			KasittelyKesken = true;
-			Vast = select3(2, (L"Kortti jo rekisterˆity kilpailijalle "+UnicodeString(Kilp.kilpno)).c_str(),
-				L"Valitse toimintatapa", L"J‰t‰ kortti aiemmalle k‰ytt‰j‰lle",
-				L"Ota kortti uuteen k‰yttˆˆn", L"", this);
+			Vast = select3(2, (L"Kortti jo rekister√∂ity kilpailijalle "+UnicodeString(Kilp.kilpno)).c_str(),
+				L"Valitse toimintatapa", L"J√§t√§ kortti aiemmalle k√§ytt√§j√§lle",
+				L"Ota kortti uuteen k√§ytt√∂√∂n", L"", this);
 			switch (Vast) {
 				case 1:
 					NaytaMemo(1);
@@ -619,7 +619,7 @@ void __fastcall TFormEmit::Paivita(emittp *pEm)
 					Kilp.tallenna(DKilp, 0, 0, 0, 0);
 					Kilp.nollaa();
 					Kilp.pv[k_pv].badge[0] = Em.badge;
-					Kilp.tall_lajat_pv(tl, k_pv);         // Mit‰ t‰ss‰ pit‰isi antaa l‰htˆajaksi?
+					Kilp.tall_lajat_pv(tl, k_pv);         // Mit√§ t√§ss√§ pit√§isi antaa l√§ht√∂ajaksi?
 					Kilp.set_tark(L'-', k_pv);
 					Kilp.pv[k_pv].uusi = 'U';
 					NaytaMemo(2);
@@ -655,11 +655,11 @@ void __fastcall TFormEmit::Paivita(emittp *pEm)
 					NimiKeyHit = False;
 					SiirraHTTiedot(0);
 					if (vahvistaaina) {
-						if (Application->MessageBoxW(L"Oikea kilpailija lˆytynyt?", L"Vahvista", MB_YESNO) != IDYES)
+						if (Application->MessageBoxW(L"Oikea kilpailija l√∂ytynyt?", L"Vahvista", MB_YESNO) != IDYES)
 							Vast = false;
 						}
 	//			if (select3(2, L"Onko haettu osanottaja oikea?", L"Vahvista",
-	//				L"Oikea valittuna", L"Hae tai syˆt‰ toinen", L"", this) == 1)
+	//				L"Oikea valittuna", L"Hae tai sy√∂t√§ toinen", L"", this) == 1)
 					if (Vast) {
 						if (!tallennaKilpailija(false)) {
 							FocusControl(EdtBadge);
@@ -673,14 +673,14 @@ void __fastcall TFormEmit::Paivita(emittp *pEm)
 				if (n > 1) {
 					erbeep();
 					erbeep();
-					Application->MessageBoxW(L"Valitse osanottaja luettelosta k‰ytt‰en alas/ylˆs -n‰pp‰imi‰ Emit-kent‰ss‰", L"Valitse", MB_OK);
+					Application->MessageBoxW(L"Valitse osanottaja luettelosta k√§ytt√§en alas/yl√∂s -n√§pp√§imi√§ Emit-kent√§ss√§", L"Valitse", MB_OK);
 					EdtBadge->Color = clLime;
 					FocusControl(EdtBadge);
 					}
 				if (n == 0) {
 					erbeep();
 					erbeep();
-					Application->MessageBoxW(L"Syˆt‰ osanottajan tiedot tai valitse k‰ytt‰en nimihakua", L"Anna tiedot", MB_OK);
+					Application->MessageBoxW(L"Sy√∂t√§ osanottajan tiedot tai valitse k√§ytt√§en nimihakua", L"Anna tiedot", MB_OK);
 					FocusControl(EdtSNimi);
 					}
 				}
@@ -817,7 +817,7 @@ MESSAGE void __fastcall TFormEmit::DisplTimerHandler(TMyMessage &msg)
 		}
 	EdtBdgMsg->Color = TColor((1 + 256 + 65536) * BdgMsgKirkkaus);
 	if (BdgMsgKirkkaus <= 40 && esiluenta == 2) {
-		FormEmit->EdtBdgMsg->Text = L"Lue kortti tai syˆt‰ KilpNo";
+		FormEmit->EdtBdgMsg->Text = L"Lue kortti tai sy√∂t√§ KilpNo";
 		EdtBdgMsg->Color = TColor((1 + 256 + 65536) * 255);
 		DKilp = 0;
 		if (Em.kilpno) {
@@ -911,8 +911,8 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 				EdtMessage->Color = clYellow;
 				return;
 /*
-				Vast = select3(3, L"K‰sitellyiss‰ tiedoissa tallentamattomia muutoksia. Tallennetaanko ennen uuden kortin k‰sittely‰?",
-					L"Tallennetaanko muutokset", L"Tallenna", L"Hylk‰‰ muutokset", L"Palaa aiempiin tietoihin", this);
+				Vast = select3(3, L"K√§sitellyiss√§ tiedoissa tallentamattomia muutoksia. Tallennetaanko ennen uuden kortin k√§sittely√§?",
+					L"Tallennetaanko muutokset", L"Tallenna", L"Hylk√§√§ muutokset", L"Palaa aiempiin tietoihin", this);
 				switch (Vast) {
 					case 1:
 						tallennaKilpailija(false);
@@ -947,7 +947,7 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 			EdtMessage->Text = msgtxt;
 			EdtMessage->Color = msgtxt[0] ? clYellow : clBtnFace;
 			}
-		EdtBdgMsg->Text = UnicodeString(L"K‰sittelyyn kortti ")+UnicodeString(bdg);
+		EdtBdgMsg->Text = UnicodeString(L"K√§sittelyyn kortti ")+UnicodeString(bdg);
 		BdgMsgKirkkaus = 256;
 		if (!DisplTimerThreadOn)
 			_beginthread(DisplTimerThread, 10240, &Vast);
@@ -1278,7 +1278,7 @@ void __fastcall TFormEmit::EdtSNimiChange(TObject *Sender)
 		if (Henkiltietokanta1->Checked && FormTKanta->HenkiloHakuOn()) {
 			FormTKanta->Caller = FormEmit;
 			FormTKanta->NaytaHenkilot(EdtSNimi->Text.SubString(1, LSn).c_str(),
-				(EdtSNimi->Text.SubString(1, LSn)+UnicodeString(L"ˆˆˆ")).c_str(), NULL, NULL, 0);
+				(EdtSNimi->Text.SubString(1, LSn)+UnicodeString(L"√∂√∂√∂")).c_str(), NULL, NULL, 0);
 			}
 		}
 }
@@ -1302,7 +1302,7 @@ void __fastcall TFormEmit::EdtENimiChange(TObject *Sender)
 		if (Henkiltietokanta1->Checked && FormTKanta->HenkiloHakuOn()) {
 			FormTKanta->Caller = FormEmit;
 			FormTKanta->NaytaHenkilot(EdtSNimi->Text.c_str(), EdtSNimi->Text.c_str(),
-				EdtENimi->Text.SubString(1, LEn).c_str(), (EdtENimi->Text.SubString(1, LEn)+UnicodeString(L"ˆˆˆ")).c_str(), 0);
+				EdtENimi->Text.SubString(1, LEn).c_str(), (EdtENimi->Text.SubString(1, LEn)+UnicodeString(L"√∂√∂√∂")).c_str(), 0);
 			}
 		}
 }
@@ -1317,7 +1317,7 @@ void __fastcall TFormEmit::EdtSeuraChange(TObject *Sender)
 	if (Seuraluettelo1->Checked && FormSeurat->SeuraHakuOn()) {
 		FormSeurat->Caller = FormEmit;
 		FormSeurat->NaytaSeurat(EdtSeura->Text.SubString(1, LSe).c_str(),
-			(EdtSeura->Text.SubString(1, LSe)+UnicodeString(L"ˆˆˆ")).c_str());
+			(EdtSeura->Text.SubString(1, LSe)+UnicodeString(L"√∂√∂√∂")).c_str());
 		}
 }
 //---------------------------------------------------------------------------
@@ -1495,7 +1495,7 @@ int __fastcall TFormEmit::tallennaKilpailija(bool kysy)
 		if (Kilp.pv[k_pv].laina[1] != L'L' && !(on_lainakortti(bdg) || on_lainakortti(orgbdg)) && HTBadge != 0 &&
 			((bdg != HTBadge && bdg > 30000 && bdg < 1000000) || (orgbdg != HTBadge && orgbdg > 30000 && bdg < 1000000)) &&
 			_wtoi(EdtLisno->Text.c_str()) != 0) {
-			if (Application->MessageBox(L"Vaihdetaanko tietokannan Emit-koodi?", L"Pysyv‰ muutos?",
+			if (Application->MessageBox(L"Vaihdetaanko tietokannan Emit-koodi?", L"Pysyv√§ muutos?",
 				MB_YESNO) != IDYES) {
 				Kilp.pv[k_pv].laina[1] = L'L';
 				}
@@ -1508,16 +1508,16 @@ int __fastcall TFormEmit::tallennaKilpailija(bool kysy)
 		}
 	if ((kuntosuunnmoodi == 1) && Kilp.pv[k_pv].uusi == 'U' && (Kilp.p_aika(0) || (Em.ctrlcode[1] && Em.ctrlcode[1] != 250))) {
 		if (kuntoMaali) {
-			if (select3(2, L"Suunnistajan kortti saattaa sis‰lt‰‰ suorituksen. "
-				L"Merkit‰‰nkˆ kuitenkin l‰htij‰ksi? Jos ei merkit‰, tulkitaan suunnistaja maaliintulijaksi.",
-				L"Onko l‰htij‰?", L"L‰htij‰", L"Maaliin tulija", L"", this) != 1) {
+			if (select3(2, L"Suunnistajan kortti saattaa sis√§lt√§√§ suorituksen. "
+				L"Merkit√§√§nk√∂ kuitenkin l√§htij√§ksi? Jos ei merkit√§, tulkitaan suunnistaja maaliintulijaksi.",
+				L"Onko l√§htij√§?", L"L√§htij√§", L"Maaliin tulija", L"", this) != 1) {
 /*
-			if (Application->MessageBoxW(L"Suunnistajan kortti saattaa sis‰lt‰‰ suorituksen. "
-				L"Merkit‰‰nkˆ kuitenkin l‰htij‰ksi? Jos ei merkit‰, tulkitaan suunnistaja maaliintulijaksi.",
-				L"Onko l‰htij‰?", MB_YESNO) != IDYES) {
+			if (Application->MessageBoxW(L"Suunnistajan kortti saattaa sis√§lt√§√§ suorituksen. "
+				L"Merkit√§√§nk√∂ kuitenkin l√§htij√§ksi? Jos ei merkit√§, tulkitaan suunnistaja maaliintulijaksi.",
+				L"Onko l√§htij√§?", MB_YESNO) != IDYES) {
 			if (select3(2, L"Suunnistajalla saattaa olla jo suoritus. "
-				L"Merkit‰‰nkˆ kuitenkin l‰htij‰ksi?",
-				L"Onko l‰htij‰?", L"L‰htij‰", L"Maaliin tulija", L"", this) != 1)
+				L"Merkit√§√§nk√∂ kuitenkin l√§htij√§ksi?",
+				L"Onko l√§htij√§?", L"L√§htij√§", L"Maaliin tulija", L"", this) != 1)
 */
 				Kilp.pv[k_pv].uusi = 0;
 				}
@@ -1697,7 +1697,7 @@ void __fastcall TFormEmit::EdtKilpnoKeyDown(TObject *Sender, WORD &Key, TShiftSt
 		d = getpos(kno);
 		if (d != DKilp) {
 			if (d <= 0) {
-				Application->MessageBoxW(L"Pyydetty kilpailijanumero ei ole k‰ytˆss‰", L"Ei lˆydy",
+				Application->MessageBoxW(L"Pyydetty kilpailijanumero ei ole k√§yt√∂ss√§", L"Ei l√∂ydy",
 					MB_OK);
 				return;
 				}
@@ -1720,7 +1720,7 @@ void __fastcall TFormEmit::EdtKilpnoKeyDown(TObject *Sender, WORD &Key, TShiftSt
 		kno = _wtoi(st);
 		d = getpos(kno);
 		if (d <= 0) {
-			Application->MessageBoxW(L"Pyydetty kilpailijanumero ei ole k‰ytˆss‰", L"Ei lˆydy",
+			Application->MessageBoxW(L"Pyydetty kilpailijanumero ei ole k√§yt√∂ss√§", L"Ei l√∂ydy",
 				MB_OK);
 			}
 		else {
@@ -1916,14 +1916,14 @@ void __fastcall TFormEmit::BadgeHaku(void)
 	if (n == 1) {
 		NimiKeyHit = False;
 		SiirraHTTiedot(0);
-		if (Application->MessageBoxW(L"Oikea kilpailija lˆytynyt?", L"Vahvista", MB_YESNO) == IDYES) {
+		if (Application->MessageBoxW(L"Oikea kilpailija l√∂ytynyt?", L"Vahvista", MB_YESNO) == IDYES) {
 			tallennaKilpailija(false);
 			return;
 			}
 		FocusControl(EdtSNimi);
 		}
 	if (n > 1) {
-		Application->MessageBoxW(L"Valitse osanottaja luettelosta k‰ytt‰en alas/ylˆs -n‰pp‰imi‰ Emit-kent‰ss‰", L"Valitse", MB_OK);
+		Application->MessageBoxW(L"Valitse osanottaja luettelosta k√§ytt√§en alas/yl√∂s -n√§pp√§imi√§ Emit-kent√§ss√§", L"Valitse", MB_OK);
 		EdtBadge->Color = clLime;
 		FocusControl(EdtBadge);
 		}
@@ -1941,8 +1941,8 @@ void __fastcall TFormEmit::CBVaadiChange(TObject *Sender)
 {
 	if (CBVaadi->ItemIndex >= CBVaadi->Items->Count - 2) {
 		naytaEiAkt = true;
-		Application->MessageBoxW(L"Ei-aktiivisiin tietoihin tehdyt muutokset eiv‰t siirry verkossa."
-			L"Haku vain lukemisj‰rjestyksen mukaan.",
+		Application->MessageBoxW(L"Ei-aktiivisiin tietoihin tehdyt muutokset eiv√§t siirry verkossa."
+			L"Haku vain lukemisj√§rjestyksen mukaan.",
 			L"Varoitus", MB_OK);
 		RGHakuPeruste->ItemIndex = 3;
 		RGHakuPeruste->Enabled = false;
@@ -2584,8 +2584,8 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 	ibdg = Em.osuus;
 	if (getEmitJarr(Kilp.id(), &Em.osuus) >= 0) {
 		Vast = select3(3, L"Kohdekilpailijalla jo leimaustiedot.", L"Valitse toimintatapa",
-			L"Luovu siirrosta", L"Siirr‰ menett‰en yhteys \r\n aiempiin leimaustietoihin",
-			L"Siirr‰ aiemmat \r\nleimat vakantille", this);
+			L"Luovu siirrosta", L"Siirr√§ menett√§en yhteys \r\n aiempiin leimaustietoihin",
+			L"Siirr√§ aiemmat \r\nleimat vakantille", this);
 		if (Vast <= 1) {
 			Em.get(Tietue);
 			Paivita(&Em);
@@ -2706,7 +2706,7 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 		}
 	else {
 		Application->MessageBoxW(L"Kilpailijan tulosta ja leimantarkastustietoa ei "
-			L"muutettu vastaamaan siirrettyj‰ leimoja. Aiemmat tiedot s‰ilytetty kilpailijalla",
+			L"muutettu vastaamaan siirrettyj√§ leimoja. Aiemmat tiedot s√§ilytetty kilpailijalla",
 			L"Varoitus", MB_OK);
 		}
 	if (kno) {
@@ -2937,7 +2937,7 @@ void __fastcall TFormEmit::EmitGridDrawCell(TObject *Sender, int ACol, int ARow,
 			pBitmap->Canvas->Brush->Color = clYellow;  //clYellow;
 			break;
 		case 3:
-			pBitmap->Canvas->Brush->Color = TColor(0xc0ffc0);  //vihre‰
+			pBitmap->Canvas->Brush->Color = TColor(0xc0ffc0);  //vihre√§
 			break;
 		case 4:
 			pBitmap->Canvas->Brush->Color = clLime;
@@ -3031,7 +3031,7 @@ void __fastcall TFormEmit::Tulosta(int tuloste)
 	if (!EmitTulPrm.lstf) {
 		if ((EmitTulPrm.lstf = openprfile(EmitKirjoitin, 1, TRUE, FALSE, 0, FALSE))
 			== NULL) {
-			Application->MessageBoxW(L"Kirjoittimen k‰yttˆ ei onnistu", L"Virhe", MB_OK);
+			Application->MessageBoxW(L"Kirjoittimen k√§ytt√∂ ei onnistu", L"Virhe", MB_OK);
 			return;
 			}
 		if (EmitTulPrm.lstf && EmitTulPrm.lstf->prno == 2)
@@ -3095,7 +3095,7 @@ void __fastcall TFormEmit::Automaattinentulostus1Click(TObject *Sender)
 {
 	int vast;
 
-	vast = select3(3, L"Hylk‰ysesitystietojen automaattinen tulostus", L"Tulostus",
+	vast = select3(3, L"Hylk√§ysesitystietojen automaattinen tulostus", L"Tulostus",
 		L"Paikallisesti luetut kortit", L"Tiedonsiirron tuomat", L"Ei tulosteta", this);
 	if (vast < 3) {
 		if (!emittulparam)
@@ -3112,7 +3112,7 @@ void __fastcall TFormEmit::Automaattinentulostus1Click(TObject *Sender)
 			if (!lsttulparam.lstf) {
 				if ((lsttulparam.lstf = openprfile(EmitKirjoitin, 1, TRUE, FALSE, 0, FALSE))
 					== NULL) {
-					Application->MessageBoxW(L"Kirjoittimen k‰yttˆ ei onnistu", L"Virhe", MB_OK);
+					Application->MessageBoxW(L"Kirjoittimen k√§ytt√∂ ei onnistu", L"Virhe", MB_OK);
 					vast = 3;
 					}
 				if (lsttulparam.lstf && lsttulparam.lstf->prno == 2)
@@ -3155,7 +3155,7 @@ void __fastcall TFormEmit::Automaattinenvliaikatuloste1Click(TObject *Sender)
 {
 	int vast;
 
-	vast = select3(3, L"V‰liaikatulosteiden automaattinen tulostus", L"Tulostus",
+	vast = select3(3, L"V√§liaikatulosteiden automaattinen tulostus", L"Tulostus",
 		L"Paikallisesti luetuille", L"Tiedonsiirron tuomille", L"Ei tulosteta", this);
 	if (vast < 3) {
 		if (!emittulparam)
@@ -3172,7 +3172,7 @@ void __fastcall TFormEmit::Automaattinenvliaikatuloste1Click(TObject *Sender)
 			if (!lsttulparam.lstf) {
 				if ((lsttulparam.lstf = openprfile(EmitKirjoitin, 1, TRUE, FALSE, 0, FALSE))
 					== NULL) {
-					Application->MessageBoxW(L"Kirjoittimen k‰yttˆ ei onnistu", L"Virhe", MB_OK);
+					Application->MessageBoxW(L"Kirjoittimen k√§ytt√∂ ei onnistu", L"Virhe", MB_OK);
 					vast = 3;
 					}
 				if (lsttulparam.lstf && lsttulparam.lstf->prno == 2)
@@ -3220,7 +3220,7 @@ void __fastcall TFormEmit::Etsileimojavastaavarata1Click(TObject *Sender)
 
 	rr = etsierata(&Em);
 	if (rr < 0) {
-		Application->MessageBoxW(L"Leimat eiv‰t vastaa mit‰‰ rataa", L"Ei lˆydy", MB_OK);
+		Application->MessageBoxW(L"Leimat eiv√§t vastaa mit√§√§ rataa", L"Ei l√∂ydy", MB_OK);
 		}
 	else {
 		wchar_t msg[200];
@@ -3228,7 +3228,7 @@ void __fastcall TFormEmit::Etsileimojavastaavarata1Click(TObject *Sender)
 			swprintf(msg, L"Leimat vastaavat sarjaa %s", Sarjat[srj].sarjanimi);
 		else
 			swprintf(msg, L"Leimat vastaavat rataa %s", rata[rr].tunnus);
-		vast = select3(2, msg, L"Lˆytyi", L"Vaihda rata kilpailijalle", L"J‰t‰ rata ennalleen", L"", this);
+		vast = select3(2, msg, L"L√∂ytyi", L"Vaihda rata kilpailijalle", L"J√§t√§ rata ennalleen", L"", this);
 		if (vast == 1) {
 			if (srj < 0) {
 				CRata->ItemIndex = rr+1;
@@ -3375,9 +3375,9 @@ void __fastcall TFormEmit::Laskeuudelleen1Click(TObject *Sender)
 	int vast;
 	INT16 ibdg;
 
-	if (Application->MessageBoxW(L"Vahvista kaikkien aikojen uudelleenlaskenta. Virheettˆm‰t avoimet ja hylk‰ysesityksen saaneet hyv‰ksyt‰‰n samalla.", L"Vahvista", MB_YESNO) != IDYES)
+	if (Application->MessageBoxW(L"Vahvista kaikkien aikojen uudelleenlaskenta. Virheett√∂m√§t avoimet ja hylk√§ysesityksen saaneet hyv√§ksyt√§√§n samalla.", L"Vahvista", MB_YESNO) != IDYES)
 		return;
-	vast = Application->MessageBoxW(L"Merkit‰‰nkˆ samalla hyv‰ksynt‰ myˆs virheettˆmille hyl‰tyille ja hylk‰ysesitys leimausvirheille.", L"Tarkastusmerkint‰", MB_YESNOCANCEL);
+	vast = Application->MessageBoxW(L"Merkit√§√§nk√∂ samalla hyv√§ksynt√§ my√∂s virheett√∂mille hyl√§tyille ja hylk√§ysesitys leimausvirheille.", L"Tarkastusmerkint√§", MB_YESNOCANCEL);
 	switch (vast) {
 		case IDYES:
 			muutahyv = true;
@@ -3546,9 +3546,9 @@ void __fastcall TFormEmit::BtnTyhjSanomaClick(TObject *Sender)
 
 void __fastcall TFormEmit::Luemysviallisetkortit1Click(TObject *Sender)
 {
-	Application->MessageBoxW(L"Viallisten korttien hyv‰ksyminen voi johtaa virheisiin "
-		L"myˆs muiden korttien lukemisessa. K‰yt‰ t‰t‰ valintaa vain tilap‰isesti yrityksen‰ "
-		L"lukea tiedot, jotka eiv‰t muuten tallennu", L"Varoitus", MB_OK);
+	Application->MessageBoxW(L"Viallisten korttien hyv√§ksyminen voi johtaa virheisiin "
+		L"my√∂s muiden korttien lukemisessa. K√§yt√§ t√§t√§ valintaa vain tilap√§isesti yrityksen√§ "
+		L"lukea tiedot, jotka eiv√§t muuten tallennu", L"Varoitus", MB_OK);
 	Luemysviallisetkortit1->Checked = !Luemysviallisetkortit1->Checked;
 	sallisummavirhe = Luemysviallisetkortit1->Checked;
 }
@@ -3662,7 +3662,7 @@ void __fastcall TFormEmit::BtnLoppuunClick(TObject *Sender)
 	if (OnkoMuutoksia()) {
 		int Vast;
 		Vast = select3(3, L"Muutoksia tallentamatta. Tallennetaanko? ",
-		L"Tallennetaanko muutokset", L"Tallenna", L"Hylk‰‰ muutokset", L"Jatka k‰sittely‰",
+		L"Tallennetaanko muutokset", L"Tallenna", L"Hylk√§√§ muutokset", L"Jatka k√§sittely√§",
 		this);
 		switch (Vast) {
 			case 1:

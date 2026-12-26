@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -42,7 +42,7 @@ void __fastcall TFormEmitMuutokset::BtnTallennaClick(TObject *Sender)
 	if (_wtoi(EdtKilpno->Text.c_str()) != FormEmit->Kilp.id()) {
 		FormEmit->SiirraKilpailijalle(_wtoi(EdtKilpno->Text.c_str()), RGBadge->ItemIndex);
 
-//		if (Application->MessageBoxW(L"Viimeisintä muutosta ei vilä siirretty"
+//		if (Application->MessageBoxW(L"ViimeisintÃ¤ muutosta ei vilÃ¤ siirretty"
 //		L"Tallennetaanko kaavakkeen Emit-tiedot tilanne?", L"Vahvistus", MB_YESNO) != IDYES) {
 //			return;
 //			}
@@ -65,7 +65,7 @@ void __fastcall TFormEmitMuutokset::EdtKilpnoExit(TObject *Sender)
 	EdtKilpno->Text = kno;
 	d = getpos(kno);
 	if (d <= 0) {
-		Application->MessageBoxW(L"Kilpailunumero ei käytössä", L"", MB_OK);
+		Application->MessageBoxW(L"Kilpailunumero ei kÃ¤ytÃ¶ssÃ¤", L"", MB_OK);
 		return;
 		}
 	Nayta(d);
@@ -212,7 +212,7 @@ void __fastcall TFormEmitMuutokset::BtnVaihdaClick(TObject *Sender)
 {
 int d;
 
-	if (Application->MessageBoxW(L"Tietojen vaihto toteutetaan ilman lisävahvistusta. Jatka", L"Vahvista", MB_YESNO) == IDYES) {
+	if (Application->MessageBoxW(L"Tietojen vaihto toteutetaan ilman lisÃ¤vahvistusta. Jatka", L"Vahvista", MB_YESNO) == IDYES) {
 		d = getpos(_wtoi(EdtKilpno->Text.c_str()));
 		if (d > 0)
 			FormEmit->TallennaVaihto(d);

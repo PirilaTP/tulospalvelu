@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -34,8 +34,8 @@ FLD exp_kentat[38] = {
 	{L"Sarja", 9, 1, 13},
 	{L"Sukup", 0, 1, 14},
 	{L"Synt", 0, 1, 15},
-	{L"Ik‰srj", 0, 1, 16},
-	{L"ArvRyhm‰", 0, 0, 17},
+	{L"Ik√§srj", 0, 1, 16},
+	{L"ArvRyhm√§", 0, 0, 17},
 	{L"IlmLista", 0, 0, 18},
 	{L"Piste1", 0, 0, 19},
 	{L"Piste2", 0, 0, 20},
@@ -78,8 +78,8 @@ FLD2 exp_kentat[] = {
 	{L"Sarja", FLDID_SARJA, 9, 1, 13},
 	{L"Sukup", FLDID_SUKUP, 0, 1, 14},
 	{L"Synt", FLDID_SYNT, 0, 1, 15},
-	{L"Ik‰srj", FLDID_IKASRJ, 0, 1, 16},
-	{L"ArvRyhm‰", FLDID_ARVRYH, 0, 0, 17},
+	{L"Ik√§srj", FLDID_IKASRJ, 0, 1, 16},
+	{L"ArvRyhm√§", FLDID_ARVRYH, 0, 0, 17},
 	{L"IlmLista", FLDID_ILMLISTA, 0, 0, 18},
 	{L"Piste1", FLDID_PISTE1, 0, 0, 19},
 	{L"Piste2", FLDID_PISTE2, 0, 0, 20},
@@ -98,11 +98,11 @@ FLD2 exp_kentat[] = {
 	{L"AmpSakko", FLDID_AMPSAKKO, 8, 1, 33},
 	{L"Sakko", FLDID_SAKKO, 8, 1, 34},
 	{L"Rata", FLDID_RATA, 0, 0, 35},
-	{L"Er‰", FLDID_ERA, 0, 0, 36},
+	{L"Er√§", FLDID_ERA, 0, 0, 36},
 	{L"Selitys", FLDID_SELITYS, 8, 1, 37},
 	{L"PvPiste1", FLDID_PVPISTE1, 0, 0, 38},
 	{L"PvPiste2", FLDID_PVPISTE2, 0, 0, 39},
-	{L"Enn‰tys", FLDID_ENNATYS, 0, 0, 40},
+	{L"Enn√§tys", FLDID_ENNATYS, 0, 0, 40},
 	{L"Tavoite", FLDID_TAVOITE, 0, 0, 41},
 	{L"Flags", FLDID_FLAGS, 0, 0, 42},
 	{L"VaTulos", FLDID_VATULOS, 0, 0, 43},
@@ -129,7 +129,7 @@ ColTp hTGridCols0[HT_GRIDCOLS] = {
 	{L"Maksu", 35, 0, 1, 0, false},
 	{L"OsOttoLkm", 60, 0, 1, 0, false},
 	{L"ViimOsOtto", 60, 1, 0, 0, false},
-	{L"Lis‰tieto", 60, 1, 0, 0, false},
+	{L"Lis√§tieto", 60, 1, 0, 0, false},
 	{L"Yhdistys", 70, 0, 1, 0, false}
 };
 

@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -25,7 +25,7 @@ int testunicode(FILE *tfile, UCHAR *flnm)
 		rewind(tfile);
 		if (buf[0] >= 254) {
 			if (flnm) {
-				sprintf(buf, "Tiedosto %s ilmeisesti Unicode-teksti�, ohjelma ei tue", flnm);
+				sprintf(buf, "Tiedosto %s ilmeisesti Unicode-tekstiä, ohjelma ei tue", flnm);
 				writeerror(buf, 0);
 				}
 			return(1);

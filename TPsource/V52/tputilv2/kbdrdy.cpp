@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -16,8 +16,8 @@
 
 #include <bkeybrd.h>
 
-/* kbdrdy palauttaa arvon 1, jos n„pp„int„ on painettu */
-/*               ja arvon 0, jos n„pp„int„ ei ole painettu */
+/* kbdrdy palauttaa arvon 1, jos nÃ¤ppÃ¤intÃ¤ on painettu */
+/*               ja arvon 0, jos nÃ¤ppÃ¤intÃ¤ ei ole painettu */
 
 int kbdrdy(void)
 {

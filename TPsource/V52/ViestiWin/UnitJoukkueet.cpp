@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -63,7 +63,7 @@ ColTp OoGridCols0[] = {
 	{L"Id-no", 50, 0, 1, 0, false},
 	{L"JoukkNimi", 70, 0, 1, 0, false},
 	{L"Piiri", 40, 0, 1, 0, false},
-	{L"Er‰", 40, 0, 1, 0, false},
+	{L"Er√§", 40, 0, 1, 0, false},
 	{L"Sukunimi", 80, 0, MAXOSUUSLUKU, 0, true},
 	{L"Etunimi", 80, 0, MAXOSUUSLUKU, 0, true},
 	{L"Lisenssi", 55, 0, MAXOSUUSLUKU, 0, false},
@@ -72,7 +72,7 @@ ColTp OoGridCols0[] = {
 	{L"Badge", 55, 0, MAXOSUUSLUKU, 0, true},
 	{L"Badge2", 55, 0, MAXOSUUSLUKU, 0, false},
 	{L"Lna", 30, 0, MAXOSUUSLUKU, 0, true},
-	{L"L‰htˆ", 70, 0, MAXOSUUSLUKU, 0, true},
+	{L"L√§ht√∂", 70, 0, MAXOSUUSLUKU, 0, true},
 	{L"Lht-lj", 40, 0, MAXOSUUSLUKU, 0, true},
 	{L"Aika", 70, 0, MAXOSUUSLUKU, 0, true},
 	{L"Tark", 40, 0, MAXOSUUSLUKU, 0, true},
@@ -506,7 +506,7 @@ void __fastcall TFormJoukkueet::naytaTiedot(void)
 									wcscpy(line, L"Hyl");
 									break;
 								case L'E' :
-									wcscpy(line, L"Eil‰ht.");
+									wcscpy(line, L"Eil√§ht.");
 									break;
 								case L'T' :
 									wcscpy(line, L"Tark.");
@@ -796,12 +796,12 @@ int __fastcall TFormJoukkueet::tallennaTiedot(void)
 			if (erolkm > 0) {
 				LeaveCriticalSection(&tall_CriticalSection);
 				if (muutlkm == erolkm) {
-					Application->MessageBox(L"Ei tallennettavissa olevia muutoksia johtuen muualla tehdyist‰ samojen joukkueiden muutoksista", L"Ei tallenneta muutoksia", MB_OK);
+					Application->MessageBox(L"Ei tallennettavissa olevia muutoksia johtuen muualla tehdyist√§ samojen joukkueiden muutoksista", L"Ei tallenneta muutoksia", MB_OK);
 					EnterCriticalSection(&tall_CriticalSection);
 					break;
 					}
 				else if (muutlkm > 0) {
-					if (Application->MessageBox((UnicodeString(erolkm)+L" joukkueen tiedoissa muutos, n‰ist‰ "+
+					if (Application->MessageBox((UnicodeString(erolkm)+L" joukkueen tiedoissa muutos, n√§ist√§ "+
 						UnicodeString(muutlkm)+L" ei voida tallentaa muualla tehdyn muutoksen takia, tallennetaanko loput").c_str(),
 						L"Muutoksia", MB_YESNO) != IDYES) {
 						EnterCriticalSection(&tall_CriticalSection);
@@ -941,7 +941,7 @@ int __fastcall TFormJoukkueet::paivitaMuutos(int col, int row)
 					wcscpy(line, L"Hyl");
 					break;
 				case L'E' :
-					wcscpy(line, L"Eil‰ht.");
+					wcscpy(line, L"Eil√§ht.");
 					break;
 				case L'T' :
 					wcscpy(line, L"Tark.");
@@ -1139,7 +1139,7 @@ void __fastcall TFormJoukkueet::OoGridKeyDown(TObject *Sender, WORD &Key, TShift
 		}
 	if (aktrow > 0 && Key == VK_DELETE && !Shift.Contains(ssShift) && Shift.Contains(ssCtrl) && !Shift.Contains(ssAlt)) {
 		kilp.getrec(DKilp[aktrow]);
-		swprintf(msg, L"Vahvista joukkueen %s pysyv‰ poisto", kilp.Joukkue(buf, 49));
+		swprintf(msg, L"Vahvista joukkueen %s pysyv√§ poisto", kilp.Joukkue(buf, 49));
 		if (Application->MessageBox(msg, L"Poisto", MB_YESNO) == IDYES) {
 			deltall(DKilp[aktrow], 0);
 			naytaTiedot();
@@ -1431,7 +1431,7 @@ void __fastcall TFormJoukkueet::Lueemitkoodeja1Click(TObject *Sender)
 	Lueemitkoodeja1->Checked = !Lueemitkoodeja1->Checked;
 	if (Lueemitkoodeja1->Checked) {
 		int vast = Application->MessageBoxW(L"Luettavan kortin koodi menee valitulle riville kaikille vaiheille."
-			L" Merkit‰‰nkˆ lainakortiksi? (Cancel peruuttaa luennan)", L"Lainakortti?", MB_YESNOCANCEL);
+			L" Merkit√§√§nk√∂ lainakortiksi? (Cancel peruuttaa luennan)", L"Lainakortti?", MB_YESNOCANCEL);
 		if (vast == IDCANCEL) {
 			Lueemitkoodeja1->Checked = false;
 			return;
@@ -1504,7 +1504,7 @@ void __fastcall TFormJoukkueet::Kiinteitsarakkeita11Click(TObject *Sender)
 		if (FC > OoGrid->ColCount)
 			FC = OoGrid->ColCount;
 		OoGrid->FixedCols = FC;
-		Kiinteitsarakkeita11->Caption = L"Kiinteit‰ sarakkeita "+UnicodeString(FC);
+		Kiinteitsarakkeita11->Caption = L"Kiinteit√§ sarakkeita "+UnicodeString(FC);
 		}
 	naytaTiedot();
 }

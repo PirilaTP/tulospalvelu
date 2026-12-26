@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -253,7 +253,7 @@ int haeSeurVakantti(int alku)
 
 	// Jos alku == 0 jatketaan aiemmasta arvosta vakanttialku
 	// muuten alustetaan arvoon alku
-	// lis�ksi varmistetaan alueella minkilpno .. maxkilpno pysyminen
+	// lisäksi varmistetaan alueella minkilpno .. maxkilpno pysyminen
 
 	if (alku > maxkilpno)
 		alku = minkilpno;

@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 //
 // ZebraReader: IRfidReader-toteutus Zebra FX9600 -lukijalle.
 //

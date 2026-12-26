@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -39,8 +39,8 @@ static int wdthRata = 3;
 static int rastiHalk = 40;
 static int fntSize = 20;
 //---------------------------------------------------------------------------
-// Skaalaa kaavakkeen n‰ytˆn DPI:n mukaan, jotta koko pysyy oikeana
-// myˆs korkean DPI:n n‰ytˆill‰.
+// Skaalaa kaavakkeen n√§yt√∂n DPI:n mukaan, jotta koko pysyy oikeana
+// my√∂s korkean DPI:n n√§yt√∂ill√§.
 __fastcall TFormKartta::TFormKartta(TComponent* Owner)
 	: TForm(Owner)
 {
@@ -56,7 +56,7 @@ bool __fastcall TFormKartta::KarttaLadattu(void)
 	return(karttaLadattu);
 }
 //---------------------------------------------------------------------------
-// Lataa karttakuvan tiedostosta Flnm ja keskitt‰‰ sen n‰kym‰‰n.
+// Lataa karttakuvan tiedostosta Flnm ja keskitt√§√§ sen n√§kym√§√§n.
 int __fastcall TFormKartta::Lataakartta(UnicodeString Flnm)
 {
 	int err = 0;
@@ -91,8 +91,8 @@ void __fastcall TFormKartta::Lataakartta1Click(TObject *Sender)
 		}
 }
 //---------------------------------------------------------------------------
-// Piirt‰‰ yhden rastin kartalle: ympyr‰ ja koodi sen viereen.
-// rastilaji ohjaa ulkon‰kˆ‰: 0 = normaali, 1 = ristill‰ merkitty,
+// Piirt√§√§ yhden rastin kartalle: ympyr√§ ja koodi sen viereen.
+// rastilaji ohjaa ulkon√§k√∂√§: 0 = normaali, 1 = ristill√§ merkitty,
 // 2 = punaisella virheeksi merkitty (leimaa ei tunnistettu tai sama rasti
 // leimattu useasti).
 void __fastcall TFormKartta::piirraRasti(int y, int x, wchar_t *koodi, int rastilaji)
@@ -114,7 +114,7 @@ void __fastcall TFormKartta::piirraRasti(int y, int x, wchar_t *koodi, int rasti
 	Image1->Canvas->Font->Color = clRata;
 }
 //---------------------------------------------------------------------------
-// Piirt‰‰ l‰hdˆn kartalle kolmiona.
+// Piirt√§√§ l√§hd√∂n kartalle kolmiona.
 void __fastcall TFormKartta::piirraLahto(int y, int x)
 {
 	Image1->Canvas->MoveTo(x, y + 2*rastiHalk/3);
@@ -123,7 +123,7 @@ void __fastcall TFormKartta::piirraLahto(int y, int x)
 	Image1->Canvas->LineTo(x, y + 2*rastiHalk/3);
 }
 //---------------------------------------------------------------------------
-// Piirt‰‰ maalin kartalle kahtena sis‰kk‰isen‰ ympyr‰n‰.
+// Piirt√§√§ maalin kartalle kahtena sis√§kk√§isen√§ ympyr√§n√§.
 void __fastcall TFormKartta::piirraMaali(int y, int x)
 {
 	Image1->Canvas->Ellipse(x - rastiHalk/2, y - rastiHalk/2, x + rastiHalk/2, y + rastiHalk/2);
@@ -131,7 +131,7 @@ void __fastcall TFormKartta::piirraMaali(int y, int x)
 }
 //---------------------------------------------------------------------------
 // Etsii rastikoord-taulukosta annetun rastitunnuksen kartkoordinaatit.
-// Palauttaa false, jos tunnusta ei lˆydy (rastia ei ole merkitty kartalle).
+// Palauttaa false, jos tunnusta ei l√∂ydy (rastia ei ole merkitty kartalle).
 bool rastiKoord(wchar_t *tunnus, double *y, double *x)
 {
 	*x = 0;
@@ -148,9 +148,9 @@ bool rastiKoord(wchar_t *tunnus, double *y, double *x)
 	return(false);
 }
 //---------------------------------------------------------------------------
-// Piirt‰‰ yhdysviivan kahden rastin v‰lille. Viiva lyhennet‰‰n
-// molemmista p‰ist‰ rastiHalk-verran, jottei se peity rastiympyrˆiden
-// alle; jos pisteet ovat jo l‰hes p‰‰llekk‰in, viivaa ei piirret‰ lainkaan.
+// Piirt√§√§ yhdysviivan kahden rastin v√§lille. Viiva lyhennet√§√§n
+// molemmista p√§ist√§ rastiHalk-verran, jottei se peity rastiympyr√∂iden
+// alle; jos pisteet ovat jo l√§hes p√§√§llekk√§in, viivaa ei piirret√§ lainkaan.
 void __fastcall TFormKartta::piirraViiva(int y1, int x1, int y2, int x2)
 {
 	double dx, dy, pituus;
@@ -165,8 +165,8 @@ void __fastcall TFormKartta::piirraViiva(int y1, int x1, int y2, int x2)
 	Image1->Canvas->LineTo(x2 - (int)(dx/2), y2 - (int)(dy/2));
 }
 //---------------------------------------------------------------------------
-// Piirt‰‰ kartalle kaikki rastikoord[]-taulukkoon merkityt rastit
-// riippumatta yksitt‰isen kilpailijan radasta. K‰ytet‰‰n
+// Piirt√§√§ kartalle kaikki rastikoord[]-taulukkoon merkityt rastit
+// riippumatta yksitt√§isen kilpailijan radasta. K√§ytet√§√§n
 // Rastit-valikkokomennosta.
 void __fastcall TFormKartta::naytaRastit(void)
 {
@@ -176,7 +176,7 @@ void __fastcall TFormKartta::naytaRastit(void)
 		return;
 	if (Map.rightX <= Map.leftX) {
 		Application->MessageBoxW(L"Kartan oikean laidan koordinaatti ratatiedoissa "
-			L"sama tai pienempi kuin vasemman laidan. Rataa ei voida n‰ytt‰‰", L"Este", MB_OK);
+			L"sama tai pienempi kuin vasemman laidan. Rataa ei voida n√§ytt√§√§", L"Este", MB_OK);
 		return;
 		}
 	Image1->Picture->LoadFromFile(KarttaFlnm);
@@ -202,11 +202,11 @@ void __fastcall TFormKartta::naytaRastit(void)
 	Naytetty = 1;
 }
 //---------------------------------------------------------------------------
-// Piirt‰‰ kartalle yhden kilpailijan/radan leimausketjun: l‰hdˆn,
+// Piirt√§√§ kartalle yhden kilpailijan/radan leimausketjun: l√§hd√∂n,
 // radan rastit yhdysviivoineen ja maalin. Jos tulkinta/koodit annetaan,
-// n‰ytet‰‰n myˆs leimantarkistuksen tulos: puna ympyr‰ rastilla,
+// n√§ytet√§√§n my√∂s leimantarkistuksen tulos: puna ympyr√§ rastilla,
 // jota ei tunnistettu tai jota leimattiin useasti, ja rasti sen omalla
-// rastikoodilla merkitty‰n‰ niille rasteille, joita mik‰‰n raakaleima ei
+// rastikoodilla merkitty√§n√§ niille rasteille, joita mik√§√§n raakaleima ei
 // vastannut.
 void __fastcall TFormKartta::naytaLeimat(ratatp *rt, int *tulkinta, char *koodit)
 {
@@ -219,7 +219,7 @@ void __fastcall TFormKartta::naytaLeimat(ratatp *rt, int *tulkinta, char *koodit
 		return;
 	if (Map.rightX <= Map.leftX) {
 		Application->MessageBoxW(L"Kartan oikean laidan koordinaatti ratatiedoissa "
-			L"sama tai pienempi kuin vasemman laidan. Rataa ei voida n‰ytt‰‰", L"Este", MB_OK);
+			L"sama tai pienempi kuin vasemman laidan. Rataa ei voida n√§ytt√§√§", L"Este", MB_OK);
 		return;
 		}
 	Image1->Picture->LoadFromFile(KarttaFlnm);
@@ -240,12 +240,12 @@ void __fastcall TFormKartta::naytaLeimat(ratatp *rt, int *tulkinta, char *koodit
 		piirraLahto(imgY(y1), imgX(x1));
 		}
 	if (tulkinta && koodit) {
-		// K‰yd‰‰n tulkinta[]-taulukko (leimantarkistuksen tulkinta jokaiselle
-		// raakaleimalle) l‰pi ja p‰‰tell‰‰n jokaiselle radan rastille tila:
-		//   1  = rasti lˆytyi (t‰ysin oikea tai lievemmin tulkittu leima)
-		//  -1  = lievemmin tulkittu leima lˆytyi, mutta sit‰ ei viel‰ hyv‰ksyt‰
+		// K√§yd√§√§n tulkinta[]-taulukko (leimantarkistuksen tulkinta jokaiselle
+		// raakaleimalle) l√§pi ja p√§√§tell√§√§n jokaiselle radan rastille tila:
+		//   1  = rasti l√∂ytyi (t√§ysin oikea tai lievemmin tulkittu leima)
+		//  -1  = lievemmin tulkittu leima l√∂ytyi, mutta sit√§ ei viel√§ hyv√§ksyt√§
 		//        ilman naapurirastien varmistusta (ks. seuraava silmukka)
-		//   0  = rastia ei lˆytynyt lainkaan (j‰‰ punaiseksi piirtovaiheessa)
+		//   0  = rastia ei l√∂ytynyt lainkaan (j√§√§ punaiseksi piirtovaiheessa)
 		int rastiIx, viimoikea = -1;
 		for (rastiIx = 0; rastiIx < rt->rastiluku; rastiIx++) {
 			for (int punchIdx = 0; punchIdx < MAXNLEIMA; punchIdx++) {
@@ -257,19 +257,19 @@ void __fastcall TFormKartta::naytaLeimat(ratatp *rt, int *tulkinta, char *koodit
 					rastinTila[rastiIx] = -1;
 				}
 			}
-		// Lievemmin tulkittu leima (-1) hyv‰ksyt‰‰n lopulliseksi (1), jos jompikumpi
-		// kahdesta edelt‰v‰st‰ rastista on jo hyv‰ksytty - t‰llˆin kyse on
-		// todenn‰kˆisesti vain h‰iriˆ tulkinnassa eik‰ oikeasti puuttuva rasti.
+		// Lievemmin tulkittu leima (-1) hyv√§ksyt√§√§n lopulliseksi (1), jos jompikumpi
+		// kahdesta edelt√§v√§st√§ rastista on jo hyv√§ksytty - t√§ll√∂in kyse on
+		// todenn√§k√∂isesti vain h√§iri√∂ tulkinnassa eik√§ oikeasti puuttuva rasti.
 		for (rastiIx = 0; rastiIx < rt->rastiluku; rastiIx++) {
 			if (rastinTila[rastiIx] == -1 && (rastiIx == 0 || rastinTila[rastiIx-1] == 1 || (rastiIx > 1 && rastinTila[rastiIx-2] == 1))) {
 				rastinTila[rastiIx] = 1;
 				}
 			}
-		// Jos jokin leima j‰i kokonaan tulkitsematta rastiksi, etsit‰‰n viimeisen
-		// varmasti oikean leiman (viimoikea) j‰lkeen ensimm‰inen radan
-		// j‰rjestysnumero, jota mik‰‰n j‰ljell‰ oleva raakaleima ei vastaa - se on
-		// kilpailijalta aidosti puuttuva rasti, ja se j‰tet‰‰n
-		// tilaan 0 vaikka -1/1-p‰‰ttely yll‰ olisi muuten merkinnyt sen k‰ynniksi.
+		// Jos jokin leima j√§i kokonaan tulkitsematta rastiksi, etsit√§√§n viimeisen
+		// varmasti oikean leiman (viimoikea) j√§lkeen ensimm√§inen radan
+		// j√§rjestysnumero, jota mik√§√§n j√§ljell√§ oleva raakaleima ei vastaa - se on
+		// kilpailijalta aidosti puuttuva rasti, ja se j√§tet√§√§n
+		// tilaan 0 vaikka -1/1-p√§√§ttely yll√§ olisi muuten merkinnyt sen k√§ynniksi.
 		if (viimoikea >= 0) {
 			rastiIx = (viimoikea+2) % MAXNLEIMA;
 			for (; rastiIx != viimoikea; ) {
@@ -287,8 +287,8 @@ void __fastcall TFormKartta::naytaLeimat(ratatp *rt, int *tulkinta, char *koodit
 				rastinTila[puuttuvaJarjNro-1] = 0;
 			}
 		}
-	// Piirret‰‰n radan rastit j‰rjestyksess‰ yhdysviivoineen; rastinTila
-	// m‰‰ritt‰‰ piirret‰‰nkˆ rasti normaalina vai ristill‰ merkittyn‰.
+	// Piirret√§√§n radan rastit j√§rjestyksess√§ yhdysviivoineen; rastinTila
+	// m√§√§ritt√§√§ piirret√§√§nk√∂ rasti normaalina vai ristill√§ merkittyn√§.
 	for (int rastiIx = 0; rastiIx < rt->rastiluku; rastiIx++) {
 		_itow(rt->rastikoodi[rastiIx], st, 10);
 		if (rastiKoord(st, &y2, &x2)) {
@@ -311,7 +311,7 @@ void __fastcall TFormKartta::naytaLeimat(ratatp *rt, int *tulkinta, char *koodit
 			y1 = -999999;
 			}
 		}
-	// Piirret‰‰n maali ja yhdysviiva viimeiselt‰ rastilta maaliin.
+	// Piirret√§√§n maali ja yhdysviiva viimeiselt√§ rastilta maaliin.
 	if (rt->maali[0] && (koordIx = haekoordix(rt->maali)) >= 0) {
 		x2 = rastikoord[koordIx].mapX;
 		y2 = rastikoord[koordIx].mapY;
@@ -320,9 +320,9 @@ void __fastcall TFormKartta::naytaLeimat(ratatp *rt, int *tulkinta, char *koodit
 			}
 		piirraMaali(imgY(y2), imgX(x2));
 		}
-	// Merkit‰‰n kartalle punaisella ne raakaleimat, joita ei voitu yhdist‰‰
-	// radan yhteenk‰‰n rastiin tai jotka leimattiin useampaan kertaan - n‰ill‰
-	// on saattanut leimautua v‰hint‰‰nkin v‰‰r‰st‰ rastista.
+	// Merkit√§√§n kartalle punaisella ne raakaleimat, joita ei voitu yhdist√§√§
+	// radan yhteenk√§√§n rastiin tai jotka leimattiin useampaan kertaan - n√§ill√§
+	// on saattanut leimautua v√§hint√§√§nkin v√§√§r√§st√§ rastista.
 	if (tulkinta && koodit) {
 		for (int punchIdx = 0; punchIdx < MAXNLEIMA; punchIdx++) {
 			int dupCount = 0;
@@ -354,8 +354,8 @@ void __fastcall TFormKartta::naytaLeimat(ratatp *rt, int *tulkinta, char *koodit
 					}
 				}
 			}
-		// Vieritet‰‰n kartta niin, ett‰ ensimm‰inen ongelmarasti (ex, ey)
-		// tulee n‰kyviin ikkunan keskelle.
+		// Vieritet√§√§n kartta niin, ett√§ ensimm√§inen ongelmarasti (ex, ey)
+		// tulee n√§kyviin ikkunan keskelle.
 		if (ex || ey) {
 			int siirtoYlos;
 			siirtoVasen = (ex - xLeft) * kerroin - Panel1->ClientWidth/2;
@@ -393,13 +393,13 @@ int __fastcall TFormKartta::imgX(double mapX)
 }
 //---------------------------------------------------------------------------
 // Muuntaa kartan pystykoordinaatin (mapY) kuvan y-pikselikoordinaatiksi
-// (y kasvaa alasp‰in kuvassa, ylˆsp‰in kartalla).
+// (y kasvaa alasp√§in kuvassa, yl√∂sp√§in kartalla).
 int __fastcall TFormKartta::imgY(double mapY)
 {
 	return((int)(kerroin*(yTop-mapY)));
 }
 //---------------------------------------------------------------------------
-// Vaakavierityspalkin siirto vierit‰‰ karttakuvaa vastaavasti.
+// Vaakavierityspalkin siirto vierit√§√§ karttakuvaa vastaavasti.
 void __fastcall TFormKartta::ScrHorScroll(TObject *Sender, TScrollCode ScrollCode,
 		  int &ScrollPos)
 {
@@ -407,7 +407,7 @@ void __fastcall TFormKartta::ScrHorScroll(TObject *Sender, TScrollCode ScrollCod
 	Image1->Left = -(Image1->Width - Panel1->ClientWidth) * ScrollPosX / ScrHor->Max;
 }
 //---------------------------------------------------------------------------
-// Pystyvierityspalkin siirto vierit‰‰ karttakuvaa vastaavasti.
+// Pystyvierityspalkin siirto vierit√§√§ karttakuvaa vastaavasti.
 void __fastcall TFormKartta::ScrVertScroll(TObject *Sender, TScrollCode ScrollCode,
 		  int &ScrollPos)
 {
@@ -429,7 +429,7 @@ void __fastcall TFormKartta::NaytaOtsikko(UnicodeString Txt)
 	Caption = Txt;
 }
 //---------------------------------------------------------------------------
-// P‰ivitt‰‰ vierityspalkkien asennon kuvan nykyisen sijainnin
+// P√§ivitt√§√§ vierityspalkkien asennon kuvan nykyisen sijainnin
 // (Image1->Left/Top) mukaan.
 void __fastcall TFormKartta::setScrollPos(void)
 {
@@ -444,7 +444,7 @@ void __fastcall TFormKartta::setScrollPos(void)
 }
 //---------------------------------------------------------------------------
 
-// Kartan raahaus hiirell‰ (vasen nappi pohjassa) vierit‰‰ kuvaa.
+// Kartan raahaus hiirell√§ (vasen nappi pohjassa) vierit√§√§ kuvaa.
 void __fastcall TFormKartta::Image1MouseMove(TObject *Sender, TShiftState Shift, int X,
 		  int Y)
 {
@@ -459,7 +459,7 @@ void __fastcall TFormKartta::Image1MouseMove(TObject *Sender, TShiftState Shift,
 //---------------------------------------------------------------------------
 
 
-// Vasen nappi aloittaa raahauksen; oikea nappi k‰ynnist‰‰ kohdistuksen
+// Vasen nappi aloittaa raahauksen; oikea nappi k√§ynnist√§√§ kohdistuksen
 // (FormKohdistus), jos kohdistuskaavake on avoinna.
 void __fastcall TFormKartta::Image1MouseDown(TObject *Sender, TMouseButton Button,
 		  TShiftState Shift, int X, int Y)
@@ -477,7 +477,7 @@ void __fastcall TFormKartta::Image1MouseDown(TObject *Sender, TMouseButton Butto
 //---------------------------------------------------------------------------
 
 
-// Ei k‰ytˆss‰ - raahaus on toteutettu Image1:n kautta, ks. Image1MouseMove.
+// Ei k√§yt√∂ss√§ - raahaus on toteutettu Image1:n kautta, ks. Image1MouseMove.
 void __fastcall TFormKartta::Panel1MouseMove(TObject *Sender, TShiftState Shift, int X,
 		  int Y)
 {
@@ -493,7 +493,7 @@ void __fastcall TFormKartta::Panel1MouseMove(TObject *Sender, TShiftState Shift,
 }
 //---------------------------------------------------------------------------
 
-// Palauttaa hiiren kohdistimen raahauksen p‰‰tytty‰.
+// Palauttaa hiiren kohdistimen raahauksen p√§√§tytty√§.
 void __fastcall TFormKartta::Image1MouseUp(TObject *Sender, TMouseButton Button, TShiftState Shift,
 		  int X, int Y)
 {
@@ -511,7 +511,7 @@ void __fastcall TFormKartta::Help1Click(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-// N‰pp‰imistˆohjaus: nuolet/PageUp/PageDown vierit‰v‰t karttaa
+// N√§pp√§imist√∂ohjaus: nuolet/PageUp/PageDown vierit√§v√§t karttaa
 // (Ctrl-pohjassa askel on suurempi).
 void __fastcall TFormKartta::ScrVertKeyDown(TObject *Sender, WORD &Key, TShiftState Shift)
 
@@ -552,7 +552,7 @@ void __fastcall TFormKartta::ScrVertKeyDown(TObject *Sender, WORD &Key, TShiftSt
 //---------------------------------------------------------------------------
 
 
-// Vaihtaa rastimerkit ja kirjasimen pieneksi ja piirt‰‰ kartan uudelleen.
+// Vaihtaa rastimerkit ja kirjasimen pieneksi ja piirt√§√§ kartan uudelleen.
 void __fastcall TFormKartta::PienetClick(TObject *Sender)
 {
 	Pienet->Checked = true;
@@ -564,7 +564,7 @@ void __fastcall TFormKartta::PienetClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-// Vaihtaa rastimerkit ja kirjasimen keskikokoiseksi ja piirt‰‰ kartan uudelleen.
+// Vaihtaa rastimerkit ja kirjasimen keskikokoiseksi ja piirt√§√§ kartan uudelleen.
 void __fastcall TFormKartta::KeskikokClick(TObject *Sender)
 {
 	Pienet->Checked = false;
@@ -576,7 +576,7 @@ void __fastcall TFormKartta::KeskikokClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-// Vaihtaa rastimerkit ja kirjasimen suureksi ja piirt‰‰ kartan uudelleen.
+// Vaihtaa rastimerkit ja kirjasimen suureksi ja piirt√§√§ kartan uudelleen.
 void __fastcall TFormKartta::Suuretsymbolit1Click(TObject *Sender)
 {
 	Pienet->Checked = false;
@@ -588,7 +588,7 @@ void __fastcall TFormKartta::Suuretsymbolit1Click(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-// Vaihtaa virhev‰rin kirkkaan ja tumman punaisen v‰lill‰ ja piirt‰‰
+// Vaihtaa virhev√§rin kirkkaan ja tumman punaisen v√§lill√§ ja piirt√§√§
 // kartan uudelleen.
 void __fastcall TFormKartta::Tummatvirheet1Click(TObject *Sender)
 {
@@ -598,14 +598,14 @@ void __fastcall TFormKartta::Tummatvirheet1Click(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-// N‰ytt‰‰ kaikki radan rastit ilman tiettyn‰ kilpailijaa (valikkokomento).
+// N√§ytt√§√§ kaikki radan rastit ilman tiettyn√§ kilpailijaa (valikkokomento).
 void __fastcall TFormKartta::Rastit1Click(TObject *Sender)
 {
 	naytaRastit();
 }
 //---------------------------------------------------------------------------
 
-// Kysyy radan nimen ja n‰ytt‰‰ sen leimausketjun kartalla
+// Kysyy radan nimen ja n√§ytt√§√§ sen leimausketjun kartalla
 // (vain tulospalvelutilassa).
 void __fastcall TFormKartta::Rata1Click(TObject *Sender)
 {
@@ -613,7 +613,7 @@ void __fastcall TFormKartta::Rata1Click(TObject *Sender)
 	int rataIx;
 
 	if (ToimintaTila != 2 || emitfl < 1) {
-		Application->MessageBoxW(L"T‰m‰ valinta on k‰ytett‰viss‰ vain tulospalvelutilassa. K‰yt‰ ratam‰‰rittelykaavakkeen valintaa.",
+		Application->MessageBoxW(L"T√§m√§ valinta on k√§ytett√§viss√§ vain tulospalvelutilassa. K√§yt√§ ratam√§√§rittelykaavakkeen valintaa.",
 			L"Rajoitus", MB_OK);
 		return;
 		}
@@ -625,8 +625,8 @@ void __fastcall TFormKartta::Rata1Click(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-// Piirt‰‰ viimeksi n‰kyvill‰ olleen kartan (rastit tai leimat)
-// uudelleen nykyisill‰ asetuksilla.
+// Piirt√§√§ viimeksi n√§kyvill√§ olleen kartan (rastit tai leimat)
+// uudelleen nykyisill√§ asetuksilla.
 void __fastcall TFormKartta::paivitaKartta(void)
 {
 	switch (Naytetty) {

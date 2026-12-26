@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -166,7 +166,7 @@ void lahetaMonitorille(int yhtlkm, int yhtavattu, int jonossa, int jonoja);
 int lah_tiedosto(wchar_t *tiednimi, int kielto, int flags);
 void tark_tiedosto(INT cn);
 
-// K‰yttˆliittym‰n funktioita
+// K√§ytt√∂liittym√§n funktioita
 int parametrivirhe(wchar_t *sub, int intparam, wchar_t *strparam, wchar_t charparam);
 void Wselectopt(WCHAR *msg, WCHAR *opts, WCHAR *sel);
 int writeerrorkysy(WCHAR *msg);
@@ -754,7 +754,7 @@ extern   INT yhteys_on[];
 extern   int lah_tiedostot[MAX_LAHPORTTI];
 extern   bool lahkaikkitied;
 extern 	 int lahcomserver[];
-extern   int keyclose[];                   /* K‰ytt‰j‰ sulkenut portin */
+extern   int keyclose[];                   /* K√§ytt√§j√§ sulkenut portin */
 extern   int jonokynnys;
 extern   INT dcom;
 extern   INT yhteysalku;

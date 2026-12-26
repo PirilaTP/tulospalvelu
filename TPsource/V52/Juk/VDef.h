@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -79,7 +79,7 @@
 
 #ifndef MAXSARJALUKU
  
-//   Määritysten HALIKKO jne. merkitys:
+//   MÃ¤Ã¤ritysten HALIKKO jne. merkitys:
 //
 //   HALIKKO:  Rakenne 1 + 3 + 3 + 3 + 3 + 1 + 1
 //             Vain yksi sarja
@@ -91,7 +91,7 @@
 //             Useita sarjoja
 //             Oletusosuuden valinta
 //   SKMKV  :  Rakenne 1 + 3 + 2 + 1  tai 1 + 2 + 1 tai normaali
-//             3. osuus lähtee 2. osuuden valmistuttua
+//             3. osuus lÃ¤htee 2. osuuden valmistuttua
 //             Useita sarjoja
 //             Oletusosuuden valinta
 //   MKV    :  Rakenne 3 + 3 + 3 + 1 + 1 tai normaali
@@ -340,7 +340,7 @@ typedef struct {
 	unsigned int laikasj;
 	unsigned int laika2;
 	unsigned int laikava;
-	int pyor[5];             // 0: ei, 1: tall, 2: jarj, 3: tuloste, 4: väliaika
+	int pyor[5];             // 0: ei, 1: tall, 2: jarj, 3: tuloste, 4: vÃ¤liaika
 	bool sailhyl;
 	int lnimi;
 	int lseura;
@@ -477,7 +477,7 @@ public:
    int amarg;
    int tabs;
    int numlev;
-   int levunit;  // 0: merkkejä, 1: poins, 2: 1/1000 rivi
+   int levunit;  // 0: merkkejÃ¤, 1: poins, 2: 1/1000 rivi
    int sivpit;
    int rivpit;
    int aikapari;
@@ -543,22 +543,22 @@ public:
 	int  vaihelkm;
 	int  osuus;
 	wchar_t  viimos;      // Kaikki, Viim,
-	int  piste;       // 0: maali, väliaika
+	int  piste;       // 0: maali, vÃ¤liaika
 	int  enssija;      //
 	int  viimsija;     //
 	bool hksijafl;     //
-	int yhteislahdot;     // yhteislähtöön osallistuneet, 2: kaikista sarjoista
+	int yhteislahdot;     // yhteislÃ¤htÃ¶Ã¶n osallistuneet, 2: kaikista sarjoista
 	bool tarkastamattomat;  //
 	bool seuratulokset;     //
 	bool piiritulokset;     //
 	bool piirisijat;
 	bool hajontatulokset;   //
 	hajtp hajrata;
-	int  sj_raja;           // piiritulosten kärki
+	int  sj_raja;           // piiritulosten kÃ¤rki
 	bool piilotatulos;      // ?
 	bool piilotasijat;      // ?
 	bool lahtoluettelo;     // ?
-	bool lahtoajat;        // partion ym. lähtöajat
+	bool lahtoajat;        // partion ym. lÃ¤htÃ¶ajat
 	bool nollaalaskuri;    // autotulostuksen laskurin nollaus
 	int	 ixjarj;           //  0: vaihto, 10: osuus, 1: aakkos, 11: numero
 	bool kaikkisijat;      //  ?
@@ -842,7 +842,7 @@ typedef struct {
 	wchar_t tunnus[12];
 	char rata[HAJONTA+1];
 	INT rastiluku;
-	INT ennakko;     // nollaus ennakko sek ennen lähtöä, -32767: vaihtelee
+	INT ennakko;     // nollaus ennakko sek ennen lÃ¤htÃ¶Ã¤, -32767: vaihtelee
 	INT maalilaji;
 	int viitmatka;
 	int ratapit;
@@ -1075,10 +1075,10 @@ typedef struct {
    } valmistp;
 
 #ifdef EMIT
-//  EMIT-määrityksiä
+//  EMIT-mÃ¤Ã¤rityksiÃ¤
 
-// maalilajit: 1: ajanotto erikseen, viim. rastiväli tuloksesta
-//             2: ajanotto erikseen, viim. rastiväli korjattu kortin aika
+// maalilajit: 1: ajanotto erikseen, viim. rastivÃ¤li tuloksesta
+//             2: ajanotto erikseen, viim. rastivÃ¤li korjattu kortin aika
 //             3: ajanotto RTR-2:lla
 //             4: lopputulos kortilta viimeisen rastin ajasta
 
@@ -1172,30 +1172,30 @@ typedef struct {                      /* Tiedonsiirtopaketti */
 		union {
 			struct {
 				char		tunn;			// avaussanoman tunnus (ascii-arvo 1)
-				char		konetunn[2];	// lähettävän koneen tunnuskoodi
-				UINT8		vaihe;			// kilpailun vaihe, viestissä 0
+				char		konetunn[2];	// lÃ¤hettÃ¤vÃ¤n koneen tunnuskoodi
+				UINT8		vaihe;			// kilpailun vaihe, viestissÃ¤ 0
 				UINT16		nrec;			// tietueiden lkm
 				UINT32		flags;			// flags
 			    } alku;
 			struct {
 			  char           tarf;
-			  char           pakota;      // Pakota tallennus ja lähetys
+			  char           pakota;      // Pakota tallennus ja lÃ¤hetys
 			  INT16          dk;          /* Osoite taulukossa kilparr */
 			  INT16          entno;       /* Vanha kilpno, 0 : uusi */
 			  char           ckilp[KILPRECSIZE0];     /* Tiedot */
 			  } k;
 		   struct {
 			  char           tarf;
-			  char           pakota;      // Pakota tallennus ja lähetys
+			  char           pakota;      // Pakota tallennus ja lÃ¤hetys
 			  INT16          dk;          // Osoite taulukossa kilparr */
 			  INT16          kno;         // kilpno
 			  INT16          osuus;       // Osuus (0 = perustiedot) */
-			  UINT32		 muutos;	  // flagit, jotka kertovat sanoman sisällön
+			  UINT32		 muutos;	  // flagit, jotka kertovat sanoman sisÃ¤llÃ¶n
 			  char           cos[OSRECSIZE0];     /* Tiedot */
 			  } os;
 		   struct {
 			  char           tarf;
-			  char           pakota;      // Pakota tallennus ja lähetys
+			  char           pakota;      // Pakota tallennus ja lÃ¤hetys
 			  INT16          dk;          // Osoite taulukossa kilparr */
 			  INT16          kno;         // kilpno
 			  INT16          osuus;       // Osuus (0 = perustiedot) */
@@ -1205,7 +1205,7 @@ typedef struct {                      /* Tiedonsiirtopaketti */
 			  } trk;
 		   struct {
 			  char           tarf;
-			  char           pakota;      // Pakota tallennus ja lähetys
+			  char           pakota;      // Pakota tallennus ja lÃ¤hetys
 			  INT16          dk;          /* Osoite taulukossa kilparr */
 			  INT16          kno;         // kilpno
 			  INT16          osuus;       /* Osuus (0 = perustiedot) */
@@ -1214,7 +1214,7 @@ typedef struct {                      /* Tiedonsiirtopaketti */
 			  UINT16         kone;
 			  } p;
 		   struct {
-			  char           pakota;      // Pakota tallennus ja lähetys
+			  char           pakota;      // Pakota tallennus ja lÃ¤hetys
 			  aikatp         daika;
 			  aikatp         iaika;
 			  } a;
@@ -1248,8 +1248,8 @@ typedef struct {                      /* Tiedonsiirtopaketti */
 			  UINT32		  flags;
 			  UINT32		  koodi;
 			  INT32		  	  pos;			  // -1: alku, >= 0: positio, -2: datan loppu
-			  INT32			  len;			  // sisällön pituus
-			  char		     buf[2];          // Alussa tiedoston nimi (suhteellinen polku), lopussa ei sisältöä,
+			  INT32			  len;			  // sisÃ¤llÃ¶n pituus
+			  char		     buf[2];          // Alussa tiedoston nimi (suhteellinen polku), lopussa ei sisÃ¤ltÃ¶Ã¤,
 		   	 } fl;
 #if defined(EMIT)
 		   emittp            em;

@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		scwrite -- Write copies of a character
 *

@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 *  BSTRINGS.H-- Header file for Turbo C TOOLS String functions.
 *

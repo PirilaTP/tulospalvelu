@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -51,7 +51,7 @@ extern ColTp hTGridCols0[HT_GRIDCOLS];
 	{L"Maksu", 35, 0, 1, 0, false},
 	{L"OsOttoLkm", 60, 0, 1, 0, false},
 	{L"ViimOsOtto", 60, 1, 0, 0, false},
-	{L"Lis‰tieto", 60, 1, 0, 0, false}
+	{L"Lis√§tieto", 60, 1, 0, 0, false}
 }; */
 
 ColTp hTGridCols[sizeof(hTGridCols0)/sizeof(ColTp)];
@@ -72,10 +72,10 @@ static ColTp FileCols0[HT_FILECOLS]
 	{L"Bib", 40, 1, 0, 8, false},
 	{L"Sukup.", 30, 1, 0, 6, false},
 	{L"Synt.", 30, 1, 0, 5, false},
-	{L"Ik‰", 50, 1, 0, -1, false},
+	{L"Ik√§", 50, 1, 0, -1, false},
 	{L"OsOttoLkm", 60, 1, 0, 14, false},
 	{L"ViimOsOtto", 60, 1, 0, 15, false},
-	{L"Lis‰tieto", 60, 1, 0, 16, false}
+	{L"Lis√§tieto", 60, 1, 0, 16, false}
 };
 
 #define HENKID_KILPID 	1
@@ -114,13 +114,13 @@ FLD2 henk_kentat[] = {
 	{L"Sarja", HENKID_SARJA, 9, 1, 11},
 	{L"Sukup", HENKID_SUKUP, 0, 1, 12},
 	{L"Synt", HENKID_SYNT, 0, 1, 13},
-	{L"Ik‰", HENKID_IKA, 0, 1, 14},
+	{L"Ik√§", HENKID_IKA, 0, 1, 14},
 	{L"Bib", HENKID_BIB, 1, 1, 15},
 	{L"Badge", HENKID_BADGE, 2, 1, 16},
 	{L"Ranki", HENKID_RANKI, 2, 1, 17},
 	{L"OsOttoLkm", HENKID_OOLKM, 2, 1, 18},
 	{L"ViimOsOtto", HENKID_VIIMOO, 2, 1, 19},
-	{L"Lis‰tieto", HENKID_LISA, 2, 1, 20},
+	{L"Lis√§tieto", HENKID_LISA, 2, 1, 20},
 	{L"Nimi", HENKID_NIMI, 0, 0, 100}
 	};
 
@@ -1014,7 +1014,7 @@ void __fastcall TFormTKanta::Sukujaetunimierikseen1Click(TObject *Sender)
 void __fastcall TFormTKanta::aulukonrivimr1Click(TObject *Sender)
 {
 	EditDialog = new TEditDialog(FormTKanta);
-	EditDialog->KysyArvo(UnicodeString(hTmaxRow), UnicodeString(L"Rivien maksimim‰‰r‰"));
+	EditDialog->KysyArvo(UnicodeString(hTmaxRow), UnicodeString(L"Rivien maksimim√§√§r√§"));
 	EditDialog->ShowModal();
 	hTmaxRow = EditDialog->Arvo.ToInt();
 	delete EditDialog;
@@ -1299,7 +1299,7 @@ void __fastcall TFormTKanta::Nytkaikkirivit1Click(TObject *Sender)
 
 void __fastcall TFormTKanta::Help1Click(TObject *Sender)
 {
-	Application->HelpKeyword(L"Henkilˆtietokanta");
+	Application->HelpKeyword(L"Henkil√∂tietokanta");
 }
 //---------------------------------------------------------------------------
 
@@ -1517,7 +1517,7 @@ void TFormTKanta::kirjoitaTiedostoon(int aiempaan)
 		}
 	else {
 		vast = select3(3, L"Tallennetaanko muutokset aiempaan tiedostoon?", L"Kohdetiedosto",
-			L"Tallenna aimpaan tehden backup", L"Tallenna samaan ilman backup-tiedostoa", L"Tallenna uudella nimell‰", this);
+			L"Tallenna aimpaan tehden backup", L"Tallenna samaan ilman backup-tiedostoa", L"Tallenna uudella nimell√§", this);
 		}
 	if (vast == 3) {
 		SaveDialog1->InitialDir = FormMain->CurrentDir;
@@ -1572,11 +1572,11 @@ void TFormTKanta::kirjoitaTiedostoon(int aiempaan)
 			}
 		delete OutFile;
 		if (ToimintaTila == 2 && comfl && maxyhteys && memnullcmp((char *)lah_tiedostot, sizeof(lah_tiedostot))) {
-			if (Application->MessageBoxW(L"L‰hetet‰‰nkˆ tiedosto verkon muille tietokoneille?",
-				L"L‰hetys", MB_YESNO) == IDYES) {
+			if (Application->MessageBoxW(L"L√§hetet√§√§nk√∂ tiedosto verkon muille tietokoneille?",
+				L"L√§hetys", MB_YESNO) == IDYES) {
 				if (lah_tiedosto(FName.c_str(), 0, 2))
-					Application->MessageBoxW(L"Tiedoston l‰hett‰minen ei onnistunut.",
-						L"Ei l‰hetetty", MB_OK);
+					Application->MessageBoxW(L"Tiedoston l√§hett√§minen ei onnistunut.",
+						L"Ei l√§hetetty", MB_OK);
 				}
 			}
 		}

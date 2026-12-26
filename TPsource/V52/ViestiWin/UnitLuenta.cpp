@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -81,14 +81,14 @@ void __fastcall TFormLuenta::Nollaa(void)
 	OdottaaKorttia = false;
 }
 //---------------------------------------------------------------------------
-// Palauttaa true, jos edellisen kilpailijan luettu Emit-kortti odottaa vielä
-// vahvistusta. Huomauttaa käyttäjälle, palauttaa kenttään odottavan kilpailijan
-// numeron ja osuuden ja siirtää kohdistuksen vahvistuskenttään.
+// Palauttaa true, jos edellisen kilpailijan luettu Emit-kortti odottaa vielÃ¤
+// vahvistusta. Huomauttaa kÃ¤yttÃ¤jÃ¤lle, palauttaa kenttÃ¤Ã¤n odottavan kilpailijan
+// numeron ja osuuden ja siirtÃ¤Ã¤ kohdistuksen vahvistuskenttÃ¤Ã¤n.
 bool __fastcall TFormLuenta::EdellinenVahvistamatta(void)
 {
 	if (!uusi_emit)
 		return(false);
-	Application->MessageBoxW(L"Edellisen kilpailijan Emit-kortti on vielä tallentamatta. Tallenna tai peruuta se ensin.",
+	Application->MessageBoxW(L"Edellisen kilpailijan Emit-kortti on vielÃ¤ tallentamatta. Tallenna tai peruuta se ensin.",
 		L"Poikkeama", MB_OK);
 	EdtViivakoodi->Text = L"";
 	if (DKilp > 0 && Osuus >= 0) {
@@ -155,7 +155,7 @@ int __fastcall TFormLuenta::NaytaJoukkue(void)
 			style = ((Kilp.wTark(os, false) == L'-' && Kilp.ostiet[os].badge[RGkoodi->ItemIndex] == 0 &&
 				Kilp.Maali(os, 0) == TMAALI0) ? 1 : 2);
 			if (!huomautettu && Huomautasuljetusta->Checked && Kilp.wTark(os, 1) != L'-') {
-				if (Application->MessageBoxW(L"Joukkue suljettu tai kilpailijalla tarkastusmerkintä. Kirjataanko silti",
+				if (Application->MessageBoxW(L"Joukkue suljettu tai kilpailijalla tarkastusmerkintÃ¤. Kirjataanko silti",
 					L"Poikkeama", MB_YESNO) != IDYES)
 					ret = 1;
 				huomautettu = true;
@@ -180,7 +180,7 @@ int __fastcall TFormLuenta::NaytaJoukkue(void)
 	if (toupper(Kilp.ostiet[Osuus].seuranta) == 'G') {
 		if (huom.Length() > 0)
 			huom += L"\r\n";
-		huom += L"  Kilpailija osallisena GPS-seurantaan. Lähetin haettava.  ";
+		huom += L"  Kilpailija osallisena GPS-seurantaan. LÃ¤hetin haettava.  ";
 		}
 	if (huom.Length() > 0) {
 		MemoMsg->Text = huom;
@@ -336,16 +336,16 @@ void __fastcall TFormLuenta::FormCreate(TObject *Sender)
 void __fastcall TFormLuenta::EdtVahvistusKeyPress(TObject *Sender, System::WideChar &Key)
 
 {
-	// Viivakoodi luettu hyväksymiskenttään (alkaa merkillä % tai *): ohitetaan
-	// koodin loput merkit ja huomautetaan vasta koodin päättävällä Enterillä.
-	// Näin Enter ei tallenna edellisen kilpailijan tietoja eikä sulje huomautusta.
+	// Viivakoodi luettu hyvÃ¤ksymiskenttÃ¤Ã¤n (alkaa merkillÃ¤ % tai *): ohitetaan
+	// koodin loput merkit ja huomautetaan vasta koodin pÃ¤Ã¤ttÃ¤vÃ¤llÃ¤ EnterillÃ¤.
+	// NÃ¤in Enter ei tallenna edellisen kilpailijan tietoja eikÃ¤ sulje huomautusta.
 	if (Key == L'%' || Key == L'*')
 		ViivakoodiVahvistuksessa = true;
 	else if (ViivakoodiVahvistuksessa && Key != ESC) {
 		if (Key == L'\r') {
 			ViivakoodiVahvistuksessa = false;
-			// Ilman odottavaa korttia ei tehdä mitään: viivakoodi hylätään, mutta kilpailija
-			// säilyy. Modaalinen ikkuna sulkeutuisi lukijan loppumerkkiin.
+			// Ilman odottavaa korttia ei tehdÃ¤ mitÃ¤Ã¤n: viivakoodi hylÃ¤tÃ¤Ã¤n, mutta kilpailija
+			// sÃ¤ilyy. Modaalinen ikkuna sulkeutuisi lukijan loppumerkkiin.
 			EdellinenVahvistamatta();
 			}
 		}
@@ -370,7 +370,7 @@ void __fastcall TFormLuenta::FormResize(TObject *Sender)
 int __fastcall TFormLuenta::TarkKoodi(int badge)
 {
 	int kno, ibdg;
-	// Edellisen kortin virheilmoitus ei saa jääd näkyviin uuden kortin luvun jälkeen
+	// Edellisen kortin virheilmoitus ei saa jÃ¤Ã¤d nÃ¤kyviin uuden kortin luvun jÃ¤lkeen
 	if (MemoMsg->Visible && MemoMsg->Color == clFuchsia)
 		MemoMsg->Visible = false;
 	if (badge == 200) {
@@ -432,7 +432,7 @@ MESSAGE void __fastcall TFormLuenta::NewCardHandler(TMyMessage &msg)
 		MemoMsg->Color = clFuchsia;
 		MemoMsg->Visible = true;
 		if (luentaFl) {
-			swprintf(lokiLine, L"%s\tKortti hylätty\t%4d-%d\tEmit\t%d\n", wkello(),
+			swprintf(lokiLine, L"%s\tKortti hylÃ¤tty\t%4d-%d\tEmit\t%d\n", wkello(),
 				Kilpno, Osuus + 1, hylatty);
 			luentaFl->WriteLine(lokiLine);
 			}
@@ -441,7 +441,7 @@ MESSAGE void __fastcall TFormLuenta::NewCardHandler(TMyMessage &msg)
 		if (luentatesti) {
 			if (testifl) {
 				if (feof(testifl)) {
-					Application->MessageBoxW(L"Tiedosto emitrek.lst käsitelty", L"Valmis", MB_OK);
+					Application->MessageBoxW(L"Tiedosto emitrek.lst kÃ¤sitelty", L"Valmis", MB_OK);
 					fclose(testifl);
 					testifl = NULL;
 					return;
@@ -486,7 +486,7 @@ MESSAGE void __fastcall TFormLuenta::NewCardHandler(TMyMessage &msg)
 				}
 			}
 		else if (!OdottaaKorttia) {
-			EdtMsg->Text = L"Kortti luettu väärässä vaiheessa";
+			EdtMsg->Text = L"Kortti luettu vÃ¤Ã¤rÃ¤ssÃ¤ vaiheessa";
 			EdtMsg->Color = clFuchsia;
 			}
 		else {
@@ -630,7 +630,7 @@ void __fastcall TFormLuenta::BtnTallennaClick(TObject *Sender)
 			EdtMsg->Text = L"Tallennettu. Lue seuraava viivakoodi";
 			}
 		else {
-			EdtMsg->Text = L"Tallennettu. Syötä seuraava numero";
+			EdtMsg->Text = L"Tallennettu. SyÃ¶tÃ¤ seuraava numero";
 			}
 		EdtMsg->Color = clAqua;
 		Nollaa();
@@ -652,7 +652,7 @@ void __fastcall TFormLuenta::BtnPeruutaClick(TObject *Sender)
 		EdtMsg->Text = L"Peruutettu. Lue seuraava viivakoodi";
 		}
 	else {
-		EdtMsg->Text = L"Peruutettu. Syötä seuraava numero";
+		EdtMsg->Text = L"Peruutettu. SyÃ¶tÃ¤ seuraava numero";
 		}
 	EdtMsg->Color = clAqua;
 	Nollaa();
@@ -673,7 +673,7 @@ void __fastcall TFormLuenta::FormShow(TObject *Sender)
 			EdtMsg->Text = L"Testi odottaa Emit-koodeja";
 		return;
 	}
-	EdtMsg->Text = L"Lue viivakoodi tai syötä joukkueen numero";
+	EdtMsg->Text = L"Lue viivakoodi tai syÃ¶tÃ¤ joukkueen numero";
 	EdtMsg->Color = clAqua;
 	Nollaa();
 }

@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -30,18 +30,18 @@ TFormKilpailijaOnline *FormKilpailijaOnline;
 tietolinkkitp *HenkLinkki;
 
 ColTp PvOlGridCols0[] = {
-	{L"P‰iv‰", 40, 0, 1, 0, true},
+	{L"P√§iv√§", 40, 0, 1, 0, true},
 	{L"Bib", 40, 0, 1, 0, false},
 	{L"Badge", 40, 0, 1, 0, false},
-	{L"L‰htˆ-arv", 70, 0, 1, 0, true},
-	{L"L‰htˆ-tot", 70, 0, 1, 0, false},
+	{L"L√§ht√∂-arv", 70, 0, 1, 0, true},
+	{L"L√§ht√∂-tot", 70, 0, 1, 0, false},
 	{L"Maali", 70, 0, 1, 0, true},
 	{L"Tulos", 70, 0, 1, 0, true},
 	{L"Tark", 40, 0, 1, 0, true},
 	{L"Amp.sakot", 60, 0, 1, 0, false},
 	{L"Sakko", 40, 0, 1, 0, false},
 	{L"Sija", 40, 0, 1, 0, true},
-	{L"Enn‰tys", 60, 0, 1, 0, false},
+	{L"Enn√§tys", 60, 0, 1, 0, false},
 	{L"Tavoite", 60, 0, 1, 0, false},
 	{L"Yht.tls.", 70, 0, 1, 0, false},
 	{L"Y-sija", 40, 0, 1, 0, false}
@@ -52,7 +52,7 @@ ColTp VaGridCols0[] = {
 	{L"Matka", 60, 0, 1, 0, false},
 	{L"Aika", 80, 0, 1, 0, true},
 	{L"Sija", 40, 0, 1, 0, true},
-	{L"Edellisest‰", 80, 0, 1, 0, true},
+	{L"Edellisest√§", 80, 0, 1, 0, true},
 	{L"Yht.aika", 80, 0, 1, 0, false}
 //	{L"Y-sija", 40, 0, 1, 0, false}
 };
@@ -262,7 +262,7 @@ void __fastcall TFormKilpailijaOnline::naytaTiedot(void)
 									wcscpy(line, L"Hyl");
 									break;
 								case L'E' :
-									wcscpy(line, L"Eil‰ht.");
+									wcscpy(line, L"Eil√§ht.");
 									break;
 								case L'B' :
 									wcscpy(line, L"Havaittu");
@@ -570,7 +570,7 @@ int __fastcall TFormKilpailijaOnline::tallennaTiedot(void)
    Kilp1 = Kilp;
 	Kilp1.setId(_wtoi(EdtKilpno->Text.c_str()));
 	if (Kilp1.id() != Kilp.id() && getpos(Kilp1.id()) > 0) {
-	  Application->MessageBox(L"Kilpailijanumero ei ole k‰ytett‰viss‰", L"Virhe",
+	  Application->MessageBox(L"Kilpailijanumero ei ole k√§ytett√§viss√§", L"Virhe",
 	  MB_OK);
 	  return(1);
 	}
@@ -928,7 +928,7 @@ void __fastcall TFormKilpailijaOnline::PvGridExit(TObject *Sender)
 								else if (PvGrid->Cells[k][ipv+1] > 2 && towupper(PvGrid->Cells[k][ipv+1][3]) == L'A')
 									PvGrid->Cells[k][ipv+1] = UnicodeString(L"EiAikaa");
 								else
-									PvGrid->Cells[k][ipv+1] = UnicodeString(L"Eil‰ht.");
+									PvGrid->Cells[k][ipv+1] = UnicodeString(L"Eil√§ht.");
 								break;
 							case L'T' :
 								PvGrid->Cells[k][ipv+1] = UnicodeString(L"Tark.");
@@ -1071,7 +1071,7 @@ void __fastcall TFormKilpailijaOnline::naytaSeuranta(void)
 
 		return;
 
-//		Cells[2][0].text = UnicodeString(L"L‰htˆ");
+//		Cells[2][0].text = UnicodeString(L"L√§ht√∂");
 		}
 	else {
 		alkuVa = Va;
@@ -1263,7 +1263,7 @@ void __fastcall TFormKilpailijaOnline::FormShow(TObject *Sender)
 	LblSeurPiste->Visible = Seuranta;
 	CBSeurPiste->Visible = Seuranta;
 	CBSeurPiste->Items->Clear();
-	CBSeurPiste->Items->Add(L"L‰htˆ");
+	CBSeurPiste->Items->Add(L"L√§ht√∂");
 	CBSeurPiste->Items->Add(L"Maali");
 	PvGrid->DefaultRowHeight = 20 * Screen->PixelsPerInch / 96;
 	if (ToimintaTila < 2)
@@ -1284,7 +1284,7 @@ void __fastcall TFormKilpailijaOnline::FormShow(TObject *Sender)
 	Cells[2][0].text = UnicodeString(L"Aika");
 	Cells[3][0].text = UnicodeString(L"Ero");
 	for (int p = 0; p < kilpparam.valuku; p++)
-		CBSeurPiste->Items->Add(UnicodeString(p+1)+UnicodeString(L". v‰liaika"));
+		CBSeurPiste->Items->Add(UnicodeString(p+1)+UnicodeString(L". v√§liaika"));
 	if (k_pv)
 		CBSeurPiste->Items->Add(L"Yhteistulos");
 	CBSeurPiste->ItemIndex = 1;
@@ -1336,7 +1336,7 @@ void __fastcall TFormKilpailijaOnline::BtnTietoaClick(TObject *Sender)
 {
 	wchar_t *ctx = NULL;
 	if (!HenkLinkki) {
-		if (Application->MessageBoxW(L"Linkkej‰ tietoihin ei ole avattu - avataanko nyt?",
+		if (Application->MessageBoxW(L"Linkkej√§ tietoihin ei ole avattu - avataanko nyt?",
 		L"Linkit", MB_YESNO) != IDYES)
 			return;
 		OpenDialog1->InitialDir = FormMain->CurrentDir;
@@ -1407,7 +1407,7 @@ void __fastcall TFormKilpailijaOnline::BtnTietoaClick(TObject *Sender)
 				}
 			delete InFile;
 			if (!HenkLinkki) {
-				Application->MessageBoxW(L"Linkkej‰ ei lˆytynyt tiedostosta", L"Virhe", MB_OK);
+				Application->MessageBoxW(L"Linkkej√§ ei l√∂ytynyt tiedostosta", L"Virhe", MB_OK);
 				return;
 				}
 			}
@@ -1447,7 +1447,7 @@ void __fastcall TFormKilpailijaOnline::BtnTietoaClick(TObject *Sender)
 			FormBrowser->BringToFront();
 			}
 		else {
-			Application->MessageBoxW(L"Kilpailijalle ei ole tietolinkki‰", L"Ei lˆydy", MB_OK);
+			Application->MessageBoxW(L"Kilpailijalle ei ole tietolinkki√§", L"Ei l√∂ydy", MB_OK);
 			}
 		}
 }

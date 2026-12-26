@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -44,7 +44,7 @@ static struct {
 	{L"Vaalea-7", 0xffffe8},
 	{L"Musta", clBlack},
 	{L"Sininen", clBlue},
-	{L"Vihre‰", clGreen},
+	{L"Vihre√§", clGreen},
 	{L"Punainen", clRed},
 	{L"Keltainen", clYellow},
 	{L"Syaani", clLime},
@@ -261,11 +261,11 @@ void __fastcall TFormMuotoilu::naytaLl(int lj)
 	SGLl[lj]->ColCount = 22;
 	SGLl[lj]->RowCount = rowCount;
 	SGLl[lj]->ColWidths[0] = 60 * Screen->PixelsPerInch / 96;
-	SGLl[lj]->Cells[0][0] = L"Kentt‰";
+	SGLl[lj]->Cells[0][0] = L"Kentt√§";
 	SGLl[lj]->Cells[1][0] = L"Sarj.";
 	SGLl[lj]->Cells[2][0] = L"Aakk.";
 	SGLl[lj]->Cells[3][0] = L"Seur.";
-	SGLl[lj]->Cells[4][0] = L"L‰hd.";
+	SGLl[lj]->Cells[4][0] = L"L√§hd.";
 	SGLl[lj]->Cells[5][0] = L"Srj-2";
 	SGLl[lj]->Cells[6][0] = L"Aak-2";
 	SGLl[lj]->Cells[7][0] = L"Seu-2";
@@ -334,7 +334,7 @@ void __fastcall TFormMuotoilu::naytaTls(int lj)
 	SGTls[lj]->RowCount = n_frmflds[lj]+1;
 	SGTls[lj]->ColWidths[0] = 60 * Screen->PixelsPerInch / 96;
 	SGTls[lj]->ColWidths[1] = 60 * Screen->PixelsPerInch / 96;
-	SGTls[lj]->Cells[0][0] = L"Kentt‰";
+	SGTls[lj]->Cells[0][0] = L"Kentt√§";
 	SGTls[lj]->Cells[1][0] = L"Otsikko";
 	SGTls[lj]->Cells[2][0] = L"Sij.";
 	SGTls[lj]->Cells[3][0] = L"Merkk.";
@@ -974,7 +974,7 @@ void __fastcall TFormMuotoilu::FormCreate(TObject *Sender)
 		for (int j = 0; j < 2; j++) {
 			for (int cl = 0; cl < sizeof(OlVarit)/sizeof(OlVarit[0]) && OlVarit[cl].nimi[0] != 0; cl++)
 				ClBx[i][j]->Items->AddObject(OlVarit[cl].nimi, reinterpret_cast<TObject*>(OlVarit[cl].vari));
-			ClBx[i][j]->Items->Strings[0] = L"Uusi v‰ri";
+			ClBx[i][j]->Items->Strings[0] = L"Uusi v√§ri";
 			ClBx[i][j]->ItemIndex = haeVariNo(Varit[i][0][j])+1;
 			}
 		}
@@ -1021,7 +1021,7 @@ void __fastcall TFormMuotoilu::CBVariKohdeMobilChange(TObject *Sender)
 
 void __fastcall TFormMuotoilu::BitBtn7Click(TObject *Sender)
 {
-	Application->HelpKeyword(L"Html-lis‰m‰‰ritykset");
+	Application->HelpKeyword(L"Html-lis√§m√§√§ritykset");
 }
 //---------------------------------------------------------------------------
 

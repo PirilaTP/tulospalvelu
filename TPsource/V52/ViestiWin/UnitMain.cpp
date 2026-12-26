@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -117,10 +117,10 @@ FormItem  FormList[] = {
 	{(TForm **)&FormAjanotot[1], L"Ajanotto 2"},
 	{(TForm **)&FormAjanotot[2], L"Ajanotto 3"},
 	{(TForm **)&FormAjanotot[3], L"Ajanotto 4"},
-	{(TForm **)&FormLahestyjat[0], L"L‰hestyj‰t 1"},
-	{(TForm **)&FormLahestyjat[1], L"L‰hestyj‰t 2"},
-	{(TForm **)&FormLahestyjat[2], L"L‰hestyj‰t 3"},
-	{(TForm **)&FormLahestyjat[3], L"L‰hestyj‰t 4"},
+	{(TForm **)&FormLahestyjat[0], L"L√§hestyj√§t 1"},
+	{(TForm **)&FormLahestyjat[1], L"L√§hestyj√§t 2"},
+	{(TForm **)&FormLahestyjat[2], L"L√§hestyj√§t 3"},
+	{(TForm **)&FormLahestyjat[3], L"L√§hestyj√§t 4"},
 	{(TForm **)&TilFrm[0], L"Tilanne 1:"},
 	{(TForm **)&TilFrm[1], L"Tilanne 2:"},
 	{(TForm **)&TilFrm[2], L"Tilanne 3:"},
@@ -218,7 +218,7 @@ void __fastcall TFormMain::Initialisoi(wchar_t *kilphak, wchar_t *cfgflnm)
 	Refresh();
 	Sleep(50);
 	if (aloitus(0, 0, cfgflnm)) {
-		writeerror_w(L"Siirtyminen pyydettyyn toimintatilaan ei onnistunut. Vain k‰ynnistysasetusten muuttaminen sallittua", 0);
+		writeerror_w(L"Siirtyminen pyydettyyn toimintatilaan ei onnistunut. Vain k√§ynnistysasetusten muuttaminen sallittua", 0);
 		return;
 	}
 	if (ikkunaots[0])
@@ -244,7 +244,7 @@ void __fastcall TFormMain::Initialisoi(wchar_t *kilphak, wchar_t *cfgflnm)
 		analyysit1->Enabled = true;
 		SisLuenta->Visible = sisaanluenta != 0;
 		Emitluenta1->Visible = sisaanluenta < 2;
-		LbVaihe->Caption = sisaanluenta > 1 ? L"Vaihe: Sis‰‰nluenta" : L"Tulospalvelutila";
+		LbVaihe->Caption = sisaanluenta > 1 ? L"Vaihe: Sis√§√§nluenta" : L"Tulospalvelutila";
 		if (kilpparam.lsakmax > 0) {
 			Ammunnansakot1->Enabled = true;
 			Ammunnansakot1->Visible = true;
@@ -1009,7 +1009,7 @@ void __fastcall TFormMain::TallennaIkkunatV(UnicodeString FlNm)
 	if (tallfl->IsOpen()) {
 		tallfl->put_wtag(L"ikkunat", 0);
 		tallfl->put_wtag(L"ikkuna", 0);
-		tallfl->put_wxml_s(L"laji", L"p‰‰kaavake", 0);
+		tallfl->put_wxml_s(L"laji", L"p√§√§kaavake", 0);
 		TallennaIkkunaYhtV(tallfl, FormMain);
 		tallfl->put_wantitag(L"ikkuna", 0);
 		for (int i = 0; i < NTILANNEFORM; i++) {
@@ -1148,7 +1148,7 @@ void __fastcall TFormMain::HaeIkkunatV(UnicodeString FlNm)
 											elimwbl(p);
 											if (*p == L'/' && !wcscmp(p+1, tags[tagno])) {
 												if (tagno == 2) {
-													if (!wcscmp(st, L"p‰‰kaavake")) {
+													if (!wcscmp(st, L"p√§√§kaavake")) {
 														laji = 0;
 														}
 													else if (!wcscmp(st, L"tilanne")) {
@@ -1877,8 +1877,8 @@ void __fastcall TFormMain::Lhettiedosto1Click(TObject *Sender)
 	OpenDialog2->Filter = L"Kaikki tiedostot (*.*)|*.*";
 	if (OpenDialog2->Execute()) {
 		if (lah_tiedosto(OpenDialog2->FileName.c_str(), 0, 1))
-			Application->MessageBoxW(L"Tiedoston l‰hett‰minen ei onnistunut. Tiedoston on sijaittava tyˆkansiossa tai sen alihakemistossa",
-				L"Ei l‰hetetty", MB_OK);
+			Application->MessageBoxW(L"Tiedoston l√§hett√§minen ei onnistunut. Tiedoston on sijaittava ty√∂kansiossa tai sen alihakemistossa",
+				L"Ei l√§hetetty", MB_OK);
 		}
 
 }

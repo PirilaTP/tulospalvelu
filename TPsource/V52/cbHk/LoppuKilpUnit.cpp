@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -798,7 +798,7 @@ void __fastcall TLoppuKilpForm::Button1Click(TObject *Sender)
 					}
 				}
 			LeaveCriticalSection(&tall_CriticalSection);
-			swprintf(line, L"Siirretty %d lähtöaikaa", nn);
+			swprintf(line, L"Siirretty %d lÃ¤htÃ¶aikaa", nn);
 			Application->MessageBoxW(line, L"Valmis", MB_OK);
 			}
 		delete lafile;
