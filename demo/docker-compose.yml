@@ -1,22 +1,43 @@
-# Local trial:  cd demo && DEMO_PASSWORD=salasana docker compose up --build
-# then open http://localhost:8080 (user demo).
+# Both demos, the individual competition and the relay, from one image:
+#
+#   cd demo && DEMO_PASSWORD=salasana docker compose up --build
+#
+# then http://localhost:8080 (individual) and http://localhost:8081 (relay),
+# user demo. On a server, serve.sh does the same on other ports. Ctrl-C stops.
+x-demo: &demo
+  build:
+    context: ..
+    dockerfile: demo/Dockerfile
+  image: tulospalvelu-demo
+  restart: unless-stopped
+  mem_limit: 1500m
+
 services:
-  demo:
-    build:
-      context: ..
-      dockerfile: demo/Dockerfile
-    image: tulospalvelu-demo
+  hk:
+    <<: *demo
     ports:
-      - "8080:8080"
-    environment:
+      - "${DEMO_PORT_HK:-8080}:8080"
+    environment: &env
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      DEMO_MODE: INDIVIDUAL
+      # Optional HTTPS, self-signed: DEMO_TLS=internal and DEMO_HOST=<name or IP>.
+      DEMO_TLS: ${DEMO_TLS:-off}
+      DEMO_HOST: ${DEMO_HOST:-}
       # Optional: reset the competition every night at 4 o'clock.
-      # DEMO_RESET_CRON: "0 0 4 * * *"
-      # DEMO_MODE: RELAY          # first start as a relay (SM-viesti 2026)
+      DEMO_RESET_CRON: ${DEMO_RESET_CRON:--}
     volumes:
-      - demo-data:/data
-    restart: unless-stopped
-    mem_limit: 1500m
+      - hk-data:/data
+
+  viesti:
+    <<: *demo
+    ports:
+      - "${DEMO_PORT_RELAY:-8081}:8080"
+    environment:
+      <<: *env
+      DEMO_MODE: RELAY
+    volumes:
+      - viesti-data:/data
 
 volumes:
-  demo-data:
+  hk-data:
+  viesti-data:

@@ -6,10 +6,24 @@
 # announcer are WebSockets. So once the password has been accepted, Caddy sets
 # a cookie (a key generated at every start, entrypoint.sh), and a request that
 # carries it gets through without the password.
+#
+# HTTPS (optional): DEMO_TLS=internal with DEMO_HOST, the name or IP address the
+# browsers use, serves HTTPS on the same port with a certificate from Caddy's
+# own CA (self-signed: browsers warn once). entrypoint.sh sets DEMO_SCHEME.
 {
 	admin off
-	auto_https off
+	auto_https disable_redirects
 	persist_config off
+	# A browser opening https://<IP>:port sends no server name; behind
+	# docker's port mapping the certificate is then chosen by this.
+	default_sni {$DEMO_HOST:localhost}
+}
+
+(tls-off) {
+}
+
+(tls-internal) {
+	tls internal
 }
 
 (services) {
@@ -30,7 +44,8 @@
 	}
 }
 
-:8080 {
+{$DEMO_SCHEME:http}://{$DEMO_HOST:}:8080 {
+	import tls-{$DEMO_TLS:off}
 	@authenticated header Cookie *tpdemo={$DEMO_COOKIE}*
 	handle @authenticated {
 		import services

@@ -40,7 +40,7 @@ public class Station {
             {"H)yväksy valinnat", "H"},
             {"<Return>: hyväksy valinnat", "\r"},      // ViestiMaali
             // A restart on existing data: keep the messages not yet sent.
-            {"S)äilytä T)uhoa", "S"},
+            {"T)uhoa", "S"},                            // ASCII: the screen may split "ä"
             {"J)atka ilman", "J"},
             {"Vahvista kilpailup", "\r"},
             {"Paina Enter", "\r"},

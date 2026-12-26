@@ -33,8 +33,10 @@ cd tulospalvelu/demo
 DEMO_PASSWORD=salasana docker compose up --build
 ```
 
-Avaa <http://localhost:8080>, käyttäjä `demo`, salasana kuten yllä. Ensimmäinen käännös kestää
-useita minuutteja (HkMaali, Java-osat ja selainosat käännetään kontissa).
+Compose käynnistää kaksi demoa samasta imagesta: henkilökohtainen kisa
+<http://localhost:8080> ja viesti <http://localhost:8081>, käyttäjä `demo`, salasana kuten
+yllä. Ensimmäinen käännös kestää useita minuutteja (HkMaali, ViestiMaali, Java-osat ja
+selainosat käännetään kontissa). Ctrl-C pysäyttää.
 
 Ilman composea, repon juuresta:
 
@@ -44,6 +46,40 @@ docker run --rm -p 8080:8080 -e DEMO_PASSWORD=salasana tulospalvelu-demo
 ```
 
 Jos `DEMO_PASSWORD` puuttuu, kontti arpoo salasanan ja kirjoittaa sen lokiin.
+
+## Väliaikaisesti palvelimelle
+
+Palvelimella tarvitaan Docker Engine ja compose-plugin (`docker compose version`), git ja
+noin 4 Gt muistia (käännös; ajossa kaksi demoa vievät enintään 1,5 Gt kumpikin).
+
+```sh
+git clone https://github.com/PirilaTP/tulospalvelu.git
+cd tulospalvelu
+git checkout demo-viesti
+screen
+DEMO_PASSWORD=salasana demo/serve.sh
+```
+
+`serve.sh` kääntää imagen ja käynnistää molemmat demot etualalle; tulostaa osoitteet ja
+salasanan (arpoo sen, jos `DEMO_PASSWORD` puuttuu). **Ctrl-C** pysäyttää ne.
+
+| Muuttuja | Oletus | |
+|---|---|---|
+| `DEMO_PORT_HK` | `18080` | henkilökohtaisen kisan portti |
+| `DEMO_PORT_RELAY` | `18081` | viestin portti |
+| `DEMO_HOST` | ei | palvelimen nimi tai IP-osoite: HTTPS Caddyn omalla varmenteella (selain varoittaa kerran per osoite) |
+| `DEMO_PASSWORD` | arvotaan | yhteinen salasana |
+
+```sh
+DEMO_HOST=demo.example.org DEMO_PORT_HK=9443 DEMO_PORT_RELAY=9444 demo/serve.sh
+demo/serve.sh -d          # taustalle; pysäytys: demo/serve.sh down
+demo/serve.sh down -v     # pysäytys ja tietojen poisto (seuraava käynnistys alusta)
+git pull && demo/serve.sh # päivitys: käännetään uudelleen, tiedot säilyvät
+```
+
+Oikea varmenne (Let's Encrypt) onnistuu, jos palvelimella on jo käänteinen välityspalvelin
+(nginx, Caddy, Traefik): ohjaa se demon porttiin (HTTP, WebSocketit mukaan lukien) ja jätä
+`DEMO_HOST` pois. Palomuurissa riittää avata nämä kaksi porttia.
 
 ## Käyttö
 
@@ -79,11 +115,12 @@ Jos `DEMO_PASSWORD` puuttuu, kontti arpoo salasanan ja kirjoittaa sen lokiin.
 | `DEMO_PASSWORD` | arvotaan | yhteinen salasana (HTTP Basic) |
 | `DEMO_USER` | `demo` | käyttäjätunnus |
 | `DEMO_RESET_CRON` | ei käytössä | ajastettu nollaus (säilyttää valitun kilpailun) |
+| `DEMO_TLS`, `DEMO_HOST` | ei | `DEMO_TLS=internal` ja `DEMO_HOST=<nimi tai IP>`: HTTPS Caddyn omalla varmenteella (`serve.sh` asettaa nämä) |
 | `DEMO_MODE` | `INDIVIDUAL` | kilpailu ensimmäisellä käynnistyksellä: `INDIVIDUAL` tai `RELAY` |
 | `DEMO_API_KEY` | ei käytössä | webadminin REST-rajapinnan avain (`webadmin/API.md`) |
 | `TZ` | `Europe/Helsinki` | kellonajat HkMaalissa ja MQTT-rajapinnassa |
 
-Tiedot ovat taltiossa `/data` (compose: `demo-data`); `docker compose down -v` poistaa ne.
+Tiedot ovat taltiossa `/data` (compose: `hk-data` ja `viesti-data`); `docker compose down -v` poistaa ne.
 
 ## Puolijulkinen palvelin
 

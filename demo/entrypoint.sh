@@ -13,6 +13,19 @@ fi
 DEMO_PASSWORD_HASH="$(caddy hash-password --plaintext "$DEMO_PASSWORD")"
 export DEMO_PASSWORD_HASH
 
+# HTTPS with Caddy's own certificate when asked for (see Caddyfile).
+if [ "${DEMO_TLS:-off}" = internal ]; then
+    if [ -z "${DEMO_HOST:-}" ]; then
+        echo "DEMO_TLS=internal needs DEMO_HOST (the name or IP address browsers use)"
+        exit 1
+    fi
+    export DEMO_SCHEME=https
+else
+    # Unset, not empty: the Caddyfile's {$DEMO_HOST:...} defaults apply only then.
+    export DEMO_TLS=off DEMO_SCHEME=http
+    unset DEMO_HOST
+fi
+
 # The cookie Caddy sets after the password (see Caddyfile), new at every start.
 DEMO_COOKIE="$(random)"
 export DEMO_COOKIE
