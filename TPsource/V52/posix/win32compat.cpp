@@ -26,6 +26,7 @@
 #undef vsscanf
 #undef wcstok
 #undef fopen
+#undef _exit
 
 // ---------------------------------------------------------------------------
 // Handles
