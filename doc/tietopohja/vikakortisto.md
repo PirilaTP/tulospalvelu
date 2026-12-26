@@ -200,7 +200,7 @@
 | [H-183](#h-183) | Sakkokierrosten seurannan avaaminen antoi toistuvia virheilmoituksia | korjattu | P4 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-185](#h-185) | Kirjauksen peruutus ilman valittua riviä antoi virheilmoituksen viestin sakkoseurannassa | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-186](#h-186) | Viestin sakkokierrosten määrä nollautuu, kun viiden ammunnan osuuden sakot tallennetaan | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
-| [H-187](#h-187) | Viestin ammuntasakkojen ikkuna ei toimi osuudella, jolla on viisi ammuntaa | avoin | P4 | keskitaso | yhden analyysin löydös, ei riippumattomasti tarkastettu |
+| [H-187](#h-187) | Viestin ammuntasakkojen ikkuna ei toiminut osuudella, jolla on viisi ammuntaa | korjattu | P4 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [T-001](#t-001) | Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot | avoin | - | keskitaso | - |
 | [T-002](#t-002) | Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen | avoin | - | keskitaso | - |
 | [T-003](#t-003) | Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä | avoin | - | keskitaso | - |
@@ -319,8 +319,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `7eccfb7`, `9dfc16a`, `ab10f88`, `b999652`, `c273b9f`, `d14abbb`, `d4d0bf0`, `e23eebc`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `b999652`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 3cc20ccd408d; `riskiarvio.csv` 577367022a13; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 2c08384d35d2; `korjauskokonaisuudet.csv` 50fb7d1f5804.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `3a6dc6e`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` d0db298735a6; `riskiarvio.csv` 9cb018233a48; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 5490b65aa10a; `korjauskokonaisuudet.csv` 50fb7d1f5804.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -33813,20 +33813,20 @@ Rekisteririvien tiiviste nyt: `d7b289afbc4f`.
 
 <a id="h-187"></a>
 
-## H-187 – Viestin ammuntasakkojen ikkuna ei toimi osuudella, jolla on viisi ammuntaa
+## H-187 – Viestin ammuntasakkojen ikkuna ei toiminut osuudella, jolla on viisi ammuntaa
 
-> **H-187** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
-> Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
+> **H-187** · tila: **korjattu** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
 
 ### 1. Lyhyesti
 
-ViestiWinin ammuntasakkojen ikkunassa on neljä syöttökenttää ammunnoille, mutta ikkuna käsittelee niin
-monta ammuntaa kuin sarjan osuudelle on määritelty. Kun osuudella on viisi ammuntaa, ikkuna käyttää
-joukkueen näytössä, osuuskentän Enterissä ja tallennuksessa viidettä kenttää, jota ei ole. Koodista
-seuraa, että viidettä ammuntaa ei voi kirjata tässä ikkunassa (vahvistettu koodista). Koodista päätelty
-seuraus on virheilmoitus (Access violation) heti joukkueen avauksessa; tätä ei ole ajettu.
+ViestiWinin ammuntasakkojen ikkunassa oli neljä syöttökenttää ammunnoille, mutta ikkuna käsitteli niin
+monta ammuntaa kuin sarjan osuudelle oli määritelty. Kun osuudella oli viisi ammuntaa, ikkuna yritti
+käyttää viidettä kenttää, jota ei ollut. Ajossa joukkueen avaus, Enter osuuskentässä ja tallennus antoivat
+kukin virheilmoituksen (Access violation), eikä sakkoja tallentunut (vahvistettu). Ohjelma jatkoi
+toimintaansa. Korjattu (`3a6dc6e`): ikkunassa on nyt viisi kenttää.
 
 ### 2. Mitä ohjelma yrittää tehdä
 
@@ -33836,115 +33836,120 @@ tietueeseen ja lähettää sen muille koneille.
 
 ### 3. Mikä menee vikaan
 
-Ikkunassa on kiinteästi neljä ammuntakenttää. Sarjan asetus määrää osuuden ammuntojen määrän, ja ikkuna
-käy kentät läpi tämän määrän mukaan. Viidellä ammunnalla ohjelma hakee viidennen kentän paikasta, jossa
-ei ole kenttää vaan joukkueen tietojen alku, ja yrittää käyttää sitä kenttänä. Tämä on ohjelmointivirhe
-(taulukon ulkopuolinen alkio, ks. `../../sanasto.md`).
+Ikkunassa oli kiinteästi neljä ammuntakenttää. Sarjan asetus määrää osuuden ammuntojen määrän, ja ikkuna
+kävi kentät läpi tämän määrän mukaan. Viidellä ammunnalla ohjelma haki viidennen kentän muistipaikasta,
+jossa ei ollut kenttää, ja yritti käyttää sitä kenttänä. Tämä on ohjelmointivirhe (taulukon ulkopuolinen
+alkio, ks. `../../sanasto.md`).
 
 ### 4. Missä tilanteessa vika voi ilmetä
 
 - Vain ViestiWin, ammuntasakkojen ikkuna.
 - Sarja, jonka osuudella on viisi ammuntaa. Sarjatiedosto sallii enintään viisi (`LSAKOT`); sarjan
   muokkauslomakkeet ja XML-tuonti eivät rajaa määrää ylhäältä, joten myös suurempi arvo on mahdollinen.
-- Laukeaa, kun ikkunassa avataan joukkue ja näytettäväksi osuudeksi tulee viiden ammunnan osuus, kun
-  osuuskentässä painetaan Enter tai kun sakot tallennetaan.
+- Laukesi, kun ikkunassa avattiin joukkue ja näytettäväksi osuudeksi tuli viiden ammunnan osuus, kun
+  osuuskentässä painettiin Enter tai kun sakot tallennettiin.
 
 ### 5. Mitä käyttäjä voi huomata
 
-Viidettä syöttökenttää ei ole näkyvissä. Koodista päätellen ruudulle tulee virheilmoitus heti, kun joukkue
-avataan (päätelty, ei ajettu). Jos virhettä ei tule, tallennettava viides merkki on satunnainen.
+Ikkunassa näkyi vain neljä ammuntakenttää, ja joukkueen avaus antoi heti virheilmoituksen "Access
+violation ... Read of address 89FFFFB3" (GUI-ajo). Sama virhe tuli Enterillä osuuskentässä ja
+Hyväksy-painikkeella, eikä sakkoja tallentunut.
 
 ### 6. Vaikutukset kilpailuun
 
 | Kysymys | Arvio | Peruste |
 |---|---|---|
-| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Ikkuna ei tallenna mitään, jos virhe tulee ennen tallennusta; tuloslaskenta ei käytä ikkunan kenttiä. Jos osoite sattuisi olemaan varattua muistia, vaikutusta ei ole jäljitetty. |
-| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Mahdollinen | Maali- ja väliaikojen kirjaus ei käytä ikkunaa, mutta virheilmoitus estää koneen muiden ikkunoiden käytön, kunnes se suljetaan. Päätelty, ei ajettu. |
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Virhe tuli ennen tallennusta, eikä mitään tallentunut (rajapinta luki ammunnat tyhjinä); tuloslaskenta ei käytä ikkunan kenttiä. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Mahdollinen | Maali- ja väliaikojen kirjaus ei käytä ikkunaa, mutta jokainen virheilmoitus estää koneen muiden ikkunoiden käytön, kunnes se suljetaan; ohjelma jatkoi ajossa toimintaansa. |
 | Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei vaikutusta (perusteltu) | Vika ei kosketa korttien lukua. |
-| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei tiedossa | Tallennus lukee viidennen ammunnan taulukon ulkopuolisesta osoittimesta; jos se ei kaadu, tallennettava merkki on satunnainen. Ei ajettu. |
-| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Mahdollinen | Osoittimen arvo muodostuu joukkueen tietueen alusta (kilpstatus, kilpno), joten se on yleensä varaamaton osoite ja antaa Access violation -virheen. Päätelty, ei ajettu. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei vaikutusta (perusteltu) | Tallennus keskeytyi virheeseen ennen tietueen kirjoitusta; ajossa tietue jäi ennalleen. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | **Vahvistettu** | Korjaamaton ohjelma antoi virheen "Access violation ... Read of address 89FFFFB3" joukkueen näytössä, osuuskentän Enterissä ja tallennuksessa; ohjelma ei sulkeutunut, ja sen sai suljettua normaalisti. |
 | Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Näyttö ja Enter-käsittely eivät pidä lukkoa; tallennuksen lukko otetaan vasta kenttien luvun jälkeen. |
-| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Ei tiedossa | Tavallisesti tulee virheilmoitus; jos osoite on varattua muistia, virhe voi jäädä huomaamatta. Ei ajettu. |
-| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei tiedossa | Tallennettu tietue lähetetään muille koneille; vaikutus riippuu siitä, mitä tallennus ehtii lukea. Ei ajettu. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Ei vaikutusta (perusteltu) | Ajossa jokainen virhe näkyi virheilmoituksena. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei vaikutusta (perusteltu) | Mitään ei tallentunut, joten mitään ei lähetetty muille koneille. |
 | Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia. |
 | Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei vaikutusta (perusteltu) | Tulosteet ja vienti eivät käytä ikkunan kenttiä. |
 | Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Ikkunaa käyttää paikallinen operaattori; arvoa ei voi syöttää verkosta tähän ikkunaan. |
 | Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | Mahdollinen | Tarvitaan sarja, jonka osuudella on viisi ammuntaa, ja ammuntasakkojen kirjaus tällä ikkunalla. |
 | Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Laukeaa tavallisessa käytössä aina kun ehto (viisi ammuntaa) täyttyy. |
-| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Odotettavissa virheilmoitus heti joukkueen avauksessa; viidettä syöttökenttää ei ole näkyvissä. Ei ajettu. |
-| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: kirjaa viiden ammunnan osuuksien sakot joukkueen tietojen taulukossa tai REST-rajapinnan kautta. |
-| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Virheilmoituksen sulkeminen; ikkunan sulkeminen ja sakkojen kirjaus muuta reittiä. Ei ajettu. |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | **Vahvistettu** | Virheilmoitus tuli heti joukkueen avauksessa, ja ikkunassa näkyi vain neljä ammuntakenttää. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus ennen korjausta: kirjaa viiden ammunnan osuuksien sakot joukkueen tietojen taulukossa tai REST-rajapinnan kautta. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | **Vahvistettu** | Virheilmoituksen sulkeminen riitti; ohjelma jatkoi toimintaansa ja sulkeutui ajossa normaalisti. Sakot kirjataan muuta reittiä. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
-Mahdollinen: ampumapaikan kirjaaja ei voi kirjata viiden ammunnan osuuden sakkoja ammuntasakkojen
-ikkunassa, vaan saa virheilmoituksen, ja sakot on kirjattava muuta reittiä. Ei ajettu.
+Ennen korjausta ampumapaikan kirjaaja ei voinut kirjata viiden ammunnan osuuden sakkoja ammuntasakkojen
+ikkunassa, vaan sai virheilmoituksen jokaisella yrityksellä, ja sakot oli kirjattava muuta reittiä
+(vahvistettu ajossa testikilpailulla).
 
 ### 8. Palautuminen ja uudelleenkäynnistys
 
-- **Virhetilan poistaminen:** virheilmoituksen sulkeminen (päätelty, ei ajettu).
-- **Normaalin toiminnan palauttaminen:** muiden osuuksien kirjaus ikkunassa; viiden ammunnan osuuden
-  sakot kirjataan joukkueen tietojen taulukossa tai REST-rajapinnan kautta.
-- **Tietojen palauttaminen:** jos tallennus onnistuu satunnaisella viidennellä merkillä, sakot korjataan
-  joukkueen tietojen taulukossa.
-- **Uusiutuminen:** laukeaa joka kerta, kun ehto täyttyy.
-- **Muut työasemat:** tallennettu tietue lähetetään muille koneille.
+- **Virhetilan poistaminen:** virheilmoituksen sulkeminen riitti (GUI-ajo).
+- **Normaalin toiminnan palauttaminen:** ohjelma jatkoi toimintaansa ja sulkeutui normaalisti; viiden
+  ammunnan osuuden sakot piti kirjata joukkueen tietojen taulukossa tai REST-rajapinnan kautta.
+- **Tietojen palauttaminen:** ei tarpeen; ajossa mitään ei tallentunut.
+- **Uusiutuminen:** laukesi joka kerta, kun ehto täyttyi.
+- **Muut työasemat:** mitään ei tallentunut, joten muille koneille ei lähtenyt mitään.
 
 ### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
 
-- [Perusteltu, testaamaton suositus] Kirjaa viiden ammunnan osuuksien ammuntasakot joukkueen tietojen
-  taulukossa tai REST-rajapinnan kautta, älä ammuntasakkojen ikkunassa. Peruste: taulukko ja rajapinta
-  käsittelevät ammunnat `paikat`-määrän mukaan eivätkä käytä ikkunan kenttiä (luettu koodista). H-186:n
-  korjaus (`031bee5`, ei vielä julkaistu) koskee taulukon tallennusta viidellä ammunnalla.
+- [Todennettu toimintaohje] Käytä ohjelmaversiota, jossa korjaus `3a6dc6e` on mukana (ei vielä
+  julkaistu). Peruste: GUI-ajo 2026-12-26, viiden ammunnan testikilpailussa ikkunassa on viisi kenttää ja
+  tallennetut sakot näkyvät rajapinnassa.
+- [Perusteltu, testaamaton suositus] Vanhemmalla versiolla: kirjaa viiden ammunnan osuuksien
+  ammuntasakot joukkueen tietojen taulukossa tai REST-rajapinnan kautta. Peruste: taulukko ja rajapinta
+  käsittelevät ammunnat `paikat`-määrän mukaan eivätkä käytä ikkunan kenttiä (luettu koodista).
 
 ### 10. Tekninen juurisyy
 
-`TFormASakot` (`ViestiWin/UnitASakot.cpp`) täyttää osoitintaulukon `TEdit *EditS[4]` lomakkeen neljällä
-kentällä. `NaytaKilp`, `EditOsuusKeyPress` ja `Button1Click` käyvät silmukassa läpi
-`Sarjat[sarja].paikat[osuus]` kenttää ilman rajaa neljään; vain piilotussilmukka käyttää kiinteää
-neljää. Luokassa `EditS`-taulukon jälkeen on jäsen `Kilp` (`kilptietue`), joten `EditS[4]` on
-päätelmän mukaan sen alku (`kilpstatus`, `kilpno`). Juurisyy JS-3 (kapasiteetti ei seuraa ajonaikaista
-kokoa); pahentava JS-1 (sarjan muokkauslomakkeet ja XML-tuonti eivät rajaa `paikat`-arvoa).
+`TFormASakot` (`ViestiWin/UnitASakot.cpp`) täytti osoitintaulukon `TEdit *EditS[4]` lomakkeen neljällä
+kentällä. `NaytaKilp`, `EditOsuusKeyPress` ja `Button1Click` kävivät silmukassa läpi
+`Sarjat[sarja].paikat[osuus]` kenttää ilman rajaa neljään; vain piilotussilmukka käytti kiinteää
+neljää. `EditS[4]` luki siis luokan seuraavan jäsenen muistia ja kutsui sitä `TEdit`-oliona. Juurisyy
+JS-3 (kapasiteetti ei seuraa ajonaikaista kokoa); pahentava JS-1 (sarjan muokkauslomakkeet ja XML-tuonti
+eivät rajaa `paikat`-arvoa).
 
 ### 11. Mitä on todennettu
 
-(a) Ohjelmointivirhe: luettu koodista (revisio `b999652`): lomakkeella on neljä kenttää (`.dfm`), taulukko
-on neljän alkion, ja kolme kohtaa käy läpi `paikat`-määrän; sarjatiedoston luku sallii arvon 5. Ei
-riippumattomasti tarkastettu.
-(b) Käytännön seuraus: ei ajettu. Osoittimen arvo ja virheilmoitus ovat päätelmiä.
+(a) Ohjelmointivirhe: luettu koodista (revisio `b999652`) ja toistettu ajamalla ViestiWiniä (C++Builder,
+2026-12-26) viestin testikilpailun kopiolla, jossa osuuksilla on viisi ammuntaa.
+(b) Käytännön seuraus: korjaamaton ohjelma antoi joukkueen 101 osuudella 1 virheilmoituksen "Access
+violation ... Read of address 89FFFFB3" joukkueen näytössä, osuuskentän Enterissä ja tallennuksessa, eikä
+rajapinta lukenut tallennettuja ammuntoja. Korjattu ohjelma näytti viisi kenttää ilman virhettä, ja
+rajapinta luki tallennetut ammunnat 1 0 2 0 3. Neljän ammunnan testikilpailussa korjattu ikkuna näytti
+neljä kenttää ja tallensi 1 0 2 0.
 
 ### 12. Mitä ei vielä tiedetä
 
-Ajamatta: mitä ikkuna käytännössä tekee viiden ammunnan osuudella (virheilmoitus vai muu toiminta).
-Jäljittämättä: miten yli viiden `paikat`-arvo vaikuttaa muualla ohjelmassa. HkKisaWinin ammuntasakkojen
-ikkuna (`cbHk/UnitASakot.cpp`) on eri toteutus, eikä sitä ole tarkastettu tämän vian osalta. Ei tiedetä,
-kuinka usein viestissä käytetään viittä ammuntaa.
+Yli viiden `paikat`-arvon vaikutusta muualla ohjelmassa ei ole jäljitetty (ikkuna rajaa sen nyt viiteen).
+HkKisaWinin ammuntasakkojen ikkuna (`cbHk/UnitASakot.cpp`) on eri toteutus, eikä sitä ole tarkastettu
+tämän vian osalta. Ei tiedetä, kuinka usein viestissä käytetään viittä ammuntaa.
 
-### 13. Miten vika on tarkoitus korjata
+### 13. Miten vika korjattiin
 
-Korjauskokonaisuus KK-C13-15 (GUI: syöterajat ja pienet logiikkaviat). `korjaussuunnitelma.md` jakaa
-kokonaisuuden sarjoihin; tämä vika kuuluu luonteeltaan sarjaan (b) kenttien rajat, vaikka se on
-kirjattu suunnitelman jälkeen eikä ole sen jäsenluettelossa. Käsin tehtävät GUI-testit. Korjausta ei
-ole suunniteltu tarkemmin.
+Commit `3a6dc6e` (haara `feature/rest-api-phase5`, PR #126, kokonaisuus KK-C13-15): lomakkeelle lisättiin
+viides kenttä `EditS5`, lomaketta levennettiin, ja jokainen ikkunan silmukka rajataan kenttien määrään
+(`PaikatLkm`: `paikat` rajattuna välille 0-5). Sarjan muokkauslomakkeiden ja XML-tuonnin puuttuva yläraja
+(pahentava JS-1) jäi ennalleen.
 
 ### 14. Tekniset tiedot ja lähteet
 
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-187 |
-| Rekisterin kuvaus | Viestin ammuntasakkojen ikkunassa (`TFormASakot`) on neljä ammuntojen syöttökenttää (`EditS1`-`EditS4`, osoitintaulukko `TEdit *EditS[4]`), mutta silmukat käyvät läpi sarjan osuuden ammuntojen määrän `paikat`. Sarjatiedoston luku sallii arvot 0-`LSAKOT` (5), ja sarjan muokkauslomakkeet sekä XML-tuonti eivät rajaa arvoa ylhäältä. Kun osuudella on viisi (tai useampi) ammuntaa, joukkueen näyttö (`NaytaKilp`), Enter osuuskentässä (`EditOsuusKeyPress`) ja tallennus (`Button1Click`) käyttävät taulukon ulkopuolista alkiota `EditS[4]`; sen tilalla on seuraavan jäsenen `Kilp` alku (`kilpstatus`, `kilpno`), jota kutsutaan `TEdit`-oliona. Viides syöttökenttä puuttuu kokonaan, joten viidettä ammuntaa ei voi kirjata tässä ikkunassa / relay shooting window has four edit fields but loops over `paikat` (up to `LSAKOT` = 5, unbounded from the series editors); with five shootings it uses `EditS[4]` past the array |
+| Rekisterin kuvaus | Viestin ammuntasakkojen ikkunassa (`TFormASakot`) on neljä ammuntojen syöttökenttää (`EditS1`-`EditS4`, osoitintaulukko `TEdit *EditS[4]`), mutta silmukat kävivät läpi sarjan osuuden ammuntojen määrän `paikat`. Sarjatiedoston luku sallii arvot 0-`LSAKOT` (5), ja sarjan muokkauslomakkeet sekä XML-tuonti eivät rajaa arvoa ylhäältä. Kun osuudella oli viisi (tai useampi) ammuntaa, joukkueen näyttö (`NaytaKilp`), Enter osuuskentässä (`EditOsuusKeyPress`) ja tallennus (`Button1Click`) käyttivät taulukon ulkopuolista alkiota `EditS[4]` `TEdit`-oliona: ajossa jokainen näistä antoi virheen "Access violation ... Read of address 89FFFFB3", eikä mitään tallentunut. Viides syöttökenttä puuttui, joten viidettä ammuntaa ei voinut kirjata tässä ikkunassa / relay shooting window has four edit fields but loops over `paikat` (up to `LSAKOT` = 5, unbounded from the series editors); with five shootings it used `EditS[4]` past the array (access violation, nothing saved) |
 | Erä | ? |
-| Tila | avoin |
+| Tila | korjattu (korjaus: 3a6dc6e (branch feature/rest-api-phase5, PR #126; ViestiWin/UnitASakot.cpp, .h, .dfm); version: not released yet; test: GUI run of ViestiWin built 2026-12-26 with C++Builder, copy of the relay test competition with five shootings per leg (team 101, leg 1): the unfixed build showed "Access violation ... Read of address 89FFFFB3" on showing the team, Enter in the leg field and saving, and the REST API still read no shootings; the fixed build shows five fields, no error dialog, and the REST API reads the saved shootings 1 0 2 0 3; four-shooting test competition: four fields, saved 1 0 2 0) |
 | Vakavuus (rekisteri) | keskitaso / medium |
-| Varmuus (rekisteri) | [todennettu] koodi: neljä kenttää ja silmukoiden raja `paikat`; [päätelty] seuraus (osoittimen arvo ja virheilmoitus); ei ajettu / code verified, effect inferred, not run |
+| Varmuus (rekisteri) | [todennettu] koodi ja ajo (GUI, viestin testikilpailu viidellä ammunnalla: korjaamaton ohjelma antoi virheen kolmessa kohdassa eikä tallentanut, korjattu ei) / code and run verified |
 | Todennus (rekisteri) | ei tarkastettu / not reviewed |
 | Prioriteetti | P4 |
-| Riskiarvio | vakavuus keskitaso; saavutettavuus asetus; todennus ei; tulokset ei; ajanotto hairitsee; palautettavuus kasin; tietoturva ei |
-| Riskiarvion peruste | The relay shooting window cannot be used for a leg with five shootings: showing the team, Enter in the leg field and saving use EditS[4] past the four-element array, and the fifth shooting has no edit field. Read from code, not run. P4: needs a series whose leg has five shootings (allowed by the series file, LSAKOT = 5) or more (the series editors and XML import set paikat without an upper bound). Inferred, not traced: EditS[4] is the start of the next member Kilp (kilpstatus, kilpno), so the pointer value is formed from the team number; usually an unmapped address and an access violation dialog, while a mapped address would run TEdit code on unrelated memory. Penalties can still be set in the team grid (UnitJoukkueet) or through the REST API. Found while fixing H-186; the HkKisaWin shooting window (cbHk/UnitASakot) is a separate implementation and was not reviewed for this. |
+| Riskiarvio | vakavuus keskitaso; saavutettavuus asetus; todennus koe_tai_testikehys; tulokset ei; ajanotto hairitsee; palautettavuus kasin; tietoturva ei |
+| Riskiarvion peruste | The relay shooting window could not be used for a leg with five shootings: showing the team, Enter in the leg field and saving used EditS[4] past the four-element array, and the fifth shooting had no edit field. Reproduced and verified fixed in GUI runs: the unfixed build showed an access violation at each of the three points and saved nothing. P4: needs a series whose leg has five shootings (allowed by the series file, LSAKOT = 5) or more (the series editors and XML import set paikat without an upper bound). Each error is one dismissible dialog; the program kept running and closed normally in the run. Penalties could still be set in the team grid (UnitJoukkueet) or through the REST API. Fixed by a fifth edit field and by bounding every loop of the window to the edit fields (PaikatLkm). Found while fixing H-186; the HkKisaWin shooting window (cbHk/UnitASakot) is a separate implementation and was not reviewed for this. |
 | Lähde (raportti) | H-186:n korjauksen tarkistus (luku 13.18) / review while fixing H-186 |
-| Näytön laji | staattinen, lähdekoodi + `.dfm` / static, source + .dfm |
+| Näytön laji | ajo ja staattinen, lähdekoodi + `.dfm` / run and static, source + .dfm |
 | Juurisyy | JS-3 Kapasiteetti ei seuraa ajonaikaista kokoa; pahentavat: JS-1 Ulkoista syötettä ei validoida rajalla |
 | Ohjelmat | ViestiWin (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-15 GUI: syöterajat ja pienet logiikkaviat; vaihe 3, aalto 4; haara `korjaus/kk-c13-15-gui-syoterajat` |
@@ -33954,7 +33959,7 @@ ole suunniteltu tarkemmin.
 | Liittyvät havainnot | H-186 |
 | Lähdeviitteet (revisio b999652, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitASakot.h:74`; `ViestiWin/UnitASakot.cpp:44-47`, `:110-115`, `:154-162`, `:232-233`; `ViestiWin/UnitASakot.dfm:71-122`; `Juk/vSarjat.cpp:412-414`; `ViestiWin/UnitSarja.cpp:228`; `ViestiWin/UnitSarjatiedot.cpp:448`, `:1082`; `Juk/VXml.cpp:644` |
 
-Rekisteririvien tiiviste nyt: `5db4fe2a07b8`.
+Rekisteririvien tiiviste nyt: `df7834dded7c`.
 
 
 ---

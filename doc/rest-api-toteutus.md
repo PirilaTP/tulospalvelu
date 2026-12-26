@@ -4832,3 +4832,28 @@ syöttökenttää (`EditS[4]`), mutta silmukat käyvät läpi `paikat`-määrän
 Viidellä ammunnalla ikkuna käsittelee taulukon ulkopuolista osoitinta `EditS[4]`. Luettu koodista, ei
 ajettu. Kirjattu rekisteriin (`havainnot.md`, `riskiarvio.csv`, `vaikutukset.csv`, kortti H-187,
 KK-C13-15); ViestiWinin käyttöohjeen luku 14.1 ohjaa kirjaamaan tällaisen osuuden sakot muuta reittiä.
+
+### 13.19 H-187:n korjaus (tehty 2026-12-26)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A). Tehty omistajan pyynnöstä.
+
+**Korjaus `3a6dc6e`.** Ammuntasakkojen ikkunaan (`ViestiWin/UnitASakot`) lisättiin viides syöttökenttä
+`EditS5` (käsittelijä `EditS5Exit`). Lomake levisi 31 pikseliä, ja taulukko ja Sulje kaavake -painike
+seuraavat oikeaa reunaa. Sarkainjärjestys on `EditS1`-`EditS5` ja sitten Hyväksy. Jokainen ikkunan
+silmukka rajataan kenttien määrään uudella funktiolla `PaikatLkm` (`paikat` välille 0-5), joten
+yli viiden arvo sarjan muokkauslomakkeilta tai XML-tuonnista ei enää vie taulukon ohi.
+
+**Testit.** ViestiWin käännettiin C++Builderilla (`build-gui.ps1`, kaikki projektit OK) ja ajettiin
+viestin testikilpailun kopiolla, jossa osuuksilla on viisi ammuntaa (joukkue 101, osuus 1). Ikkunaa
+ohjattiin Windows-viesteillä, ja tallennus tarkistettiin rajapinnasta.
+- Korjaamaton ohjelma: joukkueen näyttö, Enter osuuskentässä ja Hyväksy antoivat kukin virheen
+  "Access violation ... Read of address 89FFFFB3", ikkunassa näkyi neljä kenttää, eikä rajapinta lukenut
+  tallennettuja ammuntoja.
+- Korjattu ohjelma: viisi kenttää, ei virheitä, ja rajapinta luki ammunnat 1 0 2 0 3.
+- Alkuperäinen neljän ammunnan testikilpailu korjatulla ohjelmalla: neljä kenttää, tallennus 1 0 2 0.
+
+Ajo käytti viiden ammunnan osuutta myös H-186:n korjatussa tallennuspolussa (`setAmpsakot`), mutta
+sakkokierrosten laskurin säilymistä ei tarkistettu tässä ajossa.
+
+**Ei korjattu:** sarjan muokkauslomakkeet ja XML-tuonti eivät edelleenkään rajaa `paikat`-arvoa
+ylhäältä (H-187:n pahentava juurisyy JS-1); vaikutusta muualla ei jäljitetty.

@@ -2943,19 +2943,19 @@ H-186,poikkeustilanne,ei_perusteltu,"Laukeaa tavallisessa käytössä, kun ehto 
 H-186,havaittavuus,mahdollinen,Laskurin nollautuminen näkyy sakkoseurannan suorittamattomina kierroksina; muuten vaikutus näkyy vain vääränä lukuna.,H-186; luettu koodista 2026-12-26
 H-186,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus ennen korjausta: viiden ammunnan osuuksilla kirjaa ammuntasakot ennen sakkokierroksia, äläkä tallenna sakkoja uudelleen kierrosten jälkeen.",H-186; luettu koodista 2026-12-26
 H-186,palautuminen,mahdollinen,Laskurin voi kirjata uudelleen sakkoseurannassa tai rajapinnan penalty_laps-toiminnolla; muuttunut sakko-kenttä korjataan käsin.,H-186; luettu koodista 2026-12-26
-H-187,tulokset,ei_perusteltu,"Ikkuna ei tallenna mitään, jos virhe tulee ennen tallennusta; tuloslaskenta ei käytä ikkunan kenttiä. Jos osoite sattuisi olemaan varattua muistia, vaikutusta ei ole jäljitetty.",H-187; luettu koodista 2026-12-26
-H-187,ajanotto,mahdollinen,"Maali- ja väliaikojen kirjaus ei käytä ikkunaa, mutta virheilmoitus estää koneen muiden ikkunoiden käytön, kunnes se suljetaan. Päätelty, ei ajettu.",H-187; luettu koodista 2026-12-26
+H-187,tulokset,ei_perusteltu,"Virhe tuli ennen tallennusta, eikä mitään tallentunut (rajapinta luki ammunnat tyhjinä); tuloslaskenta ei käytä ikkunan kenttiä.",H-187; GUI-ajo 2026-12-26
+H-187,ajanotto,mahdollinen,"Maali- ja väliaikojen kirjaus ei käytä ikkunaa, mutta jokainen virheilmoitus estää koneen muiden ikkunoiden käytön, kunnes se suljetaan; ohjelma jatkoi ajossa toimintaansa.",H-187; GUI-ajo 2026-12-26
 H-187,leimaukset,ei_perusteltu,Vika ei kosketa korttien lukua.,H-187; luettu koodista 2026-12-26
-H-187,tietojen_sailyminen,ei_tiedossa,"Tallennus lukee viidennen ammunnan taulukon ulkopuolisesta osoittimesta; jos se ei kaadu, tallennettava merkki on satunnainen. Ei ajettu.",H-187; luettu koodista 2026-12-26
-H-187,kaatuminen,mahdollinen,"Osoittimen arvo muodostuu joukkueen tietueen alusta (kilpstatus, kilpno), joten se on yleensä varaamaton osoite ja antaa Access violation -virheen. Päätelty, ei ajettu.",H-187; luettu koodista 2026-12-26
+H-187,tietojen_sailyminen,ei_perusteltu,Tallennus keskeytyi virheeseen ennen tietueen kirjoitusta; ajossa tietue jäi ennalleen.,H-187; GUI-ajo 2026-12-26
+H-187,kaatuminen,vahvistettu,"Korjaamaton ohjelma antoi virheen ""Access violation ... Read of address 89FFFFB3"" joukkueen näytössä, osuuskentän Enterissä ja tallennuksessa; ohjelma ei sulkeutunut, ja sen sai suljettua normaalisti.",H-187; GUI-ajo 2026-12-26
 H-187,lukkiutuminen,ei_perusteltu,Näyttö ja Enter-käsittely eivät pidä lukkoa; tallennuksen lukko otetaan vasta kenttien luvun jälkeen.,H-187; luettu koodista 2026-12-26
-H-187,hiljainen_hairio,ei_tiedossa,"Tavallisesti tulee virheilmoitus; jos osoite on varattua muistia, virhe voi jäädä huomaamatta. Ei ajettu.",H-187; luettu koodista 2026-12-26
-H-187,tiedonsiirto,ei_tiedossa,"Tallennettu tietue lähetetään muille koneille; vaikutus riippuu siitä, mitä tallennus ehtii lukea. Ei ajettu.",H-187; luettu koodista 2026-12-26
+H-187,hiljainen_hairio,ei_perusteltu,Ajossa jokainen virhe näkyi virheilmoituksena.,H-187; GUI-ajo 2026-12-26
+H-187,tiedonsiirto,ei_perusteltu,"Mitään ei tallentunut, joten mitään ei lähetetty muille koneille.",H-187; GUI-ajo 2026-12-26
 H-187,laitteet,ei_sovellu,"Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia.",H-187; luettu koodista 2026-12-26
 H-187,julkaisu,ei_perusteltu,Tulosteet ja vienti eivät käytä ikkunan kenttiä.,H-187; luettu koodista 2026-12-26
 H-187,tietoturva,ei_perusteltu,Ikkunaa käyttää paikallinen operaattori; arvoa ei voi syöttää verkosta tähän ikkunaan.,H-187; luettu koodista 2026-12-26
 H-187,normaalikaytto,mahdollinen,"Tarvitaan sarja, jonka osuudella on viisi ammuntaa, ja ammuntasakkojen kirjaus tällä ikkunalla.",H-187; luettu koodista 2026-12-26
 H-187,poikkeustilanne,ei_perusteltu,Laukeaa tavallisessa käytössä aina kun ehto (viisi ammuntaa) täyttyy.,H-187; luettu koodista 2026-12-26
-H-187,havaittavuus,mahdollinen,Odotettavissa virheilmoitus heti joukkueen avauksessa; viidettä syöttökenttää ei ole näkyvissä. Ei ajettu.,H-187; luettu koodista 2026-12-26
-H-187,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus: kirjaa viiden ammunnan osuuksien sakot joukkueen tietojen taulukossa tai REST-rajapinnan kautta.",H-187; luettu koodista 2026-12-26
-H-187,palautuminen,mahdollinen,Virheilmoituksen sulkeminen; ikkunan sulkeminen ja sakkojen kirjaus muuta reittiä. Ei ajettu.,H-187; luettu koodista 2026-12-26
+H-187,havaittavuus,vahvistettu,"Virheilmoitus tuli heti joukkueen avauksessa, ja ikkunassa näkyi vain neljä ammuntakenttää.",H-187; GUI-ajo 2026-12-26
+H-187,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus ennen korjausta: kirjaa viiden ammunnan osuuksien sakot joukkueen tietojen taulukossa tai REST-rajapinnan kautta.",H-187; luettu koodista 2026-12-26
+H-187,palautuminen,vahvistettu,Virheilmoituksen sulkeminen riitti; ohjelma jatkoi toimintaansa ja sulkeutui ajossa normaalisti. Sakot kirjataan muuta reittiä.,H-187; GUI-ajo 2026-12-26
