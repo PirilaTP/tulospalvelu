@@ -150,9 +150,6 @@ public class MainView extends VerticalLayout {
         // MQTT WebSocket at /mqtt on this same address.
         ui.getPage().fetchCurrentURL(url -> {
             String ws = ("https".equals(url.getProtocol()) ? "wss" : "ws") + "://" + url.getAuthority() + "/mqtt";
-            if (!network.getMqttWsToken().isBlank()) {
-                ws += "?t=" + network.getMqttWsToken();
-            }
             // index.html explicitly: the bare directory path goes to the Vaadin router.
             announcer.setHref("/webadmin/announcer/index.html?broker="
                     + java.net.URLEncoder.encode(ws, java.nio.charset.StandardCharsets.UTF_8));

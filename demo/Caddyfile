@@ -1,35 +1,40 @@
 # The only port of the container. One shared password for everything; the
 # services behind listen on 127.0.0.1 only.
+#
+# Safari does not send HTTP Basic credentials when it opens a WebSocket, and
+# both the push channel of the Vaadin applications and the MQTT feed of the
+# announcer are WebSockets. So once the password has been accepted, Caddy sets
+# a cookie (a key generated at every start, entrypoint.sh), and a request that
+# carries it gets through without the password.
 {
 	admin off
 	auto_https off
 	persist_config off
 }
 
-:8080 {
-	# MQTT over WebSockets for browser clients (the announcer view). Safari does
-	# not send HTTP Basic credentials when it opens a WebSocket, so this path is
-	# opened by a key in the address instead; ohjaamo puts it in its link.
-	@mqttws {
-		path /mqtt*
-		query t={$MQTT_WS_TOKEN}
-	}
-	handle @mqttws {
+(services) {
+	# MQTT over WebSockets for browser clients (the announcer view).
+	handle /mqtt* {
 		reverse_proxy 127.0.0.1:8083
 	}
+	handle /webadmin* {
+		reverse_proxy 127.0.0.1:8082
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8081
+	}
+}
 
+:8080 {
+	@authenticated header Cookie *tpdemo={$DEMO_COOKIE}*
+	handle @authenticated {
+		import services
+	}
 	handle {
 		basic_auth {
 			{$DEMO_USER} {$DEMO_PASSWORD_HASH}
 		}
-		handle /mqtt* {
-			reverse_proxy 127.0.0.1:8083
-		}
-		handle /webadmin* {
-			reverse_proxy 127.0.0.1:8082
-		}
-		handle {
-			reverse_proxy 127.0.0.1:8081
-		}
+		header Set-Cookie "tpdemo={$DEMO_COOKIE}; Path=/; HttpOnly; SameSite=Lax"
+		import services
 	}
 }

@@ -13,9 +13,9 @@ fi
 DEMO_PASSWORD_HASH="$(caddy hash-password --plaintext "$DEMO_PASSWORD")"
 export DEMO_PASSWORD_HASH
 
-# Key for the MQTT WebSocket path (see Caddyfile), new at every start.
-MQTT_WS_TOKEN="$(random)"
-export MQTT_WS_TOKEN
+# The cookie Caddy sets after the password (see Caddyfile), new at every start.
+DEMO_COOKIE="$(random)"
+export DEMO_COOKIE
 
 mkdir -p /data/mosquitto
 MQTT_PASSWORD="$(random)"
@@ -26,7 +26,7 @@ mosquitto -c /opt/demo/mosquitto.conf &
 caddy run --config /opt/demo/Caddyfile --adapter caddyfile &
 java -Xmx256m --enable-native-access=ALL-UNNAMED -jar /opt/demo/ohjaamo.jar \
     --demo.home=/opt/tulospalvelu --demo.data-dir=/data/kisa \
-    --demo.mqtt-password="$MQTT_PASSWORD" --demo.mqtt-ws-token="$MQTT_WS_TOKEN" &
+    --demo.mqtt-password="$MQTT_PASSWORD" &
 
 wait -n
 echo "A service stopped; stopping the container."
