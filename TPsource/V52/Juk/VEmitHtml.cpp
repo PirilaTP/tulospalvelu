@@ -53,7 +53,7 @@ void EmitHtmlTulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
    INT edva, va[51];
    emittp em;
    ratatp *rt;
-   INT ep = -1, os, i, sj1, maxrlkm;
+   INT ep = -1, os, i, sj1 = 0, maxrlkm;
    INT32 tl, tl0 = TMAALI0;
 
 	if (kilp.Maali(0, 0) != TMAALI0 ||
@@ -67,7 +67,10 @@ void EmitHtmlTulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 				aikatowstr_cols_n(as, tl, 0, tulprm->decsep, kilpparam.laika2);
 				wpoistanollat(as);
 				}
-			swprintf(st, L"<p><b>%d. %d ", sj1, kilp.kilpno);
+			if (sj1 > 0)
+				swprintf(st, L"<p><b>%d. %d ", sj1, kilp.kilpno);
+			else
+				swprintf(st, L"<p><b>%d ", kilp.kilpno);	// no result yet, so no place
 			}
 		else {
 			swprintf(st, L"<p><b>%d ", kilp.kilpno);
@@ -148,6 +151,10 @@ void EmitHtmlTulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 								if (!tulprm->rastivali)
 									aikatowstr_cols_n(as, SEK*va[i], 0, tulprm->decsep, 8);
 								else {
+									if (i > 0 && !va[i-1]) {	// the previous control has no time: no leg time
+										wcscat(line, L"<td/>");
+										continue;
+										}
 									if (i > 0)
 										edva = va[i-1];
 									else

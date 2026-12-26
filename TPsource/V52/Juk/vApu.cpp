@@ -961,6 +961,11 @@ void lopetus1(void)
 	lkmThreadOn = false;
    sulkemassa = true;
    inLopetus = 1;
+   // A report held back for a second card is printed now: it would never be printed if the program is not restarted
+#ifndef LUENTA
+   if (kaynnistysvaihe > 2)
+      emit_rap_suljettaessa();
+#endif
    taustaon = 0;
    ProsEmitOn = false;
    inkirjSQLThread = false;

@@ -581,6 +581,38 @@
           "dst": "KilpSrj.xml"
         }
       ]
+    },
+    {
+      "id": "hk-pr120-2-incomplete",
+      "program": "TpCoreHk",
+      "test_case": "PR120-2 an incomplete second card does not replace the accepted first card",
+      "kind": "control",
+      "expected": "PASS: with two registered cards the accepted Badge1 record stays active after addem and after lueemitfile",
+      "timeout": 30
+    },
+    {
+      "id": "hk-pr120-2-complete",
+      "program": "TpCoreHk",
+      "test_case": "PR120-2 a second card that alone is complete becomes the active record",
+      "kind": "control",
+      "expected": "PASS: Badge2 becomes active when only it passes the course check",
+      "timeout": 30
+    },
+    {
+      "id": "hk-pr120-5",
+      "program": "TpCoreHk",
+      "test_case": "PR120-5 the wait of one stage is not carried over to another",
+      "kind": "control",
+      "expected": "PASS: emitlisa_palauta clears the wait for a stage without a wait file and restores it afterwards",
+      "timeout": 30
+    },
+    {
+      "id": "hk-pr120-8",
+      "program": "TpCoreHk",
+      "test_case": "PR120-8 an expired wait ends without another card",
+      "kind": "control",
+      "expected": "PASS: emit_odotus_vanhentunut ends a wait older than 180 s once",
+      "timeout": 30
     }
   ]
 }

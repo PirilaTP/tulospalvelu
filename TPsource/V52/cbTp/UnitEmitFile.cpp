@@ -48,6 +48,8 @@ void __fastcall TFormEmitFile::FormClose(TObject *Sender, TCloseAction &Action)
 {
 	if (emarr)
 		delete[] emarr;
+	emarr = 0;	// static: a second open of the form must not free or use it again
+	nemit = 0;
 	ModalResult = mrOk;
 }
 //---------------------------------------------------------------------------
@@ -64,7 +66,9 @@ void __fastcall TFormEmitFile::Button1Click(TObject *Sender)
 			fseek(emitinfile, 0, SEEK_END);
 			len = ftell(emitinfile);
 			nemit = len/sizeof(emittp);
-			emarr = new emittp[len+1];
+			if (emarr)
+				delete[] emarr;
+			emarr = new emittp[nemit+1];
 			fseek(emitinfile, 0, SEEK_SET);
 			fread(emarr, sizeof(emittp), nemit, emitinfile);
 			fclose(emitinfile);
@@ -121,8 +125,17 @@ void __fastcall TFormEmitFile::Button2Click(TObject *Sender)
 {
 	int ens, viim;
 
-	ens = Edit1->Text.ToInt();
-	viim = Edit2->Text.ToInt();
+	if (!emarr || nemit <= 0) {
+		Application->MessageBoxW(L"Avaa ensin tiedosto", L"", MB_OK);
+		return;
+		}
+	if (!TryStrToInt(Edit1->Text, ens) || !TryStrToInt(Edit2->Text, viim) ||
+		ens < 1 || viim < ens || viim > nemit) {
+		UnicodeString s = UnicodeString(L"Virheellinen riviv\u00e4li. Anna rivit v\u00e4lilt\u00e4 1 - ") +
+			UnicodeString(nemit) + L".";
+		Application->MessageBoxW(s.c_str(), L"", MB_OK);
+		return;
+		}
 	for (int r = ens-1; r < viim; r++) {
 		emittp em;
 		memcpy(&em, emarr+r, sizeof(em));
