@@ -4608,3 +4608,13 @@ ei osunut kuuntelijaan, jonka `bind` on `127.0.0.1`.
 `X-Forwarded-For`-käytös ja `Host`-otsakkeen välitys ovat ngrokin ohjeiden mukaisia. Sama
 kuuntelija sopii myös ngrokille, koska siinä ei ole palvelinnimeä. Sovelluksia ei ole ajettu
 ViestiWiniä vasten eikä puhelimella.
+
+### 13.15 Riskiarvio: sovellukseen integroitu rajapinta ja pelkät UDP-sanomat (2026-12-26)
+
+Erillinen englanninkielinen muistio `doc/rest-api-risk-assessment.md` arvioi sovellukseen
+integroidun C++-rajapinnan mahdolliset ongelmat ja niiden vaikutukset verrattuna toteutukseen,
+jossa ohjelmaa käytetään vain sen omilla UDP-sanomilla (haara `poc-…`, revisio `5027805`).
+Johtopäätös: integroidun mallin riskit tulevat samasta prosessista (kaatuminen, jumiutuminen,
+lukot, muisti), UDP-mallin riskit tietojen eheydestä. Rajapintakone (`entry.source = replica`)
+antaa ajanottokoneelle UDP-mallin eristyksen. Suositukset (laji E) on viety käyttöönotto-ohjeeseen
+(`doc/api/deploy/README.md` luku 1.1, 7 ja 8.2; käyttöohjeen `rest-api/kayttoonotto.md`).

@@ -22,6 +22,22 @@ Selainsovellukset, portaali ja tulossivut ovat vain tavassa B.
 - PDF-tulosluettelot tarvitsevat Windowsin tulostimen *Microsoft Print to PDF* tai asetuksessa
   nimetyn tulostimen.
 
+!!! warning "Älä aja rajapintaa ajanottokoneella"
+    Rajapinta toimii ohjelman sisällä. Ajanottokoneella sen kaatuminen kaataa myös ajanoton, ja
+    rajapinnan säie voi jäädyttää koko ohjelman, jos se joutuu ohjelman virheikkunaan lukkojen
+    ollessa varattuina. Tulosluetteloiden teko myös kuormittaa ohjelmaa. Rajapintakoneella nämä
+    koskevat vain rajapintakonetta, ja ajanottokone saa sen muutokset tavallisina
+    tiedonsiirtosanomina. Syötön asetus `source="primary"` (rajapinta pääkoneella) sopii vain
+    pieneen kilpailuun, jossa on yksi kone.
+
+    Suuri erämerkintä kulkee pääkoneelle sanoma kerrallaan ja vie arviolta puolesta minuutista
+    minuuttiin. Tee suuret erät hiljaisina hetkinä.
+
+    Rajapinnan muutokset koskevat myös ohjelman tulostuskoodia. Kun otat uuden version käyttöön,
+    tarkista tavallinen tulostus ja automaattinen tiedostotulostus ennen kilpailua.
+
+    Tarkempi riskiarvio (englanniksi): `doc/rest-api-risk-assessment.md` lähdekoodin mukana.
+
 ## 2. Asetustiedosto `restapi.xml`
 
 Asetukset ovat XML-tiedostossa kilpailun kansiossa. Esimerkki on lähdekoodin tiedostossa
@@ -132,6 +148,8 @@ Test-NetConnection <rajapintakoneen osoite> -Port 8080   # False
 ## Ennen kilpailua
 
 - [ ] Rajapintakone saa tulokset ohjelman tiedonsiirrolla.
+- [ ] Rajapinta ei ole käytössä ajanottokoneella eikä ajanoton työasemilla.
+- [ ] Uusi ohjelmaversio: tavallinen tulostus ja automaattinen tiedostotulostus toimivat.
 - [ ] `restapi.xml`: omat avaimet (ei esimerkkiavaimia), `bind_address="127.0.0.1"`.
 - [ ] `restapi.log`: ei `start_failed`-rivejä eikä odottamattomia varoituksia.
 - [ ] Caddy käynnistyy, ja portaali, sovellukset ja tulossivut toimivat käyttäjäverkon koneelta.

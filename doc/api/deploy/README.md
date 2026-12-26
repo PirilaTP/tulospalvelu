@@ -25,6 +25,27 @@ rajapintaa käyttää vain sama kone tai ajanottoverkon luotettu ohjelma.
   `documents.pdf_printer` tulostimen). Ilman sitä PDF-pyynnöt saavat vastauksen 503
   `pdf_unavailable`, ja muut tulosluettelot toimivat.
 
+### 1.1 Miksi rajapinta ei kuulu ajanottokoneelle
+
+Rajapinta toimii ohjelman sisällä samassa prosessissa kuin ajanotto. Riskiarvio on tiedostossa
+`doc/rest-api-risk-assessment.md` (englanniksi). Ajanottokoneella ajettuna:
+
+- rajapinnan kaatuminen kaataa myös ajanoton (emit-luenta, tiedonsiirto ja tallennus pysähtyvät);
+- rajapinnan säie voi joutua ohjelman virheikkunaan lukkojen ollessa varattuina (avoimet
+  havainnot H-009, H-021, H-153), jolloin koko ohjelma jäätyy;
+- tulosluetteloiden teko pitää ohjelman lukkoa enimmillään noin 50–60 ms ja kuormittaa
+  suoritinta ja muistia (32-bittinen ohjelma);
+- HTTP-pyyntöjen käsittely on ajanottokoneella, vaikka edessä olisi Caddy.
+
+Rajapintakoneella (`source="replica"`, luku 8.2) nämä koskevat vain rajapintakonetta. Ajanottokone
+saa rajapinnan muutokset ohjelman tavallisina tiedonsiirtosanomina kuten minkä tahansa työaseman
+muutokset. Ohjelma ei estä rajapinnan käynnistämistä ajanottokoneella, joten erotus on tämän ohjeen
+varassa. Asetus `source="primary"` sopii vain pieneen kilpailuun, jossa on yksi kone.
+
+Rajapinta muutti myös ohjelman tulostuskoodia, joka on käytössä silloinkin, kun rajapinta on pois
+päältä. Tarkista uutta versiota käyttöön ottaessa tavallinen tulostus ja automaattinen
+tiedostotulostus ennen kilpailua.
+
 ## 2. Ohjelman asetukset (molemmat profiilit)
 
 1. Kopioi esimerkki `restapi.xml` (tämä hakemisto) kilpailuhakemistoon ja muokkaa sitä. Asetukset
@@ -211,7 +232,9 @@ päädy kumpaankaan lokiin.
 
 ## 7. Ennen kilpailua
 
-- [ ] Rajapintakone on oma koneensa ja saa tulokset ohjelman tiedonsiirrolla.
+- [ ] Rajapintakone on oma koneensa ja saa tulokset ohjelman tiedonsiirrolla. Rajapinta ei ole
+      käytössä ajanottokoneella eikä ajanoton työasemilla (luku 1.1).
+- [ ] Uusi ohjelmaversio: tavallinen tulostus ja automaattinen tiedostotulostus toimivat (luku 1.1).
 - [ ] `restapi.xml`: omat avaimet (ei esimerkkiavaimia), `bind_address="127.0.0.1"`.
 - [ ] `restapi.log`: ei `start_failed`- eikä odottamattomia `warning`-rivejä.
 - [ ] Caddy käynnistyy (myös palveluna koneen uudelleenkäynnistyksen jälkeen, jos sitä käytetään).
@@ -236,7 +259,7 @@ muille koneille ohjelman tiedonsiirrolla. Syöttö on oletuksena pois päältä.
 | Asetus | Oletus | Merkitys |
 |---|---|---|
 | `enabled` | `no` | `yes` ottaa syötön käyttöön. Muuten syöttöreitit vastaavat 403 `entry_disabled`. |
-| `source` | `replica` | `replica`: rajapintakone on pääkoneen kopio (suositus, luku 1). `primary`: rajapinta on itse pääkoneella, esimerkiksi pienessä kilpailussa, jossa on vain yksi kone. |
+| `source` | `replica` | `replica`: rajapintakone on pääkoneen kopio (suositus, luku 1). `primary`: rajapinta on itse pääkoneella, esimerkiksi pienessä kilpailussa, jossa on vain yksi kone. Silloin rajapinnan viat koskevat suoraan ajanottoa (luku 1.1). |
 | `operations` | kaikki | Sallitut toiminnot: `dns`, `start_time`, `badge`, `penalties`, `runner`. |
 | `max_stale_s` | `5` | Kuinka kauan pääkoneen vastausta odotetaan, kun lähteviä sanomia on jonossa (luku 8.2). |
 | `allow_force` | `no` | Saako jokin avain ohittaa tilatarkistuksen (`?force=true`). |
@@ -272,6 +295,14 @@ Ohjelman tiedonsiirrossa ei ole elonmerkkiä, joten hiljaisena hetkenä yhteys k
 Jos pääkone on pysähtynyt, ensimmäinen syöttö menee vielä jonoon, ja seuraavat hylätään
 `max_stale_s` sekunnin kuluttua. Jonossa ollut syöttö lähtee, kun pääkone palaa. Pääkone kysyy
 käynnistyessään, säilytetäänkö sen oma lähetysjono (`COMFILE`); vastaa kyllä.
+
+Kaikki rajapintakoneen muutokset kulkevat pääkoneelle tiedonsiirtosanomina, ja pääkone käsittelee
+saapuvat sanomat yksi kerrallaan. Suuri erämerkintä (`POST /api/v1/dns`, enintään 500 kilpailijaa)
+vie siksi pääkoneella arviolta puolesta minuutista minuuttiin ja kilpailee sinä aikana maali- ja
+väliaikasanomien kanssa. Tee suuret erät ennen lähtöjä tai maaliintulojen hiljaisina hetkinä. Jos
+rajapinta on pääkoneella (`source="primary"`) ja pääkone käyttää muistijonoa (`COMFILE=EI`), älä
+käytä suuria eriä: täyttyvän jonon varoitusikkuna voi tulla lukkojen ollessa varattuina (H-021).
+Käytä levyjonoa.
 
 `GET /api/v1/ping` kertoo syöttösovellukselle yhteyden tilan (`connected`), ja
 `GET /api/v1/status/connections` (rooli `operations`) näyttää yhteydet ja syyn.
