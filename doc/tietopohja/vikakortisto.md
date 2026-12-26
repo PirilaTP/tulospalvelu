@@ -200,6 +200,7 @@
 | [H-183](#h-183) | Sakkokierrosten seurannan avaaminen antoi toistuvia virheilmoituksia | korjattu | P4 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-185](#h-185) | Kirjauksen peruutus ilman valittua riviä antoi virheilmoituksen viestin sakkoseurannassa | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-186](#h-186) | Viestin sakkokierrosten määrä nollautuu, kun viiden ammunnan osuuden sakot tallennetaan | korjattu | P5 | matala | toistettu eristetyllä kokeella tai testikehyksessä |
+| [H-187](#h-187) | Viestin ammuntasakkojen ikkuna ei toimi osuudella, jolla on viisi ammuntaa | avoin | P4 | keskitaso | yhden analyysin löydös, ei riippumattomasti tarkastettu |
 | [T-001](#t-001) | Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot | avoin | - | keskitaso | - |
 | [T-002](#t-002) | Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen | avoin | - | keskitaso | - |
 | [T-003](#t-003) | Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä | avoin | - | keskitaso | - |
@@ -317,9 +318,9 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 
 ### Lähderevisio
 
-- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `7eccfb7`, `9dfc16a`, `ab10f88`, `c273b9f`, `d14abbb`, `d4d0bf0`, `e23eebc`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `f24c512`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 2a42a891ecb2; `riskiarvio.csv` 29124e09f00b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` bd4139c83bf3; `korjauskokonaisuudet.csv` 7c983e6f9b1a.
+- Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `7eccfb7`, `9dfc16a`, `ab10f88`, `b999652`, `c273b9f`, `d14abbb`, `d4d0bf0`, `e23eebc`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `b999652`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 3cc20ccd408d; `riskiarvio.csv` 577367022a13; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 2c08384d35d2; `korjauskokonaisuudet.csv` 50fb7d1f5804.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -12817,7 +12818,7 @@ kuntosuunnistustiloja eikä tätä vikaa.
 | Liittyvät havainnot | H-112 |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:373`, `:418`, `:464`; `ViestiWin/UnitImport.cpp:911`, `:986`; `ViestiWin/UnitAjanotto.cpp:998`, `:1096`, `:1101`; C-7: `TallennaVaihto`n alustamaton `kno` (W8013) siirretty H-112:een / moved to H-112 |
 
-Rekisteririvien tiiviste nyt: `8cf187f0d1bb`.
+Rekisteririvien tiiviste nyt: `2b958178a578`.
 
 
 ---
@@ -15006,7 +15007,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitSakkoKierr.cpp:153`, `:167`, `:251`, `:256`; `ViestiWin/UnitMain.cpp:1932` |
 
-Rekisteririvien tiiviste nyt: `43fba7d4164e`.
+Rekisteririvien tiiviste nyt: `be27d460ecea`.
 
 
 ---
@@ -15195,7 +15196,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbTp/UnitMaalikello.cpp:252`, `:271-290`, `:327-353`, `:485-506`; `include/wincom.h:44` |
 
-Rekisteririvien tiiviste nyt: `dade2e8ed667`.
+Rekisteririvien tiiviste nyt: `be4a4a0b7598`.
 
 
 ---
@@ -15373,7 +15374,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTaulu.cpp:316`, `:495`, `:766`; `ViestiWin/UnitGAZ.cpp:515` |
 
-Rekisteririvien tiiviste nyt: `50c1fb8b4f10`.
+Rekisteririvien tiiviste nyt: `90ac4228ef4a`.
 
 
 ---
@@ -15566,7 +15567,7 @@ Omistajan päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kunto
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitArvonta.cpp:806-828`, `:914-917`, `:957-958`, `:1019-1021`, `:1052`; C-7: toinen laukaisija jakotavassa 'P': tyhjä tai virheellinen sarjanimi välirivillä → alustamaton `msrj[rs]` → `setSarjaAll(roska)` / second trigger in split mode 'P' (`cbHk/UnitArvonta.cpp:949-984`, `:1048-1060`; `../gui-liiketoimintalogiikka.md` luku 6) |
 
-Rekisteririvien tiiviste nyt: `dea0031e4710`.
+Rekisteririvien tiiviste nyt: `efcaa2e24cd9`.
 
 
 ---
@@ -21914,7 +21915,7 @@ päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistus
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:375`, `:387`, `:442-455`, `:219-228` |
 
-Rekisteririvien tiiviste nyt: `85d421977682`.
+Rekisteririvien tiiviste nyt: `35420f38d3de`.
 
 
 ---
@@ -22090,7 +22091,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1663-1681`, `:1698-1745`, `:203-206`, `:1592-1598` |
 
-Rekisteririvien tiiviste nyt: `8baec70d9f4b`.
+Rekisteririvien tiiviste nyt: `8e6d0ac45e76`.
 
 
 ---
@@ -22271,7 +22272,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1615`, `:693-703`, `:722-727`; `Hk/HkIV.cpp:1577-1622`; `Hk/HkDat.cpp:950`, `:1055-1064` |
 
-Rekisteririvien tiiviste nyt: `b0b804965ae9`.
+Rekisteririvien tiiviste nyt: `4dbac51105d6`.
 
 
 ---
@@ -22608,7 +22609,7 @@ päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistus
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:35`, `:154-181` |
 
-Rekisteririvien tiiviste nyt: `a57db6ac5b91`.
+Rekisteririvien tiiviste nyt: `434ffcceab6d`.
 
 
 ---
@@ -22778,7 +22779,7 @@ tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistustiloja (sarja
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitArvonta.cpp:81`, `:353`, `:404-460`, `:480` |
 
-Rekisteririvien tiiviste nyt: `1c960e5c908d`.
+Rekisteririvien tiiviste nyt: `f7fcfe184c9e`.
 
 
 ---
@@ -22949,7 +22950,7 @@ tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistustiloja (sarja
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitArvonta.cpp:575`, `:677-678`, `:708-716` |
 
-Rekisteririvien tiiviste nyt: `6e65427a9003`.
+Rekisteririvien tiiviste nyt: `f1bd87a8fe29`.
 
 
 ---
@@ -23352,7 +23353,7 @@ kuntosuunnistustiloja (sarja c).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitAjanotto.cpp:633`, `:947`, `:291-332`; `ViestiWin/UnitEmit.cpp:949-950`, `:1002-1006`; `ViestiWin/UnitJoukkuetiedot.cpp:1459-1462` |
 
-Rekisteririvien tiiviste nyt: `5d1d14b1af22`.
+Rekisteririvien tiiviste nyt: `ad6da93f7192`.
 
 
 ---
@@ -23578,7 +23579,7 @@ GUI-testejä. Kohta 3 liittyy kuntosuunnistustiloihin; sarja c odottaa päätös
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:1350-1352`, `:1588`, `:1597`; `cbHk/UnitKilpailijatiedot.cpp:1089-1101`, `:1358`, `:1895-1898`; `ViestiWin/UnitJoukkuetiedot.cpp:843-856`; `cbHk/UnitAjanotto.cpp:239-272`, `:719-725` |
 
-Rekisteririvien tiiviste nyt: `73ad5342a53e`.
+Rekisteririvien tiiviste nyt: `c260ce34a315`.
 
 
 ---
@@ -32309,7 +32310,7 @@ GUI-testejä.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio ab10f88, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitEmit.cpp:113`; `cbHk/UnitEmit.cpp:186-193`; `cbHk/UnitEmit.cpp:3196-3197`; `ViestiWin/UnitEmit.cpp:113`; `Hk/HkInit.cpp:820` |
 
-Rekisteririvien tiiviste nyt: `95c58c67b797`.
+Rekisteririvien tiiviste nyt: `dd661e8b2420`.
 
 
 ---
@@ -32780,7 +32781,7 @@ Commit `f049ff9` (issue #121). Jo tietokantaan päässeet rivit poistetaan käsi
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:1590`; `Hk/HkTls.cpp:1194-1201`; `Hk/HkSrj.cpp:50-51`; `Hk/HkDat.cpp:1396-1403` |
 
-Rekisteririvien tiiviste nyt: `02a27259ba9c`.
+Rekisteririvien tiiviste nyt: `2fd207d7fc2c`.
 
 
 ---
@@ -32911,7 +32912,7 @@ Korjattu: uusi `tkantaIkkParamClass` ja osio `Ikkuna Laji="Henkilotietokanta"` i
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:740-757`, `:1139-1143`; `cbHk/WinParamXml.cpp:1431-1560` |
 
-Rekisteririvien tiiviste nyt: `248f9ad64afd`.
+Rekisteririvien tiiviste nyt: `348cfac54dca`.
 
 
 ---
@@ -33039,7 +33040,7 @@ lomakkeelle. Commit `f899080`.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio 0e8ad15, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitTKanta.cpp:1702`, `:1736`, `:665-671` |
 
-Rekisteririvien tiiviste nyt: `0a863974c167`.
+Rekisteririvien tiiviste nyt: `9983a2ffb737`.
 
 
 ---
@@ -33203,7 +33204,7 @@ joten rajapinta ja kaavake käsittelevät saman muutoksen nyt eri tavalla.
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio d4d0bf0, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitKilpailijatiedot.cpp:862-873`; `cbHk/UnitKilpailijatiedot.cpp:902-909`; `Hk/HkTls.cpp:1173-1189` |
 
-Rekisteririvien tiiviste nyt: `5a4a54d29655`.
+Rekisteririvien tiiviste nyt: `eaf5bea4f3c8`.
 
 
 ---
@@ -33512,7 +33513,7 @@ jokainen kirjoitus tyhjennetään levylle. Haara `feature/rest-api-phase5`, PR #
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio d14abbb, polut `TPsource/V52/`-hakemistosta) | `cbHk/UnitSakkoKierr.cpp:105`, `:160`, `:163`, `:220`, `:227`, `:255-262`; vertailu / compare `ViestiWin/UnitSakkoKierr.cpp:116`, `:256`; `Hk/BuildNo.h:74` |
 
-Rekisteririvien tiiviste nyt: `a69a4e671072`.
+Rekisteririvien tiiviste nyt: `038f2236efae`.
 
 
 ---
@@ -33644,7 +33645,7 @@ jälkeen. Commit `9db0662` (haara `feature/rest-api-phase5`, PR #126).
 | Liittyvät havainnot | H-183 |
 | Lähdeviitteet (revisio 7eccfb7, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitSakkoKierr.cpp:246-248`; vertailu / compare `cbHk/UnitSakkoKierr.cpp` (H-183) |
 
-Rekisteririvien tiiviste nyt: `7fcff0c05bf9`.
+Rekisteririvien tiiviste nyt: `1efa0c0098c0`.
 
 
 ---
@@ -33793,7 +33794,7 @@ alle `LSAKOT`:n, ja konsoli muokkaa ja näyttää päätetyn kopion. Sama kentt�
 | Todennus (rekisteri) | ei tarkastettu / not reviewed |
 | Prioriteetti | P5 |
 | Riskiarvio | vakavuus matala; saavutettavuus asetus; todennus koe_tai_testikehys; tulokset epasuora; ajanotto ei; palautettavuus kasin; tietoturva ei |
-| Riskiarvion peruste | Only relay legs with five shootings: the penalty-lap counter of the leg was reset when penalties were saved in the shooting window, the team grid or the console, and while it was nonzero, string handling of the penalty string read it and the following sakko field. Results could be wrong only indirectly: the printed sum of misses could count bytes of sakko, and the bulk copy in the additional data form overwrote the target leg's sakko. Shown in the core test harness (TpCoreJuk): the three new tests fail on the unfixed code and pass with the fix. P5: needs five shootings on a leg (the most a leg can have) and laps recorded in the penalty loop window or through the REST API (penalty_laps). Same storage as H-082 (counter in ampsakot[LSAKOT]). Fixed by keeping the counter apart from the string: setAmpsakot writes at most LSAKOT shootings and keeps the counter, Ampsakot returns the shootings only, and every string use is bounded by LSAKOT (ampsakotLen). Not run in the GUI with five shootings: the shooting window has only four edit fields (EditS[4]). |
+| Riskiarvion peruste | Only relay legs with five shootings: the penalty-lap counter of the leg was reset when penalties were saved in the shooting window, the team grid or the console, and while it was nonzero, string handling of the penalty string read it and the following sakko field. Results could be wrong only indirectly: the printed sum of misses could count bytes of sakko, and the bulk copy in the additional data form overwrote the target leg's sakko. Shown in the core test harness (TpCoreJuk): the three new tests fail on the unfixed code and pass with the fix. P5: needs five shootings on a leg (the most a leg can have) and laps recorded in the penalty loop window or through the REST API (penalty_laps). Same storage as H-082 (counter in ampsakot[LSAKOT]). Fixed by keeping the counter apart from the string: setAmpsakot writes at most LSAKOT shootings and keeps the counter, Ampsakot returns the shootings only, and every string use is bounded by LSAKOT (ampsakotLen). Not run in the GUI with five shootings: the shooting window has only four edit fields (H-187). |
 | Lähde (raportti) | sakkokierrosten REST-toteutuksen tarkistus (luku 13.17) / review while implementing REST penalty laps |
 | Näytön laji | staattinen, lähdekoodi / static, source |
 | Juurisyy | yksittäinen vika, ei yhteistä juurisyytä |
@@ -33805,7 +33806,155 @@ alle `LSAKOT`:n, ja konsoli muokkaa ja näyttää päätetyn kopion. Sama kentt�
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio e23eebc, polut `TPsource/V52/`-hakemistosta) | `Juk/VDef.h:199`, `:703`; `Juk/vkilp.cpp:1555-1562`, `:1600-1603`; `ViestiWin/UnitASakot.cpp:231-236`; `ViestiWin/UnitJoukkueet.cpp:735-737`, `:532`; `ViestiWin/UnitSakkoKierr.cpp:116`, `:167`, `:258`; `Juk/VTulostus.cpp:524-526`, `:2957`, `:3577`; `ViestiWin/UnitLisatiedot.cpp:1014`; `Juk/VRest.cpp:190`; `ViestiWin/UnitExport.cpp:215`; `ViestiWin/UnitMySQL.cpp:358`, `:499`; `tputilv2/ansi2oem.cpp:92-103`, `tputilv2/oem2ansi.cpp:88-98` |
 
-Rekisteririvien tiiviste nyt: `c4295d6be874`.
+Rekisteririvien tiiviste nyt: `d7b289afbc4f`.
+
+
+---
+
+<a id="h-187"></a>
+
+## H-187 – Viestin ammuntasakkojen ikkuna ei toimi osuudella, jolla on viisi ammuntaa
+
+> **H-187** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
+> Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
+> Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
+> Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+### 1. Lyhyesti
+
+ViestiWinin ammuntasakkojen ikkunassa on neljä syöttökenttää ammunnoille, mutta ikkuna käsittelee niin
+monta ammuntaa kuin sarjan osuudelle on määritelty. Kun osuudella on viisi ammuntaa, ikkuna käyttää
+joukkueen näytössä, osuuskentän Enterissä ja tallennuksessa viidettä kenttää, jota ei ole. Koodista
+seuraa, että viidettä ammuntaa ei voi kirjata tässä ikkunassa (vahvistettu koodista). Koodista päätelty
+seuraus on virheilmoitus (Access violation) heti joukkueen avauksessa; tätä ei ole ajettu.
+
+### 2. Mitä ohjelma yrittää tehdä
+
+Ammuntasakkojen ikkunassa kirjataan ampumapaikalla viestijoukkueen osuudelle ohilaukaukset ammunnoittain:
+kilpailunumero, osuus ja yksi kenttä kutakin ammuntaa kohden. Tallennus kirjoittaa sakot joukkueen
+tietueeseen ja lähettää sen muille koneille.
+
+### 3. Mikä menee vikaan
+
+Ikkunassa on kiinteästi neljä ammuntakenttää. Sarjan asetus määrää osuuden ammuntojen määrän, ja ikkuna
+käy kentät läpi tämän määrän mukaan. Viidellä ammunnalla ohjelma hakee viidennen kentän paikasta, jossa
+ei ole kenttää vaan joukkueen tietojen alku, ja yrittää käyttää sitä kenttänä. Tämä on ohjelmointivirhe
+(taulukon ulkopuolinen alkio, ks. `../../sanasto.md`).
+
+### 4. Missä tilanteessa vika voi ilmetä
+
+- Vain ViestiWin, ammuntasakkojen ikkuna.
+- Sarja, jonka osuudella on viisi ammuntaa. Sarjatiedosto sallii enintään viisi (`LSAKOT`); sarjan
+  muokkauslomakkeet ja XML-tuonti eivät rajaa määrää ylhäältä, joten myös suurempi arvo on mahdollinen.
+- Laukeaa, kun ikkunassa avataan joukkue ja näytettäväksi osuudeksi tulee viiden ammunnan osuus, kun
+  osuuskentässä painetaan Enter tai kun sakot tallennetaan.
+
+### 5. Mitä käyttäjä voi huomata
+
+Viidettä syöttökenttää ei ole näkyvissä. Koodista päätellen ruudulle tulee virheilmoitus heti, kun joukkue
+avataan (päätelty, ei ajettu). Jos virhettä ei tule, tallennettava viides merkki on satunnainen.
+
+### 6. Vaikutukset kilpailuun
+
+| Kysymys | Arvio | Peruste |
+|---|---|---|
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Ikkuna ei tallenna mitään, jos virhe tulee ennen tallennusta; tuloslaskenta ei käytä ikkunan kenttiä. Jos osoite sattuisi olemaan varattua muistia, vaikutusta ei ole jäljitetty. |
+| Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Mahdollinen | Maali- ja väliaikojen kirjaus ei käytä ikkunaa, mutta virheilmoitus estää koneen muiden ikkunoiden käytön, kunnes se suljetaan. Päätelty, ei ajettu. |
+| Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei vaikutusta (perusteltu) | Vika ei kosketa korttien lukua. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Ei tiedossa | Tallennus lukee viidennen ammunnan taulukon ulkopuolisesta osoittimesta; jos se ei kaadu, tallennettava merkki on satunnainen. Ei ajettu. |
+| Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Mahdollinen | Osoittimen arvo muodostuu joukkueen tietueen alusta (kilpstatus, kilpno), joten se on yleensä varaamaton osoite ja antaa Access violation -virheen. Päätelty, ei ajettu. |
+| Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei vaikutusta (perusteltu) | Näyttö ja Enter-käsittely eivät pidä lukkoa; tallennuksen lukko otetaan vasta kenttien luvun jälkeen. |
+| Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Ei tiedossa | Tavallisesti tulee virheilmoitus; jos osoite on varattua muistia, virhe voi jäädä huomaamatta. Ei ajettu. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Ei tiedossa | Tallennettu tietue lähetetään muille koneille; vaikutus riippuu siitä, mitä tallennus ehtii lukea. Ei ajettu. |
+| Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Vika ei koske lukijoita, kelloja, näyttötauluja tai tulostimia. |
+| Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei vaikutusta (perusteltu) | Tulosteet ja vienti eivät käytä ikkunan kenttiä. |
+| Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei vaikutusta (perusteltu) | Ikkunaa käyttää paikallinen operaattori; arvoa ei voi syöttää verkosta tähän ikkunaan. |
+| Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | Mahdollinen | Tarvitaan sarja, jonka osuudella on viisi ammuntaa, ja ammuntasakkojen kirjaus tällä ikkunalla. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Ei vaikutusta (perusteltu) | Laukeaa tavallisessa käytössä aina kun ehto (viisi ammuntaa) täyttyy. |
+| Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Mahdollinen | Odotettavissa virheilmoitus heti joukkueen avauksessa; viidettä syöttökenttää ei ole näkyvissä. Ei ajettu. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: kirjaa viiden ammunnan osuuksien sakot joukkueen tietojen taulukossa tai REST-rajapinnan kautta. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Virheilmoituksen sulkeminen; ikkunan sulkeminen ja sakkojen kirjaus muuta reittiä. Ei ajettu. |
+
+Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+### 7. Mitä kilpailun aikana voi tapahtua
+
+Mahdollinen: ampumapaikan kirjaaja ei voi kirjata viiden ammunnan osuuden sakkoja ammuntasakkojen
+ikkunassa, vaan saa virheilmoituksen, ja sakot on kirjattava muuta reittiä. Ei ajettu.
+
+### 8. Palautuminen ja uudelleenkäynnistys
+
+- **Virhetilan poistaminen:** virheilmoituksen sulkeminen (päätelty, ei ajettu).
+- **Normaalin toiminnan palauttaminen:** muiden osuuksien kirjaus ikkunassa; viiden ammunnan osuuden
+  sakot kirjataan joukkueen tietojen taulukossa tai REST-rajapinnan kautta.
+- **Tietojen palauttaminen:** jos tallennus onnistuu satunnaisella viidennellä merkillä, sakot korjataan
+  joukkueen tietojen taulukossa.
+- **Uusiutuminen:** laukeaa joka kerta, kun ehto täyttyy.
+- **Muut työasemat:** tallennettu tietue lähetetään muille koneille.
+
+### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
+
+- [Perusteltu, testaamaton suositus] Kirjaa viiden ammunnan osuuksien ammuntasakot joukkueen tietojen
+  taulukossa tai REST-rajapinnan kautta, älä ammuntasakkojen ikkunassa. Peruste: taulukko ja rajapinta
+  käsittelevät ammunnat `paikat`-määrän mukaan eivätkä käytä ikkunan kenttiä (luettu koodista). H-186:n
+  korjaus (`031bee5`, ei vielä julkaistu) koskee taulukon tallennusta viidellä ammunnalla.
+
+### 10. Tekninen juurisyy
+
+`TFormASakot` (`ViestiWin/UnitASakot.cpp`) täyttää osoitintaulukon `TEdit *EditS[4]` lomakkeen neljällä
+kentällä. `NaytaKilp`, `EditOsuusKeyPress` ja `Button1Click` käyvät silmukassa läpi
+`Sarjat[sarja].paikat[osuus]` kenttää ilman rajaa neljään; vain piilotussilmukka käyttää kiinteää
+neljää. Luokassa `EditS`-taulukon jälkeen on jäsen `Kilp` (`kilptietue`), joten `EditS[4]` on
+päätelmän mukaan sen alku (`kilpstatus`, `kilpno`). Juurisyy JS-3 (kapasiteetti ei seuraa ajonaikaista
+kokoa); pahentava JS-1 (sarjan muokkauslomakkeet ja XML-tuonti eivät rajaa `paikat`-arvoa).
+
+### 11. Mitä on todennettu
+
+(a) Ohjelmointivirhe: luettu koodista (revisio `b999652`): lomakkeella on neljä kenttää (`.dfm`), taulukko
+on neljän alkion, ja kolme kohtaa käy läpi `paikat`-määrän; sarjatiedoston luku sallii arvon 5. Ei
+riippumattomasti tarkastettu.
+(b) Käytännön seuraus: ei ajettu. Osoittimen arvo ja virheilmoitus ovat päätelmiä.
+
+### 12. Mitä ei vielä tiedetä
+
+Ajamatta: mitä ikkuna käytännössä tekee viiden ammunnan osuudella (virheilmoitus vai muu toiminta).
+Jäljittämättä: miten yli viiden `paikat`-arvo vaikuttaa muualla ohjelmassa. HkKisaWinin ammuntasakkojen
+ikkuna (`cbHk/UnitASakot.cpp`) on eri toteutus, eikä sitä ole tarkastettu tämän vian osalta. Ei tiedetä,
+kuinka usein viestissä käytetään viittä ammuntaa.
+
+### 13. Miten vika on tarkoitus korjata
+
+Korjauskokonaisuus KK-C13-15 (GUI: syöterajat ja pienet logiikkaviat). `korjaussuunnitelma.md` jakaa
+kokonaisuuden sarjoihin; tämä vika kuuluu luonteeltaan sarjaan (b) kenttien rajat, vaikka se on
+kirjattu suunnitelman jälkeen eikä ole sen jäsenluettelossa. Käsin tehtävät GUI-testit. Korjausta ei
+ole suunniteltu tarkemmin.
+
+### 14. Tekniset tiedot ja lähteet
+
+| Kenttä | Arvo |
+|---|---|
+| Tunnus | H-187 |
+| Rekisterin kuvaus | Viestin ammuntasakkojen ikkunassa (`TFormASakot`) on neljä ammuntojen syöttökenttää (`EditS1`-`EditS4`, osoitintaulukko `TEdit *EditS[4]`), mutta silmukat käyvät läpi sarjan osuuden ammuntojen määrän `paikat`. Sarjatiedoston luku sallii arvot 0-`LSAKOT` (5), ja sarjan muokkauslomakkeet sekä XML-tuonti eivät rajaa arvoa ylhäältä. Kun osuudella on viisi (tai useampi) ammuntaa, joukkueen näyttö (`NaytaKilp`), Enter osuuskentässä (`EditOsuusKeyPress`) ja tallennus (`Button1Click`) käyttävät taulukon ulkopuolista alkiota `EditS[4]`; sen tilalla on seuraavan jäsenen `Kilp` alku (`kilpstatus`, `kilpno`), jota kutsutaan `TEdit`-oliona. Viides syöttökenttä puuttuu kokonaan, joten viidettä ammuntaa ei voi kirjata tässä ikkunassa / relay shooting window has four edit fields but loops over `paikat` (up to `LSAKOT` = 5, unbounded from the series editors); with five shootings it uses `EditS[4]` past the array |
+| Erä | ? |
+| Tila | avoin |
+| Vakavuus (rekisteri) | keskitaso / medium |
+| Varmuus (rekisteri) | [todennettu] koodi: neljä kenttää ja silmukoiden raja `paikat`; [päätelty] seuraus (osoittimen arvo ja virheilmoitus); ei ajettu / code verified, effect inferred, not run |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Prioriteetti | P4 |
+| Riskiarvio | vakavuus keskitaso; saavutettavuus asetus; todennus ei; tulokset ei; ajanotto hairitsee; palautettavuus kasin; tietoturva ei |
+| Riskiarvion peruste | The relay shooting window cannot be used for a leg with five shootings: showing the team, Enter in the leg field and saving use EditS[4] past the four-element array, and the fifth shooting has no edit field. Read from code, not run. P4: needs a series whose leg has five shootings (allowed by the series file, LSAKOT = 5) or more (the series editors and XML import set paikat without an upper bound). Inferred, not traced: EditS[4] is the start of the next member Kilp (kilpstatus, kilpno), so the pointer value is formed from the team number; usually an unmapped address and an access violation dialog, while a mapped address would run TEdit code on unrelated memory. Penalties can still be set in the team grid (UnitJoukkueet) or through the REST API. Found while fixing H-186; the HkKisaWin shooting window (cbHk/UnitASakot) is a separate implementation and was not reviewed for this. |
+| Lähde (raportti) | H-186:n korjauksen tarkistus (luku 13.18) / review while fixing H-186 |
+| Näytön laji | staattinen, lähdekoodi + `.dfm` / static, source + .dfm |
+| Juurisyy | JS-3 Kapasiteetti ei seuraa ajonaikaista kokoa; pahentavat: JS-1 Ulkoista syötettä ei validoida rajalla |
+| Ohjelmat | ViestiWin (peruste: tarkistettu) |
+| Korjauskokonaisuus | KK-C13-15 GUI: syöterajat ja pienet logiikkaviat; vaihe 3, aalto 4; haara `korjaus/kk-c13-15-gui-syoterajat` |
+| Omistajan päätökset, joissa havainto mainitaan | - |
+| Kokonaisuuden KK-C13-15 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
+| Kysymykset | - |
+| Liittyvät havainnot | H-186 |
+| Lähdeviitteet (revisio b999652, polut `TPsource/V52/`-hakemistosta) | `ViestiWin/UnitASakot.h:74`; `ViestiWin/UnitASakot.cpp:44-47`, `:110-115`, `:154-162`, `:232-233`; `ViestiWin/UnitASakot.dfm:71-122`; `Juk/vSarjat.cpp:412-414`; `ViestiWin/UnitSarja.cpp:228`; `ViestiWin/UnitSarjatiedot.cpp:448`, `:1082`; `Juk/VXml.cpp:644` |
+
+Rekisteririvien tiiviste nyt: `5db4fe2a07b8`.
 
 
 ---

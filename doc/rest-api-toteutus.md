@@ -4827,7 +4827,8 @@ testi antoi FAIL. Vika itse on ennallaan; manifesti odottaa nyt riviä 681.
 
 **Ei todennettu:** viiden ammunnan osuutta ei ajettu käyttöliittymässä eikä konsolissa.
 
-**Uusi havainto, ei rekisterissä.** Ammuntasakkojen ikkunassa (`ViestiWin/UnitASakot`) on neljä
+**Uusi havainto H-187 (avoin, P4).** Ammuntasakkojen ikkunassa (`ViestiWin/UnitASakot`) on neljä
 syöttökenttää (`EditS[4]`), mutta silmukat käyvät läpi `paikat`-määrän (enintään `LSAKOT` = 5).
 Viidellä ammunnalla ikkuna käsittelee taulukon ulkopuolista osoitinta `EditS[4]`. Luettu koodista, ei
-ajettu.
+ajettu. Kirjattu rekisteriin (`havainnot.md`, `riskiarvio.csv`, `vaikutukset.csv`, kortti H-187,
+KK-C13-15); ViestiWinin käyttöohjeen luku 14.1 ohjaa kirjaamaan tällaisen osuuden sakot muuta reittiä.
