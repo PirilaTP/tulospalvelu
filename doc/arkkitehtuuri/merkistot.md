@@ -118,12 +118,19 @@ from the repository root:
 
 ```
 git fetch origin
-git show origin/main:doc/arkkitehtuuri/tyokalut/merkistot.py > .git/merkistot.py
-git config merge.merkistot.driver "python -I .git/merkistot.py yhdista %O %A %B %P"
-echo "TPsource/V52/** merge=merkistot" >> .git/info/attributes
+G="$(git rev-parse --git-common-dir)"
+mkdir -p "$G/info"
+git show origin/main:doc/arkkitehtuuri/tyokalut/merkistot.py > "$G/merkistot.py"
+git config merge.merkistot.driver "python -I '$G/merkistot.py' yhdista %O %A %B %P"
+echo "TPsource/V52/** merge=merkistot" >> "$G/info/attributes"
 git check-attr merge TPsource/V52/Hk/HkAjat.cpp
 git merge origin/main
 ```
+
+`git rev-parse --git-common-dir` antaa repon git-hakemiston myös erillisessä työpuussa
+(`git worktree`), jossa `.git` on tiedosto eikä hakemisto. / `git rev-parse --git-common-dir`
+gives the repository's git directory also in a linked worktree (`git worktree`), where `.git` is
+a file, not a directory.
 
 **Windowsissa aja nämä Git Bashissa, älä PowerShellissä.** Windows PowerShell 5.1:ssä `>` ja `>>`
 kirjoittavat UTF-16:ta: Python ei silloin pysty ajamaan tiedostoa `.git/merkistot.py`, ja Git
@@ -149,13 +156,26 @@ python -I doc/arkkitehtuuri/tyokalut/merkistot.py muunna --kirjoita
 python -I doc/arkkitehtuuri/tyokalut/merkistot.py tarkista
 ```
 
-Sama ajuri toimii myös `git rebase`- ja `git cherry-pick` -komennoissa. Erillisessä työpuussa
-(`git worktree`) korvaa `.git` komennon `git rev-parse --git-common-dir` tulosteella. Älä aja
+**Aja `tarkista` jokaisen yhdistämisen jälkeen, myös silloin, kun Git ei ilmoita
+ristiriidoista.** Ilman ajuria tehty yhdistäminen voi mennä läpi ilman yhtään ristiriitaa ja
+jättää silti rikkinäisiä tiedostoja: PR #120:n koeyhdistämisessä (PR #127:n katselmointi) neljään
+`.cpp`-tiedostoon jäi virheellistä UTF-8:aa ja kaksi uutta otsikkoa jäi ilman BOMia. Ajurin
+kanssa jäljelle jäivät vain haaran omat uudet tiedostot, jotka `muunna` korjaa. Haaran vanhat
+CI-tulokset eivät kerro tästä mitään: merkistötarkistus epäonnistuu vasta, kun yhdistetty
+tulos tarkistetaan.
+
+**Run `tarkista` after every merge, also when Git reports no conflicts.** A merge without the
+driver can go through without a single conflict and still leave broken files: in a trial merge
+of PR #120 (review of PR #127) four `.cpp` files were left with invalid UTF-8 and two new
+headers without a BOM. With the driver only the branch's own new files remained, which `muunna`
+fixes. The branch's old CI results say nothing about this: the encoding check fails only when
+the merged result is checked.
+
+Sama ajuri toimii myös `git rebase`- ja `git cherry-pick` -komennoissa. Älä aja
 `muunna`-komentoa haarassa ennen yhdistämistä: silloin molemmat puolet ovat muuttaneet samoja
 rivejä ja ristiriitoja tulee enemmän.
 
-The same driver also works with `git rebase` and `git cherry-pick`. In a linked worktree
-(`git worktree`) replace `.git` with the output of `git rev-parse --git-common-dir`. Do not run
+The same driver also works with `git rebase` and `git cherry-pick`. Do not run
 `muunna` on the branch before merging: both sides would then have changed the same lines and
 there would be more conflicts.
 
