@@ -81,12 +81,15 @@ cp1252 file did.
 `merkistot.py tarkista` hylkää tiedoston, jos siinä ei ole BOMia, se ei ole kelvollista
 UTF-8:aa, siinä on U+FFFD-merkki (väärän muunnoksen tuhoama teksti), kahteen kertaan koodattua
 tekstiä (`Ã¤`), C1-ohjausmerkki U+0080–U+009F (kirjoita escape-jaksona) tai kapeassa
-merkkijonossa merkki, jota cp1252:ssa ei ole. Työkalun testit: `tyokalut/test_merkistot.py`.
+merkkijonossa merkki, jota cp1252:ssa ei ole. Kolmen cp1252-poikkeuksen (taulukko alla) pitää
+pysyä cp1252:na: tarkistus hylkää niistä BOMin ja UTF-8:ksi tallennetun tiedoston. Työkalun
+testit: `tyokalut/test_merkistot.py`.
 
 `merkistot.py tarkista` rejects a file that has no BOM, is not valid UTF-8, contains U+FFFD
 (text destroyed by a wrong conversion), double-encoded text (`Ã¤`), a C1 control character
 U+0080–U+009F (write it as an escape sequence) or, in a narrow literal, a character that
-cp1252 does not have. Tests of the tool: `tyokalut/test_merkistot.py`.
+cp1252 does not have. The three cp1252 exceptions (table below) must stay cp1252: for them the
+check rejects a BOM and a file saved as UTF-8. Tests of the tool: `tyokalut/test_merkistot.py`.
 
 ### Poikkeukset / Exceptions
 
@@ -118,8 +121,21 @@ git fetch origin
 git show origin/main:doc/arkkitehtuuri/tyokalut/merkistot.py > .git/merkistot.py
 git config merge.merkistot.driver "python -I .git/merkistot.py yhdista %O %A %B %P"
 echo "TPsource/V52/** merge=merkistot" >> .git/info/attributes
+git check-attr merge TPsource/V52/Hk/HkAjat.cpp
 git merge origin/main
 ```
+
+**Windowsissa aja nämä Git Bashissa, älä PowerShellissä.** Windows PowerShell 5.1:ssä `>` ja `>>`
+kirjoittavat UTF-16:ta: Python ei silloin pysty ajamaan tiedostoa `.git/merkistot.py`, ja Git
+ohittaa tiedoston `.git/info/attributes` rivin ilmoittamatta, jolloin yhdistäminen ajetaan ilman
+ajuria. Komennon `git check-attr` pitää tulostaa `merge: merkistot`; jos se tulostaa
+`merge: unspecified`, ajuri ei ole käytössä, eikä yhdistämistä pidä jatkaa.
+
+**On Windows run these in Git Bash, not in PowerShell.** In Windows PowerShell 5.1 `>` and `>>`
+write UTF-16: Python then cannot run `.git/merkistot.py`, and Git silently ignores the line in
+`.git/info/attributes`, so the merge runs without the driver. `git check-attr` must print
+`merge: merkistot`; if it prints `merge: unspecified`, the driver is not in use and the merge
+must not be continued.
 
 Ratkaise jäljelle jääneet ristiriidat tavalliseen tapaan. Muunna sitten tiedostot, jotka haara
 on itse lisännyt, ja tarkista tulos ennen yhdistämiscommitia:
@@ -303,11 +319,33 @@ Muunnoksen yhteydessä todennettiin tavutasolla, että kommenttien ulkopuolinen 
 takaisin alkuperäisiksi cp1252-tavuiksi. Objektivertailu (seuraava luku) kuuluu tehdä
 molemmilla kääntäjillä.
 
+Objektivertailu tehtiin PR #127:n katselmoinnissa (Arto Puro-Aho, lähtötilanne `88cc26a2`,
+muunnettu `82926011`, sama hakemisto). MSVC v145: 251 objektista 5 eroaa (`TpLaitteet` 3,
+`vajat`, `HkAjat`). C++Builder 12 `bcc32`: 405 objektista 6 eroaa (`TpLaitteet` 2, `vajat`,
+`HkAjat`, `TpComY`, `xml_put`). Kun lähtötilanteen kolme tiedostoa tallennettiin cp1252:na,
+`TpLaitteet` oli sama kuin muunnetussa, ja `vajat` ja `HkAjat` erosivat vain palautetuissa
+H-004:n merkeissä. `bcc32`:n `TpComY` ja `xml_put` eroavat paikallisten muuttujien
+pinosijainneissa (ja `xml_put` vastaavissa virheenjäljitystiedoissa); käskyt ovat samat. Eron
+aiheuttaa muunnos, mutta täsmällistä syytä ei löydetty. Väite "sama koodi" ei siis päde
+`bcc32`:lle tavulleen. C++Builder 13:lla vertailua ei tehty; CI:n `gui`-työn tuotteista sen voi
+tehdä.
+
 The conversion should affect compiled code only in the 36 literals of H-005 (29 in
 `Tp/TpLaitteet.cpp`, 4 in `Juk/vajat.cpp`, 3 in `Hk/HkAjat.cpp`), which now compile correctly.
 At conversion time it was verified at byte level that everything outside comments encodes back
 to the original cp1252 bytes. The object comparison (next section) is to be done with both
 compilers.
+
+The object comparison was done in the review of PR #127 (Arto Puro-Aho, base `88cc26a2`,
+converted `82926011`, same folder). MSVC v145: 5 of 251 objects differ (`TpLaitteet` 3, `vajat`,
+`HkAjat`). C++Builder 12 `bcc32`: 6 of 405 differ (`TpLaitteet` 2, `vajat`, `HkAjat`, `TpComY`,
+`xml_put`). With the three files of the base re-saved as cp1252, `TpLaitteet` matched the
+converted build, and `vajat` and `HkAjat` differed only in the restored H-004 characters. With
+`bcc32`, `TpComY` and `xml_put` differ in the stack offsets of local variables (and `xml_put` in
+the matching debug information); the instructions are the same. The conversion causes the
+difference, but the exact trigger was not found. So "the same code" does not hold byte for byte
+for `bcc32`. The comparison was not done with C++Builder 13; it can be done from the outputs of
+the CI `gui` job.
 
 Avoimeksi jäi / left open:
 
@@ -315,8 +353,16 @@ Avoimeksi jäi / left open:
   `HkConsole/HkCons2.cpp:216` `M†l`, `Juk/VIv.cpp:2724` `M\x8FL`; tarkoitus `Mål`, `MÅL`).
   Käytös on ennallaan; korjaus on erillinen muutos. / Swedish wide literals contain DOS bytes
   that display wrong; behaviour unchanged, the fix is a separate change.
-- Kapea suoritusmerkistö riippuu edelleen käännöskoneen ANSI-koodisivusta (T-027). / The narrow
-  execution character set still depends on the build machine's ANSI code page (T-027).
+- Kapea suoritusmerkistö riippuu edelleen käännöskoneen ANSI-koodisivusta (T-027). BOMillisesta
+  tiedostosta kääntäjä muuntaa kapeat merkkijonot tälle koodisivulle, joten julkaisut pitää
+  kääntää koneella, jonka ANSI-koodisivu on 1252 (CI:n koneet ovat); esimerkiksi koodisivulla
+  1250 merkillä `å` ei ole vastinetta. MSVC:lle suoritusmerkistön voisi kiinnittää valitsimella
+  `/execution-charset:windows-1252`; tätä ei ole tehty eikä kokeiltu. / The narrow execution
+  character set still depends on the build machine's ANSI code page (T-027). From a file with a
+  BOM the compiler converts narrow literals to that code page, so releases must be built on a
+  machine whose ANSI code page is 1252 (the CI machines are); on code page 1250, for example,
+  `å` has no equivalent. For MSVC the execution character set could be fixed with
+  `/execution-charset:windows-1252`; this has not been done or tried.
 - Rivinvaihtojen yhtenäistäminen. / Unifying line endings.
 
 ## Todennus: muuttiko muutos koodia? / Verification: did a change alter code?
