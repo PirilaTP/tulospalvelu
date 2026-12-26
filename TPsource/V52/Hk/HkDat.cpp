@@ -281,7 +281,7 @@ void kilppvtp::pack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"badge"))
 			memcpy(buf + fld->bufpos, (char *) badge, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"laina"))
-			memcpy(buf + fld->bufpos, (char *) laina, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, laina, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"selitys"))
 			wtext_pack(buf + fld->bufpos, selitys, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"pvpisteet"))
@@ -289,7 +289,7 @@ void kilppvtp::pack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"tlahto_arv"))
 			memcpy(buf + fld->bufpos, (char *) &tlahto, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"keskhyl"))
-			memcpy(buf + fld->bufpos, (char *) &keskhyl, fld->size*fld->count);
+			wtext_pack(buf + fld->bufpos, &keskhyl, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"ampsakot"))
 			wtext_pack(buf + fld->bufpos, asakot, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"tasoitus"))
@@ -340,7 +340,7 @@ void kilppvtp::unpack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"badge"))
 			memcpy((char *) badge, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"laina"))
-			memcpy((char *) laina, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(laina, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"selitys"))
 			wtext_unpack(selitys, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"pvpisteet"))
@@ -348,7 +348,7 @@ void kilppvtp::unpack0(char *buf)
 		if (fld->size && !wcscmp(fld->name, L"tlahto_arv"))
 			memcpy((char *) &tlahto, buf + fld->bufpos, fld->size*fld->count);
 		if (fld->size && !wcscmp(fld->name, L"keskhyl"))
-			memcpy((char *) &keskhyl, buf + fld->bufpos, fld->size*fld->count);
+			wtext_unpack(&keskhyl, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"ampsakot"))
 			wtext_unpack(asakot, buf + fld->bufpos, fld->count);
 		if (fld->size && !wcscmp(fld->name, L"tasoitus"))
