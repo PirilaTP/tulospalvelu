@@ -114,7 +114,11 @@ char siritdepart[80] = "event.tag.depart";
 char SiritMask[31];
 #endif
 int viimrivi;
-static INT pyyntoviive = 200;
+// A variable of its own.  HkDeclare.h declares an extern pyyntoviive that HkInit.cpp
+// sets from PYYNTOVIIVE=, but MSVC still gives this static one internal linkage, so
+// the setting never reaches this file.  g++ would merge the two; the different name
+// keeps the behaviour as it is.
+static INT laite_pyyntoviive = 200;
 static int regnlystarted[NREGNLY];
 
 extern int lue_rno;
@@ -943,7 +947,7 @@ static int lue_EmitKello(int r_no, int cn, san_type *vastaus, int *nmsg, int r_m
 		*nmsg = 0;
 		vastaus->bytes[0] = 0;
 		i_flush_x(cn);
-		if (msg != pyynto || mstimer() > tviim[r_no]+pyyntoviive) {
+		if (msg != pyynto || mstimer() > tviim[r_no]+laite_pyyntoviive) {
 			wrt_st_x(cn,2,msg,&nch);
 			tviim[r_no] = mstimer();
 			}

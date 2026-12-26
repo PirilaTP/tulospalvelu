@@ -310,13 +310,13 @@ void tulostusparamtp::setActFlds(int srj)
 */
 					{
 					if (ii > k_pv) { {
-						wcsncpy(aFld[k].title, language ? L"Total" : L"Yht.", sizeof(aFld[k].title)/2-1);
+						wcsncpy(aFld[k].title, language ? L"Total" : L"Yht.", sizeof(aFld[k].title)/sizeof(wchar_t)-1);
 						aFld[k].race = k_pv;
 						aFld[k].point = kilpparam.valuku + 1;
 						}
 					}
 					else {
-						wcsncpy(aFld[k].title, fld[aFld[k].id].ots, sizeof(aFld[k].title)/2-1);
+						wcsncpy(aFld[k].title, fld[aFld[k].id].ots, sizeof(aFld[k].title)/sizeof(wchar_t)-1);
 						if (isdigit(aFld[k].title[wcslen(aFld[k].title)-1]))
 							aFld[k].title[wcslen(aFld[k].title)-1] = 0;
 						if (aFld[k].title[wcslen(aFld[k].title)-1] >= L'A')
@@ -328,7 +328,7 @@ void tulostusparamtp::setActFlds(int srj)
 			else if (kaikkiva) {
 				aFld[k].point = ii + 1;
 				if (srj >= 0)
-					wcsncpy(aFld[k].title, Sarjat[srj].va_matka[k_pv][ii], sizeof(aFld[k].title)/2-1);
+					wcsncpy(aFld[k].title, Sarjat[srj].va_matka[k_pv][ii], sizeof(aFld[k].title)/sizeof(wchar_t)-1);
 				}
 			else if (tulostettava == L'Y') {
 				int j = 0;
@@ -337,13 +337,13 @@ void tulostusparamtp::setActFlds(int srj)
 						if (j == ii) {
 							aFld[k].point = *p - 2;
 							if (*p == 1)
-								wcsncpy(aFld[k].title, language ? L"Start" : L"Lähtö", sizeof(aFld[k].title)/2-1);
+								wcsncpy(aFld[k].title, language ? L"Start" : L"Lähtö", sizeof(aFld[k].title)/sizeof(wchar_t)-1);
 							if (*p == 2)
-								wcsncpy(aFld[k].title, language ? L"Time" : L"Tulos", sizeof(aFld[k].title)/2-1);
+								wcsncpy(aFld[k].title, language ? L"Time" : L"Tulos", sizeof(aFld[k].title)/sizeof(wchar_t)-1);
 							if (*p == kilpparam.valuku + 3)
-								wcsncpy(aFld[k].title, language ? L"Tot" : L"Yht.", sizeof(aFld[k].title)/2-1);
+								wcsncpy(aFld[k].title, language ? L"Tot" : L"Yht.", sizeof(aFld[k].title)/sizeof(wchar_t)-1);
 							if (*p > 2 && srj >= 0 && *p <= Sarjat[srj].valuku[k_pv] + 2)
-								wcsncpy(aFld[k].title, Sarjat[srj].va_matka[k_pv][*p-3], sizeof(aFld[k].title)/2-1);
+								wcsncpy(aFld[k].title, Sarjat[srj].va_matka[k_pv][*p-3], sizeof(aFld[k].title)/sizeof(wchar_t)-1);
 							break;
 							}
 						j++;
@@ -352,12 +352,12 @@ void tulostusparamtp::setActFlds(int srj)
 				}
 			}
 		else if (vaihelkm == 2 && !yhttuljarj && (aFld[k].id == F_OSATLS || aFld[k].id == F_OSASJ)) {
-			wcsncpy(aFld[k].title, fld[aFld[k].id].ots, sizeof(aFld[k].title)/2-1);
+			wcsncpy(aFld[k].title, fld[aFld[k].id].ots, sizeof(aFld[k].title)/sizeof(wchar_t)-1);
 			if (isdigit(aFld[k].title[wcslen(aFld[k].title)-1]))
 				aFld[k].title[wcslen(aFld[k].title)-1] = language ? L'T' : L'Y';
 			}
 		else
-			wcsncpy(aFld[k].title, fld[aFld[k].id].ots, sizeof(aFld[k].title)/2-1);
+			wcsncpy(aFld[k].title, fld[aFld[k].id].ots, sizeof(aFld[k].title)/sizeof(wchar_t)-1);
 		if (yhttuljarj && (aFld[k].id == F_TLS || aFld[k].id == F_SJ)) {
 			aFld[k].race = k_pv;
 			aFld[k].point = kilpparam.valuku + 1;
@@ -366,7 +366,7 @@ void tulostusparamtp::setActFlds(int srj)
 			aFld[k].race = k_pv;
 			aFld[k].point = piste;
 			if (aFld[k].point > 0 && aFld[k].id == F_TLS) {
-				wcsncpy(aFld[k].title, Sarjat[srj].va_matka[k_pv][aFld[k].point-1], sizeof(aFld[k].title)/2-1);
+				wcsncpy(aFld[k].title, Sarjat[srj].va_matka[k_pv][aFld[k].point-1], sizeof(aFld[k].title)/sizeof(wchar_t)-1);
 				}
 			}
 		if (yhttuljarj && vaihelkm == 2 && (aFld[k].id == F_OSATLS || aFld[k].id == F_OSASJ)) {
@@ -555,8 +555,8 @@ static wchar_t *asuunnStr(wchar_t *str, int len, kilptietue *kilp, int i_pv, int
 
 	if (str == NULL) {
 		str = st;
-		if (len > sizeof(st)/2-1)
-			len = sizeof(st)/2-1;
+		if (len > sizeof(st)/sizeof(wchar_t)-1)
+			len = sizeof(st)/sizeof(wchar_t)-1;
 		}
 	str[0] = 0;
 	if (piste <= 0)
@@ -1291,7 +1291,7 @@ void putfld(tulostusparamtp *tulprm, wchar_t *str, INT pos, INT len, INT oik, IN
 		putflddsp(str, pos, len, oik, r);
 		return;
 	   }
-   str2 = (wchar_t *) calloc(wcslen(str)+1, 2);
+   str2 = (wchar_t *) calloc(wcslen(str)+1, sizeof(wchar_t));
    wcscpy(str2, str);
    str = str2;
 	pos += tulprm->tulmuot.marg;
@@ -1440,7 +1440,7 @@ void initline(tulostusparamtp *tulprm)
 	  if ((tulprm->kohde == L'H' || tulprm->kohde == L'M') && tulprm->tulmuot.tauluhtml)
 		  memset(tulprm->sline, 0, sizeof(tulprm->sline));
 	  else if (!tulprm->tulmuot.tabs)
-		  wmemset(tulprm->sline, L' ', sizeof(tulprm->sline)/2-1);
+		  wmemset(tulprm->sline, L' ', sizeof(tulprm->sline)/sizeof(wchar_t)-1);
 	  else
 		  lastpos = 0;
 	  }
@@ -1459,7 +1459,7 @@ void endline(tulostusparamtp *tulprm, INT n)
 		 p = tulprm->sline-1;
 		 }
 	  else {
-		 p = tulprm->sline + sizeof(tulprm->sline)/2 - 2*(4+n);
+		 p = tulprm->sline + sizeof(tulprm->sline)/sizeof(wchar_t) - 2*(4+n);
 		 while (p > tulprm->sline && (!*p || *p == L' ')) p--;
 		 }
 	  n++;
@@ -1517,7 +1517,7 @@ void tulostusparamtp::writeline(wchar_t *rv)
 	if (lstf == NULL || lstf->prno != -2 || lstf->u.Fl == NULL)
 	   return;
 	tul_tied = lstf->u.Fl;
-   rivi = (wchar_t *) calloc(wcslen(rv)+3, 2);
+   rivi = (wchar_t *) calloc(wcslen(rv)+3, sizeof(wchar_t));
    wcscpy(rivi, rv);
    p = rivi + wcslen(rivi) - 1;
    for (; p > rivi && *p == L' '; p--) ;
@@ -1550,7 +1550,7 @@ void init_ps(tulostusparamtp *tulprm)
 	  sendwline(L"\x04",tulprm->lstf);
 	  p = psinit+2;
 	  while (len) {
-		 n = (std::min)(len, sizeof(tulprm->sline)/2-1);
+		 n = (std::min)(len, (unsigned int)(sizeof(tulprm->sline)/sizeof(wchar_t)-1));
 		 wmemcpy(tulprm->sline, p, n);
 		 tulprm->sline[n] = 0;
 		 sendwline(tulprm->sline,tulprm->lstf);
@@ -2042,7 +2042,7 @@ static void shltulos(kilptietue *kilp, int Sarja, tulostusparamtp *tulprm)
 		  }
 	  if (Sarjat[kilp->Sarja()].tapa[k_pv][0] >= L'P')
 		  wcsncpy(laji, Sarjat[kilp->Sarja()].tapa[k_pv], 2);
-	  wcsncpy(stmatka, Sarjat[kilp->Sarja()].matka[k_pv],sizeof(stmatka)/2-1);
+	  wcsncpy(stmatka, Sarjat[kilp->Sarja()].matka[k_pv],sizeof(stmatka)/sizeof(wchar_t)-1);
 	  if (stmatka[0] > 0) {
 		  if (stmatka[wcslen(stmatka)-1] >= L'P') {
 			 laji[k_pv] = stmatka[wcslen(stmatka)-1];
@@ -2827,8 +2827,8 @@ static void outtulos_csv_5ott(kilptietue *kilp, INT sj, INT32 karkitls, tulostus
    if (tulprm->kohde == L'R' || tulprm->kohde == L'Z') {
 	  }
    else {
-	  wmemset(rivi, L' ', sizeof(rivi)/2-1);
-	  rivi[sizeof(rivi)/2-1] = 0;
+	  wmemset(rivi, L' ', sizeof(rivi)/sizeof(wchar_t)-1);
+	  rivi[sizeof(rivi)/sizeof(wchar_t)-1] = 0;
 	  if (sj) putintrightw(sj, rivi+dspflds[F_SJ].pos+dspflds[F_SJ].len-1);
       if (dspflds[F_KNO].len)
 		 putintrightw(kilp->id(), rivi+dspflds[F_KNO].pos+dspflds[F_KNO].len-1);
@@ -2877,8 +2877,8 @@ static void outtulos_5ott(int l, kilptietue *kilp, INT sj, int piste, INT32 kark
    if (tulprm->kohde == L'R' || tulprm->kohde == L'Z') {
       }
    else {
-	  wmemset(rivi, L' ', sizeof(rivi)/2-1);
-	  rivi[sizeof(rivi)/2-1] = 0;
+	  wmemset(rivi, L' ', sizeof(rivi)/sizeof(wchar_t)-1);
+	  rivi[sizeof(rivi)/sizeof(wchar_t)-1] = 0;
 	  if (sj) putintrightw(sj, rivi+dspflds[F_SJ].pos+dspflds[F_SJ].len-1);
       if (dspflds[F_KNO].len)
 		 putintrightw(kilp->id(), rivi+dspflds[F_KNO].pos+dspflds[F_KNO].len-1);
@@ -3650,8 +3650,8 @@ static void outtulos_txt(INT l, kilptietue *kilp, INT sj, INT piste, INT32 karki
 		if (tkarki == 1)
 			tkarki = 0;
 		}
-	  wmemset(rivi, L' ', sizeof(rivi)/2-1);
-	  rivi[sizeof(rivi)/2-1] = 0;
+	  wmemset(rivi, L' ', sizeof(rivi)/sizeof(wchar_t)-1);
+	  rivi[sizeof(rivi)/sizeof(wchar_t)-1] = 0;
 	  if (sj) putintrightw(sj, rivi+p_fld[0].pos+p_fld[0].len-1);
 	  if (p_fld[1].len)
 		 putintrightw(kilp->id(), rivi+p_fld[1].pos+p_fld[1].len-1);
@@ -3781,8 +3781,8 @@ static void outtulos(INT l, kilptietue *kilp, INT sj, INT piste, INT32 karkitls,
 		if (tkarki == 1)
 			tkarki = 0;
 		}
-	  wmemset(rivi, L' ', sizeof(rivi)/2-1);
-	  rivi[sizeof(rivi)/2-1] = 0;
+	  wmemset(rivi, L' ', sizeof(rivi)/sizeof(wchar_t)-1);
+	  rivi[sizeof(rivi)/sizeof(wchar_t)-1] = 0;
 	  if (sj) putintrightw(sj, rivi+dspflds[F_SJ].pos+dspflds[F_SJ].len-1);
 	  if (dspflds[F_KNO].len)
 		 putintrightw(kilp->id(), rivi+dspflds[F_KNO].pos+dspflds[F_KNO].len-1);
@@ -3931,8 +3931,8 @@ static void tekstitulos(tulostusparamtp *tulprm, wchar_t *prs, kilptietue *kilp,
 		as[0] = L'+';
 		}
 	kilp->nimi(st, 38, lehtivaihdanm);
-	wcsncpy(srastr, kilp->seuratieto(0, !lehtipitkat), sizeof(srastr)/2);
-	srastr[sizeof(srastr)/2-1] = 0;
+	wcsncpy(srastr, kilp->seuratieto(0, !lehtipitkat), sizeof(srastr)/sizeof(wchar_t));
+	srastr[sizeof(srastr)/sizeof(wchar_t)-1] = 0;
 	skstr[0] = 0;
 	if (Sarjat[kilp->Sarja()].lsak[k_pv])
 		swprintf(skstr, L" (%s)", kilp->asakkoStr(k_pv));
@@ -4162,8 +4162,8 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 		wcscpy(prs, L"<tr>");
 		}
 	else {
-		wmemset(prs, L' ', sizeof(prs)/2);
-		prs[sizeof(prs)/2-1] = 0;
+		wmemset(prs, L' ', sizeof(prs)/sizeof(wchar_t));
+		prs[sizeof(prs)/sizeof(wchar_t)-1] = 0;
 		}
 	st[199] = 0;
 
@@ -4297,16 +4297,16 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 			if (resp) {
 				// Koodattu teksti voi olla kuusinkertainen. Varataan 60 merkkiä tageille ja rivin lopulle;
 				// jos tila ei riitä, solu jää tyhjäksi tai pois, ettei prs ylivuoda.
-				int vapaa = (int) (sizeof(prs)/2 - wcslen(prs)) - 60;
+				int vapaa = (int) (sizeof(prs)/sizeof(wchar_t) - wcslen(prs)) - 60;
 				if (vapaa > 0) {
-					htmlesc(esc, st, sizeof(esc)/2);
+					htmlesc(esc, st, sizeof(esc)/sizeof(wchar_t));
 					if ((int) wcslen(esc) >= vapaa)
 						esc[0] = 0;
 					swprintf(prs+wcslen(prs), 40, L"<td class=c-%s>", html_fldclass(id));
 					wcscat(prs, esc);
 					if (!sraTehty && sra[0] && (id == F_NIMI || id == F_SUKUNIMI || id == F_ETUNIMI)) {
-						htmlesc(esc, sra, sizeof(esc)/2);
-						if ((int) (wcslen(prs) + wcslen(esc)) < (int) sizeof(prs)/2 - 60) {
+						htmlesc(esc, sra, sizeof(esc)/sizeof(wchar_t));
+						if ((int) (wcslen(prs) + wcslen(esc)) < (int)(sizeof(prs)/sizeof(wchar_t)) - 60) {
 							wcscat(prs, L"<span class=m-sra>");
 							wcscat(prs, esc);
 							wcscat(prs, L"</span>");
@@ -4327,13 +4327,13 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 			pos = tulprm->aFld[i_knt].pos + vaslisa;
 			if (fld->oik && l < (int) fld->len)
 				pos += fld->len - l;
-			if (pos + l > (int)sizeof(prs)/2-3)
+			if (pos + l > (int)(sizeof(prs)/sizeof(wchar_t))-3)
 				break;
 			wmemcpy(prs+pos, st, l);
 			}
 		}
 	if (!taulufl) {
-		for (wchar_t *p = prs+sizeof(prs)/2-2; *p == L' '; p--)
+		for (wchar_t *p = prs+sizeof(prs)/sizeof(wchar_t)-2; *p == L' '; p--)
 			*p = 0;
 		wcscat(prs, L"\n");
 		}
@@ -4391,8 +4391,8 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 		wcscpy(prs, L"<tr>");
 		}
 	else {
-		wmemset(prs, L' ', sizeof(prs)/2);
-		prs[sizeof(prs)/2-1] = 0;
+		wmemset(prs, L' ', sizeof(prs)/sizeof(wchar_t));
+		prs[sizeof(prs)/sizeof(wchar_t)-1] = 0;
 		}
 	st[199] = 0;
 
@@ -4496,7 +4496,7 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 				pos = fld->pos + vaslisa;
 				if (fld->oik && l < (int) fld->len)
 					pos += fld->len - l;
-				if (pos + l > (int)sizeof(prs)/2-3)
+				if (pos + l > (int)(sizeof(prs)/sizeof(wchar_t))-3)
 					break;
 				wmemcpy(prs+pos, st, l);
 				}
@@ -4539,7 +4539,7 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 						pos = fld->pos + vaslisa + i_pv * fld->askel;
 						if (fld->oik && l < (int) fld->len)
 							pos += fld->len - l;
-						if (pos + l > (int)sizeof(prs)/2-3)
+						if (pos + l > (int)(sizeof(prs)/sizeof(wchar_t))-3)
 							break;
 						wmemcpy(prs+pos, st, l);
 						}
@@ -4551,7 +4551,7 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 							pos = fld1->pos + vaslisa + i_pv * fld1->askel;
 							if (fld1->oik && l < (int) fld1->len)
 								pos += fld1->len - l;
-							if (pos + l > (int)sizeof(prs)/2-3)
+							if (pos + l > (int)(sizeof(prs)/sizeof(wchar_t))-3)
 								break;
 							wmemcpy(prs+pos, st2, l);
 							}
@@ -4591,7 +4591,7 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 							pos = fld->pos + vaslisa + pst1 * fld->askel;
 							if (fld->oik && l < (int) fld->len)
 								pos += fld->len - l;
-							if (pos + l > (int)sizeof(prs)/2-3)
+							if (pos + l > (int)(sizeof(prs)/sizeof(wchar_t))-3)
 								break;
 							wmemcpy(prs+pos, st, l);
 							}
@@ -4613,7 +4613,7 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 							pos = fld1->pos + vaslisa + pst1 * fld1->askel;
 							if (fld1->oik && l < (int) fld1->len)
 								pos += fld1->len - l;
-							if (pos + l > (int)sizeof(prs)/2-3)
+							if (pos + l > (int)(sizeof(prs)/sizeof(wchar_t))-3)
 								break;
 							wmemcpy(prs+pos, st, l);
 							}
@@ -4657,7 +4657,7 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 							pos = fld->pos + vaslisa + nt * fld->askel;
 							if (fld->oik && l < (int) fld->len)
 								pos += fld->len - l;
-							if (pos + l > (int)sizeof(prs)/2-3)
+							if (pos + l > (int)(sizeof(prs)/sizeof(wchar_t))-3)
 								break;
 							wmemcpy(prs+pos, st, l);
 							}
@@ -4679,7 +4679,7 @@ static void htmltulos(kilptietue *kilp, int sj1, int sarja, tulostusparamtp *tul
 			}
 		}
 	if (!taulufl) {
-		for (wchar_t *p = prs+sizeof(prs)/2-2; *p == L' '; p--)
+		for (wchar_t *p = prs+sizeof(prs)/sizeof(wchar_t)-2; *p == L' '; p--)
 			*p = 0;
 		wcscat(prs, L"\n");
 		}
@@ -4963,37 +4963,37 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 	if (tulprm->yksihtml && potsfl) {
 // Piiri- tai seurarajaus kirjoitetaan kerran sivun alkuun (sarjalinkkejä ei responsiivisessa tilassa käytetä)
 		if (tulprm->piiritulokset) {
-			swprintf(prs, sizeof(prs)/2, L"<p class=rajaus>%s:", txts[tulprm->language][0]);
+			swprintf(prs, sizeof(prs)/sizeof(wchar_t), L"<p class=rajaus>%s:", txts[tulprm->language][0]);
 			for (int piiri = 0; piiri < piiriluku; piiri++) {
 				if (piirifl[piiri] && piirinimi[piiri][0] &&
-					wcslen(prs) + 6*wcslen(piirinimi[piiri]) < sizeof(prs)/2-10) {
+					wcslen(prs) + 6*wcslen(piirinimi[piiri]) < sizeof(prs)/sizeof(wchar_t)-10) {
 					wcscat(prs, L" ");
-					wcscat(prs, htmlesc(esc, piirinimi[piiri], sizeof(esc)/2));
+					wcscat(prs, htmlesc(esc, piirinimi[piiri], sizeof(esc)/sizeof(wchar_t)));
 					}
 				}
 			wcscat(prs, L"</p>\n");
 			tulprm->writehtml(prs);
 			}
 		else if (tulprm->seuratulokset) {
-			swprintf(prs, sizeof(prs)/2, L"<p class=rajaus>%s:", txts[tulprm->language][1]);
+			swprintf(prs, sizeof(prs)/sizeof(wchar_t), L"<p class=rajaus>%s:", txts[tulprm->language][1]);
 			for (int is = 0; is < SEURALISTA && seuranimi[is][0]; is++) {
-				if (wcslen(prs) + 6*wcslen(seuranimi[is]) >= sizeof(prs)/2-10)
+				if (wcslen(prs) + 6*wcslen(seuranimi[is]) >= sizeof(prs)/sizeof(wchar_t)-10)
 					break;
 				wcscat(prs, is ? L", " : L" ");
-				wcscat(prs, htmlesc(esc, seuranimi[is], sizeof(esc)/2));
+				wcscat(prs, htmlesc(esc, seuranimi[is], sizeof(esc)/sizeof(wchar_t)));
 				}
 			wcscat(prs, L"</p>\n");
 			tulprm->writehtml(prs);
 			}
 		}
 
-	swprintf(prs, sizeof(prs)/2, L"<section class=sarja id=\"%s\">\n<h3 class=sarjanimi>",
-		htmlid(id, Sarjat[*srj].sarjanimi, sizeof(id)/2));
-	wcscat(prs, htmlesc(esc, SarjaNimi(stas, sizeof(stas)/2, *srj, true, NULL), sizeof(esc)/2));
+	swprintf(prs, sizeof(prs)/sizeof(wchar_t), L"<section class=sarja id=\"%s\">\n<h3 class=sarjanimi>",
+		htmlid(id, Sarjat[*srj].sarjanimi, sizeof(id)/sizeof(wchar_t)));
+	wcscat(prs, htmlesc(esc, SarjaNimi(stas, sizeof(stas)/sizeof(wchar_t), *srj, true, NULL), sizeof(esc)/sizeof(wchar_t)));
 	AlisarjaOts(stas, 80, tulprm);
 	if (wcslen(stas) > 0) {
 		wcscat(prs, L" - ");
-		wcscat(prs, htmlesc(esc, stas, sizeof(esc)/2));
+		wcscat(prs, htmlesc(esc, stas, sizeof(esc)/sizeof(wchar_t)));
 		}
 #ifdef MAKI
 	if (!makitulokset)
@@ -5073,12 +5073,12 @@ static void kirjhtmlotsikot_resp(int *srj, tulostusparamtp *tulprm)
 			for (int i_knt = 0; i_knt < tulprm->n_aFlds; i_knt++) {
 				wchar_t st[40] = L"";
 				wcsncpy(st, tulprm->aFld[i_knt].title, 29);
-				if (wcslen(prs) > sizeof(prs)/2 - 300) {
+				if (wcslen(prs) > sizeof(prs)/sizeof(wchar_t) - 300) {
 					tulprm->writehtml(prs);
 					prs[0] = 0;
 					}
 				swprintf(prs+wcslen(prs), 40, L"<th class=c-%s>", html_fldclass(tulprm->aFld[i_knt].id));
-				wcscat(prs, htmlesc(esc, st, sizeof(esc)/2));
+				wcscat(prs, htmlesc(esc, st, sizeof(esc)/sizeof(wchar_t)));
 				wcscat(prs, L"</th>");
 				}
 			wcscat(prs, L"</tr></thead>\n");
@@ -5109,7 +5109,7 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 			swprintf(prs, L"<P> %s : ", txts[tulprm->language][0]);
 			for (int piiri = 0; piiri < piiriluku; piiri++) {
 				if (piirifl[piiri] && piirinimi[piiri][0]) {
-					if (wcslen(prs) + wcslen(piirinimi[piiri]) < sizeof(prs)/2-6) {
+					if (wcslen(prs) + wcslen(piirinimi[piiri]) < sizeof(prs)/sizeof(wchar_t)-6) {
 						wcscat(prs, L" ");
 						wcscat(prs, piirinimi[piiri]);
 						}
@@ -5122,7 +5122,7 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 		else if (tulprm->seuratulokset) {
 			swprintf(prs, L"<P> %s : ", txts[tulprm->language][1]);
 			for (int is = 0; seuranimi[is][0] && is < SEURALISTA; is++) {
-				if (wcslen(prs) + wcslen(seuranimi[is]) >= sizeof(prs)/2-6) {
+				if (wcslen(prs) + wcslen(seuranimi[is]) >= sizeof(prs)/sizeof(wchar_t)-6) {
 					wcscat(prs, L",\n");
 					tulprm->writehtml(prs);
 					}
@@ -5163,7 +5163,7 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 */
 		tulprm->writehtml(L"<H3 class=sarjanimi>");
 		}
-	tulprm->writehtml(SarjaNimi(prs, sizeof(prs)/2, *srj, true, NULL));
+	tulprm->writehtml(SarjaNimi(prs, sizeof(prs)/sizeof(wchar_t), *srj, true, NULL));
 	AlisarjaOts(stas+3, 80, tulprm);
 	if (wcslen(stas+3) > 0) {
 		wmemcpy(stas, L" - ", 3);
@@ -5252,8 +5252,8 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 		if (tulprm->tulmuot.tauluhtml)
 			wcscpy(prs, L"<tr>");
 		else {
-			wmemset(prs, L' ', sizeof(prs)/2);
-			prs[sizeof(prs)/2-1] = 0;
+			wmemset(prs, L' ', sizeof(prs)/sizeof(wchar_t));
+			prs[sizeof(prs)/sizeof(wchar_t)-1] = 0;
 			}
 		for (int i_knt = 0; i_knt < tulprm->n_aFlds; i_knt++) {
 			wchar_t st[100] = L"";
@@ -5264,7 +5264,7 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 				pos = tulprm->aFld[i_knt].pos;
 				if (tulprm->aFld[i_knt].align && l < (int) tulprm->aFld[i_knt].len)
 					pos += tulprm->aFld[i_knt].len - l;
-				if (pos + l > (int)sizeof(prs)/2-3)
+				if (pos + l > (int)(sizeof(prs)/sizeof(wchar_t))-3)
 					break;
 				wmemcpy(prs+pos, st, l);
 				}
@@ -5280,7 +5280,7 @@ static void kirjhtmlotsikot(int *srj, tulostusparamtp *tulprm)
 				}
 			}
 		if (!tulprm->tulmuot.tauluhtml) {
-			for (wchar_t *p = prs + sizeof(prs)/2-2; p >= prs && *p <= L' '; p--)
+			for (wchar_t *p = prs + sizeof(prs)/sizeof(wchar_t)-2; p >= prs && *p <= L' '; p--)
 				*p = 0;
 			}
 		else
@@ -5840,7 +5840,7 @@ int tulostasarja(INT *srj, tulostusparamtp *tulprm, INT *l, INT *sv, INT autotl)
 		piirisj = true;
 #endif
 #endif
-	SarjaNimi(snimi, sizeof(snimi)/2, *srj, true, NULL);
+	SarjaNimi(snimi, sizeof(snimi)/sizeof(wchar_t), *srj, true, NULL);
 	tark_mat = !autotl && tulprm->tarkastamattomat;
 	if (tark_mat && !onko_tarkastamatta(*srj))
 		return(0);
@@ -6852,7 +6852,7 @@ void htmlhead_resp(const wchar_t *title, tulostusparamtp *tulprm)
 	tulprm->writehtml(L"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
 	if (title && title[0]) {
 		tulprm->writehtml(L"<title>");
-		tulprm->writehtml(htmlesc(esc, title, sizeof(esc)/2));
+		tulprm->writehtml(htmlesc(esc, title, sizeof(esc)/sizeof(wchar_t)));
 		tulprm->writehtml(L"</title>\n");
 		}
 	css_string(tulprm, 4);
@@ -6875,7 +6875,7 @@ static void htmlalku_resp(wchar_t *title, wchar_t *header, int frame, tulostuspa
 		tulprm->writehtml(L"<body class='tulframe'>\n");
 		if (htmlIndexName[0]) {
 			tulprm->writehtml(L"<p class=takaisin><a href=\"");
-			tulprm->writehtml(htmlurl(esc, htmlIndexName, sizeof(esc)/2));
+			tulprm->writehtml(htmlurl(esc, htmlIndexName, sizeof(esc)/sizeof(wchar_t)));
 			if (tulprm->language == 1)
 				tulprm->writehtml(L"\">&larr; All classes</a></p>\n");
 			else
@@ -6886,11 +6886,11 @@ static void htmlalku_resp(wchar_t *title, wchar_t *header, int frame, tulostuspa
 		tulprm->writehtml(L"<body>\n");
 	if (header && header[0]) {
 		tulprm->writehtml(L"<h2 class=otsikko>");
-		tulprm->writehtml(htmlesc(esc, header, sizeof(esc)/2));
+		tulprm->writehtml(htmlesc(esc, header, sizeof(esc)/sizeof(wchar_t)));
 		tulprm->writehtml(L"</h2>\n");
 		if (tulostus_lisateksti_tul[0]) {
 			tulprm->writehtml(L"<p class=lisateksti>");
-			tulprm->writehtml(htmlesc(esc, tulostus_lisateksti_tul, sizeof(esc)/2));
+			tulprm->writehtml(htmlesc(esc, tulostus_lisateksti_tul, sizeof(esc)/sizeof(wchar_t)));
 			tulprm->writehtml(L"</p>\n");
 			}
 		}
@@ -7592,7 +7592,7 @@ void luepiirit(wchar_t *flname)
 		 if (k >= piiriluku)
 			continue;
 		 p = wcstok(NULL, L";\t\n", &ctx);
-		 wcsncpy(piirinimi[k-1], p, sizeof(piirinimi[0])/2-1);
+		 wcsncpy(piirinimi[k-1], p, sizeof(piirinimi[0])/sizeof(wchar_t)-1);
 		 }
 	  }
    delete piirifile;
@@ -7671,7 +7671,7 @@ void joukkuetul(bool naytolle, int srj, tulostusparamtp *tulprm)
 			if ((pistefile = new TextFl(pistefilenm, L"r")) != NULL) {
 				j = 0;
 				while (pistefile->IsOpen() && !pistefile->Feof()) {
-					pistefile->ReadLine(st, sizeof(st)/2-1);
+					pistefile->ReadLine(st, sizeof(st)/sizeof(wchar_t)-1);
 					if (wcslen(st) > 1)
 						sijapisteet[j++] = _wtoi(st);
 					if (j >= (int)(sizeof(sijapisteet) / sizeof(sijapisteet[0])))
@@ -7917,7 +7917,7 @@ INT avaa_tiedosto_nm(wchar_t *fname, tulostusparamtp *tulprm)
 		return(1);
 		}
    memset(tulprm->sline, 0, sizeof(tulprm->sline));
-   wmemset(tulprm->sline, L' ', sizeof(tulprm->sline)/2-1);
+   wmemset(tulprm->sline, L' ', sizeof(tulprm->sline)/sizeof(wchar_t)-1);
    return(0);
    }
 
@@ -7937,7 +7937,7 @@ void kirjLisaRivit(tulostusparamtp *tulprm, wchar_t *LisaRivit)
 		while (!LisaFile->Feof()) {
 			wchar_t line[1000] = L"";
 
-			LisaFile->ReadLine(line, sizeof(line)/2-1);
+			LisaFile->ReadLine(line, sizeof(line)/sizeof(wchar_t)-1);
 			tulprm->writeline(line);
 			}
 		}
@@ -7996,27 +7996,27 @@ INT htmlrunko(tulostusparamtp *tulprm, wchar_t *baseFName)
 	  wchar_t esc[400];
 
 	  tulprm->writehtml(L"<body>\n<h2 class=otsikko>");
-	  tulprm->writehtml(htmlesc(esc, wheader, sizeof(esc)/2));
+	  tulprm->writehtml(htmlesc(esc, wheader, sizeof(esc)/sizeof(wchar_t)));
 	  tulprm->writehtml(L"</h2>\n");
 	  if (tulostus_lisateksti_tul[0]) {
 		 tulprm->writehtml(L"<p class=lisateksti>");
-		 tulprm->writehtml(htmlesc(esc, tulostus_lisateksti_tul, sizeof(esc)/2));
+		 tulprm->writehtml(htmlesc(esc, tulostus_lisateksti_tul, sizeof(esc)/sizeof(wchar_t)));
 		 tulprm->writehtml(L"</p>\n");
 		 }
 	  tulprm->writehtml(L"<nav class=sarjaluettelo><ul>\n");
 	  for (isrj = 0; isrj < sarjaluku+nsarjayhd; isrj++) {
 		 if (nilm[isrj] && (!tulprm->sarjalista || tulprm->sarjalista[isrj])) {
 			tulprm->writehtml(L"<li><a href=\"");
-			tulprm->writehtml(htmlurl(esc, Sarjat[isrj].sarjanimi, sizeof(esc)/2));
+			tulprm->writehtml(htmlurl(esc, Sarjat[isrj].sarjanimi, sizeof(esc)/sizeof(wchar_t)));
 			tulprm->writehtml(L".html\">");
-			tulprm->writehtml(htmlesc(esc, Sarjat[isrj].sarjanimi, sizeof(esc)/2));
+			tulprm->writehtml(htmlesc(esc, Sarjat[isrj].sarjanimi, sizeof(esc)/sizeof(wchar_t)));
 			tulprm->writehtml(L"</a></li>\n");
 			}
 		 }
 	  tulprm->writehtml(L"</ul></nav>\n");
 	  // Tiedosto jää auki: ensimmäisen sarjan htmlloppu-kutsu kirjoittaa </body></html> ja sulkee sen
 	  for (p = baseFName + wcslen(baseFName); p > baseFName && p[-1] != L'\\' && p[-1] != L'/'; p--) ;
-	  wcsncpy(htmlIndexName, p, sizeof(htmlIndexName)/2-1);
+	  wcsncpy(htmlIndexName, p, sizeof(htmlIndexName)/sizeof(wchar_t)-1);
 	  return(0);
 	  }
    if (!tulprm->yksihtml) {

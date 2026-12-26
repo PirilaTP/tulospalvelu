@@ -253,7 +253,7 @@ void luesarjayhdistelmat(void)
 		}
 	n = 0;
 	while (!yhdfile->Feof()) {
-		yhdfile->ReadLine(buf, sizeof(buf)/2-1);
+		yhdfile->ReadLine(buf, sizeof(buf)/sizeof(wchar_t)-1);
 		p = wcstok(buf, L" \t\n", &ctx);
 		if (p) {
 			if (n >= MAXYHD) {
@@ -333,7 +333,7 @@ int luesarjat(void)
 			}
 		else {
 			trimline_ast(s);
-			ansitowcs(kilpailu, s, sizeof(kilpailu)/2-1);
+			ansitowcs(kilpailu, s, sizeof(kilpailu)/sizeof(wchar_t)-1);
 //			if (fscanf(sarjaf, "%d %d %d\n", &sarjaluku, &minkilpno, &maxkilpno) != 3) {
 			if (fscanf(sarjaf, "%d %d %d\n", &sarjaluku, &i, &j) != 3) {
 				er = 2;

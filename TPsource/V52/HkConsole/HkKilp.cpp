@@ -1059,7 +1059,7 @@ INT kilptietue::inputkilp(INT addfl)
 				break;
 			 case RATAE :
 				if (i_pv == k_pv && (monirata || wcswcind(kilpparam.kilplaji, L"NPU") >= 0)) {
-				   inputwstr(pv[k_pv].rata,sizeof(pv[k_pv].rata)/2-1,x,y,term,&tc,FALSE);
+				   inputwstr(pv[k_pv].rata,sizeof(pv[k_pv].rata)/sizeof(wchar_t)-1,x,y,term,&tc,FALSE);
 				   }
 				break;
 #ifndef AMPUSUUNN

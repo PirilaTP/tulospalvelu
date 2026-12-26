@@ -18,7 +18,7 @@
 #include <vcl.h>
 #pragma hdrstop
 
-#include "hkDeclare.h"
+#include "HkDeclare.h"
 #include "UnitTapahtSiirrot.h"
 //---------------------------------------------------------------------------
 #pragma package(smart_init)

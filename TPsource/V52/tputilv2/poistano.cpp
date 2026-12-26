@@ -16,6 +16,7 @@
 
 #include <memory.h>
 #include <string.h>
+#include <wchar.h>
 
 // Poistaa johtavat "00:"-osat ja nollat aikamerkkijonon alusta.
 // st: muokattava aikamerkkijono muodossa "tt:mm:ss" tai vastaava.
@@ -31,8 +32,8 @@ void poistanollat(char *st)
 // st: muokattava leveä aikamerkkijono.
 void wpoistanollat(wchar_t *st)
 	{
-	while(!memcmp(st, L"00:", 6))
-		memmove(st, st+3, 2*(wcslen(st)-2));
+	while(!wmemcmp(st, L"00:", 3))
+		memmove(st, st+3, sizeof(wchar_t)*(wcslen(st)-2));
 	if (st[0] == L'0')
-		memmove(st, st+1, 2*wcslen(st));
+		memmove(st, st+1, sizeof(wchar_t)*wcslen(st));
 	}

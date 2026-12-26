@@ -26,6 +26,22 @@ Command line: `MSBuild.exe <sln> /p:Configuration=Release /p:Platform=Win32`.
 
 Language standard: C++03 (the doctest unit tests need C++11).
 
+### Console programs on Linux and macOS (g++)
+
+```sh
+cd TPsource/V52
+make            # build/<system>/HkMaali and JukMaali
+make test       # unit tests
+make smoke      # runs both programs (posix/smoke_test.py)
+```
+
+Same sources; `TPsource/V52/posix/` stands in for the Windows API and the Makefile
+takes sources and defines from the Visual Studio projects. macOS needs Homebrew GCC
+(`brew install gcc`; the Makefile finds it). Read `TPsource/V52/posix/README.md` before changing anything there
+or code that depends on the size of `wchar_t` (4 bytes on Linux and macOS, 2 on
+Windows). CI builds and runs them on Linux in the `posix` job of
+`.github/workflows/build.yml` (macOS is left out of CI for now).
+
 ### Windows GUI programs (Embarcadero C++ Builder Community Edition)
 
 No third-party add-ons are required.
@@ -59,7 +75,9 @@ If linker heap errors occur: run `bcdedit /set IncreaseUserVa 3072` as Administr
 ### Unit tests
 
 doctest tests in `TPsource\V52\Tests\`: build `TPsource\V52\VS\Tests\TpTest.sln` and
-run `TpTest.exe`. CI does not run them yet, and `Tests/run.sh` (g++) is currently broken.
+run `TpTest.exe`, or with g++ `make test` in `TPsource/V52` (the same test files, from
+`TpTest.vcxproj`; `Tests/run.sh` builds only two of them); CI runs
+the latter on Linux.
 
 ## Architecture documentation and editing rules
 

@@ -104,7 +104,7 @@ int wmain(int argc, wchar_t *argv[])
    SetConsoleOutputCP(850);
    SetConsoleCP(850);
    SetConsoleCtrlHandler((PHANDLER_ROUTINE)ExitHandler, TRUE);
-   GetCurrentDirectoryW(sizeof(WorkingDir) / 2, WorkingDir);
+   GetCurrentDirectoryW(sizeof(WorkingDir)/sizeof(wchar_t), WorkingDir);
    if (aloitus(argc, argv, 0))
 	   lopetus();
 	

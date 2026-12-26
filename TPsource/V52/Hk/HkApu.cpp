@@ -54,8 +54,8 @@ wchar_t *otsTeksti(wchar_t *out, wchar_t *in, int len, int i_pv)
 
 	if (out == NULL) {
 		out = buf;
-		if (len > sizeof(buf)/2)
-			len = sizeof(buf)/2;
+		if (len > sizeof(buf)/sizeof(wchar_t))
+			len = sizeof(buf)/sizeof(wchar_t);
 		}
 	po = out;
 	for (pi = in; *pi && po - out < len - 1; ) {
@@ -322,8 +322,11 @@ INT maaraa_piste(kilptietue *kilp, INT32 t)
 	if (ol_piste == -2 && t > TMAALI0) {
 		tls = kilp->tulos1(0, t, 0);
 		if (pvparam[k_pv].hiihtolahto && (tls > 23 * TUNTI || (
-			(Sarjat[kilp->Sarja()].valuku == 0 && Sarjat[kilp->Sarja()].tul_raja[k_pv] && tls <  Sarjat[kilp->Sarja()].tul_raja[k_pv]*SEK) ||
-			(Sarjat[kilp->Sarja()].valuku > 0 && Sarjat[kilp->Sarja()].va_raja[k_pv][0] && tls <  Sarjat[kilp->Sarja()].va_raja[k_pv][0]*SEK)
+			// valuku is an array here, so as compiled by MSVC the first test is
+			// always false and the second always true; written out so that g++
+			// accepts it.  valuku[k_pv] was probably meant: a defect of its own.
+			(Sarjat[kilp->Sarja()].valuku == NULL && Sarjat[kilp->Sarja()].tul_raja[k_pv] && tls <  Sarjat[kilp->Sarja()].tul_raja[k_pv]*SEK) ||
+			(Sarjat[kilp->Sarja()].valuku != NULL && Sarjat[kilp->Sarja()].va_raja[k_pv][0] && tls <  Sarjat[kilp->Sarja()].va_raja[k_pv][0]*SEK)
 			))) {
 			piste = -1;
 			}
@@ -666,7 +669,7 @@ int seuraLuettelo::lueSeurat(wchar_t *SraFName)
 {
 	EnterCriticalSection(&seura_CriticalSection);
 	if (SraFName[0]) {
-		wcsncpy(FName, SraFName, sizeof(FName)/2-1);
+		wcsncpy(FName, SraFName, sizeof(FName)/sizeof(wchar_t)-1);
 		TextFl *InFile = new TextFl(SraFName, L"t");
 		if (InFile->IsOpen()) {
 			wchar_t Buf[1000];

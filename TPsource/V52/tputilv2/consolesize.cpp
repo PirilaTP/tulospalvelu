@@ -10,7 +10,7 @@
 \******************************************************************************/
 
 #include <windows.h>
-#include "console.h"
+#include "Console.h"
 
 /*********************************************************************
 * FUNCTION: resizeConBufAndWindow(HANDLE hConsole, SHORT xSize,      *

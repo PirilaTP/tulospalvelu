@@ -376,7 +376,7 @@ int IOFCourseData::siirraXmlKuviot(ekditp **kuvio, int *nkuvio, int *maxnkuvio)
 			if (tn)
 				_itow(tn, koord[ikrd].tunnus, 10);
 			else
-				wcsncpy(koord[ikrd].tunnus, Point[i]->Code, sizeof(koord[ikrd].tunnus)/2-1);
+				wcsncpy(koord[ikrd].tunnus, Point[i]->Code, sizeof(koord[ikrd].tunnus)/sizeof(wchar_t)-1);
 			if (ikrd < sizeof(koord)/sizeof(koord[0]) - 1)
 				ikrd += krdlisa;
 			}
@@ -483,17 +483,17 @@ int IOFCourseData::siirraXmlRadat(ratatp **rt, int *nrata, wchar_t nimilaji, int
 					break;
 				switch (nimilaji) {
 					case L'V':
-						wcsncpy(rnimi, Course[i]->CourseVariation[iV++]->Name, sizeof(rnimi)/2-1);
+						wcsncpy(rnimi, Course[i]->CourseVariation[iV++]->Name, sizeof(rnimi)/sizeof(wchar_t)-1);
 						break;
 					case L'N':
-						wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/2-1);
+						wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/sizeof(wchar_t)-1);
 						break;
 					case L'Y':
-						wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/2-1);
-						wcsncpy(rnimi+wcslen(rnimi), Course[i]->CourseVariation[iV++]->Name, sizeof(rnimi)/2-wcslen(rnimi)-1);
+						wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/sizeof(wchar_t)-1);
+						wcsncpy(rnimi+wcslen(rnimi), Course[i]->CourseVariation[iV++]->Name, sizeof(rnimi)/sizeof(wchar_t)-wcslen(rnimi)-1);
 						break;
 					case L'S':
-						wcsncpy(rnimi, Course[i]->ShortName[iS++], sizeof(rnimi)/2-1);
+						wcsncpy(rnimi, Course[i]->ShortName[iS++], sizeof(rnimi)/sizeof(wchar_t)-1);
 						break;
 					}
 				if (rnimi[0] == 0)
@@ -531,18 +531,18 @@ int IOFCourseData::siirraXmlRadat(ratatp **rt, int *nrata, wchar_t nimilaji, int
 				break;
 			switch (nimilaji) {
 				case L'V':
-					wcsncpy(rnimi, Course[i]->CourseVariation[iV]->Name, sizeof(rnimi)/2-1);
+					wcsncpy(rnimi, Course[i]->CourseVariation[iV]->Name, sizeof(rnimi)/sizeof(wchar_t)-1);
 					break;
 				case L'N':
-					wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/2-1);
+					wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/sizeof(wchar_t)-1);
 					break;
 				case L'Y':
-					wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/2-1);
-					wcsncpy(rnimi+wcslen(rnimi), Course[i]->CourseVariation[iV]->Name, sizeof(rnimi)/2-wcslen(rnimi)-1);
-					rnimi[sizeof(rt[0][0].tunnus)/2-1] = 0;
+					wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/sizeof(wchar_t)-1);
+					wcsncpy(rnimi+wcslen(rnimi), Course[i]->CourseVariation[iV]->Name, sizeof(rnimi)/sizeof(wchar_t)-wcslen(rnimi)-1);
+					rnimi[sizeof(rt[0][0].tunnus)/sizeof(wchar_t)-1] = 0;
 					break;
 				case L'S':
-					wcsncpy(rnimi, Course[i]->ShortName[iS++], sizeof(rnimi)/2-1);
+					wcsncpy(rnimi, Course[i]->ShortName[iS++], sizeof(rnimi)/sizeof(wchar_t)-1);
 					break;
 				}
 			if (iV < 0)
@@ -556,7 +556,7 @@ int IOFCourseData::siirraXmlRadat(ratatp **rt, int *nrata, wchar_t nimilaji, int
 			if (srj < 0) {
 				if (monirata) {
 					unsigned int ii;
-					rnimi[sizeof(rt[0][i].tunnus)/2-1] = 0;
+					rnimi[sizeof(rt[0][i].tunnus)/sizeof(wchar_t)-1] = 0;
 					for (ii = 0; ii < rno; ii++)
 						if (!wcscmpU(rt[0][ii].tunnus, rnimi))
 							break;
@@ -576,8 +576,8 @@ int IOFCourseData::siirraXmlRadat(ratatp **rt, int *nrata, wchar_t nimilaji, int
 				rt[0][srj].maalilaji = ajanottotapa;
 			else
 				rt[0][srj].maalilaji = Course[i]->CourseVariation[iV]->ajanottotapa;
-			wcsncpy(rt[0][srj].lahto, Course[i]->CourseVariation[iV]->Start, sizeof(rt[0][srj].lahto)/2-1);
-			wcsncpy(rt[0][srj].maali, Course[i]->CourseVariation[iV]->Finish, sizeof(rt[0][srj].maali)/2-1);
+			wcsncpy(rt[0][srj].lahto, Course[i]->CourseVariation[iV]->Start, sizeof(rt[0][srj].lahto)/sizeof(wchar_t)-1);
+			wcsncpy(rt[0][srj].maali, Course[i]->CourseVariation[iV]->Finish, sizeof(rt[0][srj].maali)/sizeof(wchar_t)-1);
 			rt[0][srj].viitmatka = Course[i]->CourseVariation[iV]->FinLeg;
 			rt[0][srj].ratapit = Course[i]->CourseVariation[iV]->Length;
 			rt[0][srj].nousu = Course[i]->CourseVariation[iV]->Climb;
@@ -723,7 +723,7 @@ int IOFCourseData::haeXmlKuviot(ekditp *kdi, rastikoordtp *koord, int nrasti)
 				k++;
 				Point[k] = new IOFPoint;
 				Point[k]->PointType = L'S';
-				wcsncpy(Point[k]->Code, koord[i].tunnus, sizeof(Point[k]->Code)/2-1);
+				wcsncpy(Point[k]->Code, koord[i].tunnus, sizeof(Point[k]->Code)/sizeof(wchar_t)-1);
 				Point[k]->CY = koord[i].Y;
 				Point[k]->CX = koord[i].X;
 				Point[k]->MapY = koord[i].mapY;
@@ -769,7 +769,7 @@ int IOFCourseData::haeXmlKuviot(ekditp *kdi, rastikoordtp *koord, int nrasti)
 				k++;
 				Point[k] = new IOFPoint;
 				Point[k]->PointType = L'F';
-				wcsncpy(Point[k]->Code, koord[i].tunnus, sizeof(Point[k]->Code)/2-1);
+				wcsncpy(Point[k]->Code, koord[i].tunnus, sizeof(Point[k]->Code)/sizeof(wchar_t)-1);
 				Point[k]->CY = koord[i].Y;
 				Point[k]->CX = koord[i].X;
 				Point[k]->MapY = koord[i].mapY;
@@ -805,11 +805,11 @@ int IOFCourseData::haeXmlRadat(ratatp *rt, int nrata)
 		Course[ir] = new IOFCourse;
 		Course[ir]->CourseVariation[0] = new IOFCourseVariation;
 		IOFCourseVariation *CVar = Course[ir]->CourseVariation[0];
-		wcsncpy(Course[ir]->Name, rt[ir].tunnus, sizeof(Course[0]->Name)/2-1);
-		wcsncpy(CVar->Name, rt[ir].tunnus, sizeof(CVar->Name)/2-1);
+		wcsncpy(Course[ir]->Name, rt[ir].tunnus, sizeof(Course[0]->Name)/sizeof(wchar_t)-1);
+		wcsncpy(CVar->Name, rt[ir].tunnus, sizeof(CVar->Name)/sizeof(wchar_t)-1);
 //		if (haesarja_w(rt[ir].tunnus, 0) >= 0)
-//			wcsncpy(Course[ir]->ShortName[0], rt[ir].tunnus, sizeof(Course[0]->ShortName[0])/2-1);
-		wcsncpy(CVar->Start, rt[ir].lahto, sizeof(CVar->Start)/2-1);
+//			wcsncpy(Course[ir]->ShortName[0], rt[ir].tunnus, sizeof(Course[0]->ShortName[0])/sizeof(wchar_t)-1);
+		wcsncpy(CVar->Start, rt[ir].lahto, sizeof(CVar->Start)/sizeof(wchar_t)-1);
 		CVar->ennakko = rt[ir].ennakko;
 		CVar->ajanottotapa = rt[ir].maalilaji;
 //		CVar->Length = rt[ir].matka[rt[ir].rastiluku-1];
@@ -818,7 +818,7 @@ int IOFCourseData::haeXmlRadat(ratatp *rt, int nrata)
 		CVar->Length = rt[ir].ratapit;
 		CVar->Climb = rt[ir].nousu;
 		if (rt[ir].maali[0])
-			wcsncpy(CVar->Finish, rt[ir].maali, sizeof(CVar->Finish)/2-1);
+			wcsncpy(CVar->Finish, rt[ir].maali, sizeof(CVar->Finish)/sizeof(wchar_t)-1);
 		else if (rt[ir].maalilaji == 1)
 			wcscpy(CVar->Finish, L"F");
 		pkdi = 0;
@@ -966,7 +966,7 @@ void lue_lainat(int poista, int varoita)
 			maxlaina = ekdi;
 		 }
 	  ekdifile->Rewind();
-	  if ((lainaemit = (wchar_t *) calloc(maxlaina/16+1, 2)) != NULL) {
+	  if ((lainaemit = (wchar_t *) calloc(maxlaina/16+1, sizeof(wchar_t))) != NULL) {
 		  while (!ekdifile->Feof()) {
 			ekdifile->ReadLine(Buf, 200);
 			swscanf(Buf, L"%ld\n", &ekdi);

@@ -150,28 +150,6 @@ extern unsigned int TCP_on[];
 
 #define bzero(a,len)  memset((a),0,(len))
 
-#ifdef __linux__
-
-int WSAStartup(int laji, WSADATA *WSAdata)
-{
-  return(0);
-}
-
-void WSACleanup(void)
-{
-}
-
-int WSAGetLastError(void)
-{
-  return(0);
-}
-
-void WSASetLastError(int iError)
-{
-}
-
-#endif
-
 void writesocketerror(int source, int errcode, wchar_t *msg)
     {
     wchar_t line[81], lahteet[3][8] = {L"", L"UDP", L"TCP"};

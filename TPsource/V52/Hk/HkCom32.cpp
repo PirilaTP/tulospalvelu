@@ -225,9 +225,9 @@ void laheta(INT dkilp, INT entno, INT piste, int hyv_muutos, INT comtarfl, INT k
 		 if (piste <= kilpparam.valuku+2)
 			obuf.d.v.aika = kilp.p_aika(piste-2);
 		 else if (piste == kilpparam.valuku+3)
-			*(wchar_t *)&obuf.d.v.aika = kilp.tark(k_pv);
+			*(wchar16 *)&obuf.d.v.aika = kilp.tark(k_pv);
 		 else if (piste == kilpparam.valuku+4)
-			memcpy((char *)&obuf.d.v.aika, kilp.pv[k_pv].asakot, sizeof(kilp.pv[k_pv].asakot));
+			wtext_pack((char *)&obuf.d.v.aika, kilp.pv[k_pv].asakot, sizeof(kilp.pv[k_pv].asakot)/sizeof(wchar_t));
 		 else if (piste == kilpparam.valuku+5)
 			obuf.d.v.aika = kilp.pv[k_pv].tasoitus;
 		 }
@@ -282,9 +282,9 @@ static void tark_kilp(INT cn, INT kaikki)
 		if (ibuf->d.v.vali < kilpparam.valuku+1)
 			tkilp.tall_tulos(ibuf->d.v.vali, ibuf->d.v.aika);
 		else if (ibuf->d.v.vali == kilpparam.valuku+1)
-			tkilp.set_tark(*(wchar_t *) &ibuf->d.v.aika, k_pv);
+			tkilp.set_tark(*(wchar16 *) &ibuf->d.v.aika, k_pv);
 		else if (ibuf->d.v.vali == kilpparam.valuku+2)
-			wcsncpy(tkilp.pv[k_pv].asakot, (wchar_t *)&ibuf->d.v.aika, sizeof(tkilp.pv[k_pv].asakot)/2);
+			w16towcs(tkilp.pv[k_pv].asakot, (wchar16 *)&ibuf->d.v.aika, sizeof(tkilp.pv[k_pv].asakot)/sizeof(wchar_t));
 		else if (ibuf->d.v.vali == kilpparam.valuku+3)
 			tkilp.pv[k_pv].tasoitus = ibuf->d.v.aika;
 		}
@@ -472,11 +472,11 @@ void lah_seura(wchar_t *snimi, wchar_t *lyhenne, wchar_t *maa, int piiri,
 		obuf.len = class_len[SEURAT];
 	  memset(&obuf.d.sra, 0, class_len[SEURAT]);
 	  if (snimi)
-			wmemcpy(obuf.d.sra.snimi, snimi, kilpparam.lseura);
+			w16memcpy(obuf.d.sra.snimi, snimi, kilpparam.lseura);
 	  if (lyhenne)
-			wcsncpy(obuf.d.sra.lyhenne, lyhenne, kilpparam.lseuralyh);
+			w16ncpy(obuf.d.sra.lyhenne, lyhenne, kilpparam.lseuralyh);
 	  if (maa)
-			wcsncpy(obuf.d.sra.maa, maa, 3);
+			w16ncpy(obuf.d.sra.maa, maa, 3);
 	  obuf.d.sra.piiri = piiri;
 	  buflah(cn, &obuf);
 	  }
@@ -488,7 +488,16 @@ static void tark_seura(INT cn)
 	combufrec *ibuf;
 
 	ibuf = inbuf + inbens;
+#if WCHAR_MAX > 0xFFFF
+	// The message has 2-byte characters (wtext16.h): convert to wchar_t.
+	wchar_t snimi[LSEURA+1], lyhenne[LLYH+1], maa[4];
+	w16towcs(snimi, ibuf->d.sra.snimi, LSEURA+1);
+	w16towcs(lyhenne, ibuf->d.sra.lyhenne, LLYH+1);
+	w16towcs(maa, ibuf->d.sra.maa, 4);
+	tall_seura(snimi, lyhenne, maa, ibuf->d.sra.piiri, cn+1);
+#else
 	tall_seura(ibuf->d.sra.snimi, ibuf->d.sra.lyhenne, ibuf->d.sra.maa, ibuf->d.sra.piiri, cn+1);
+#endif
 	}
 #endif
 
@@ -1078,6 +1087,15 @@ void lahetaXML_TCP(combufrec *obuf, int cn)
 	}
 
 #endif
+
+// Workstation messages are the bytes of these structures, so their sizes must be
+// those of Windows, where a character is 2 bytes (wtext16.h).  The build fails here
+// if a wchar_t field makes them differ.  (C++03: an array of size -1 is an error.)
+typedef char check_seurat_size[sizeof(((combufrec *) 0)->d.sra) ==
+	2*(LSEURA+1) + 2*(LLYH+1) + 2*4 + sizeof(INT16) ? 1 : -1];
+typedef char check_emitva_size[sizeof(emitvatp) ==
+	2*sizeof(INT16) + 2*sizeof(INT32) + sizeof(INT16) + 2*12 + sizeof(INT16) +
+	(MAXNLEIMA-1)*2*sizeof(UINT16) ? 1 : -1];
 
 void init_class_len(void)
    {

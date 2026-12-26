@@ -8,7 +8,7 @@
 #include <butil.h>
 #include <boxm.h>
 #include <tputil.h>
-#include "dbint.h"
+#include "DBINT.H"
 #define TRUE 1
 #define FALSE 0
 #define MAXNBLOCK 1024
@@ -143,4 +143,3 @@ int prpgref1;
 
 
 
-

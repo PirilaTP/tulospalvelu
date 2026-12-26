@@ -219,11 +219,7 @@ void help(INT ih)
 {
    INT i, x, y, h, l, tcomfl0;
    wchar_t ch;
-#ifndef __linux__
    char *svscr = 0;
-#else
-   USHORT *svscr = 0;
-#endif
 
    tcomfl0 = tcomfl;
    tcomfl = TRUE;

@@ -861,7 +861,7 @@ static void css_resp(tulostusparamtp *tulprm)
 		ff = 0;
 	if (fsz < 0 || fsz > 4)
 		fsz = 1;
-	swprintf(prs, sizeof(prs)/2,
+	swprintf(prs, sizeof(prs)/sizeof(wchar_t),
 		L"<style>\n"
 		L"* {box-sizing:border-box;}\n"
 		L"html {-webkit-text-size-adjust:100%%; -ms-text-size-adjust:100%%; text-size-adjust:100%%;}\n"
@@ -875,11 +875,11 @@ static void css_resp(tulostusparamtp *tulprm)
 		m->vpad, m->hpad, m->sarotsbold ? L"bold" : L"normal", m->thcolor, m->thfontcolor);
 	tulprm->writehtml(prs);
 	if (m->border > 0)
-		swprintf(prs, sizeof(prs)/2, L"td, th {border:%dpx solid #%6.6x;}\n", m->border, m->bordercolor);
+		swprintf(prs, sizeof(prs)/sizeof(wchar_t), L"td, th {border:%dpx solid #%6.6x;}\n", m->border, m->bordercolor);
 	else
-		swprintf(prs, sizeof(prs)/2, L".restbl td, .rvatbl td {border-bottom:1px solid #%6.6x;}\n", m->bordercolor);
+		swprintf(prs, sizeof(prs)/sizeof(wchar_t), L".restbl td, .rvatbl td {border-bottom:1px solid #%6.6x;}\n", m->bordercolor);
 	tulprm->writehtml(prs);
-	swprintf(prs, sizeof(prs)/2,
+	swprintf(prs, sizeof(prs)/sizeof(wchar_t),
 		L".restbl tbody tr, .rvatbl tr {background-color:#%6.6x; color:#%6.6x;}\n"
 		L".sarjaluettelo a {display:inline-block; margin:0 .375rem .375rem 0; padding:.25rem .625rem;"
 		L" border:1px solid #%6.6x; border-radius:1rem; text-decoration:none; white-space:nowrap;}\n",
@@ -905,11 +905,11 @@ static void css_resp(tulostusparamtp *tulprm)
 		L".rvatbl td, .rvatbl th {text-align:right; white-space:nowrap;}\n"
 		L".rvatbl td:nth-child(2), .rvatbl th:nth-child(2) {text-align:left;}\n"
 		L".rvatbl td:nth-child(2n+3):not(:last-child) {padding-right:0; font-size:.8em; font-style:italic; opacity:.7;}\n");
-	swprintf(prs, sizeof(prs)/2, L".rvatbl {font-size:%d%%;}\n", m->efontsize > 0 ? m->efontsize : 100);
+	swprintf(prs, sizeof(prs)/sizeof(wchar_t), L".rvatbl {font-size:%d%%;}\n", m->efontsize > 0 ? m->efontsize : 100);
 	tulprm->writehtml(prs);
 
 	// Nimisarake pysyy paikallaan, kun väliaikataulukkoa vieritetään sivusuunnassa
-	swprintf(prs, sizeof(prs)/2,
+	swprintf(prs, sizeof(prs)/sizeof(wchar_t),
 		L".restbl.va td.c-nimi, .rvatbl td:nth-child(2), .restbl.va th.c-nimi, .rvatbl th:nth-child(2)"
 		L" {position:-webkit-sticky; position:sticky; left:0; z-index:1; box-shadow:inset -1px 0 0 #%6.6x;}\n"
 		L".restbl.va td.c-nimi, .rvatbl td:nth-child(2) {background-color:inherit;}\n",
@@ -938,10 +938,10 @@ static void css_resp(tulostusparamtp *tulprm)
 		if (html_tekstikentta(id)) {
 			if (w > 140)
 				w = 140;
-			swprintf(prs, sizeof(prs)/2, L".restbl.va .c-%s {width:%d.%dem;}\n", html_fldclass(id), w/10, w%10);
+			swprintf(prs, sizeof(prs)/sizeof(wchar_t), L".restbl.va .c-%s {width:%d.%dem;}\n", html_fldclass(id), w/10, w%10);
 			}
 		else
-			swprintf(prs, sizeof(prs)/2, L".restbl .c-%s {width:%d.%dem;}\n", html_fldclass(id), w/10, w%10);
+			swprintf(prs, sizeof(prs)/sizeof(wchar_t), L".restbl .c-%s {width:%d.%dem;}\n", html_fldclass(id), w/10, w%10);
 		tulprm->writehtml(prs);
 		}
 	}
@@ -1838,27 +1838,27 @@ void lue_ll_muotoilu(wchar_t *luetfnm, INT alku)
 				}
 			 }
 		  }
-	  if  (luetfmtf->ReadLine(llparam.luetots0, sizeof(llparam.luetots0)/2-1) == NULL) {
+	  if  (luetfmtf->ReadLine(llparam.luetots0, sizeof(llparam.luetots0)/sizeof(wchar_t)-1) == NULL) {
 		 iowerr(luetfnm, 1, 2L);
 		 goto sulje;
 		 }
 	  wtrimline(llparam.luetots0);
-	  if  (luetfmtf->ReadLine(llparam.luetots1, sizeof(llparam.luetots1)/2-1) == NULL) {
+	  if  (luetfmtf->ReadLine(llparam.luetots1, sizeof(llparam.luetots1)/sizeof(wchar_t)-1) == NULL) {
 		 iowerr(luetfnm, 1, 2L);
 		 goto sulje;
 		 }
 	  wtrimline(llparam.luetots1);
-	  if  (luetfmtf->ReadLine(llparam.luetots21, sizeof(llparam.luetots21)/2-1) == NULL) {
+	  if  (luetfmtf->ReadLine(llparam.luetots21, sizeof(llparam.luetots21)/sizeof(wchar_t)-1) == NULL) {
 		 iowerr(luetfnm, 1, 2L);
 		 goto sulje;
 		 }
 	  wtrimline(llparam.luetots21);
-	  if  (luetfmtf->ReadLine(llparam.luetots22, sizeof(llparam.luetots22)/2-1) == NULL) {
+	  if  (luetfmtf->ReadLine(llparam.luetots22, sizeof(llparam.luetots22)/sizeof(wchar_t)-1) == NULL) {
 		 iowerr(luetfnm, 1, 2L);
 		 goto sulje;
 		 }
 	  wtrimline(llparam.luetots22);
-	  if  (luetfmtf->ReadLine(llparam.luetots3, sizeof(llparam.luetots3)/2-1) == NULL) {
+	  if  (luetfmtf->ReadLine(llparam.luetots3, sizeof(llparam.luetots3)/sizeof(wchar_t)-1) == NULL) {
 		 iowerr(luetfnm, 1, 2L);
 		 goto sulje;
 		 }
@@ -2240,7 +2240,7 @@ static int tulkXMLTlKentta(int laji, wchar_t *knt, xml_node *node, int *inode, i
 			switch (node[*inode].tagid) {
 				case FRM_Otsikko:
 					node[*inode].gettext(frmflds[laji][kentta].ots,
-						sizeof(frmflds[laji][kentta].ots)/2-1);
+						sizeof(frmflds[laji][kentta].ots)/sizeof(wchar_t)-1);
 					break;
 				case FRM_Sijainti:
 					node[*inode].gettext_int(&frmflds[laji][kentta].pos);
@@ -2404,15 +2404,15 @@ static int tulkXMLTlMuotoilut(xml_node *node, int *inode, int nnode)
 				case FRM_PaaOts:
 					node[*inode].gettext(ln, 198);
 					if (wcslen(ln) > 1)
-						wcsncpy(paaots, ln, sizeof(paaots)/2-1);
+						wcsncpy(paaots, ln, sizeof(paaots)/sizeof(wchar_t)-1);
 					break;
 				case FRM_SarjaOts:
 					node[*inode].gettext(ln, 198);
-					wcsncpy(sarjaots, ln, sizeof(sarjaots)/2-1);
+					wcsncpy(sarjaots, ln, sizeof(sarjaots)/sizeof(wchar_t)-1);
 					break;
 				case FRM_AlaOts:
 					node[*inode].gettext(ln, 198);
-					wcsncpy(alaots, ln, sizeof(alaots)/2-1);
+					wcsncpy(alaots, ln, sizeof(alaots)/sizeof(wchar_t)-1);
 					break;
 				case FRM_TulosLuettelo :
 					node[*inode].getparam_text(L"laji", ln, 30);
@@ -2699,7 +2699,7 @@ static int tulkXMLLlKentta(int kohde, int laji, wchar_t *knt, xml_node *node, in
 			switch (node[*inode].tagid) {
 				case FRM_Otsikko:
 					node[*inode].gettext(tulkentta[kohde][kentta].ots,
-						sizeof(tulkentta[kohde][kentta].ots)/2-1);
+						sizeof(tulkentta[kohde][kentta].ots)/sizeof(wchar_t)-1);
 					break;
 				case FRM_Sijainti:
 					node[*inode].gettext_int(&tulkentta[kohde][kentta].pos[laji]);
@@ -2931,7 +2931,7 @@ int LueXMLMuotoilu(wchar_t *MuotFile)
 	if (infile->IsOpen()) {
 		for (int i = 0; i < MAXXMLDEPTH; i++) {
 			txtbuf[i] = new wchar_t[XMLTXTBUFLEN+1];
-			memset(txtbuf[i], 0, 2*(XMLTXTBUFLEN+1));
+			memset(txtbuf[i], 0, sizeof(wchar_t)*(XMLTXTBUFLEN+1));
 			}
 		tree.node = new xml_node[ntag];
 		tree.maxnode = ntag;

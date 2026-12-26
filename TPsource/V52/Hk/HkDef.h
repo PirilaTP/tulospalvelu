@@ -20,6 +20,7 @@
 #include <wchar.h>
 #include <boxr.h>
 #include <tputil.h>
+#include <wtext16.h>
 #include "valinnat.h"
 #include "TpDef.h"
 
@@ -1221,7 +1222,7 @@ typedef struct {
 	INT32 badge;
 	INT32 tulos;
 	INT16 rastiluku;
-	wchar_t rata[12];
+	wchar16 rata[12];			// a workstation message: 2-byte characters, see wtext16.h
 	INT16 ok;
 	UINT16 rastit[MAXNLEIMA-1][2];
 	} emitvatp;
@@ -1280,12 +1281,12 @@ typedef struct {                      /* Tiedonsiirtopaketti */
 			  struct {
 				  char           pakota;      // Pakota tallennus ja lähetys
 				  INT16			 k_pv;
-				  wchar_t        keskhyl;
+				  wchar16        keskhyl;
 				  } lm;
 			  struct {
-				  wchar_t        snimi[LSEURA+1];
-				  wchar_t        lyhenne[LLYH+1];
-				  wchar_t        maa[4];
+				  wchar16        snimi[LSEURA+1];	// 2-byte characters, see wtext16.h
+				  wchar16        lyhenne[LLYH+1];
+				  wchar16        maa[4];
 				  INT16          piiri;
 				  } sra;
 			  struct {
@@ -1692,6 +1693,25 @@ typedef struct {
 
 #pragma pack(pop)
 
+
+// Settings of the automatic result file (autofileparam).  The type has a name so
+// that the variable has one type in every translation unit, as g++ requires.
+typedef struct {
+	wchar_t afname[202];
+	int autokomentolaji;
+	wchar_t autokomento[202];
+	bool vainMuutt;
+	int afvali;
+	bool af_kaikki;
+	bool af_flag;
+	wchar_t af_xmlva;
+	wchar_t aflstnm[202];
+	wchar_t sanafname[202];
+	wchar_t sanafchars;
+	int kopiofl;
+	wchar_t wtitlea[202];
+	wchar_t wheadera[202];
+	} autofileparamtp;
 
 #endif  // !LASKDEF_DEFINED
 

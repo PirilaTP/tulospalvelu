@@ -808,7 +808,7 @@ int seuraLuettelo::lueSeurat(wchar_t *SraFName)
 {
 //	EnterCriticalSection(&seura_CriticalSection);
 	if (SraFName[0]) {
-		wcsncpy(FName, SraFName, sizeof(FName)/2-1);
+		wcsncpy(FName, SraFName, sizeof(FName)/sizeof(wchar_t)-1);
 		TextFl *InFile = new TextFl(SraFName, L"t");
 		if (InFile->IsOpen()) {
 			wchar_t Buf[1000];

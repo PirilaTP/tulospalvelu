@@ -19,15 +19,9 @@
 #endif
 #include <stdio.h>
 #include <stdlib.h>
-#ifdef __linux__
-//#include <sys/io.h>
-#include <unistd.h>
-#include <sys/types.h>
-#else
 #include <windows.h>
 #include <io.h>
 #include <process.h>
-#endif
 #include <sys/timeb.h>
 #include <time.h>
 #include <fcntl.h>
@@ -87,11 +81,7 @@ static INT kirjaahyvStream(int cn);
 static int lahetapaketti(int cn);
 void closec(int cn);
 void lueemit(LPVOID lpCn);
-#ifndef __linux__
 void tiedonsiirtoUDP(LPVOID lpCn);
-#else
-void *tiedonsiirtoUDP(LPVOID lpCn);
-#endif
 void init_class_len(void);
 void WRITEYHT(wchar_t *st, INT cn);
 void DSPQ(INT r, INT cn);
@@ -664,9 +654,7 @@ void opencomRS(int cn)
 #endif
 	  return;
 	  }
-#ifndef __linux__
    setcomtimeouts_x(cn, 0, 0, MAXDWORD, 0, 0);
-#endif
 	i_flush_x(cn);
    o_flush_x(cn);
 	quesize_x(cn,&er);
@@ -909,11 +897,7 @@ static void stopUDP(void)
 		 }
 	}
 
-#ifndef __linux__
 void luepakettiUDP(LPVOID lpCn)
-#else
-void *luepakettiUDP(LPVOID lpCn)
-#endif
 	{
 	char s[4], buf1[LUEBUF+6];
 	combufrec * const cbuf = (combufrec * const) buf1;
@@ -933,11 +917,7 @@ void *luepakettiUDP(LPVOID lpCn)
 	cn = *(int *)lpCn;
 	opencomUDP(cn);
 	if (!comopen[cn])
-#ifndef __linux__
 	   return;
-#else
-	   return(0);
-#endif
 	hTsThread[cn] = _beginthread(tiedonsiirtoUDP, 40960, lpCn);
 	Sleep(1000);
 	edyht = mstimer();
@@ -1756,11 +1736,7 @@ void tiedonsiirto(LPVOID lpCn)
 int udpjarru, udpnyt;
 
 //DWORD WINAPI tiedonsiirtoUDP(LPVOID lpCn)
-#ifndef __linux__
 void tiedonsiirtoUDP(LPVOID lpCn)
-#else
-void *tiedonsiirtoUDP(LPVOID lpCn)
-#endif
     {
     int cn;
     int yhtcount = 0;
@@ -1838,9 +1814,6 @@ void *tiedonsiirtoUDP(LPVOID lpCn)
           }
 	   }
 
-#ifdef __linux__
-	return(0);
-#endif
    }
 #endif
 
@@ -1920,11 +1893,7 @@ static void opencomTCPin(int cn)
 
 INT tall_regnly(char *vastaus, int r_no);
 
-#ifndef __linux__
 void luepakettiTCPSI(LPVOID lpCn)
-#else
-void *luepakettiTCPSI(LPVOID lpCn)
-#endif
 	{
 	char buf[LUEBUF+2], *p, fbuf[100];
 	int cn, nch, nbuf = 0, len;
@@ -1938,11 +1907,7 @@ void *luepakettiTCPSI(LPVOID lpCn)
 	opencomTCPin(cn);
 	sifile = fopen(sifilenm, L"ab");
 	if (!comopen[cn])
-#ifndef __linux__
 		 return;
-#else
-		 return(0);
-#endif
 	while (comfl && luepaketteja && !keyclose[cn]) {
 		if (!comopen[cn] || keyclose[cn]) {
 			Sleep(300);
