@@ -34,7 +34,7 @@ public class CompetitorEditTest {
     static final int PORT_WB = 45902;
     static final int HTTP_PORT = 48095;
 
-    static final Path NIKON_SRC = Harness.PROJECT_ROOT.resolve("kisat/nikonserver/data");
+    static final Path NIKON_SRC = Harness.KEVAT2025_DATA;
 
     public static void main(String[] args) throws Exception {
         out.println("=".repeat(70));

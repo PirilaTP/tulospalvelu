@@ -42,7 +42,7 @@ public class FourNodeNikondata {
     static final int HTTP_PORT  = 48093;
 
     /** Complete consistent production dataset — KILP.DAT + KilpSrj.xml + radat1.xml all match. */
-    static final Path NIKON_SRC = Harness.PROJECT_ROOT.resolve("kisat/nikonserver/data");
+    static final Path NIKON_SRC = Harness.KEVAT2025_DATA;
 
     public static void main(String[] args) throws Exception {
         out.println("=".repeat(64));

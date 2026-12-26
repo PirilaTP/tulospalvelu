@@ -29,3 +29,14 @@ doc/rest-api-issue.md
 
 # macOS Finder housekeeping
 .DS_Store
+
+# Java tools (pirila-comm, webadmin) and the announcer example
+webadmin/target
+webadmin/src/main/frontend/generated
+webadmin/node_modules
+webadmin/webadmin.log*
+pirila-comm/*/target
+announcer/node_modules
+announcer/dist
+announcer/*.tsbuildinfo
+IT/jbang/webadmin.log*

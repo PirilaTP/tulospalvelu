@@ -33,10 +33,18 @@ public class Harness {
     public static final Path SCRIPT_DIR = Path.of(System.getProperty("user.dir"))
             .toAbsolutePath();
     public static final Path PROJECT_ROOT = findProjectRoot();
-    public static final Path HKMAALI = PROJECT_ROOT.resolve("TPsource/V52/HkMaali");
-    public static final Path SOURCE_DATA = PROJECT_ROOT.resolve("kisat/HkKisaWinData");
+    /** HkMaali as TPsource/V52/Makefile builds it: build/<uname -s>/HkMaali. */
+    public static final Path HKMAALI = PROJECT_ROOT.resolve("TPsource/V52/build")
+            .resolve(System.getProperty("os.name").toLowerCase().contains("mac") ? "Darwin" : "Linux")
+            .resolve("HkMaali");
+    /** Test data of the repository (TPsource/V52/Tests/data/hk/README.md). */
+    public static final Path TEST_DATA = PROJECT_ROOT.resolve("TPsource/V52/Tests/data/hk");
+    /** Pekka Pirilä's demo competition after the race (20 competitors, 2 stages). */
+    public static final Path SOURCE_DATA = TEST_DATA.resolve("demo");
+    /** A spring 2025 event before the start (1 493 competitors). */
+    public static final Path KEVAT2025_DATA = TEST_DATA.resolve("kevat2025");
     /** Lazily-created derivative of SOURCE_DATA with every stage open (no results). */
-    public static final Path PRE_RACE_DATA = Path.of("/tmp", "HkKisaWinDataPreRace");
+    public static final Path PRE_RACE_DATA = SCRIPT_DIR.resolve("test_data_prerace");
     public static final Path WEBADMIN_DIR = PROJECT_ROOT.resolve("webadmin");
     public static final int SYNC_WAIT_SEC = 4;
 
