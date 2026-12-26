@@ -1,0 +1,8 @@
+{
+  "name": "mobile-status",
+  "title": "Competition status",
+  "description": "Basics of the active competition and open / finished results per class, for a phone.",
+  "version": "1.0.0",
+  "roles": ["commentator", "operations"],
+  "api": "v1"
+}

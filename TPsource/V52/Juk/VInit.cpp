@@ -37,6 +37,9 @@
 #include "VDeclare.h"
 #include "VMuotoilu.h"
 #include "TpLaitteet.h"
+#ifndef _CONSOLE
+#include "RestApp.h"
+#endif
 
 #define ALGE
 
@@ -677,6 +680,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
          if (!wmemcmp(fldn, L"HTML", 4) || !wmemcmp(fldn, L"LISTA=", 6)
 			|| !wmemcmp(fldn, L"SQL", 3)
 			|| !wmemcmp(fldn, L"LOKI=", 5) || !wmemcmp(fldn, L"TARRA=", 6)
+			|| (!wmemcmp(fldn, L"RESTAPI", 7) && (pos = 7) != 0)
             || (!wmemcmp(fldn, L"KOMENTO", 7) && (pos = 7) !=0)) {
             if (wcslen(fld[ncl]) > (UINT32) pos) 
                wcsncpy(fldn+pos, fld[ncl]+pos, 76);
@@ -834,6 +838,14 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 				}
 			continue;
 			}
+#ifndef _CONSOLE
+		 // REST API (V-KONF-1): RESTAPI=<file> or RESTAPI=1, GUI only (V-ARK-7)
+		 if (!wmemcmp(fldn, L"RESTAPI", 7)) {
+			// The path is read from fld[ncl]: fldn keeps only about 75 characters.
+			restApiSetParam(fld[ncl][7] == L'=' ? fld[ncl] + 8 : L"");
+			continue;
+			}
+#endif
 		 if (!wmemcmp(fldn, L"SQLSTART", 7)) {
 			sqlparam.autostart = true;
 			continue;
@@ -2541,7 +2553,7 @@ void asetaOletusarvot(void)
 
 int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
    {
-   int  y,bd,i,nc, ntls, ret = 0;
+   int  y,bd,i,nc, ret = 0;
    static char msg0[81] = "PROMPT=KIRJOITA EXIT PALATAKSESI$_";
    wchar_t msg[200], st[100];
 	kilptietue kilpx;
@@ -2850,7 +2862,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 	if (teejarj())
 		return(1);
 
-	ntls = 0;
+	int ntls = 0;
    for (i=0; i < sarjaluku; i++)
 	  ntls += ntulost[i];
    if (ntls == 0) {

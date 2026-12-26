@@ -173,6 +173,27 @@ typedef struct {
 	wchar_t fontName[6][30];
    } GDIparamtp;
 
+// REST API (V-TVM-8, V-TLS-34): a GDI print can be captured as a command
+// list. When PRFILE u.wp.rec is set, the GDI functions of Wrttext.cpp give
+// the drawing calls to the recorder; text is still measured on the
+// printer's context (an information context, CreateIC, when nothing is
+// drawn). draw() true: the calls are also made on the device (a direct
+// print that is recorded as well, used by the tests). output() is the file
+// of StartDoc (DOCINFO lpszOutput), 0 for none. Tp/PdfOutput.h.
+class GdiRecorder {
+public:
+	virtual ~GdiRecorder() {}
+	virtual bool draw() = 0;
+	virtual const wchar_t *output() = 0;
+	virtual void startDoc() = 0;
+	virtual void startPage() = 0;
+	virtual void selectFont(void *hfont) = 0;
+	virtual void textOut(int x, int y, const wchar_t *s, int n) = 0;
+	virtual void endPage() = 0;
+	virtual void endDoc() = 0;
+	virtual void abortDoc() = 0;
+};
+
 typedef struct {
    int prno;
    char *trlate;
@@ -206,6 +227,7 @@ typedef struct {
 		 int vertpos;
 		 int top;
 		 GDIparamtp GDIparam;
+		 GdiRecorder *rec;     // capture of the drawing (REST API), or 0
 		 } wp;
 	  } u;
    } PRFILE;
@@ -438,6 +460,9 @@ PRFILE *openprfile(wchar_t *prtfname, int GDIkirjoitin, int wait, int append,
 int prstatus(PRFILE *pf);
 void wrprbuf(PRFILE *pf, char *fname);
 void closeprfile(PRFILE *pf);
+// GDI print file of printer whose drawing goes to rec (REST API, V-TVM-8):
+// on an information context (ic, nothing printed) or on a device context.
+PRFILE *openprfileGDIrec(const wchar_t *printer, GdiRecorder *rec, int ic);
 wchar_t *prfname(PRFILE *pf);
 int printbuf(PRFILE *prtf, char *buf, int nrivi);
 void motime(void);

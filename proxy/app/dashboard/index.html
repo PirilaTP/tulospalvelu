@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#8a1c1c">
+<title>Tilannekuva</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<!-- Competition Status Dashboard of the tulospalvelu proxy: the safety picture
+     (requirements V-TUR-1..15, V-PRX-16..18; doc/rest-api-toteutus.md 10.9).
+     Plain HTML, CSS and JavaScript, relative API paths only, the key only in
+     sessionStorage. The view is kept in the URL fragment, e.g. #view=forest. -->
+<header>
+  <div class="head">
+    <div>
+      <h1 id="title">Tilannekuva</h1>
+      <p id="details" class="muted"></p>
+    </div>
+    <p id="freshness" class="muted fresh"></p>
+  </div>
+  <nav id="tabs" hidden>
+    <a href="#view=summary" data-view="summary">Yhteenveto</a>
+    <a href="#view=forest" data-view="forest">Maastossa</a>
+    <a href="#view=lastseen" data-view="lastseen">Viimeksi nähty</a>
+    <a href="#view=changeover" data-view="changeover" id="tab-changeover" hidden>Vaihtoalue</a>
+  </nav>
+</header>
+
+<main>
+  <p id="message" class="message" hidden></p>
+
+  <form id="keyform" class="keyform" hidden>
+    <label for="key">API-avain (rooli safety)</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <button type="submit">Käytä</button>
+  </form>
+
+  <section id="summary" class="view" hidden>
+    <div id="cards" class="cards"></div>
+    <p id="limits" class="muted"></p>
+    <h2>Sarjoittain</h2>
+    <table id="sum-class" class="list">
+      <thead><tr><th>Sarja</th><th class="num">Maastossa</th><th class="num">Myöhässä</th><th class="num">Epäselvät</th>
+        <th class="num">Maalissa</th><th class="num hide-narrow">Kesk.</th><th class="num hide-narrow">Hyl.</th>
+        <th class="num hide-narrow">Ei läht.</th><th class="num hide-narrow">Ilm.</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <h2>Lähtöpaikoittain</h2>
+    <table id="sum-start" class="list">
+      <thead><tr><th>Lähtöpaikka</th><th class="num">Maastossa</th><th class="num">Myöhässä</th><th class="num">Epäselvät</th><th class="num">Maalissa</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section id="forest" class="view" hidden>
+    <div class="controls">
+      <label>Sarja <select id="f-class"></select></label>
+      <label class="check"><input type="checkbox" id="f-overdue"> Vain myöhässä</label>
+      <label class="check"><input type="checkbox" id="f-uncertain"> Vain epäselvät</label>
+    </div>
+    <table id="f-table" class="list">
+      <thead><tr><th class="num">Nro</th><th>Nimi</th><th class="hide-narrow">Seura</th><th>Sarja</th>
+        <th class="num">Lähtö</th><th class="num">Matkalla</th><th>Viimeksi</th><th class="num hide-narrow">Arvio</th>
+        <th class="num hide-narrow">Kortti</th><th>Huom.</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="f-empty" class="muted" hidden>Ketään ei ole maastossa.</p>
+  </section>
+
+  <section id="lastseen" class="view" hidden>
+    <p class="muted">Maastossa olevat viimeksi nähdyn rastin mukaan; ”lähtö” = ei vielä yhtään väliaikaa.</p>
+    <table id="l-table" class="list">
+      <thead><tr><th>Rasti</th><th class="num">Määrä</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section id="changeover" class="view" hidden>
+    <div id="c-cards" class="cards"></div>
+    <table id="c-table" class="list">
+      <thead><tr><th>Sarja</th><th class="num">Osuus</th><th class="num">Ennen lähtöä</th><th class="num">Odottaa vaihtoa</th><th class="num">Maalissa, tarkastamatta</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <p class="muted"><a href="/portal/">Sovellukset</a> <a href="#" id="forget" hidden>· Unohda avain</a>
+    <span id="live" class="live" hidden></span></p>
+</footer>
+</body>
+</html>
