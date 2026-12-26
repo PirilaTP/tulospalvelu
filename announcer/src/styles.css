@@ -110,7 +110,7 @@ body {
 }
 .panel-head h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
 
-.filters { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; }
+.filters { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; flex-wrap: wrap; }
 .filters select {
   padding: 0.4rem 0.6rem; font-size: 1rem;
   background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; color: var(--text);
@@ -165,6 +165,17 @@ body {
 .filters select.mode { border-color: var(--accent); }
 .feed-name .leg-time { white-space: nowrap; }
 
+/* --- Narrow screens: tables fold (tablets, phones, half a laptop screen) -- */
+
+@media (max-width: 900px) {
+  .results .wide { display: none; }
+  .results .narrow { display: table-cell; }
+  .narrow-inline, .short { display: inline; }
+  .long { display: none; }
+  .results small.sub { display: block; color: var(--dim); font-size: 0.75rem; }
+  .results td.time small.sub { font-style: normal; }
+}
+
 /* --- Phones ------------------------------------------------------------ */
 
 @media (max-width: 640px) {
@@ -205,12 +216,6 @@ body {
   .results thead th { font-size: 0.7rem; }
   .results .time { font-size: 0.95rem; }
   .results td.other { font-size: 0.8rem; }
-  .results .wide { display: none; }
-  .results .narrow { display: table-cell; }
-  .narrow-inline, .short { display: inline; }
-  .long { display: none; }
-  .results small.sub { display: block; color: var(--dim); font-size: 0.75rem; }
-  .results td.time small.sub { font-style: normal; }
 }
 
 .feed-clock { color: var(--dim); font-size: 0.9rem; }
