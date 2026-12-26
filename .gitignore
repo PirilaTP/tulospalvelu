@@ -40,3 +40,5 @@ announcer/node_modules
 announcer/dist
 announcer/*.tsbuildinfo
 IT/jbang/webadmin.log*
+webadmin/src/main/bundles
+webadmin/src/main/frontend/index.html

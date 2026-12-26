@@ -1,13 +1,13 @@
 ///usr/bin/env jbang "$0" "$@" ; exit $?
 //JAVA 21
 //SOURCES Harness.java
-//DEPS org.jetbrains.pty4j:pty4j:0.13.12
-//DEPS com.microsoft.playwright:playwright:1.58.0
+//DEPS org.jetbrains.pty4j:pty4j:0.14.0
+//DEPS com.microsoft.playwright:playwright:1.66.1
 //DEPS fi.pirila:pirila-comm-common:1.0.0-SNAPSHOT
 //DEPS fi.pirila:pirila-udp:1.0.0-SNAPSHOT
-//DEPS io.netty:netty-all:4.2.12.Final
-//DEPS com.hivemq:hivemq-mqtt-client-shaded:1.3.6
-//DEPS com.fasterxml.jackson.core:jackson-databind:2.18.2
+//DEPS io.netty:netty-all:4.2.22.Final
+//DEPS com.hivemq:hivemq-mqtt-client-shaded:1.4.2
+//DEPS com.fasterxml.jackson.core:jackson-databind:2.23.1
 
 /**
  * End-to-end test of the read-only MQTT live API (webadmin/MQTT-API.md).
