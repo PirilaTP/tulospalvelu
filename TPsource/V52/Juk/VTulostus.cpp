@@ -521,7 +521,7 @@ static INT saksum(kilptietue *kilp, INT os)
    {
    INT i, sak = 0;
 
-	for (i=0; kilp->ostiet[os].ampsakot[i]; i++)
+	for (i=0; i < LSAKOT && kilp->ostiet[os].ampsakot[i]; i++)
 	  if (kilp->ostiet[os].ampsakot[i] > '0' && kilp->ostiet[os].ampsakot[i] <= '9')
 		 sak += kilp->ostiet[os].ampsakot[i] - '0';
    return(sak);
@@ -2954,7 +2954,7 @@ static int htmlkaikki_jkrivi(kilptietue *kilp, tulostusparamtp *tulprm, int sj,
 						int sak;
 						sak = 0;
 						if (Sarjat[kilp->sarja].paikat[osuus] > 0) {
-							for (char *pp = kilp->ostiet[osuus].ampsakot; *pp; pp++)
+							for (char *pp = kilp->ostiet[osuus].ampsakot; pp < kilp->ostiet[osuus].ampsakot + LSAKOT && *pp; pp++)
 								if (*pp > L'0' && *pp <= L'9') sak += *pp - L'0';
 							_itow(sak, p, 10);
 							while (*p)
@@ -3574,7 +3574,7 @@ static int prtkaikki(kilptietue *kilp, tulostusparamtp *tulprm, int sj)
 			for (osuus = 0; osuus < oluku; osuus++) {
 				sak = 0;
 				if (Sarjat[kilp->sarja].paikat[osuus] > 0) {
-					for (pp = kilp->ostiet[osuus].ampsakot; *pp; pp++)
+					for (pp = kilp->ostiet[osuus].ampsakot; pp < kilp->ostiet[osuus].ampsakot + LSAKOT && *pp; pp++)
 					if (*pp > L'0' && *pp <= L'9') sak += *pp - L'0';
 					_itow(sak, p, 10);
 					while (*p)

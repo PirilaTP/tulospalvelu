@@ -1011,7 +1011,8 @@ void __fastcall TFormLisatiedot::KopioiTiedot(void)
 					break;
 				case 24:
 					for (int ip = epv; ip <= vpv; ip++)
-					   strcpy(kilp.ostiet[ip].ampsakot, kilp.ostiet[TunnPv].ampsakot);
+					   // Shootings only, not the lap counter (H-186).
+					   memcpy(kilp.ostiet[ip].ampsakot, kilp.ostiet[TunnPv].ampsakot, LSAKOT);
 					break;
 				case 25:
 					for (int ip = epv; ip <= vpv; ip++)

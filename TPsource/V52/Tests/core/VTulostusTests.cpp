@@ -225,3 +225,68 @@ TEST_CASE("H-149 N1 relay list mode after sendtcpfile (fixed)")
 	CHECK(aftulparam.lstf == NULL);
 	CHECK(tp::fileSize("n1_sarja.html") > 0);
 }
+
+// H-186: ampsakot[LSAKOT] is the penalty-lap counter of the leg
+// (ViestiWin/UnitSakkoKierr.cpp), in the slot the shooting string would use
+// as its terminator. With LSAKOT shootings, saving the shootings cleared the
+// counter, and string handling read the counter and went on into sakko.
+
+static void ampFixture(osrec &o, const char *shots, char laps)
+{
+	o.nollaa();
+	memset(o.ampsakot, 0, sizeof(o.ampsakot));
+	memcpy(o.ampsakot, shots, strlen(shots));
+	o.ampsakot[LSAKOT] = laps;
+}
+
+TEST_CASE("H-186 relay setAmpsakot keeps the lap counter (fixed)")
+{
+	tpv::initBase();
+	osrec o;
+	ampFixture(o, "12010", 3);
+	o.setAmpsakot(const_cast<wchar_t *>(L"21000"));
+	CHECK(memcmp(o.ampsakot, "21000", LSAKOT) == 0);
+	CHECK(o.ampsakot[LSAKOT] == 3);
+	// Fewer shootings: terminated after them, the counter stays.
+	ampFixture(o, "1-", 4);
+	o.setAmpsakot(const_cast<wchar_t *>(L"12"));
+	CHECK(strcmp(o.ampsakot, "12") == 0);
+	CHECK(o.ampsakot[LSAKOT] == 4);
+	// A longer string is cut to LSAKOT, and nothing is written into sakko.
+	ampFixture(o, "", 2);
+	o.sakko = 0x01020304;
+	o.setAmpsakot(const_cast<wchar_t *>(L"1234567"));
+	CHECK(memcmp(o.ampsakot, "12345", LSAKOT) == 0);
+	CHECK(o.ampsakot[LSAKOT] == 2);
+	CHECK(o.sakko == 0x01020304);
+}
+
+TEST_CASE("H-186 relay Ampsakot shows the shootings only (fixed)")
+{
+	tpv::initBase();
+	osrec o;
+	wchar_t st[40];
+	ampFixture(o, "12010", 7);
+	wmemset(st, L'x', 40);
+	CHECK(wcscmp(o.Ampsakot(st), L"12010") == 0);
+	ampFixture(o, "21", 7);
+	wmemset(st, L'x', 40);
+	CHECK(wcscmp(o.Ampsakot(st), L"21") == 0);
+	ampFixture(o, "", 0);
+	wmemset(st, L'x', 40);
+	CHECK(wcscmp(o.Ampsakot(st), L"") == 0);
+}
+
+TEST_CASE("H-186 relay sum of misses stops at LSAKOT (fixed)")
+{
+	tpv::initBase();
+	kilptietue k;
+	k.nollaa();
+	// Counter 49 is '1' and sakko 50 has the low byte '2': before the fix
+	// both were counted as misses.
+	ampFixture(k.ostiet[0], "12010", '1');
+	k.ostiet[0].sakko = '2';
+	CHECK(saksum(&k, 0) == 4);
+	ampFixture(k.ostiet[0], "2", 9);
+	CHECK(saksum(&k, 0) == 2);
+}

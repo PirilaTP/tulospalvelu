@@ -199,6 +199,17 @@
 #define LSAKOT 5
 #endif
 
+// Length of the shooting string ampsakot. ampsakot[LSAKOT] is the
+// penalty-lap counter of the leg (UnitSakkoKierr), not a terminator: with
+// LSAKOT shootings the string has no NUL inside the array (H-186).
+inline int ampsakotLen(const char *a)
+{
+	int n = 0;
+	while (n < LSAKOT && a[n])
+		n++;
+	return n;
+}
+
 #define LSARJA 10
 #define LPSARJA 40
 

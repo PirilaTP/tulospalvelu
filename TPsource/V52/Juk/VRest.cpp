@@ -187,7 +187,8 @@ void publishEvents(EventLog &log, int d, kilptietue &o, kilptietue &n, long long
 			e.point = EVENT_POINT_FINISH;
 			log.publish(e);
 		}
-		if (strcmp(ro.ampsakot, rn.ampsakot) || ro.sakko != rn.sakko) {
+		// Shootings only: ampsakot[LSAKOT] is the lap counter (H-186).
+		if (strncmp(ro.ampsakot, rn.ampsakot, LSAKOT) || ro.sakko != rn.sakko) {
 			fillTeam(e, n, d, os, now);
 			e.type = EVENT_PENALTY;
 			e.point = EVENT_POINT_FINISH;

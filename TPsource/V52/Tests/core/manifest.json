@@ -1006,6 +1006,33 @@
       ]
     },
     {
+      "id": "juk-h186-set",
+      "program": "TpCoreJuk",
+      "test_case": "H-186 relay setAmpsakot keeps the lap counter (fixed)",
+      "kind": "control",
+      "finding": "H-186",
+      "expected": "PASS (fixed): setting the shooting string keeps ampsakot[LSAKOT] (the penalty-lap counter) with five and with two shootings, cuts a longer string to LSAKOT and leaves sakko unchanged. Before the fix wcstoansi wrote the terminator over the counter and one byte into sakko.",
+      "timeout": 30
+    },
+    {
+      "id": "juk-h186-show",
+      "program": "TpCoreJuk",
+      "test_case": "H-186 relay Ampsakot shows the shootings only (fixed)",
+      "kind": "control",
+      "finding": "H-186",
+      "expected": "PASS (fixed): the wide shooting string holds the shootings only and is terminated. Before the fix the counter came along as a character and the result was not terminated with five shootings.",
+      "timeout": 30
+    },
+    {
+      "id": "juk-h186-sum",
+      "program": "TpCoreJuk",
+      "test_case": "H-186 relay sum of misses stops at LSAKOT (fixed)",
+      "kind": "control",
+      "finding": "H-186",
+      "expected": "PASS (fixed): saksum counts only the five shootings. Before the fix a counter of 49 (character 1) and the low byte of sakko were counted as misses.",
+      "timeout": 30
+    },
+    {
       "id": "juk-af-single",
       "program": "TpCoreJuk",
       "test_case": "H-149 relay autofile single-file mode closes the file once (fixed)",
