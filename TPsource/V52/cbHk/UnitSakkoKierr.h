@@ -77,10 +77,12 @@ public:		// User declarations
 //---------------------------------------------------------------------------
 extern PACKAGE TFormSakkoKierr *FormSakkoKierr;
 //---------------------------------------------------------------------------
-// Penalty lap log of this computer, the file SakkoKierr.txt: one line per
-// lap skied, "hh.mm.ss bib name" (H-183). Shared by the penalty loop window
-// and the REST API (Hk/HkRest.cpp, batch 7); thread safe. The window need
-// not be open. The log is not sent to other computers.
+// Penalty lap log of this computer, one file per stage (SakkoKierr.txt for
+// stage 1, SakkoKierrN.txt for stage N): one line per lap skied,
+// "hh.mm.ss bib name" (H-183). The functions use the current stage (k_pv).
+// Shared by the penalty loop window and the REST API (Hk/HkRest.cpp,
+// batch 7); thread safe. The window need not be open. The log is not sent
+// to other computers.
 int lapLogCount(int kno);
 // n > 0: n laps of kno; n < 0: takes the -n latest laps of kno off.
 // Returns the count of kno after the change, or -1 if there were fewer
@@ -91,7 +93,9 @@ void lapLogBibs(std::vector<int> &bibs);
 // Change counter: grows with every change.
 int lapLogVersion(void);
 void lapLogLines(std::vector<std::wstring> &lines, int &version);
-bool lapLogRemoveAt(int index);
+// Removes the line at index if it has the text line, else the last line
+// with that text; false if there is none.
+bool lapLogRemoveLine(int index, const wchar_t *line);
 void lapLogClear(void);
 //---------------------------------------------------------------------------
 #endif

@@ -31,8 +31,10 @@ CRITICAL_SECTION sakkoKierrCriticalSection;
 
 //---------------------------------------------------------------------------
 // Penalty lap log (see UnitSakkoKierr.h). The REST API thread and the
-// window both use it, so every access takes cs. The file is read once and
-// rewritten after each change with "wt" (H-086: "at" empties the file).
+// window both use it, so every access takes cs. The file of the current
+// stage is read once and rewritten after each change through a temporary
+// file (H-086: "at" empties the file); a stage change reads the file of the
+// new stage (review of #126).
 // Lock order: tall_CriticalSection before cs; cs is never held while
 // taking another lock.
 namespace {
@@ -40,12 +42,22 @@ struct LapLog {
 	CRITICAL_SECTION cs;
 	std::vector<std::wstring> lines;
 	bool loaded;
+	int stage;      // k_pv of the lines
 	int version;
-	LapLog() : loaded(false), version(0) { InitializeCriticalSection(&cs); }
+	LapLog() : loaded(false), stage(-1), version(0) { InitializeCriticalSection(&cs); }
 	~LapLog() { DeleteCriticalSection(&cs); }
 };
 LapLog lapLogData;
-wchar_t lapLogFile[] = L"SakkoKierr.txt";
+
+// SakkoKierr.txt for stage 1 (the name of the original window), SakkoKierrN.txt
+// for stage N > 1: penalties are per stage, so are the laps.
+void lapLogFileName(wchar_t *fn, int pv)
+{
+	if (pv > 0)
+		swprintf(fn, L"SakkoKierr%d.txt", pv + 1);
+	else
+		wcscpy(fn, L"SakkoKierr.txt");
+}
 
 // Bib of a line "hh.mm.ss bib name": the number after the first space.
 int lapLineBib(const std::wstring &ln)
@@ -54,13 +66,18 @@ int lapLineBib(const std::wstring &ln)
 	return sp == std::wstring::npos ? 0 : _wtoi(ln.c_str() + sp + 1);
 }
 
-// Under cs.
+// Under cs. Reads the file of the current stage when not yet read.
 void lapLogLoadLocked(void)
 {
-	if (lapLogData.loaded)
+	wchar_t fn[40];
+
+	if (lapLogData.loaded && lapLogData.stage == k_pv)
 		return;
 	lapLogData.loaded = true;
-	TextFl *f = new TextFl(lapLogFile, L"rt", L'8');
+	lapLogData.stage = k_pv;
+	lapLogData.lines.clear();
+	lapLogFileName(fn, lapLogData.stage);
+	TextFl *f = new TextFl(fn, L"rt", L'8');
 	if (f->IsOpen()) {
 		while (!f->Feof()) {
 			wchar_t line[200];
@@ -75,18 +92,38 @@ void lapLogLoadLocked(void)
 	lapLogData.version++;
 }
 
-// Under cs.
-void lapLogSaveLocked(void)
+// Under cs. Writes all lines to a file.
+bool lapLogWrite(wchar_t *fn)
 {
-	TextFl *f = new TextFl(lapLogFile, L"wt", L'8');
+	bool ok = false;
+	TextFl *f = new TextFl(fn, L"wt", L'8');
 	if (f->IsOpen()) {
 		for (size_t i = 0; i < lapLogData.lines.size(); i++) {
 			std::wstring ln = lapLogData.lines[i] + L"\n";
 			f->WriteLine((wchar_t *)ln.c_str());
 			}
 		f->Flush();
+		ok = true;
 		}
 	delete f;
+	return ok;
+}
+
+// Under cs. The lines go to a temporary file that then replaces the log, so
+// a crash during the write leaves the old log whole. If the replace fails,
+// the log is written in place as before.
+void lapLogSaveLocked(void)
+{
+	wchar_t fn[40], tmp[48];
+
+	lapLogFileName(fn, lapLogData.stage);
+	wcscpy(tmp, fn);
+	wcscat(tmp, L".tmp");
+	if (!lapLogWrite(tmp) ||
+		!MoveFileExW(tmp, fn, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+		DeleteFileW(tmp);
+		lapLogWrite(fn);
+		}
 	lapLogData.version++;
 }
 } // namespace
@@ -169,24 +206,36 @@ void lapLogLines(std::vector<std::wstring> &lines, int &version)
 	LeaveCriticalSection(&lapLogData.cs);
 }
 
-bool lapLogRemoveAt(int index)
+bool lapLogRemoveLine(int index, const wchar_t *line)
 {
-	bool done = false;
+	int at = -1;
 	EnterCriticalSection(&lapLogData.cs);
 	lapLogLoadLocked();
-	if (index >= 0 && index < (int)lapLogData.lines.size()) {
-		lapLogData.lines.erase(lapLogData.lines.begin() + index);
+	// The line may have moved since the list was shown (laps removed
+	// through the REST API): remove only a line with the same text, the
+	// one at index if it still has it (review of #126).
+	if (index >= 0 && index < (int)lapLogData.lines.size() && lapLogData.lines[index] == line)
+		at = index;
+	else {
+		for (int i = (int)lapLogData.lines.size() - 1; i >= 0; i--)
+			if (lapLogData.lines[i] == line) {
+				at = i;
+				break;
+				}
+		}
+	if (at >= 0) {
+		lapLogData.lines.erase(lapLogData.lines.begin() + at);
 		lapLogSaveLocked();
-		done = true;
 		}
 	LeaveCriticalSection(&lapLogData.cs);
-	return done;
+	return at >= 0;
 }
 
 void lapLogClear(void)
 {
 	EnterCriticalSection(&lapLogData.cs);
 	lapLogData.loaded = true;
+	lapLogData.stage = k_pv;
 	lapLogData.lines.clear();
 	lapLogSaveLocked();
 	LeaveCriticalSection(&lapLogData.cs);
@@ -303,17 +352,28 @@ void TFormSakkoKierr::LaskeKierrokset(void)
 }
 //---------------------------------------------------------------------------
 // Shows the lines of the lap log in LBKirjatut; the selection stays on the
-// same row when it still exists.
+// same line when it still exists, even if lines before it were removed
+// through the REST API (review of #126), else on the same row.
 void TFormSakkoKierr::NaytaKirjaukset(void)
 {
 	std::vector<std::wstring> lines;
 	int sel = LBKirjatut->ItemIndex;
+	std::wstring seltext;
+	if (sel >= 0 && sel < LBKirjatut->Count)
+		seltext = LBKirjatut->Items->Strings[sel].c_str();
 	lapLogLines(lines, NaytettyVersio);
 	LBKirjatut->Items->BeginUpdate();
 	LBKirjatut->Items->Clear();
 	for (size_t r = 0; r < lines.size(); r++)
 		LBKirjatut->Items->Add(lines[r].c_str());
 	LBKirjatut->Items->EndUpdate();
+	if (!seltext.empty() && !(sel < (int)lines.size() && lines[sel] == seltext)) {
+		for (int r = (int)lines.size() - 1; r >= 0; r--)
+			if (lines[r] == seltext) {
+				sel = r;
+				break;
+				}
+		}
 	if (sel >= LBKirjatut->Count)
 		sel = LBKirjatut->Count - 1;
 	LBKirjatut->ItemIndex = sel;
@@ -406,8 +466,10 @@ void __fastcall TFormSakkoKierr::BtnPeruutaClick(TObject *Sender)
 		LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].Length() > 15) {
 		// The rows of the list are the lines of the lap log in the same
 		// order (NaytaKirjaukset); the lap comes off the count when
-		// LaskeKierrokset below reads the log (H-183).
-		lapLogRemoveAt(LBKirjatut->ItemIndex);
+		// LaskeKierrokset below reads the log (H-183). The text of the row
+		// decides which line goes, not only its position.
+		lapLogRemoveLine(LBKirjatut->ItemIndex,
+			LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].c_str());
 		}
 	NaytaKirjaukset();
 	LaskeKierrokset();
