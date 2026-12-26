@@ -45,3 +45,9 @@ webadmin/src/main/frontend/index.html
 pirila-station/target
 live-mqtt/target
 live-mqtt/live-mqtt.log*
+
+# Demo container (demo/)
+demo/ohjaamo/target
+demo/ohjaamo/node_modules
+demo/ohjaamo/src/main/bundles
+demo/ohjaamo/src/main/frontend/generated

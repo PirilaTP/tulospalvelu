@@ -1,0 +1,21 @@
+# Local trial:  cd demo && DEMO_PASSWORD=salasana docker compose up --build
+# then open http://localhost:8080 (user demo).
+services:
+  demo:
+    build:
+      context: ..
+      dockerfile: demo/Dockerfile
+    image: tulospalvelu-demo
+    ports:
+      - "8080:8080"
+    environment:
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      # Optional: reset the competition every night at 4 o'clock.
+      # DEMO_RESET_CRON: "0 0 4 * * *"
+    volumes:
+      - demo-data:/data
+    restart: unless-stopped
+    mem_limit: 1500m
+
+volumes:
+  demo-data:

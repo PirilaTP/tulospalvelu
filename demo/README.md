@@ -1,0 +1,86 @@
+# Demokontti
+
+Yksi Docker-kontti, jossa pyörii pieni kisaverkko tutustumista ja demoamista varten:
+
+| Osa | Mitä se on |
+|---|---|
+| **Ohjaamo** (`ohjaamo/`) | Vaadin-sovellus, josta kaikki ohjataan: kahden HkMaalin ruudut selaimessa (xterm.js), uudelleenkäynnistys, kisan nollaus ja linkit muihin osiin |
+| **HkMaali MA** | Linux-versio, tulospalvelun keskuskone |
+| **HkMaali M2** | Linux-versio, maalikone, yhteydessä MA:han |
+| **Webadmin J1** | `webadmin/`, yhteydessä MA:han; julkaisee tulokset MQTT:hen |
+| **Kuuluttajan näkymä** | `announcer/`, webadminin sisällä polussa `/webadmin/announcer/index.html`; lukee MQTT:tä selaimessa |
+| **Mosquitto** | MQTT-välittäjä (WebSocket polussa `/mqtt`) |
+| **Caddy** | Kontin ainoa portti 8080, yksi yhteinen salasana kaikelle |
+
+Asemat puhuvat keskenään UDP:llä kontin sisällä (127.0.0.1), kuten kisatoimiston koneet
+lähiverkossa. Aineistona on `TPsource/V52/Tests/data/hk/kevat2025`: kevään 2025
+suunnistuskilpailu ennen lähtöä, 1 493 kilpailijaa, nimet ja numerot vaihdettu.
+
+## Kokeile omalla koneella
+
+Tarvitaan Docker (Docker Desktop tai Docker Engine, jossa BuildKit eli buildx).
+
+```sh
+git clone https://github.com/PirilaTP/tulospalvelu.git
+cd tulospalvelu/demo
+DEMO_PASSWORD=salasana docker compose up --build
+```
+
+Avaa <http://localhost:8080>, käyttäjä `demo`, salasana kuten yllä. Ensimmäinen käännös kestää
+useita minuutteja (HkMaali, Java-osat ja selainosat käännetään kontissa).
+
+Ilman composea, repon juuresta:
+
+```sh
+docker build -f demo/Dockerfile -t tulospalvelu-demo .
+docker run --rm -p 8080:8080 -e DEMO_PASSWORD=salasana tulospalvelu-demo
+```
+
+Jos `DEMO_PASSWORD` puuttuu, kontti arpoo salasanan ja kirjoittaa sen lokiin.
+
+## Käyttö
+
+- **Ruudut:** kaikki kävijät näkevät samat HkMaali-ruudut. Paina *Ota vuoro*, niin näppäimesi
+  menevät ohjelmalle; vuoro siirtyy seuraavalle, joka sen ottaa, ja vapautuu itsestään
+  kolmen minuutin hiljaisuuden jälkeen.
+- **Kokeiltavaa:** maaliaika M2:lla (*L)askenta*, kilpailijanumero, aika, `+`) näkyy MA:lla
+  ja kuuluttajan näkymässä; emit-koodin vaihto webadminissa (*Card Change*) näkyy
+  molemmilla HkMaaleilla (*K)orjaukset*).
+- **Nollaa kisa** palauttaa kaikkien asemien tiedot alkutilaan. Yöllinen nollaus:
+  `DEMO_RESET_CRON="0 0 4 * * *"` (Springin cron-muoto).
+
+## Asetukset (ympäristömuuttujat)
+
+| Muuttuja | Oletus | Merkitys |
+|---|---|---|
+| `DEMO_PASSWORD` | arvotaan | yhteinen salasana (HTTP Basic) |
+| `DEMO_USER` | `demo` | käyttäjätunnus |
+| `DEMO_RESET_CRON` | ei käytössä | ajastettu nollaus |
+| `DEMO_API_KEY` | ei käytössä | webadminin REST-rajapinnan avain (`webadmin/API.md`) |
+| `TZ` | `Europe/Helsinki` | kellonajat HkMaalissa ja MQTT-rajapinnassa |
+
+Tiedot ovat taltiossa `/data` (compose: `demo-data`); `docker compose down -v` poistaa ne.
+
+## Puolijulkinen palvelin
+
+- Avaa vain portti 8080, mieluiten oman käänteisen välityspalvelimen (TLS) takaa. Kisaverkon
+  UDP-portteja ei ole tarkoitus avata: protokollassa ei ole todennusta, ja auditoinnissa on
+  verkosta saavutettavia avoimia vikoja (`doc/arkkitehtuuri/rekisteri/havainnot.md`).
+- Kontissa ei ole salaisuuksia (MQTT-julkaisijan salasana arvotaan joka käynnistyksessä).
+  Ohjelmat ajetaan tavallisena käyttäjänä, ja niiden tiedot ovat taltiossa `/data`. Kävijät
+  eivät voi muokata asetustiedostoja
+  (`laskenta.cfg`), joten HkMaalin automaattitiedoston komento (`system()`) ei ole heidän
+  ulottuvillaan.
+- Rajaa muisti (compose: `mem_limit`), ja harkitse ulospäin suuntautuvan liikenteen
+  estämistä.
+
+## Rakenne
+
+- `Dockerfile` kääntää HkMaalin (`TPsource/V52/Makefile`), pirila-commin, webadminin
+  (`-Pannouncer`) ja ohjaamon, ja kokoaa ajokontin (JRE, mosquitto, Caddy, tini).
+- `entrypoint.sh` arpoo webadminin MQTT-salasanan, käynnistää mosquiton, Caddyn ja
+  ohjaamon; jos jokin niistä pysähtyy, kontti pysähtyy (compose käynnistää sen uudelleen).
+- Ohjaamo (`ohjaamo/`, Spring Boot ja Vaadin) käynnistää HkMaalit pseudopäätteillä (pty4j)
+  ja webadminin, ja kirjoittaa asemille asetukset (`DemoNetwork.java`). HkMaalin ruutu
+  piirretään kokonaan uudelleen, kun uusi katsoja avaa sivun (SIGWINCH,
+  `TPsource/V52/posix/terminal.cpp`).

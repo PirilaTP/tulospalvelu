@@ -1,0 +1,23 @@
+# The only port of the container. One shared password for everything; the
+# services behind listen on 127.0.0.1 only.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	basic_auth {
+		{$DEMO_USER} {$DEMO_PASSWORD_HASH}
+	}
+	# MQTT over WebSockets for browser clients (the announcer view).
+	handle /mqtt* {
+		reverse_proxy 127.0.0.1:8083
+	}
+	handle /webadmin* {
+		reverse_proxy 127.0.0.1:8082
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8081
+	}
+}

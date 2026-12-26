@@ -1,0 +1,24 @@
+# Build context is the repository root; only what demo/Dockerfile copies.
+*
+!TPsource/V52
+TPsource/V52/build
+TPsource/V52/RADStudio10
+!pirila-comm
+pirila-comm/*/target
+!announcer
+announcer/node_modules
+announcer/dist
+!webadmin
+webadmin/target
+webadmin/node_modules
+webadmin/src/main/frontend/generated
+webadmin/src/main/bundles
+!mqtt/acl
+!demo/Caddyfile
+!demo/mosquitto.conf
+!demo/entrypoint.sh
+!demo/ohjaamo
+demo/ohjaamo/target
+demo/ohjaamo/node_modules
+demo/ohjaamo/src/main/frontend/generated
+demo/ohjaamo/src/main/bundles
