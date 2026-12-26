@@ -208,6 +208,16 @@ public:
 	// replaced (V-SYO-3b): appended to out and forgotten. The service
 	// writes them to the audit log.
 	virtual void startOverrides(std::vector<StartOverride> &out) { (void)out; }
+	// GET /api/v1/penalties (batch 7, V-SYO-29): every competitor, or every
+	// leg of a team, that has shootings in the active stage, in bib (and
+	// leg) order, with the penalty laps skied; store: LapStore. The service
+	// filters the rows. Status != 200: answered with that error.
+	virtual HandlerResult penaltyList(std::vector<PenaltyRow> &rows, int &store)
+	{
+		(void)rows;
+		(void)store;
+		return HandlerResult::fail(503, "not_available", "Data entry is not available in this program.");
+	}
 };
 
 // State of one WebSocket connection, kept by the socket layer and changed
@@ -375,6 +385,11 @@ private:
 		int utcOffsetMin);
 	void handleRunner(ServiceResult &res, const HttpRequest &req, const RouteMatch &m,
 		const AuthResult &a, const std::string &client, long long nowMs, int utcOffsetMin);
+	void handlePenaltyLaps(ServiceResult &res, const HttpRequest &req, const RouteDef &r,
+		const RouteMatch &m, const AuthResult &a, const std::string &client, long long nowMs,
+		int utcOffsetMin);
+	void handlePenaltyList(ServiceResult &res, const HttpRequest &req, const AuthResult &a,
+		long long nowMs, int utcOffsetMin);
 	// Writes the start time overrides of the adapter to the audit log.
 	void auditStartOverrides(int utcOffsetMin);
 	void auditFail(AuditEntry &e, const std::string &error, int status, int utcOffsetMin);

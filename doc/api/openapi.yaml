@@ -1906,6 +1906,172 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/EntryNotSaved' }
         '503': { $ref: '#/components/responses/EntryUnavailable' }
+  /api/v1/competitors/{bib}/penalty-laps:
+    get:
+      tags: [entry]
+      operationId: getPenaltyLaps
+      summary: Shooting penalties and penalty laps skied of the competitor (V-SYO-26, -28). Individual competition only.
+      description: |
+        Reads the misses of each shooting, the penalty laps skied and the laps still open (misses
+        minus laps; negative when more laps than misses have been recorded). Needs the rights of
+        the penalty_laps operation; no link check and no audit entry. Not cached (no-store).
+        In the individual competition the laps are kept in the lap log of the computer that runs
+        the API (SakkoKierr.txt, the program's penalty loop window; lap_store local_log): they are
+        not in the record and are not sent to other computers (V-SYO-28).
+      x-roles: [entry]
+      x-feature: entry
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+      responses:
+        '200':
+          description: OK.
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PenaltyLaps' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/PenaltyLapsUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+    post:
+      tags: [entry]
+      operationId: addPenaltyLaps
+      summary: Record penalty laps skied by the competitor (V-SYO-26, -27, -28). Individual competition only.
+      description: |
+        Adds laps to the count of laps skied: 1 for one lap as the loop passes, or several at once
+        (at most 20). A negative number takes the latest laps off (a wrong bib). The count stays
+        0..99; more laps than misses are allowed, since a miss can still be corrected. Each lap is
+        one line of the lap log of this computer, as an entry of the program's penalty loop window,
+        and the window shows it within a second. If-Match is optional; when given, a changed
+        record gives 412. Not idempotent: an application must not repeat a request whose answer
+        it did not get, but read the count again.
+      x-roles: [entry]
+      x-feature: entry
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PenaltyLapsBody' }
+      responses:
+        '200':
+          description: Done.
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PenaltyLapsResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/PenaltyLapsUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/EntryNotSaved' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+  /api/v1/teams/{bib}/legs/{leg}/penalty-laps:
+    get:
+      tags: [entry]
+      operationId: getLegPenaltyLaps
+      summary: Shooting penalties and penalty laps skied of the runner of the leg (V-SYO-26, -28). Relay only.
+      description: |
+        As getPenaltyLaps for the runner of a relay leg. The laps are the counter of the penalty
+        loop window in the record (ostiet[os].ampsakot[LSAKOT]; lap_store record).
+      x-roles: [entry]
+      x-feature: entry
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/Leg'
+      responses:
+        '200':
+          description: OK.
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PenaltyLaps' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/PenaltyLapsUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+    post:
+      tags: [entry]
+      operationId: addLegPenaltyLaps
+      summary: Record penalty laps skied by the runner of the leg (V-SYO-26, -27, -28). Relay only.
+      description: |
+        As addPenaltyLaps for the runner of a relay leg. The counter is part of the record: the
+        program saves it (tallenna) and sends it to the other computers like an entry of its
+        penalty loop window (V-SYO-28). 422 parallel_leg for a leg with several runners.
+      x-roles: [entry]
+      x-feature: entry
+      parameters:
+        - $ref: '#/components/parameters/Bib'
+        - $ref: '#/components/parameters/Leg'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PenaltyLapsBody' }
+      responses:
+        '200':
+          description: Done.
+          headers:
+            ETag: { $ref: '#/components/headers/RecordETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PenaltyLapsResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/PenaltyLapsUnprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/EntryNotSaved' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
+  /api/v1/penalties:
+    get:
+      tags: [entry]
+      operationId: listPenalties
+      summary: Shooting penalties and penalty laps skied by competitor or relay leg (V-SYO-29).
+      description: |
+        One row per competitor (relay: per runner of a leg) that has shootings in the active
+        stage, in bib and leg order: the misses of each shooting, the total, the laps skied and
+        the laps open. filter=recorded (default) lists the rows with a recorded shooting or lap,
+        open the rows with laps still to ski, all every row. Needs the rights of the penalties
+        or the penalty_laps operation; no link check and no audit entry. Not cached (no-store).
+        lap_store tells where the laps come from (V-SYO-28): local_log in the individual
+        competition (the laps of this computer only), record in a relay.
+      x-roles: [entry]
+      x-feature: entry
+      parameters:
+        - name: filter
+          in: query
+          required: false
+          description: Which rows; default recorded.
+          schema: { type: string, enum: [recorded, open, all], default: recorded }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PenaltyList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/EntryForbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/EntryUnavailable' }
   /api/v1/dns:
     post:
       tags: [entry]
@@ -2342,6 +2508,14 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
+    PenaltyLapsUnprocessable:
+      description: >-
+        No shooting penalties in the competition or the class or leg (penalties_not_used), another
+        penalty type than biathlon (unsupported_penalty_type), a count of laps that would go below
+        0 or over 99 (invalid_laps), or a relay leg with several runners (parallel_leg).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     RunnerUnprocessable:
       description: >-
         The name or the club does not fit the program's field (too_long), has a character the
@@ -2708,7 +2882,7 @@ components:
         time: { type: string, format: date-time }
         client_id: { type: [string, 'null'], description: The key's client_id; null without a key. }
         client: { type: string, description: Client address (V-SEC-5). }
-        operation: { type: string, examples: [dns, open, start_time, badge, penalties, runner] }
+        operation: { type: string, examples: [dns, open, start_time, badge, penalties, runner, penalty_laps] }
         method: { type: string, description: Empty for an entry of the program (result overridden). }
         path: { type: string }
         bib: { type: [integer, 'null'] }
@@ -2878,6 +3052,69 @@ components:
           properties:
             changed: { type: boolean }
             previous_shootings: { type: array, items: { type: [integer, 'null'] } }
+    PenaltyLapsBody:
+      type: object
+      additionalProperties: false
+      required: [laps]
+      properties:
+        laps:
+          type: integer
+          minimum: -20
+          maximum: 20
+          not: { const: 0 }
+          description: Laps to add; a negative number takes the latest laps off.
+          examples: [1, 3, -1]
+        reason: { type: [string, 'null'], maxLength: 200, description: Written to the audit log. }
+        force: { type: [boolean, 'null'], description: Not used by this operation; needs the force right when true. }
+    PenaltyLaps:
+      type: object
+      required: [bib, name, status, shootings, total, laps_skied, laps_open, lap_store]
+      description: leg only in a relay.
+      properties:
+        bib: { type: integer }
+        leg: { type: integer, minimum: 1 }
+        name: { type: string }
+        status: { type: string, description: "Status code: '-' open, E not started, ..." }
+        shootings: { type: array, items: { type: [integer, 'null'] }, description: Misses per shooting; null = not recorded. }
+        total: { type: integer, description: Sum of the recorded misses (the laps to ski). }
+        laps_skied: { type: integer, description: Penalty laps recorded as skied. }
+        laps_open: { type: integer, description: total minus laps_skied; negative when more laps than misses are recorded. }
+        lap_store:
+          type: string
+          enum: [local_log, record]
+          description: 'local_log: lap log of this computer (individual competition, not sent to other computers); record: in the record of the team (relay, sent like any change).'
+    PenaltyLapsResult:
+      allOf:
+        - $ref: '#/components/schemas/PenaltyLaps'
+        - type: object
+          required: [changed, added, previous_laps_skied]
+          properties:
+            changed: { type: boolean }
+            added: { type: integer, description: The change of laps_skied made by this request. }
+            previous_laps_skied: { type: integer }
+    PenaltyRow:
+      type: object
+      required: [bib, name, class, status, shootings, total, laps_skied, laps_open]
+      description: leg only in a relay.
+      properties:
+        bib: { type: integer }
+        leg: { type: integer, minimum: 1 }
+        name: { type: string }
+        class: { type: string }
+        status: { type: string }
+        shootings: { type: array, items: { type: [integer, 'null'] } }
+        total: { type: integer }
+        laps_skied: { type: integer }
+        laps_open: { type: integer }
+    PenaltyList:
+      type: object
+      required: [generated, filter, lap_store, rows, count]
+      properties:
+        generated: { type: string, format: date-time }
+        filter: { type: string, enum: [recorded, open, all] }
+        lap_store: { type: string, enum: [local_log, record] }
+        rows: { type: array, items: { $ref: '#/components/schemas/PenaltyRow' } }
+        count: { type: integer }
     RunnerBody:
       type: object
       additionalProperties: false

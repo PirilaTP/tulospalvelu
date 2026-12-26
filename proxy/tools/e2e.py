@@ -40,6 +40,10 @@ package's Caddyfile, and checks:
     package taps buttons and presses keys in the application; one shooting
     is written per request without If-Match, refusals keep the value, relay
     legs are listed and the leg in progress is opened;
+  - penalty-laps (penalty loop, role entry): one lap per bib at once, several
+    laps at once for one competitor, a confirmation beyond the misses, undo
+    from the recent list, refusals; relay leg chosen by its open laps; the
+    list of shootings and laps by competitor with its filters;
   - dns (start, role entry): the competitor is shown from the public data
     read without the entry key, marked and returned to open, undone from the
     recent list, a refusal offers force, a list is checked before it is
@@ -250,6 +254,28 @@ def penalties_body(bib, leg, rec):
     return body
 
 
+# Penalty laps: shootings and laps skied. Individual: 12 has 3 misses, 14
+# none (a lap asks for confirmation), 99 answers 503 stale_replica to a
+# write, 13 has no shootings. Relay team 31: leg 1 done, leg 2 open, leg 3
+# parallel runners.
+def laps_data():
+    return {12: {"name": "Kivi Kalle", "status": "-", "shootings": [2, 1, None, None], "skied": 0},
+            14: {"name": "Polku Pekka", "status": "-", "shootings": [0, 0, None, None], "skied": 0},
+            99: {"name": "Linja Liisa", "status": "-", "shootings": [1, None, None, None], "skied": 0},
+            (31, 1): {"name": "Aalto Anna", "status": "-", "shootings": [0, 1], "skied": 1},
+            (31, 2): {"name": "Berg Bea", "status": "-", "shootings": [2, None], "skied": 0}}
+
+
+def laps_body(bib, leg, rec):
+    total = sum(s for s in rec["shootings"] if s is not None)
+    body = {"bib": bib, "name": rec["name"], "status": rec["status"], "shootings": list(rec["shootings"]),
+            "total": total, "laps_skied": rec["skied"], "laps_open": total - rec["skied"],
+            "lap_store": "record" if leg else "local_log"}
+    if leg:
+        body = dict(list(body.items())[:1] + [("leg", leg)] + list(body.items())[1:])
+    return body
+
+
 # dns and badge: competitor state of the fake API. 'time' = the competitor
 # has a time or a read card (POST .../dns answers 409 state_conflict),
 # 'readout' = a card has been read (PUT .../badge answers 409 readout_exists).
@@ -285,6 +311,8 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
     entry_writes = []              # (path, body, If-Match, Authorization) of every PUT
     ops = entry_ops_data()         # dns and badge records
     ops_writes = []                # (method, path, body, If-Match, Authorization) of dns and badge
+    laps = laps_data()             # penalty-laps records, changed by POST
+    laps_writes = []               # (path, body, If-Match, Authorization) of every POST .../penalty-laps
     requests = []                  # every /api request target, for V-PRX-18
     ws_messages = []               # every WebSocket text message from a client
     ws_upgrades = 0
@@ -461,6 +489,81 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
             self.send_json(200, res, tag)
         return True
 
+    # Penalty laps and the list as the program answers them
+    # (Tp/RestService.cpp handlePenaltyLaps, handlePenaltyList).
+    def penalty_laps(self, method, path, auth, query=None):
+        m = re.fullmatch(r'/api/v1/(?:competitors/(\d+)|teams/(\d+)/legs/(\d+))/penalty-laps', path)
+        if not m and path != '/api/v1/penalties':
+            return False
+        if not auth:
+            self.send_json(401, {"error": "key_required", "message": "An API key is required."},
+                           {'WWW-Authenticate': 'Bearer'})
+            return True
+        if auth != 'Bearer ' + ENTRY_KEY:
+            self.send_json(403, {"error": "forbidden", "message": "The key's roles do not allow this operation."})
+            return True
+        if not m:
+            filt = (query or {}).get('filter', ['recorded'])[0]
+            if method != 'GET' or filt not in ('recorded', 'open', 'all'):
+                self.send_json(400, {"error": "invalid_parameter", "message": "filter must be recorded, open or all."})
+                return True
+            rows = []
+            for k in sorted(FakeApi.laps, key=lambda k: k if isinstance(k, tuple) else (k, 0)):
+                if isinstance(k, tuple) != FakeApi.relay:
+                    continue
+                b = laps_body(k[0], k[1], FakeApi.laps[k]) if isinstance(k, tuple) else laps_body(k, None, FakeApi.laps[k])
+                row = {x: b[x] for x in ('bib', 'leg', 'name') if x in b}
+                row.update({"class": "H21", "status": b["status"], "shootings": b["shootings"], "total": b["total"],
+                            "laps_skied": b["laps_skied"], "laps_open": b["laps_open"]})
+                recorded = row["laps_skied"] or any(x is not None for x in row["shootings"])
+                if filt == 'all' or (filt == 'open' and row["laps_open"] > 0) or (filt == 'recorded' and recorded):
+                    rows.append(row)
+            self.send_json(200, {"generated": "2026-11-29T12:00:00+02:00", "filter": filt,
+                                 "lap_store": "record" if FakeApi.relay else "local_log", "rows": rows,
+                                 "count": len(rows)}, {'Cache-Control': 'no-store'})
+            return True
+        leg = int(m.group(3)) if m.group(3) else None
+        if (leg is None) == FakeApi.relay:
+            code = 'individual_only' if leg is None else 'leg_not_applicable'
+            self.send_json(400, {"error": code, "message": "Not in this competition type."})
+            return True
+        bib = int(m.group(1) or m.group(2))
+        rec = FakeApi.laps.get((bib, leg) if leg else bib)
+        if rec is None:
+            if bib == 13 or (bib, leg) == (31, 3):
+                code = 'penalties_not_used' if bib == 13 else 'parallel_leg'
+                self.send_json(422, {"error": code, "message": "Cannot enter penalty laps."})
+            elif leg and bib == 31:
+                self.send_json(404, {"error": "leg_not_found", "message": "Unknown leg."})
+            else:
+                code = 'team_not_found' if leg else 'competitor_not_found'
+                self.send_json(404, {"error": code, "message": "Unknown bib."})
+            return True
+        if method == 'GET':
+            self.send_json(200, laps_body(bib, leg, rec), {'Cache-Control': 'no-store'})
+            return True
+        if method != 'POST':
+            self.send_json(405, {"error": "method_not_allowed", "message": "Method not allowed."})
+            return True
+        body = self.read_body()
+        FakeApi.laps_writes.append((path, body, self.headers.get('If-Match'), auth))
+        n = body.get('laps') if isinstance(body, dict) else None
+        if (not isinstance(body, dict) or set(body) - {'laps', 'reason', 'force'} or not isinstance(n, int)
+                or isinstance(n, bool) or n == 0 or not -20 <= n <= 20):
+            self.send_json(400, {"error": "invalid_body", "message": "Invalid body."})
+        elif bib == 99:
+            self.send_json(503, {"error": "stale_replica", "message": "No live link to the main computer."},
+                           {'Retry-After': '5'})
+        elif not 0 <= rec["skied"] + n <= 99:
+            self.send_json(422, {"error": "invalid_laps", "message": "Only %d laps have been recorded." % rec["skied"]})
+        else:
+            prev = rec["skied"]
+            rec["skied"] += n
+            res = laps_body(bib, leg, rec)
+            res.update(changed=True, added=n, previous_laps_skied=prev)
+            self.send_json(200, res, {'Cache-Control': 'no-store'})
+        return True
+
     def read_body(self):
         raw = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         if not raw:
@@ -606,7 +709,8 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         path = self.path.split('?')[0]
         FakeApi.requests.append(self.path)
-        if not self.entry_ops('POST', path, self.headers.get('Authorization', '')):
+        auth = self.headers.get('Authorization', '')
+        if not self.penalty_laps('POST', path, auth) and not self.entry_ops('POST', path, auth):
             self.send_json(404, {"error": "not_found", "message": "Unknown path."})
 
     def do_DELETE(self):
@@ -640,6 +744,8 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
             return self.send_json(401, {"error": "key_required", "message": "An API key is required."},
                                   {'WWW-Authenticate': 'Bearer'})
         if self.penalties('GET', path, auth):
+            return None
+        if self.penalty_laps('GET', path, auth, query):
             return None
         if path == '/api/v1/competition' and auth == 'Bearer ' + ENTRY_KEY:
             # An entry key has no public role (Tp/RestAuth.cpp expandRoles).
@@ -1097,6 +1203,111 @@ async function relay() {
 ''' + ENTRY_DRIVER_TAIL
 
 
+LAPS_DRIVER = ENTRY_DRIVER_HEAD + r'''
+const MODE_KEY = 'tulospalvelu.penalty-laps.mode';
+function submitBib(d, value) {
+  d.getElementById('bib').value = value;
+  d.getElementById('bibform').requestSubmit();
+}
+const result = d => text(d, 'result');
+
+async function individual() {
+  sessionStorage.setItem(MODE_KEY, 'single');
+  let d = await frame('');
+  await waitFor(() => shown(d, 'entry') && shown(d, 'bibform'));
+  out.go = text(d, 'bib-go');
+  out.legColHidden = d.defaultView.getComputedStyle(d.querySelector('th.leg-col')).display === 'none';
+  submitBib(d, '12');
+  await waitFor(() => /kirjattu/.test(result(d)));
+  out.single = result(d);
+  out.bibReady = d.activeElement === d.getElementById('bib') && d.getElementById('bib').value === '';
+  submitBib(d, '12');
+  await waitFor(() => /Kierretty 2/.test(result(d)));
+  out.single2 = result(d);
+  out.store = text(d, 'store-note');
+  submitBib(d, '14');
+  await waitFor(() => shown(d, 'confirm'));
+  out.confirm = text(d, 'confirm-text');
+  d.getElementById('confirm-no').click();
+  await waitFor(() => /Ei kirjattu/.test(result(d)));
+  out.notRecorded = result(d);
+  submitBib(d, '13');
+  await waitFor(() => /ammuntoja/.test(result(d)));
+  out.noShootings = result(d);
+  submitBib(d, '404');
+  await waitFor(() => /ei löydy/.test(result(d)));
+  out.notFound = result(d);
+  submitBib(d, '99');
+  await waitFor(() => /pääkoneeseen/.test(result(d)));
+  out.stale = result(d);
+  out.staleLink = d.getElementById('link').className;
+
+  d.getElementById('mode-count').click();
+  out.goCount = text(d, 'bib-go');
+  submitBib(d, '12');
+  await waitFor(() => shown(d, 'c-actions') && text(d, 'c-bib') === '12' && text(d, 'c-open') === '1');
+  out.cardOpen = text(d, 'c-open');
+  out.shootings = text(d, 'c-shootings');
+  out.countValue = d.getElementById('count').value;
+  out.focusCount = d.activeElement === d.getElementById('count');
+  d.getElementById('count').value = '3';
+  d.getElementById('add').click();
+  await waitFor(() => shown(d, 'confirm'));
+  out.confirm2 = text(d, 'confirm-text');
+  d.getElementById('confirm-yes').click();
+  await waitFor(() => /3 kierrosta kirjattu/.test(result(d)));
+  out.count = result(d);
+  out.countClass = d.getElementById('result').className;
+  out.recent = recent(d);
+  const undo = d.querySelector('#recent-list li button');
+  out.undoButtons = d.querySelectorAll('#recent-list li button').length;
+  undo.click();
+  await waitFor(() => /3 kierrosta peruttu/.test(result(d)));
+  out.undone = result(d);
+  out.recentAfterUndo = recent(d);
+  d.getElementById('take-one').click();
+  await waitFor(() => /1 kierros peruttu/.test(result(d)));
+  out.takeOne = result(d);
+
+  d.getElementById('tab-list').click();
+  await waitFor(() => d.querySelectorAll('#list-body tr').length === 3);
+  out.hashList = d.defaultView.location.hash;
+  out.listRows = [...d.querySelectorAll('#list-body tr')].map(tr => [...tr.cells].map(c => c.textContent).join('|'));
+  out.listSummary = text(d, 'list-summary');
+  const f = d.getElementById('filter');
+  f.value = 'open';
+  f.dispatchEvent(new Event('change'));
+  await waitFor(() => d.querySelectorAll('#list-body tr').length === 2);
+  out.openRows = [...d.querySelectorAll('#list-body tr')].map(tr => tr.cells[0].textContent);
+  d.querySelector('#list-body tr').click();
+  await waitFor(() => shown(d, 'entry') && text(d, 'c-bib') === '12' && shown(d, 'c-actions'));
+  out.fromList = text(d, 'c-bib') + ' ' + text(d, 'c-name');
+  out.modeAfterList = d.getElementById('mode-count').getAttribute('aria-pressed');
+}
+
+async function relay() {
+  sessionStorage.setItem(MODE_KEY, 'single');
+  const d = await frame('');
+  await waitFor(() => shown(d, 'entry') && shown(d, 'bibform'));
+  out.label = text(d, 'bib-label');
+  submitBib(d, '31');
+  await waitFor(() => /kirjattu/.test(result(d)));
+  out.single = result(d);
+  out.hash = d.defaultView.location.hash;
+  out.legs = [...d.querySelectorAll('#legs button')].map(b => b.textContent);
+  submitBib(d, '31-1');
+  await waitFor(() => shown(d, 'confirm'));
+  out.confirm = text(d, 'confirm-text');
+  d.getElementById('confirm-no').click();
+  d.getElementById('tab-list').click();
+  await waitFor(() => d.querySelectorAll('#list-body tr').length === 2);
+  out.listRows = [...d.querySelectorAll('#list-body tr')].map(tr => [...tr.cells].map(c => c.textContent).join('|'));
+  out.legColShown = d.defaultView.getComputedStyle(d.querySelector('th.leg-col')).display !== 'none';
+  out.store = text(d, 'store-note');
+}
+''' + ENTRY_DRIVER_TAIL
+
+
 # A clock in the browser's 12-hour format: the apps must not show one.
 AMPM = re.compile(r'\d\d?[:.]\d\d(?:[:.]\d\d)?\s?[AaPp]\.?[Mm]')
 
@@ -1440,6 +1651,76 @@ def main():
             FakeApi.relay = False
             penalties_requests = list(FakeApi.requests)
 
+            # penalty-laps (penalty loop, role entry).
+            FakeApi.requests = []
+            check('portal lists penalty-laps with its role', 'Sakkokierrokset' in portal and '/app/penalty-laps/' in portal)
+            dom = dump_dom(browser, base + '/app/penalty-laps/', prof)
+            form = re.search(r'<form id="keyform"[^>]*>', dom)
+            check('browser: penalty-laps asks for an entry key', form is not None and 'hidden' not in form.group(0)
+                  and 'rooli entry' in dom)
+            with open(os.path.join(pkg, 'app', 'penalty-laps', 'e2e-drive.html'), 'w', encoding='utf-8') as f:
+                f.write(LAPS_DRIVER.replace('%KEY%', ENTRY_KEY).replace('%APP%', 'penalty-laps'))
+            FakeApi.laps = laps_data()
+            FakeApi.laps_writes = []
+            r = driver_result(dump_dom(browser, base + '/app/penalty-laps/e2e-drive.html?mode=individual', prof))
+            check('browser: penalty-laps driver finished (individual)', r.get('done') and 'error' not in r, str(r)[:300])
+            check('browser: penalty-laps one lap per bib: recorded at once, ready for the next bib',
+                  r.get('go') == '+1 kierros' and 'Nro 12 Kivi Kalle: 1 kierros kirjattu. Kierretty 1 / 3, avoinna 2.' in r.get('single', '')
+                  and r.get('bibReady') and 'Kierretty 2 / 3, avoinna 1' in r.get('single2', ''), str(r)[:300])
+            check('browser: penalty-laps tells that the laps stay on the API computer (individual)',
+                  'rajapintakoneen sakkokierroslokiin' in r.get('store', ''), str(r.get('store')))
+            check('browser: penalty-laps asks before a lap beyond the misses; refusal records nothing',
+                  'ei ole avoimia sakkokierroksia' in r.get('confirm', '') and 'Ei kirjattu' in r.get('notRecorded', ''),
+                  str(r.get('confirm')))
+            check('browser: penalty-laps refusals: no shootings (422), unknown bib (404), stale replica (503)',
+                  'Sarjassa ei ole ammuntoja' in r.get('noShootings', '') and 'Kilpailunumeroa 404 ei löydy' in r.get('notFound', '')
+                  and 'pääkoneeseen' in r.get('stale', '') and 'down' in r.get('staleLink', ''), str(r)[:300])
+            check('browser: penalty-laps several at once: card, count field with the open laps, confirmation',
+                  r.get('goCount') == 'Hae' and r.get('cardOpen') == '1' and r.get('shootings') == '2 1 – –'
+                  and r.get('countValue') == '1' and r.get('focusCount') and 'vain 1' in r.get('confirm2', '')
+                  and '3 kierrosta kirjattu. Kierretty 5 / 3, avoinna -2.' in r.get('count', '')
+                  and 'warn' in r.get('countClass', ''), str(r)[:400])
+            check('browser: penalty-laps undo from the recent list, then one lap off',
+                  r.get('undoButtons') == 3 and '3 kierrosta peruttu' in r.get('undone', '')
+                  and 'Kierretty 1 / 3' in r.get('takeOne', '') and 'nro 12 Kivi Kalle' in (r.get('recent') or [''])[0],
+                  str(r.get('recentAfterUndo')))
+            lr = r.get('listRows') or []
+            check('browser: penalty-laps list by competitor: shootings, misses, laps skied and open',
+                  r.get('hashList') == '#list' and len(lr) == 3 and lr[0] == '12||Kivi Kalle|H21|2 1 – –|3|1|2'
+                  and lr[1] == '14||Polku Pekka|H21|0 0 – –|0|0|0' and lr[2].startswith('99|')
+                  and r.get('legColHidden') and 'Kilpailijoita 3' in r.get('listSummary', '')
+                  and 'avoimia kierroksia 3' in r.get('listSummary', ''), str(lr) + ' ' + str(r.get('listSummary')))
+            check('browser: penalty-laps list filter open, a row opens the competitor for several laps',
+                  r.get('openRows') == ['12', '99'] and r.get('fromList') == '12 Kivi Kalle'
+                  and r.get('modeAfterList') == 'true', str(r.get('openRows')) + ' ' + str(r.get('fromList')))
+            lw = [(p, b) for p, b, _, _ in FakeApi.laps_writes]
+            check('penalty-laps writes: POST .../penalty-laps with laps, no If-Match, entry key, nothing on a refusal',
+                  lw == [('/api/v1/competitors/12/penalty-laps', {"laps": 1}),
+                         ('/api/v1/competitors/12/penalty-laps', {"laps": 1}),
+                         ('/api/v1/competitors/99/penalty-laps', {"laps": 1}),
+                         ('/api/v1/competitors/12/penalty-laps', {"laps": 3}),
+                         ('/api/v1/competitors/12/penalty-laps', {"laps": -3}),
+                         ('/api/v1/competitors/12/penalty-laps', {"laps": -1})]
+                  and all(im is None and au == 'Bearer ' + ENTRY_KEY for _, _, im, au in FakeApi.laps_writes), str(lw))
+            FakeApi.relay = True
+            FakeApi.laps = laps_data()
+            FakeApi.laps_writes = []
+            r = driver_result(dump_dom(browser, base + '/app/penalty-laps/e2e-drive.html?mode=relay', prof))
+            check('browser: penalty-laps driver finished (relay)', r.get('done') and 'error' not in r, str(r)[:300])
+            check('browser: penalty-laps relay: the bib alone records on the only leg with open laps',
+                  'Nro 31, 2. osuus Berg Bea: 1 kierros kirjattu' in r.get('single', '') and r.get('hash') == '#bib=31&leg=2'
+                  and len(r.get('legs') or []) == 3 and '31-2' in r.get('label', ''), str(r)[:300])
+            check('browser: penalty-laps relay: bib-leg picks the leg (no open laps asks first)',
+                  'ei ole avoimia sakkokierroksia' in r.get('confirm', ''), str(r.get('confirm')))
+            lr = r.get('listRows') or []
+            check('browser: penalty-laps relay list has the leg; laps are in the team record',
+                  lr == ['31|1|Aalto Anna|H21|0 1|1|1|0', '31|2|Berg Bea|H21|2 –|2|1|1'] and r.get('legColShown')
+                  and 'joukkueen tietoihin' in r.get('store', ''), str(lr))
+            check('penalty-laps relay writes the leg', [(p, b) for p, b, _, _ in FakeApi.laps_writes]
+                  == [('/api/v1/teams/31/legs/2/penalty-laps', {"laps": 1})], str(FakeApi.laps_writes))
+            FakeApi.relay = False
+            laps_requests = list(FakeApi.requests)
+
             # dns (start, role entry) and badge (card change, role entry).
             FakeApi.requests = []
             for app, title in (('dns', 'Ei lähteneet'), ('badge', 'Kortin vaihto')):
@@ -1661,8 +1942,9 @@ def main():
             probe = spec_violations(['/api/v1/nothing', '/api/v1/classes/H21/standings?colour=red',
                                      '/api/v1/classes/H21/standings?point=31'])
             check('spec check rejects an unknown path and an undocumented parameter', len(probe) == 2, str(probe))
-            bad = spec_violations(FakeApi.requests + awards_requests + penalties_requests + entry_ops_requests)
-            check('cis, dashboard, awards, penalties, dns and badge use only paths and parameters of openapi.json (V-PRX-18)',
+            bad = spec_violations(FakeApi.requests + awards_requests + penalties_requests + laps_requests
+                                  + entry_ops_requests)
+            check('cis, dashboard, awards, penalties, penalty-laps, dns and badge use only paths and parameters of openapi.json (V-PRX-18)',
                   FakeApi.requests and not bad, '; '.join(bad) or 'no requests')
             if a.screenshots:
                 os.makedirs(a.screenshots, exist_ok=True)
@@ -1671,6 +1953,7 @@ def main():
                                         ('cis-passings.png', '/app/cis/#view=passings&control=31', '1100,700'),
                                         ('dashboard.png', '/app/dashboard/#view=summary', '1100,900'),
                                         ('penalties.png', '/app/penalties/e2e-drive.html?mode=show', '504,1000'),
+                                        ('penalty-laps.png', '/app/penalty-laps/e2e-drive.html?mode=show', '504,1000'),
                                         ('dns.png', '/app/dns/e2e-drive.html?mode=show', '504,1000'),
                                         ('badge.png', '/app/badge/e2e-drive.html?mode=show', '504,1000'),
                                         ('portal.png', '/portal/', '504,900'),

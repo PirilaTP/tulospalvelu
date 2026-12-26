@@ -230,7 +230,7 @@ Protokollahavainnot ovat peräisin haarasta `poc-…` (luku 2.5) ja auditoinnist
 | `commentator` | Kuuluttaja / CIS | `public` + väliaikapisteet palvelimelle asetetusta julkisuustasosta alkaen, kilpailijatunnisteet (IOF, lisenssi), taustatietolinkit, ennätys ja tavoite, VIP-luokat, WebSocket |
 | `safety` | Turvallisuus / tilannekuva | `commentator` + kaikki pisteet julkisuudesta riippumatta, maastossa-listat, emit-/kortin numero, myöhässä olevat, CSV-vienti |
 | `operations` | Kilpailunjohto, tekninen tuki | Status mukaan lukien tiedonsiirtoyhteydet ja rajapinnan oma tila |
-| `entry` | Tietojen syöttö (vaihe 5) | Ei lähtenyt -merkintä, uusi lähtöaika, kortin vaihto, ammunnan sakot ja viestin juoksijan nimitiedot. Avaimen syöttöoikeus voidaan rajata toimintoihin (V-SYO-12). Ei sisällä lukuoikeuksia, vaan ne annetaan erikseen |
+| `entry` | Tietojen syöttö (vaihe 5) | Ei lähtenyt -merkintä, uusi lähtöaika, kortin vaihto, ammunnan sakot, kierretyt sakkokierrokset ja viestin juoksijan nimitiedot. Avaimen syöttöoikeus voidaan rajata toimintoihin (V-SYO-12). Ei sisällä lukuoikeuksia, vaan ne annetaan erikseen |
 
 Avaimella voi olla useita rooleja. Rooli tarkistetaan jokaisessa päätepisteessä ja WebSocket-tilauksessa.
 
@@ -554,7 +554,7 @@ oikein. Ennen toteutusta päätepisteet palauttavat 501.
 | V-SYO-9 | M | Syöttö näkyy tapahtumavirrassa tyyppinä `status` tai `start_change` (V-PST-5), jolloin tilannekuva päivittyy heti. |
 | V-SYO-10 | M | Syöttöpäätepisteet ovat käytössä vain, kun `entry.enabled` on päällä (V-KONF-2), vaikka avaimella olisi `entry`-rooli. Oletuksena ne ovat pois päältä. `force` edellyttää lisäksi asetusta `entry.allow_force`. |
 | V-SYO-11 | S | Erätoiminto `POST /api/v1/dns` listalle numeroita (lähdön ei lähteneet -lista). Rivikohtainen tulos palautetaan. |
-| V-SYO-12 | M | **Toimintokohtainen oikeus.** Avaimelle voidaan rajata sallitut syöttötoiminnot (`entry_ops`: `dns`, `start_time`, `badge`, `penalties`, `runner`), esim. ammuntapaikan avaimelle vain `penalties` ja lähdön avaimelle `dns`, `start_time` ja `badge`. Ilman rajausta `entry`-rooli sallii kaikki toiminnot, jotka on kytketty päälle asetuksessa `entry.operations` (V-KONF-2). Kielletty toiminto palauttaa 403 (`error: "operation_not_allowed"`). |
+| V-SYO-12 | M | **Toimintokohtainen oikeus.** Avaimelle voidaan rajata sallitut syöttötoiminnot (`entry_ops`: `dns`, `start_time`, `badge`, `penalties`, `runner`, `penalty_laps`), esim. ammuntapaikan avaimelle vain `penalties`, sakkokierroksen avaimelle vain `penalty_laps` ja lähdön avaimelle `dns`, `start_time` ja `badge`. Ilman rajausta `entry`-rooli sallii kaikki toiminnot, jotka on kytketty päälle asetuksessa `entry.operations` (V-KONF-2). Kielletty toiminto palauttaa 403 (`error: "operation_not_allowed"`). |
 
 ### 7.1 Kortin (badge) vaihto
 
@@ -568,7 +568,7 @@ oikein. Ennen toteutusta päätepisteet palauttavat 501.
 
 | Tunnus | Pri | Vaatimus |
 |---|---|---|
-| V-SYO-16 | M | `PUT /api/v1/competitors/{bib}/penalties` rungolla `{"shootings": [1, 0, 2, null]}` asettaa ammuntojen sakot aktiivisessa vaiheessa (`tall_asakot`). `null` tarkoittaa ammuntaa, jota ei ole vielä kirjattu (`-`). Yksittäinen ammunta kirjataan `PUT /api/v1/competitors/{bib}/penalties/{n}` rungolla `{"misses": 2}`, jolloin muut ammunnat säilyvät. Viestissä vastaavat polut ovat `/api/v1/teams/{bib}/legs/{leg}/penalties[/{n}]` (`ostiet[os].ampsakot`), ja sakkokierrosten laskuri (`ampsakot[LSAKOT]`, `UnitSakkoKierr`) säilyy ennallaan. Muutos tuottaa `penalty`-tapahtuman (`commentator`-rooli: kilpailija, ammunta, ohilaukaukset, yhteensä) ja tuloksen muuttuessa `correction`-tapahtuman. |
+| V-SYO-16 | M | `PUT /api/v1/competitors/{bib}/penalties` rungolla `{"shootings": [1, 0, 2, null]}` asettaa ammuntojen sakot aktiivisessa vaiheessa (`tall_asakot`). `null` tarkoittaa ammuntaa, jota ei ole vielä kirjattu (`-`). Yksittäinen ammunta kirjataan `PUT /api/v1/competitors/{bib}/penalties/{n}` rungolla `{"misses": 2}`, jolloin muut ammunnat säilyvät. Viestissä vastaavat polut ovat `/api/v1/teams/{bib}/legs/{leg}/penalties[/{n}]` (`ostiet[os].ampsakot`), ja sakkokierrosten laskuri (`ampsakot[LSAKOT]`, `UnitSakkoKierr`) säilyy ennallaan. Kierretyt sakkokierrokset kirjataan omalla toiminnollaan (luku 7.5). Muutos tuottaa `penalty`-tapahtuman (`commentator`-rooli: kilpailija, ammunta, ohilaukaukset, yhteensä) ja tuloksen muuttuessa `correction`-tapahtuman. |
 | V-SYO-17 | M | **Tarkistukset.** Ammunnan numero on 1…ammuntojen määrä (`Sarjat[srj].lsak[k_pv]`, viestissä osuuden ammunnat), ja ohilaukausten määrä on 0…`kilpparam.maxasakko`. Muuten 422 (`error: "invalid_penalty"`). Jos kilpailussa ei käytetä ammuntasakkoja (`asakkolaji = 0`), vastaus on 422 (`error: "penalties_not_used"`). Ensimmäinen versio tukee ampumahiihdon sakkoja (`asakkolaji = 1`, `maxasakko` < 10). Muut sakkolajit (`asakkolaji` > 1, sotilasmoniottelu) palauttavat 422 (`error: "unsupported_penalty_type"`). |
 | V-SYO-18 | M | **Tuloksen päivitys.** Sakkoaika lasketaan uudelleen samoilla funktioilla kuin käyttöliittymässä (`tall_asakot` laskee sakkojen muutoksen tulokseen; viestissä `amptsak` × `ASakkoLkm`). Rajapinta ei laske sakkoaikaa itse. Yksittäisen ammunnan kirjaus ei vaadi `If-Match`-otsaketta (V-SYO-5), koska se muuttaa vain yhtä ammuntaa lukon sisällä. Koko taulukon asetus vaatii sen. Ammuntapaikan ikkuna (`UnitASakot`) päivittyy kuten tiedonsiirrosta tulleessa muutoksessa. |
 
@@ -592,6 +592,19 @@ vaatimukset ottavat sen osaksi tätä määritystä (K29, päätetty 2026-12-14)
 | V-SYO-23 | M | `GET /api/v1/ping` palauttaa 200 ja `{"ok": true, "connected": <bool>}` mille tahansa kelvolliselle avaimelle roolista riippumatta. 401 = avain puuttuu tai on väärä. Näin asiakas erottaa väärän avaimen tilanteesta, jossa pääkoneeseen ei ole yhteyttä. `connected` vastaa V-VKA-3:n tilaa. |
 | V-SYO-24 | M | Virheet noudattavat V-API-7:ää (`{"error": "<code>", "message": "…"}`), ja sitä täydennetään 503:n syillä `not_ready`, `stale_replica` ja `stage_mismatch` (V-VKA-1–4). Haaran toteutus vastaa nyt hieman eri rungoilla (`{"error": "…"}` suodattimessa, Springin oletusrunko muualla), ja ne yhdenmukaistetaan. |
 | V-SYO-25 | S | Avoimuus (V-SYO-4) tarkistetaan vähintään haaran toteutuksen tavoin (ei päätettyä tilaa, ei maaliaikaa eikä sijaa). Lisäksi otetaan huomioon väliaika ja lähtöleima (V-SYO-3b, SI-2), joita haaran toteutus ei tarkista. Ero kirjataan toteutuksen dokumentaatioon. |
+
+### 7.5 Sakkokierrokset
+
+Ampumahiihdossa jokaisesta ohilaukauksesta hiihdetään sakkokierros. Kierrosten kirjaus tehdään
+sakkokierroksen vieressä, eri paikassa kuin ammuntojen kirjaus, joten se on oma syöttötoimintonsa
+(`penalty_laps`). Kierrosten säilytys eroaa ohjelmittain, ja rajapinta kertoo sen vastauksessa.
+
+| Tunnus | Pri | Vaatimus |
+|---|---|---|
+| V-SYO-26 | M | `POST /api/v1/competitors/{bib}/penalty-laps` rungolla `{"laps": 1, "reason": "…"}` lisää kilpailijalle kierrettyjä sakkokierroksia; viestissä `POST /api/v1/teams/{bib}/legs/{leg}/penalty-laps` osuudelle. `laps` on kokonaisluku −20…20 eikä 0: yksi kierros kerrallaan (`1`) tai useampi yhdellä kirjauksella, ja negatiivinen luku perii viimeksi kirjatut kierrokset. Muuten 400 (`error: "invalid_body"`). `GET` samaan polkuun palauttaa tilanteen: ammunnat, ohilaukaukset yhteensä (`total`), kierretyt (`laps_skied`) ja avoimet (`laps_open` = `total` − `laps_skied`). POST-vastauksessa on lisäksi `changed`, `added` ja `previous_laps_skied`. Kirjaus ei muuta ammuntasakkoja eikä tulosta. |
+| V-SYO-27 | M | **Tarkistukset.** Jos ammuntasakkoja ei käytetä tai sakkolaji ei ole tuettu, vastaus on 422 kuten V-SYO-17:ssä. Kierretyt eivät voi olla alle 0 eivätkä yli 99 (422, `error: "invalid_laps"`). Kierroksia saa kirjata enemmän kuin ohilaukauksia, koska ammunnan kirjaus voi tulla myöhemmin; avoimet ovat silloin negatiiviset, ja sovellus pyytää vahvistuksen. Viestissä `If-Match` on sallittu (412 vanhentuneella tunnisteella). Kirjaus menee audit-lokiin toiminnolla `penalty_laps` (vanha ja uusi määrä, syy). |
+| V-SYO-28 | M | **Säilytys (`lap_store`).** HkKisaWinissä kilpailijan tietueessa ei ole kierroslaskuria (H-183), joten kierrokset ovat sakkokierrosikkunan lokissa `SakkoKierr.txt` sillä koneella, jolla rajapinta toimii (`lap_store: "local_log"`). Ikkuna ja rajapinta käyttävät samaa lokia, joten kummastakin kirjatut kierrokset näkyvät molemmissa, mutta muut työasemat eivät näe niitä. ViestiWinissä kierrokset ovat osuuden laskurissa `ampsakot[LSAKOT]`, joka tallennetaan ja lähetetään muille koneille kuten ikkunan kirjaus (`lap_store: "record"`). |
+| V-SYO-29 | M | **Luettelo.** `GET /api/v1/penalties?filter=recorded\|open\|all` listaa kilpailijoittain (viestissä osuuksittain) ammuntasakot ja kierretyt sakkokierrokset: `bib`, `leg` (viesti), `name`, `class`, `status`, `shootings`, `total`, `laps_skied`, `laps_open`. `recorded` (oletus) näyttää rivit, joilla on kirjattu ammunta tai kierros, `open` rivit, joilla on avoimia kierroksia, ja `all` kaikki. Oikeus: syöttötoiminto `penalty_laps` tai `penalties`. Vastauksessa on `lap_store` (V-SYO-28). |
 
 ## 8. Turvallisuus, tunnistautuminen ja julkisuus
 
@@ -965,7 +978,7 @@ Vaiheiden eteneminen seurataan issuessa [#97](https://github.com/PirilaTP/tulosp
 | 2. CIS | Poimintamoduulit (V-ARK-1), muutoslaskurit ja lukumallit (V-VM-1–6), vastausvälimuisti ja ETag (V-VM-7–10), tapahtumapuskuri (V-ARK-2), `standings`, `passings`, `competitors` tunnisteineen. CIS-selainsovellus ja sen jakelu Caddyn kautta (V-PRX-6, 10–15, 18). Kuormitustesti (V-KUO-7) molemmissa profiileissa (V-PRX-9) | HK+V |
 | 3. WebSocket ja tilannekuva | `/ws` aliprotokollineen ja `hello`-viesteineen (V-VER-5), AsyncAPI-kuvaus valmiiksi (V-SPEC-8), koko kilpailun lukumalli (V-VM-5), `safety/*`, `expected`, johdetut tapahtumat. Tilannekuva-selainsovellus (V-PRX-16–18), CIS-sovellukseen WebSocket. WebSocket edustapalvelimen kautta (V-PRX-7). Kuormitustesti (V-KUO-7) molemmissa profiileissa | HK+V |
 | 4. Tulosluettelot ja viimeistely | HTML-, JSON-, PDF- ja IOF XML -tulosluettelot (5.11) ja niiden välimuisti (9.5), tulostusputken lukutila (V-TLS-2), CSV, historia, taustatietolinkit, sopimustestit, Tilanne-ikkunan siirto lukumalliin (V-VM-11), ohjesivu (V-SPEC-6), tulossivujen ja kuvausten katselimen jakelu edustapalvelimelta (V-PRX-6 b–c), käyttöönotto-ohje valmiiksi (V-DOK-2) | HK+V |
-| 5. Syötöt | DNS, uusi lähtöaika, kortin vaihto, ammunnan sakot, viestin juoksijan nimitiedot (7.1–7.3), toimintokohtaiset oikeudet (V-SYO-12), audit-loki, `entry`-rooli käyttöön | HK+V |
+| 5. Syötöt | DNS, uusi lähtöaika, kortin vaihto, ammunnan sakot, viestin juoksijan nimitiedot, sakkokierrokset (7.1–7.3, 7.5), toimintokohtaiset oikeudet (V-SYO-12), audit-loki, `entry`-rooli käyttöön | HK+V |
 
 ## 12. Esimerkkejä (luonnos)
 

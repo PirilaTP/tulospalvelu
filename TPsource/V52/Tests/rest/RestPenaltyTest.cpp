@@ -455,3 +455,361 @@ TEST_CASE("Penalties: penalty events carry the shootings (V-SYO-16)")
 	w3.endObject();
 	CHECK(w3.str().find("shootings") == std::string::npos);
 }
+
+// ---------------------------------------------------------------------
+// Batch 7: penalty laps (V-SYO-26..29).
+
+TEST_CASE("Penalty laps: body and decision (V-SYO-26, -27)")
+{
+	EntryBody b;
+	int laps = 0;
+	CHECK(parsePenaltyLapsBody("{\"laps\": 1}", b, laps).ok());
+	CHECK(laps == 1);
+	CHECK(parsePenaltyLapsBody("{\"laps\": -3, \"reason\": \"wrong bib\"}", b, laps).ok());
+	CHECK(laps == -3);
+	CHECK(b.reason == "wrong bib");
+	CHECK(parsePenaltyLapsBody("{\"laps\": 20}", b, laps).ok());
+	const char *bad[] = { "", "{}", "[]", "{\"laps\": 0}", "{\"laps\": 21}", "{\"laps\": -21}",
+		"{\"laps\": 1.5}", "{\"laps\": \"1\"}", "{\"laps\": null}", "{\"laps\": 1, \"misses\": 1}", 0 };
+	for (int i = 0; bad[i]; i++) {
+		INFO(bad[i]);
+		EntryCheck c = parsePenaltyLapsBody(bad[i], b, laps);
+		CHECK(c.status == 400);
+		CHECK(c.error == "invalid_body");
+	}
+
+	LapDecision d = decidePenaltyLaps(facts("21--"), 0, 1);
+	CHECK(d.check.ok());
+	CHECK(d.change);
+	CHECK(d.skied == 1);
+	d = decidePenaltyLaps(facts("21--"), 1, 2);
+	CHECK(d.skied == 3);
+	// More laps than misses: allowed (a miss may still be corrected).
+	d = decidePenaltyLaps(facts("21--"), 3, 2);
+	CHECK(d.check.ok());
+	CHECK(d.skied == 5);
+	d = decidePenaltyLaps(facts("21--"), 2, -2);
+	CHECK(d.check.ok());
+	CHECK(d.skied == 0);
+	d = decidePenaltyLaps(facts("21--"), 1, -2);
+	CHECK(d.check.status == 422);
+	CHECK(d.check.error == "invalid_laps");
+	CHECK_FALSE(d.change);
+	d = decidePenaltyLaps(facts("21--"), 98, 2);
+	CHECK(d.check.error == "invalid_laps");
+	PenaltyFacts f = facts("");
+	CHECK(decidePenaltyLaps(f, 0, 1).check.error == "penalties_not_used");
+	f = facts("--");
+	f.support = PENALTIES_UNSUPPORTED;
+	CHECK(decidePenaltyLaps(f, 0, 1).check.error == "unsupported_penalty_type");
+}
+
+TEST_CASE("Penalty laps: list rows and filters (V-SYO-29)")
+{
+	int filter = -1;
+	CHECK(parsePenaltyListFilter("recorded", filter));
+	CHECK(filter == PENALTY_LIST_RECORDED);
+	CHECK(parsePenaltyListFilter("open", filter));
+	CHECK(filter == PENALTY_LIST_OPEN);
+	CHECK(parsePenaltyListFilter("all", filter));
+	CHECK(filter == PENALTY_LIST_ALL);
+	CHECK_FALSE(parsePenaltyListFilter("Open", filter));
+
+	PenaltyRow r;
+	r.bib = 12;
+	r.name = "Liisa";
+	r.className = "N";
+	r.status = "-";
+	r.shootings = "--";
+	CHECK_FALSE(penaltyRowListed(r, PENALTY_LIST_RECORDED));
+	CHECK_FALSE(penaltyRowListed(r, PENALTY_LIST_OPEN));
+	CHECK(penaltyRowListed(r, PENALTY_LIST_ALL));
+	r.shootings = "0-";
+	CHECK(penaltyRowListed(r, PENALTY_LIST_RECORDED));
+	CHECK_FALSE(penaltyRowListed(r, PENALTY_LIST_OPEN));
+	r.shootings = "21";
+	r.skied = 2;
+	CHECK(penaltyRowListed(r, PENALTY_LIST_OPEN));
+	r.skied = 3;
+	CHECK_FALSE(penaltyRowListed(r, PENALTY_LIST_OPEN));
+	JsonWriter w;
+	writePenaltyRow(w, r, false);
+	CHECK(w.str() == "{\"bib\":12,\"name\":\"Liisa\",\"class\":\"N\",\"status\":\"-\",\"shootings\":[2,1],"
+		"\"total\":3,\"laps_skied\":3,\"laps_open\":0}");
+	r.leg = 2;
+	r.skied = 1;
+	JsonWriter w2;
+	writePenaltyRow(w2, r, true);
+	CHECK(w2.str() == "{\"bib\":12,\"leg\":2,\"name\":\"Liisa\",\"class\":\"N\",\"status\":\"-\","
+		"\"shootings\":[2,1],\"total\":3,\"laps_skied\":1,\"laps_open\":2}");
+	CHECK(std::string(lapStoreName(LAPS_LOCAL_LOG)) == "local_log");
+	CHECK(std::string(lapStoreName(LAPS_RECORD)) == "record");
+	CHECK(std::string(entryOpName(ENTRY_PENALTY_LAPS)) == "penalty_laps");
+}
+
+namespace {
+
+struct FakeLaps {
+	std::string shootings;
+	int support;
+	int skied;
+	FakeLaps() : support(PENALTIES_OK), skied(0) {}
+};
+
+// Decides with decidePenaltyLaps like Hk/HkRest.cpp and Juk/VRest.cpp.
+class LapData : public PenaltyData {
+public:
+	LapData() : store(LAPS_LOCAL_LOG) {}
+	static std::string etagOf(const FakeLaps &c) { return recordEtag(c.shootings + char('0' + c.skied)); }
+	EntryOutcome enter(const EntryRequest &r)
+	{
+		calls++;
+		last = r;
+		EntryOutcome o;
+		std::map<int, FakeLaps>::iterator it = laps.find(keyOf(r.bib, r.leg));
+		if (it == laps.end()) {
+			o.check = EntryCheck::fail(404, r.leg ? "team_not_found" : "competitor_not_found", "Unknown.");
+			return o;
+		}
+		FakeLaps &c = it->second;
+		o.found = true;
+		o.name = "Liisa";
+		o.status = "-";
+		o.etag = etagOf(c);
+		PenaltyFacts f;
+		f.support = c.support;
+		f.count = (int)c.shootings.size();
+		f.maxMisses = 5;
+		f.current = c.shootings;
+		o.penalties.previous = o.penalties.shootings = c.shootings;
+		o.laps.store = store;
+		o.laps.previous = o.laps.skied = c.skied;
+		if (r.action == ENTRY_READ) {
+			if (f.support != PENALTIES_OK || f.count <= 0)
+				o.check = decidePenaltyLaps(f, 0, 0).check;
+			return o;
+		}
+		EntryCheck im = checkIfMatch(r.hasIfMatch ? &r.ifMatch : 0, o.etag, false);
+		if (!im.ok()) {
+			o.check = im;
+			return o;
+		}
+		LapDecision d = decidePenaltyLaps(f, c.skied, r.laps);
+		o.check = d.check;
+		if (!d.change)
+			return o;
+		c.skied = d.skied;
+		o.etag = etagOf(c);
+		o.laps.skied = c.skied;
+		o.changed = true;
+		return o;
+	}
+	HandlerResult penaltyList(std::vector<PenaltyRow> &rows, int &st)
+	{
+		st = store;
+		rows.clear();
+		for (std::map<int, FakeLaps>::iterator it = laps.begin(); it != laps.end(); ++it) {
+			if (it->second.support != PENALTIES_OK || it->second.shootings.empty())
+				continue;
+			PenaltyRow r;
+			r.bib = it->first / 100;
+			r.leg = it->first % 100;
+			r.name = "Liisa";
+			r.className = "N";
+			r.status = "-";
+			r.shootings = it->second.shootings;
+			r.skied = it->second.skied;
+			rows.push_back(r);
+		}
+		return HandlerResult();
+	}
+	int store;
+	std::map<int, FakeLaps> laps;
+};
+
+RestConfig lapConfig()
+{
+	RestConfig c = penaltyConfig();
+	ApiKey loop = key("loop", ROLE_ENTRY);
+	loop.entryOps.push_back("penalty_laps");
+	c.auth.keys.push_back(loop);
+	ApiKey rangeOnly = key("rangeonly", ROLE_ENTRY);
+	rangeOnly.entryOps.push_back("penalties");
+	c.auth.keys.push_back(rangeOnly);
+	return c;
+}
+
+} // namespace
+
+TEST_CASE("Penalty laps: GET and POST /api/v1/competitors/{bib}/penalty-laps (V-SYO-26..28)")
+{
+	LapData d;
+	FakeLaps c;
+	c.shootings = "21--";
+	d.laps[PenaltyData::keyOf(101, 0)] = c;
+	RestService s(lapConfig(), app(false), ApiDescriptions(), &d);
+
+	ServiceResult r = call(s, request("GET", "/api/v1/competitors/101/penalty-laps", "loop-key"));
+	CHECK(r.response.status == 200);
+	CHECK(r.response.body == "{\"bib\":101,\"name\":\"Liisa\",\"status\":\"-\",\"shootings\":[2,1,null,null],"
+		"\"total\":3,\"laps_skied\":0,\"laps_open\":3,\"lap_store\":\"local_log\"}");
+	CHECK(*hdr(r.response, "Cache-Control") == "no-store");
+	CHECK(d.last.op == ENTRY_PENALTY_LAPS);
+	CHECK(d.last.action == ENTRY_READ);
+	CHECK(s.audit().size() == 0);
+
+	// One lap, then two at once; no If-Match needed.
+	r = call(s, request("POST", "/api/v1/competitors/101/penalty-laps", "loop-key", "{\"laps\": 1}"));
+	CHECK(r.response.status == 200);
+	CHECK(r.response.body == "{\"bib\":101,\"name\":\"Liisa\",\"status\":\"-\",\"shootings\":[2,1,null,null],"
+		"\"total\":3,\"laps_skied\":1,\"laps_open\":2,\"lap_store\":\"local_log\",\"changed\":true,\"added\":1,"
+		"\"previous_laps_skied\":0}");
+	CHECK(d.last.laps == 1);
+	r = call(s, request("POST", "/api/v1/competitors/101/penalty-laps", "loop-key",
+		"{\"laps\": 2, \"reason\": \"loop 1\"}"));
+	CHECK(r.response.body.find("\"laps_skied\":3,\"laps_open\":0") != std::string::npos);
+	std::vector<AuditEntry> a = s.audit().query(0, 10);
+	CHECK(a.size() == 2);
+	CHECK(a.back().operation == "penalty_laps");
+	CHECK(a.back().oldValue == "1");
+	CHECK(a.back().newValue == "3");
+	CHECK(a.back().reason == "loop 1");
+	bool logged = false;
+	for (size_t i = 0; i < r.log.size(); i++)
+		logged = logged || r.log[i] == "entry 10.0.0.5 penalty_laps bib=101 client=loop 1 -> 3";
+	CHECK(logged);
+
+	// Taken off; below zero is refused and changes nothing.
+	r = call(s, request("POST", "/api/v1/competitors/101/penalty-laps", "loop-key", "{\"laps\": -1}"));
+	CHECK(r.response.body.find("\"laps_skied\":2,\"laps_open\":1") != std::string::npos);
+	CHECK(r.response.body.find("\"added\":-1") != std::string::npos);
+	r = call(s, request("POST", "/api/v1/competitors/101/penalty-laps", "loop-key", "{\"laps\": -3}"));
+	CHECK(r.response.status == 422);
+	CHECK(r.response.body.find("invalid_laps") != std::string::npos);
+	CHECK(d.laps[PenaltyData::keyOf(101, 0)].skied == 2);
+	CHECK(s.audit().query(0, 10).back().result == "invalid_laps");
+
+	// A given If-Match is checked.
+	r = call(s, request("POST", "/api/v1/competitors/101/penalty-laps", "loop-key", "{\"laps\": 1}",
+		"If-Match: \"old\""));
+	CHECK(r.response.status == 412);
+	std::string h = "If-Match: " + LapData::etagOf(d.laps[PenaltyData::keyOf(101, 0)]);
+	CHECK(call(s, request("POST", "/api/v1/competitors/101/penalty-laps", "loop-key", "{\"laps\": 1}",
+		h.c_str())).response.status == 200);
+}
+
+TEST_CASE("Penalty laps: errors and rights (V-SYO-12, -26, -27)")
+{
+	LapData d;
+	FakeLaps c, none;
+	c.shootings = "1-";
+	none.support = PENALTIES_NOT_USED;
+	d.laps[PenaltyData::keyOf(101, 0)] = c;
+	d.laps[PenaltyData::keyOf(102, 0)] = none;
+	RestService s(lapConfig(), app(false), ApiDescriptions(), &d);
+
+	int before = d.calls;
+	CHECK(call(s, request("POST", "/api/v1/competitors/101/penalty-laps", "loop-key",
+		"{\"laps\": 0}")).response.status == 400);
+	CHECK(call(s, request("POST", "/api/v1/competitors/101/penalty-laps", "loop-key")).response.status == 400);
+	ServiceResult r = call(s, request("POST", "/api/v1/competitors/101/penalty-laps", "rangeonly-key",
+		"{\"laps\": 1}"));
+	CHECK(r.response.status == 403);
+	CHECK(r.response.body.find("operation_not_allowed") != std::string::npos);
+	CHECK(call(s, request("GET", "/api/v1/competitors/101/penalty-laps", "dnsonly-key")).response.status == 403);
+	CHECK(call(s, request("GET", "/api/v1/competitors/101/penalty-laps", "ops-key")).response.status == 403);
+	CHECK(call(s, request("POST", "/api/v1/competitors/101/penalty-laps", 0,
+		"{\"laps\": 1}")).response.status == 401);
+	CHECK(call(s, request("POST", "/api/v1/competitors/x/penalty-laps", "loop-key",
+		"{\"laps\": 1}")).response.status == 404);
+	CHECK(d.calls == before);
+	CHECK(call(s, request("GET", "/api/v1/competitors/999/penalty-laps", "loop-key")).response.status == 404);
+	r = call(s, request("POST", "/api/v1/competitors/102/penalty-laps", "loop-key", "{\"laps\": 1}"));
+	CHECK(r.response.status == 422);
+	CHECK(r.response.body.find("penalties_not_used") != std::string::npos);
+
+	// Routes.
+	r = call(s, request("PUT", "/api/v1/competitors/101/penalty-laps", "loop-key", "{\"laps\": 1}"));
+	CHECK(r.response.status == 405);
+	CHECK(*hdr(r.response, "Allow") == "GET, HEAD, POST");
+	r = call(s, request("GET", "/api/v1/teams/101/legs/1/penalty-laps", "loop-key"));
+	CHECK(r.response.status == 400);
+	CHECK(r.response.body.find("leg_not_applicable") != std::string::npos);
+
+	// Switched off in entry.operations.
+	RestConfig off = lapConfig();
+	off.entry.operations.pop_back();
+	RestService s2(off, app(false), ApiDescriptions(), &d);
+	r = call(s2, request("POST", "/api/v1/competitors/101/penalty-laps", "range-key", "{\"laps\": 1}"));
+	CHECK(r.response.status == 403);
+	CHECK(r.response.body.find("operation_not_allowed") != std::string::npos);
+}
+
+TEST_CASE("Penalty laps: relay leg (V-SYO-26)")
+{
+	LapData d;
+	d.store = LAPS_RECORD;
+	FakeLaps c;
+	c.shootings = "03";
+	d.laps[PenaltyData::keyOf(31, 2)] = c;
+	RestService s(lapConfig(), app(true), ApiDescriptions(), &d);
+
+	ServiceResult r = call(s, request("POST", "/api/v1/teams/31/legs/2/penalty-laps", "loop-key",
+		"{\"laps\": 3}"));
+	CHECK(r.response.status == 200);
+	CHECK(r.response.body == "{\"bib\":31,\"leg\":2,\"name\":\"Liisa\",\"status\":\"-\",\"shootings\":[0,3],"
+		"\"total\":3,\"laps_skied\":3,\"laps_open\":0,\"lap_store\":\"record\",\"changed\":true,\"added\":3,"
+		"\"previous_laps_skied\":0}");
+	CHECK(s.audit().query(0, 10).back().leg == 2);
+	CHECK(call(s, request("GET", "/api/v1/teams/31/legs/0/penalty-laps", "loop-key")).response.status == 404);
+	r = call(s, request("GET", "/api/v1/competitors/31/penalty-laps", "loop-key"));
+	CHECK(r.response.status == 400);
+	CHECK(r.response.body.find("individual_only") != std::string::npos);
+}
+
+TEST_CASE("Penalty laps: GET /api/v1/penalties (V-SYO-29)")
+{
+	LapData d;
+	FakeLaps a, b, e;
+	a.shootings = "21";
+	a.skied = 1;
+	b.shootings = "00";
+	e.shootings = "--";
+	d.laps[PenaltyData::keyOf(101, 0)] = a;
+	d.laps[PenaltyData::keyOf(102, 0)] = b;
+	d.laps[PenaltyData::keyOf(103, 0)] = e;
+	RestService s(lapConfig(), app(false), ApiDescriptions(), &d);
+
+	ServiceResult r = call(s, request("GET", "/api/v1/penalties", "loop-key"));
+	CHECK(r.response.status == 200);
+	CHECK(r.response.body == "{\"generated\":\"2026-06-14T14:32:05+03:00\",\"filter\":\"recorded\","
+		"\"lap_store\":\"local_log\",\"rows\":["
+		"{\"bib\":101,\"name\":\"Liisa\",\"class\":\"N\",\"status\":\"-\",\"shootings\":[2,1],\"total\":3,"
+		"\"laps_skied\":1,\"laps_open\":2},"
+		"{\"bib\":102,\"name\":\"Liisa\",\"class\":\"N\",\"status\":\"-\",\"shootings\":[0,0],\"total\":0,"
+		"\"laps_skied\":0,\"laps_open\":0}],\"count\":2}");
+	CHECK(*hdr(r.response, "Cache-Control") == "no-store");
+	r = call(s, request("GET", "/api/v1/penalties?filter=open", "loop-key"));
+	CHECK(r.response.body.find("\"count\":1}") != std::string::npos);
+	CHECK(r.response.body.find("\"bib\":102") == std::string::npos);
+	r = call(s, request("GET", "/api/v1/penalties?filter=all", "loop-key"));
+	CHECK(r.response.body.find("\"count\":3}") != std::string::npos);
+	CHECK(call(s, request("GET", "/api/v1/penalties?filter=x", "loop-key")).response.status == 400);
+	// The penalties operation is enough; dns is not.
+	CHECK(call(s, request("GET", "/api/v1/penalties", "rangeonly-key")).response.status == 200);
+	r = call(s, request("GET", "/api/v1/penalties", "dnsonly-key"));
+	CHECK(r.response.status == 403);
+	CHECK(r.response.body.find("operation_not_allowed") != std::string::npos);
+	CHECK(call(s, request("GET", "/api/v1/penalties", "ops-key")).response.status == 403);
+	CHECK(s.audit().size() == 0);
+
+	// Relay rows carry the leg.
+	LapData v;
+	v.store = LAPS_RECORD;
+	FakeLaps l;
+	l.shootings = "1-";
+	v.laps[PenaltyData::keyOf(31, 2)] = l;
+	RestService sv(lapConfig(), app(true), ApiDescriptions(), &v);
+	r = call(sv, request("GET", "/api/v1/penalties", "loop-key"));
+	CHECK(r.response.body.find("\"lap_store\":\"record\",\"rows\":[{\"bib\":31,\"leg\":2,") != std::string::npos);
+}

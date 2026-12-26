@@ -58,7 +58,8 @@ TEST_CASE("defaults match V-KONF-2") {
 	CHECK(c.safety.startGraceMin == 10);
 	CHECK(c.safety.staleS == 60);
 	CHECK_FALSE(c.entry.enabled);
-	CHECK(c.entry.operations.size() == 5);
+	CHECK(c.entry.operations.size() == 6);
+	CHECK(c.entry.operations.back() == "penalty_laps");
 	CHECK(c.rateLimitPerMinPerKey == 600);
 	CHECK(c.cache.maxBytes == 16L * 1024 * 1024);
 	CHECK(c.documents.pdfPrinter == "Microsoft Print to PDF");

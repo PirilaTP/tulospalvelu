@@ -5,7 +5,7 @@ ampumapaikalta. Muutos tehdään ohjelman omalla tallennustoiminnolla, kuten se 
 ohjelmaan, ja se lähtee muille koneille ohjelman tiedonsiirrolla.
 
 Syöttö on oletuksena pois päältä. Edustapalvelinpaketissa on sovellukset
-[Ammunnan sakot](sovellukset.md#ammunnan-sakot), [Ei lähteneet](sovellukset.md#ei-lahteneet) ja
+[Ammunnan sakot](sovellukset.md#ammunnan-sakot), [Sakkokierrokset](sovellukset.md#sakkokierrokset), [Ei lähteneet](sovellukset.md#ei-lahteneet) ja
 [Kortin vaihto](sovellukset.md#kortin-vaihto). Muita toimintoja (uusi lähtöaika, viestin
 juoksijatiedot) käyttävät erilliset sovellukset ja integraatiot. Lähtöpaikan sovelluksen voi jakaa
 internetiin tunnelipalvelulla: [Jakaminen internetiin](etakaytto.md).
@@ -19,6 +19,7 @@ internetiin tunnelipalvelulla: [Jakaminen internetiin](etakaytto.md).
 | Uusi lähtöaika | `start_time` | henkilö | Vain väliaikalähdössä (ei takaa-ajossa). Ks. [Lähtöajan sääntö](#lahtoajan-saanto). |
 | Kortin vaihto | `badge` | henkilö, viestin osuus | Kortti ei saa olla toisella kilpailijalla; vastaus kertoo haltijan. |
 | Ammunnan sakot | `penalties` | henkilö, viestin osuus | Ohiammunnat ammunnoittain, vain ampumahiihdon sakkotavalla (enintään 9 ohilaukausta ammuntaa kohden). Yksi ammunta kerrallaan tai kaikki kerralla. Sakkoajan laskee ohjelma. |
+| Sakkokierrokset | `penalty_laps` | henkilö, viestin osuus | Kierretyt sakkokierrokset, yksi tai useampi kirjauksella (enintään 20), myös peruutus. Ei muuta sakkoaikaa. HkKisaWinissä kierrokset ovat vain rajapintakoneen omassa lokissa, ViestiWinissä osuuden tiedoissa: ks. [Sakkokierrokset](sovellukset.md#sakkokierrokset). |
 | Juoksijan tiedot | `runner` | viestin osuus | Etu- ja sukunimi, lisenssinumero ja seura. |
 
 Kun ehto ei täyty, muutosta ei tehdä ja vastaus kertoo syyn. Avaimella, jolla on siihen oikeus,
@@ -47,7 +48,7 @@ jälkeen. Maali- ja väliaikojen kellonajat säilyvät, joten niiden ajat lähd�
 `restapi.xml`:n rivi `<entry .../>`:
 
 ```xml
-<entry enabled="yes" source="replica" operations="dns,start_time,badge,penalties,runner"
+<entry enabled="yes" source="replica" operations="dns,start_time,badge,penalties,runner,penalty_laps"
        max_stale_s="5" allow_force="no"/>
 ```
 
@@ -55,7 +56,7 @@ jälkeen. Maali- ja väliaikojen kellonajat säilyvät, joten niiden ajat lähd�
 |---|---|---|
 | `enabled` | `no` | `yes` ottaa syötön käyttöön. Muuten syöttöpyynnöt saavat vastauksen 403 `entry_disabled`. |
 | `source` | `replica` | `replica`: rajapinta on rajapintakoneella, joka on pääkoneen kopio. `primary`: rajapinta on itse pääkoneella. |
-| `operations` | kaikki | Sallitut toiminnot (taulukon sarake *Asetuksen nimi*). |
+| `operations` | kaikki | Sallitut toiminnot (taulukon sarake *Asetuksen nimi*). Jos luettelo on kirjoitettu tiedostoon aiemmin, lisää siihen `penalty_laps`, kun sakkokierroksia kirjataan. |
 | `max_stale_s` | `5` | Kuinka monta sekuntia pääkoneen vastausta odotetaan, kun lähteviä sanomia on jonossa. |
 | `allow_force` | `no` | Saako jokin avain ohittaa tilatarkistuksen. |
 | `audit_file` | `restapi-audit.log` | Audit-loki kilpailun kansiossa. |
@@ -68,6 +69,7 @@ ohitusoikeuden antaa `entry_force="yes"` (vaatii myös `allow_force="yes"`). Esi
 ```xml
 <key client_id="lahto" description="Lähtöpaikka" sha256="..." roles="entry" entry_ops="dns"/>
 <key client_id="ampumapaikka" description="Ampumapaikka" sha256="..." roles="entry" entry_ops="penalties"/>
+<key client_id="kierros" description="Sakkokierros" sha256="..." roles="entry" entry_ops="penalty_laps"/>
 <key client_id="toimisto" description="Kilpailutoimisto" sha256="..." roles="entry" entry_ops="dns,start_time,badge"/>
 ```
 

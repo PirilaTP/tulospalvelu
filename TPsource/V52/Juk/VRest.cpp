@@ -22,6 +22,7 @@
 #include <string.h>
 #include <string>
 #include <vector>
+#include <algorithm>
 #include "VDeclare.h"
 #include "BuildNo.h"
 #include "RestApp.h"
@@ -656,6 +657,7 @@ public:
 		return true;
 	}
 	EntryOutcome enter(const EntryRequest &r);
+	HandlerResult penaltyList(std::vector<PenaltyRow> &rows, int &store);
 	bool queryEvents(const EventQuery &q, EventQueryResult &out)
 	{
 		EventLog *log = vEventLog;
@@ -920,6 +922,59 @@ static void vEnterPenalties(const EntryRequest &r, kilptietue &k, int d, int os,
 		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
 }
 
+// Penalty laps of leg os (batch 7): the counter of the penalty loop window
+// in ampsakot[LSAKOT] (ViestiWin/UnitSakkoKierr.cpp). The window counts
+// with char arithmetic, so a cancel below zero leaves 255 or -1 depending
+// on the signedness of char: read it as signed.
+static int vLapCount(const kilptietue &k, int os)
+{
+	int v = (unsigned char)k.ostiet[os].ampsakot[LSAKOT];
+	return v > 127 ? v - 256 : v;
+}
+
+// GET and POST .../legs/{leg}/penalty-laps under tall_CriticalSection
+// (batch 7, V-SYO-26..28). The counter is part of the record: Tallenna
+// saves it and sends it to the other computers like the window's entry.
+static void vEnterLaps(const EntryRequest &r, kilptietue &k, int d, int os, std::string &buf,
+	EntryOutcome &o)
+{
+	PenaltyFacts f = vPenaltyFacts(k, os);
+	EntryPenalties &p = o.penalties;
+	p.support = f.support;
+	p.maxMisses = f.maxMisses;
+	p.previous = f.current;
+	p.shootings = f.current;
+	o.laps.store = LAPS_RECORD;
+	o.laps.previous = o.laps.skied = vLapCount(k, os);
+	if (r.action == ENTRY_READ) {
+		if (f.support != PENALTIES_OK || f.count <= 0)
+			o.check = decidePenaltyLaps(f, 0, 0).check;
+		return;
+	}
+	EntryCheck im = checkIfMatch(r.hasIfMatch ? &r.ifMatch : 0, o.etag, false);
+	if (!im.ok()) {
+		o.check = im;
+		return;
+	}
+	LapDecision ld = decidePenaltyLaps(f, o.laps.skied, r.laps);
+	o.check = ld.check;
+	if (!ld.change)
+		return;
+	k.ostiet[os].ampsakot[LSAKOT] = (char)ld.skied;
+	k.Tallenna(d, 0, -1, 0, 0);
+	int size = kilpparam.kilprecsize;
+	rest::CsGuard lk38(&kilpdat_CriticalSection);
+	GETREC(&k, d);
+	memcpy(&buf[0], kilparr + (size_t)d * (size_t)size, (size_t)size);
+	lk38.release();
+	o.etag = recordEtag(buf);
+	o.status = std::string(1, k.ostiet[os].keskhyl);
+	o.laps.skied = vLapCount(k, os);
+	o.changed = o.laps.skied != o.laps.previous;
+	if (o.laps.skied != ld.skied)
+		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
+}
+
 // Runner of leg os as the program shows it (batch 6).
 static RunnerInfo vRunnerInfo(osrec &r)
 {
@@ -989,10 +1044,68 @@ static void vEnterRunner(const EntryRequest &r, kilptietue &k, int d, int os, st
 		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
 }
 
+// GET /api/v1/penalties (batch 7, V-SYO-29): one row per runner of a leg
+// with shootings. The packed records are copied under the locks and
+// unpacked outside them, as in VSource::copyClass.
+HandlerResult VData::penaltyList(std::vector<PenaltyRow> &rows, int &store)
+{
+	store = LAPS_RECORD;
+	int size = kilpparam.kilprecsize;
+	rest::CsGuard lk40(&tall_CriticalSection);
+	int n = (int)datf2.numrec;
+	lk40.release();
+	if (size <= 0 || n <= 1)
+		return HandlerResult();
+	std::vector<char> raw((size_t)n * (size_t)size);
+	int count = 0;
+	rest::CsGuard lk41(&tall_CriticalSection);
+	rest::CsGuard lk42(&kilpdat_CriticalSection);
+	for (int d = 1; d < (int)datf2.numrec && d < n; d++) {
+		memcpy(&raw[(size_t)count * (size_t)size], kilparr + (size_t)d * (size_t)size, (size_t)size);
+		count++;
+	}
+	lk42.release();
+	lk41.release();
+
+	std::vector<PenaltyRow> all;
+	std::vector<std::pair<long long, size_t> > order;
+	kilptietue k;
+	wchar_t b[LPSARJA + OSNIMIL + 8];
+	for (int i = 0; i < count; i++) {
+		k.unpack(&raw[(size_t)i * (size_t)size]);
+		int srj = vSeurantaSarja(k);
+		if (srj < 0)
+			continue;
+		for (int os = 0; os < Sarjat[srj].osuusluku && os < MAXOSUUSLUKU; os++) {
+			PenaltyFacts f = vPenaltyFacts(k, os);
+			if (f.support != PENALTIES_OK || f.count <= 0)
+				continue;
+			PenaltyRow row;
+			row.bib = k.kilpno;
+			row.leg = Sarjat[srj].yosuus[os] + 1;
+			k.Nimi(b, OSNIMIL + 1, os);
+			row.name = utf8FromWide(b);
+			row.className = utf8FromWide(Sarjat[srj].Sarjanimi(b, false));
+			row.status = std::string(1, k.ostiet[os].keskhyl);
+			row.shootings = f.current;
+			row.skied = vLapCount(k, os);
+			order.push_back(std::make_pair((long long)row.bib * 1000 + os, all.size()));
+			all.push_back(row);
+		}
+	}
+	std::sort(order.begin(), order.end());
+	rows.clear();
+	rows.reserve(all.size());
+	for (size_t i = 0; i < order.size(); i++)
+		rows.push_back(all[order[i].second]);
+	return HandlerResult();
+}
+
 EntryOutcome VData::enter(const EntryRequest &r)
 {
 	EntryOutcome o;
-	if (r.op != ENTRY_DNS && r.op != ENTRY_BADGE && r.op != ENTRY_PENALTIES && r.op != ENTRY_RUNNER) {
+	if (r.op != ENTRY_DNS && r.op != ENTRY_BADGE && r.op != ENTRY_PENALTIES && r.op != ENTRY_RUNNER &&
+		r.op != ENTRY_PENALTY_LAPS) {
 		o.check = EntryCheck::fail(501, "not_implemented", "This operation is not implemented yet.");
 		return o;
 	}
@@ -1049,6 +1162,12 @@ EntryOutcome VData::enter(const EntryRequest &r)
 	if (r.op == ENTRY_PENALTIES) {
 		o.status = std::string(1, k.ostiet[os].keskhyl);
 		vEnterPenalties(r, k, d, os, buf, o);
+		lk30.release();
+		return o;
+	}
+	if (r.op == ENTRY_PENALTY_LAPS) {
+		o.status = std::string(1, k.ostiet[os].keskhyl);
+		vEnterLaps(r, k, d, os, buf, o);
 		lk30.release();
 		return o;
 	}

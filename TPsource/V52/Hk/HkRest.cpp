@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string>
 #include <vector>
+#include <map>
 #include "HkDeclare.h"
 #include "BuildNo.h"
 #include "RestApp.h"
@@ -36,6 +37,7 @@
 #include "HkRestDoc.h"
 #include "RestDocJson.h"
 #include "RestLinkProbe.h"
+#include "UnitSakkoKierr.h"
 
 using namespace rest;
 
@@ -652,6 +654,7 @@ public:
 		return true;
 	}
 	EntryOutcome enter(const EntryRequest &r);
+	HandlerResult penaltyList(std::vector<PenaltyRow> &rows, int &store);
 	bool queryEvents(const EventQuery &q, EventQueryResult &out)
 	{
 		EventLog *log = hkEventLog;
@@ -961,13 +964,114 @@ void hkEnterPenalties(const EntryRequest &r, kilptietue &k, int d, std::string &
 		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
 }
 
+// GET and POST .../penalty-laps on record k under tall_CriticalSection
+// (batch 7, V-SYO-26..28). The record has no field for the laps in the
+// individual competition (H-183): they go to the lap log of this computer
+// (lapLog*, cbHk/UnitSakkoKierr.cpp), which the penalty loop window shows
+// and counts. Nothing is saved in the record or sent to other computers.
+static void hkEnterLaps(const EntryRequest &r, kilptietue &k, EntryOutcome &o)
+{
+	PenaltyFacts f = hkPenaltyFacts(k);
+	EntryPenalties &p = o.penalties;
+	p.support = f.support;
+	p.maxMisses = f.maxMisses;
+	p.previous = f.current;
+	p.shootings = f.current;
+	o.laps.store = LAPS_LOCAL_LOG;
+	o.laps.previous = o.laps.skied = lapLogCount(r.bib);
+	if (r.action == ENTRY_READ) {
+		if (f.support != PENALTIES_OK || f.count <= 0)
+			o.check = decidePenaltyLaps(f, 0, 0).check;
+		return;
+	}
+	EntryCheck im = checkIfMatch(r.hasIfMatch ? &r.ifMatch : 0, o.etag, false);
+	if (!im.ok()) {
+		o.check = im;
+		return;
+	}
+	LapDecision ld = decidePenaltyLaps(f, o.laps.skied, r.laps);
+	o.check = ld.check;
+	if (!ld.change)
+		return;
+	wchar_t nb[40];
+	int n = lapLogAdd(r.bib, r.laps, k.nimi(nb, 30, false));
+	if (n < 0) {
+		// The window took laps off in between.
+		o.laps.skied = lapLogCount(r.bib);
+		o.check = EntryCheck::fail(422, "invalid_laps",
+			"Fewer laps have been recorded than the request takes off.");
+		return;
+	}
+	o.laps.skied = n;
+	o.changed = n != o.laps.previous;
+}
+
+// GET /api/v1/penalties (batch 7, V-SYO-29): the records are copied under
+// the locks and the rows made outside them, as in HkSource::copyClass.
+HandlerResult HkData::penaltyList(std::vector<PenaltyRow> &rows, int &store)
+{
+	store = LAPS_LOCAL_LOG;
+	std::vector<int> bibs;
+	lapLogBibs(bibs);
+	std::map<int, int> laps;
+	for (size_t i = 0; i < bibs.size(); i++)
+		laps[bibs[i]]++;
+	rest::CsGuard lk40(&tall_CriticalSection);
+	int n = nrec;
+	lk40.release();
+	RecordCopies copies(n > 0 ? (size_t)n : 0);
+	int count = 0;
+	rest::CsGuard lk41(&tall_CriticalSection);
+	if (vaiheenvaihto) {
+		lk41.release();
+		return HandlerResult::fail(503, "not_ready", "The stage is being changed.");
+	}
+	int stage = k_pv;
+	rest::CsGuard lk42(&kilpdat_CriticalSection);
+	for (int d = 1; d < nrec && count < n; d++)
+		if (hkSeurantaSarja(kilparr[d]) >= 0)
+			copies.k[count++] = kilparr[d];
+	lk42.release();
+	lk41.release();
+
+	std::map<int, size_t> order;
+	std::vector<PenaltyRow> all;
+	all.reserve((size_t)count);
+	for (int i = 0; i < count; i++) {
+		kilptietue &k = copies.k[i];
+		PenaltyFacts f = hkPenaltyFacts(k);
+		if (f.support != PENALTIES_OK || f.count <= 0)
+			continue;
+		PenaltyRow row;
+		wchar_t nb[LSNIMI + LENIMI + 4];
+		row.bib = k.id();
+		row.name = utf8FromWide(k.nimi(nb, LSNIMI + LENIMI + 2, false));
+		int srj = k.Sarja();
+		row.className = srj >= 0 && srj < sarjaluku ? utf8FromWide(Sarjat[srj].sarjanimi) : std::string();
+		row.status = std::string(1, (char)k.tark(k_pv));
+		row.shootings = f.current;
+		std::map<int, int>::const_iterator it = laps.find(row.bib);
+		row.skied = it == laps.end() ? 0 : it->second;
+		order[row.bib] = all.size();
+		all.push_back(row);
+	}
+	if (vaiheenvaihto || k_pv != stage)
+		return HandlerResult::fail(503, "not_ready", "The stage is being changed.");
+	rows.clear();
+	rows.reserve(all.size());
+	for (std::map<int, size_t>::const_iterator it = order.begin(); it != order.end(); ++it)
+		rows.push_back(all[it->second]);
+	return HandlerResult();
+}
+
 // Lock -> GETREC -> state and If-Match -> set_tark -> tallenna (kielto -1:
 // no dialogs, the change is sent as a change of this computer).
 // The objects that allocate are made before the lock (V-SUO-1).
 EntryOutcome HkData::enter(const EntryRequest &r)
 {
 	EntryOutcome o;
-	if (r.op != ENTRY_DNS && r.op != ENTRY_START_TIME && r.op != ENTRY_BADGE && r.op != ENTRY_PENALTIES) {
+	if (r.op != ENTRY_DNS && r.op != ENTRY_START_TIME && r.op != ENTRY_BADGE && r.op != ENTRY_PENALTIES &&
+		r.op != ENTRY_PENALTY_LAPS) {
 		o.check = EntryCheck::fail(501, "not_implemented", "This operation is not implemented yet.");
 		return o;
 	}
@@ -1014,6 +1118,12 @@ EntryOutcome HkData::enter(const EntryRequest &r)
 	if (r.op == ENTRY_PENALTIES) {
 		o.status = std::string(1, (char)k.tark(k_pv));
 		hkEnterPenalties(r, k, d, buf, o);
+		lk30.release();
+		return o;
+	}
+	if (r.op == ENTRY_PENALTY_LAPS) {
+		o.status = std::string(1, (char)k.tark(k_pv));
+		hkEnterLaps(r, k, o);
 		lk30.release();
 		return o;
 	}

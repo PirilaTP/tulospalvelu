@@ -620,6 +620,15 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 				case R_V1_TEAM_LEG_RUNNER:
 					handleRunner(res, req, m, a, client, nowMs, utcOffsetMin);
 					break;
+				case R_V1_COMPETITOR_PENALTY_LAPS:
+				case R_V1_COMPETITOR_PENALTY_LAPS_ADD:
+				case R_V1_TEAM_LEG_PENALTY_LAPS:
+				case R_V1_TEAM_LEG_PENALTY_LAPS_ADD:
+					handlePenaltyLaps(res, req, r, m, a, client, nowMs, utcOffsetMin);
+					break;
+				case R_V1_PENALTIES_LIST:
+					handlePenaltyList(res, req, a, nowMs, utcOffsetMin);
+					break;
 				case R_V1_STATUS_CONNECTIONS: {
 					// Data transfer links (V-STA-4) and the link check of data
 					// entry (decision 151).
@@ -1420,6 +1429,190 @@ void RestService::handlePenalties(ServiceResult &res, const HttpRequest &req, co
 			(relay ? " leg=" + itos(e.leg) : std::string()) +
 			(a.clientId.empty() ? std::string() : " client=" + a.clientId) + " " +
 			o.penalties.previous + " -> " + o.penalties.shootings);
+}
+
+// Body of GET and POST .../penalty-laps (batch 7).
+static std::string penaltyLapsBody(const EntryRequest &e, bool relay, const EntryOutcome &o, bool post)
+{
+	int total = penaltyTotal(o.penalties.shootings);
+	JsonWriter w;
+	w.beginObject().field("bib", e.bib);
+	if (relay)
+		w.field("leg", e.leg);
+	w.field("name", o.name).field("status", o.status);
+	w.key("shootings");
+	writePenaltyArray(w, o.penalties.shootings);
+	w.field("total", total)
+		.field("laps_skied", o.laps.skied)
+		.field("laps_open", total - o.laps.skied)
+		.field("lap_store", lapStoreName(o.laps.store));
+	if (post)
+		w.field("changed", o.changed)
+			.field("added", o.laps.skied - o.laps.previous)
+			.field("previous_laps_skied", o.laps.previous);
+	w.endObject();
+	return w.str();
+}
+
+void RestService::handlePenaltyLaps(ServiceResult &res, const HttpRequest &req, const RouteDef &r,
+	const RouteMatch &m, const AuthResult &a, const std::string &client, long long nowMs,
+	int utcOffsetMin)
+{
+	bool relay = r.id == R_V1_TEAM_LEG_PENALTY_LAPS || r.id == R_V1_TEAM_LEG_PENALTY_LAPS_ADD;
+	bool get = r.id == R_V1_COMPETITOR_PENALTY_LAPS || r.id == R_V1_TEAM_LEG_PENALTY_LAPS;
+	EntryRequest e;
+	e.op = ENTRY_PENALTY_LAPS;
+	e.action = get ? ENTRY_READ : ENTRY_SET;
+	e.bib = pathNumber(m.param("bib"), 5);
+	e.leg = relay ? pathNumber(m.param("leg"), 3) : 0;
+	const char *notFound = relay ? "team_not_found" : "competitor_not_found";
+
+	if (get) {
+		// A read, as GET .../penalties: no link check and no audit entry.
+		EntryRights rights;
+		rights.roles = a.roles;
+		rights.ops = a.entryOps;
+		rights.force = a.entryForce;
+		EntryCheck c = checkEntryRights(cfg_.entry, rights, ENTRY_PENALTY_LAPS, false);
+		if (c.ok() && (!data_ || !data_->ready()))
+			c = EntryCheck::fail(503, "not_ready", "Competition data is not loaded yet.");
+		if (c.ok() && e.bib == 0)
+			c = EntryCheck::fail(404, notFound, "Unknown bib.");
+		if (c.ok() && relay && e.leg == 0)
+			c = EntryCheck::fail(404, "leg_not_found", "Unknown leg.");
+		EntryOutcome o;
+		if (c.ok()) {
+			o = data_->enter(e);
+			c = o.check;
+		}
+		if (c.ok())
+			sendJson(res, req, penaltyLapsBody(e, relay, o, false));
+		else {
+			sendError(res, &req, c.status, c.error, c.message);
+			if (c.status == 503)
+				res.response.setHeader("Retry-After", "5");
+		}
+		res.response.setHeader("Cache-Control", "no-store");
+		if (!o.etag.empty())
+			res.response.setHeader("ETag", o.etag);
+		return;
+	}
+
+	AuditEntry audit;
+	audit.timeMs = nowMs;
+	audit.clientId = a.clientId;
+	audit.client = client;
+	audit.operation = "penalty_laps";
+	audit.method = req.method;
+	audit.path = req.path;
+	audit.bib = e.bib;
+	audit.leg = e.leg;
+
+	EntryBody body;
+	EntryCheck c = parsePenaltyLapsBody(req.body, body, e.laps);
+	audit.reason = body.reason;
+	audit.force = body.force;
+	if (!c.ok()) {
+		sendError(res, &req, c.status, c.error, c.message);
+		auditFail(audit, c.error, c.status, utcOffsetMin);
+		return;
+	}
+	if (!entryGate(res, req, a, ENTRY_PENALTY_LAPS, body.force, audit, utcOffsetMin))
+		return;
+	if (e.bib == 0 || (relay && e.leg == 0)) {
+		const char *code = e.bib == 0 ? notFound : "leg_not_found";
+		sendError(res, &req, 404, code, e.bib == 0 ? "Unknown bib." : "Unknown leg.");
+		auditFail(audit, code, 404, utcOffsetMin);
+		return;
+	}
+	// If-Match is optional: the laps are added to the count under the lock,
+	// as one shooting is set (V-SYO-18). A given tag is checked.
+	const std::string *im = req.header("If-Match");
+	e.force = body.force;
+	if (im) {
+		e.hasIfMatch = true;
+		e.ifMatch = *im;
+	}
+
+	EntryOutcome o = data_->enter(e);
+	if (o.found) {
+		audit.oldValue = itos(o.laps.previous);
+		audit.newValue = itos(o.laps.skied);
+	}
+	audit.changed = o.changed;
+	audit.status = o.check.status;
+	audit.result = o.check.ok() ? std::string("ok") : o.check.error;
+	audit_.add(audit, utcOffsetMin);
+
+	if (o.check.ok())
+		sendJson(res, req, penaltyLapsBody(e, relay, o, true));
+	else {
+		sendError(res, &req, o.check.status, o.check.error, o.check.message);
+		if (o.check.status == 503)
+			res.response.setHeader("Retry-After", "5");
+	}
+	res.response.setHeader("Cache-Control", "no-store");
+	if (!o.etag.empty())
+		res.response.setHeader("ETag", o.etag);
+	if (o.changed)
+		res.log.push_back("entry " + client + " penalty_laps bib=" + itos(e.bib) +
+			(relay ? " leg=" + itos(e.leg) : std::string()) +
+			(a.clientId.empty() ? std::string() : " client=" + a.clientId) + " " +
+			itos(o.laps.previous) + " -> " + itos(o.laps.skied));
+}
+
+// GET /api/v1/penalties (batch 7, V-SYO-29): shooting penalties and laps
+// skied by competitor or leg. Needs the penalties or the penalty_laps
+// operation; a read without the link check and the audit log.
+void RestService::handlePenaltyList(ServiceResult &res, const HttpRequest &req, const AuthResult &a,
+	long long nowMs, int utcOffsetMin)
+{
+	EntryRights rights;
+	rights.roles = a.roles;
+	rights.ops = a.entryOps;
+	rights.force = a.entryForce;
+	EntryCheck c = checkEntryRights(cfg_.entry, rights, ENTRY_PENALTY_LAPS, false);
+	if (!c.ok() && c.error == "operation_not_allowed") {
+		EntryCheck c2 = checkEntryRights(cfg_.entry, rights, ENTRY_PENALTIES, false);
+		if (c2.ok())
+			c = c2;
+	}
+	int filter = PENALTY_LIST_RECORDED;
+	const std::string *pf = req.param("filter");
+	if (c.ok() && pf && !parsePenaltyListFilter(*pf, filter))
+		c = EntryCheck::fail(400, "invalid_parameter", "filter must be recorded, open or all.");
+	if (c.ok() && (!data_ || !data_->ready()))
+		c = EntryCheck::fail(503, "not_ready", "Competition data is not loaded yet.");
+	std::vector<PenaltyRow> rows;
+	int store = LAPS_LOCAL_LOG;
+	if (c.ok()) {
+		HandlerResult h = data_->penaltyList(rows, store);
+		if (h.status != 200)
+			c = EntryCheck::fail(h.status, h.error.c_str(), h.message);
+	}
+	if (!c.ok()) {
+		sendError(res, &req, c.status, c.error, c.message);
+		if (c.status == 503)
+			res.response.setHeader("Retry-After", "5");
+		res.response.setHeader("Cache-Control", "no-store");
+		return;
+	}
+	static const char *const FILTERS[] = { "recorded", "open", "all" };
+	JsonWriter w;
+	w.beginObject()
+		.field("generated", isoTime(nowMs, utcOffsetMin))
+		.field("filter", FILTERS[filter])
+		.field("lap_store", lapStoreName(store));
+	w.key("rows").beginArray();
+	int n = 0;
+	for (size_t i = 0; i < rows.size(); i++)
+		if (penaltyRowListed(rows[i], filter)) {
+			writePenaltyRow(w, rows[i], app_.relay);
+			n++;
+		}
+	w.endArray().field("count", n).endObject();
+	sendJson(res, req, w.str());
+	res.response.setHeader("Cache-Control", "no-store");
 }
 
 // "Last|First;club;license": audit value of a runner (batch 6).

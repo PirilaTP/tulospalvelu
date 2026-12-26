@@ -112,6 +112,47 @@ maaliintuloa, kuten ammuntapaikan sanomallakin. Tila näytetään, jotta väär�
 huomataan. Jos sarjassa ei ole ammuntoja, kilpailussa on muu sakkotapa tai viestin osuudella on
 useita juoksijoita, sovellus kertoo sen, ja sakot kirjataan ohjelmassa.
 
+## Sakkokierrokset
+
+Sovellus `/app/penalty-laps/` sakkokierroksen valvojalle, rooli `entry`. Avaimella pitää olla
+toiminto `penalty_laps`, ja tietojen syötön pitää olla käytössä (ks.
+[Tietojen syöttö](tietojen-syotto.md)). Toimii henkilö- ja viestikilpailussa ampumahiihdon
+sakkotavalla. Sovelluksessa on kaksi välilehteä: *Kirjaus* ja *Luettelo*.
+
+**Kierros kerrallaan.** Kirjoita kilpailunumero ja paina Enter: yksi kierretty kierros tallentuu
+heti, ja kenttä on valmis seuraavalle numerolle. Kun ampuja kiertää kolme kierrosta, numero
+syötetään kolme kertaa. Viestissä osuuden voi antaa numeron perään (`31-2`). Pelkällä numerolla
+sovellus valitsee ainoan osuuden, jolla on avoimia sakkokierroksia (tai ainoan osuuden, jolla on
+ammuntoja); muuten se pyytää valitsemaan osuuden.
+
+**Useita kerralla.** Kirjoita kilpailunumero ja paina *Näytä*. Kortti näyttää ammunnat,
+ohilaukaukset, kierretyt ja avoinna olevat kierrokset. Kirjaa määrä kenttään ja paina *Kirjaa*, tai
+paina *Kaikki avoimet (n)*. *+1 kierros* lisää yhden, *−1 (peru yksi)* peruu viimeksi kirjatun.
+
+| Ominaisuus | Toiminta |
+|---|---|
+| Enemmän kuin avoimia | Jos kierroksia kirjataan enemmän kuin ohilaukauksia on kirjattu, sovellus kysyy vahvistuksen (*Kirjaa silti* / *Älä kirjaa*). Ammunnan kirjaus voi tulla myöhemmin; avoinna-luku on silloin negatiivinen. |
+| Peruutus | *Viimeisimmät kirjaukset* -luettelon *Peru* poistaa kirjauksen kierrokset. Peruutus menee audit-lokiin kuten kirjauskin. |
+| Epäonnistunut kirjaus | Syy näytetään, eikä sovellus yritä uudelleen itse: kirjaa uudelleen. |
+| Yhteys | Kuten Ammunnan sakot -sovelluksessa: ilman yhteyttä pääkoneeseen kirjaukset hylätään. |
+| Luettelo | Ammunnan sakot ja kierretyt kierrokset kilpailijoittain (viestissä osuuksittain): ammunnat, ohilaukaukset, kierretyt ja avoinna. Valinnat *Kirjatut ammunnat tai kierrokset*, *Avoimet sakkokierrokset* ja *Kaikki ampujat*. Päivittyy 15 s välein. Rivin napautus avaa kilpailijan *Useita kerralla* -tilaan. Luettelon näkee myös ampumapaikan avaimella (toiminto `penalties`); Ammunnan sakot -sovelluksen alalaidassa on linkki. |
+
+Kirjaus ei muuta sakkoaikaa eikä tulosta: sakkoajan ohjelma laskee ohilaukauksista. Kierrokset
+kirjataan samaan paikkaan kuin ohjelman *Sakkokierrosten seuranta* -ikkunassa, joten ikkunan ja
+sovelluksen kirjaukset lasketaan yhteen.
+
+!!! note "Erot henkilökilpailun ja viestin välillä"
+    - **HkKisaWin (henkilökilpailu):** kilpailijan tiedoissa ei ole kierroslaskuria. Kierrokset
+      tallentuvat tiedostoon `SakkoKierr.txt` sen koneen kilpailukansioon, jolla rajapinta toimii,
+      eivätkä ne siirry muille koneille. Ohjelman *Sakkokierrosten seuranta* -ikkuna näyttää
+      sovelluksen kirjaukset vain samalla koneella; aja ikkunaa ja rajapintaa siis samalla koneella.
+      Kirjaukset säilyvät ohjelman uudelleenkäynnistyksessä. Sovellus kertoo tämän
+      huomautuksella ensimmäisen haun jälkeen.
+    - **ViestiWin (viesti):** kierrokset ovat osuuden laskurissa joukkueen tiedoissa. Kirjaus
+      tallennetaan ja lähtee muille koneille kuten ohjelman ikkunan kirjaus, ja kaikkien koneiden
+      *Sakkoseuranta* näyttää sen. Kierrokset kirjataan osuudelle; osuudelle, jolla on useita
+      juoksijoita, kierrokset kirjataan ohjelmassa.
+
 ## Ei lähteneet
 
 Sovellus `/app/dns/` lähtöpaikalle, rooli `entry`. Avaimella pitää olla toiminto `dns`, ja

@@ -99,6 +99,11 @@
 <tr><td class="m">PUT</td><td class="m">/api/v1/teams/{bib}/legs/{leg}/penalties</td><td>entry (feature entry)</td><td>Set all shooting penalties of the runner of the leg (V-SYO-16, -17, -18). Relay only.</td></tr>
 <tr><td class="m">PUT</td><td class="m">/api/v1/teams/{bib}/legs/{leg}/penalties/{n}</td><td>entry (feature entry)</td><td>Set the misses of one shooting of the runner of the leg (V-SYO-16, -17, -18). Relay only.</td></tr>
 <tr><td class="m">PUT</td><td class="m">/api/v1/teams/{bib}/legs/{leg}/runner</td><td>entry (feature entry)</td><td>Change the name, license or club of the runner of a relay leg (V-SYO-19, -20, -21). Relay only.</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/competitors/{bib}/penalty-laps</td><td>entry (feature entry)</td><td>Shooting penalties and penalty laps skied of the competitor (V-SYO-26, -28). Individual competition only.</td></tr>
+<tr><td class="m">POST</td><td class="m">/api/v1/competitors/{bib}/penalty-laps</td><td>entry (feature entry)</td><td>Record penalty laps skied by the competitor (V-SYO-26, -27, -28). Individual competition only.</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/teams/{bib}/legs/{leg}/penalty-laps</td><td>entry (feature entry)</td><td>Shooting penalties and penalty laps skied of the runner of the leg (V-SYO-26, -28). Relay only.</td></tr>
+<tr><td class="m">POST</td><td class="m">/api/v1/teams/{bib}/legs/{leg}/penalty-laps</td><td>entry (feature entry)</td><td>Record penalty laps skied by the runner of the leg (V-SYO-26, -27, -28). Relay only.</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/penalties</td><td>entry (feature entry)</td><td>Shooting penalties and penalty laps skied by competitor or relay leg (V-SYO-29).</td></tr>
 <tr><td class="m">POST</td><td class="m">/api/v1/dns</td><td>entry (feature entry)</td><td>Mark a list of competitors or relay runners not started (V-SYO-11).</td></tr>
 </table>
 <h2>WebSocket messages</h2>

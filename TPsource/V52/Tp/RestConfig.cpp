@@ -50,8 +50,8 @@ RestConfig::RestConfig()
 	estimateMinSamples = 3;
 	entry.enabled = false;
 	entry.allowForce = false;
-	static const char *ops[] = { "dns", "start_time", "badge", "penalties", "runner" };
-	for (int i = 0; i < 5; i++)
+	static const char *ops[] = { "dns", "start_time", "badge", "penalties", "runner", "penalty_laps" };
+	for (int i = 0; i < 6; i++)
 		entry.operations.push_back(ops[i]);
 	entry.maxStaleS = 5;
 	entry.primary = false;
@@ -537,8 +537,9 @@ private:
 // Names of entry.operations and a key's entry_ops (V-SYO-12).
 bool knownEntryOp(const std::string &op)
 {
-	static const char *const known[] = { "dns", "start_time", "badge", "penalties", "runner" };
-	for (int i = 0; i < 5; i++)
+	static const char *const known[] = { "dns", "start_time", "badge", "penalties", "runner",
+		"penalty_laps" };
+	for (int i = 0; i < 6; i++)
 		if (op == known[i])
 			return true;
 	return false;

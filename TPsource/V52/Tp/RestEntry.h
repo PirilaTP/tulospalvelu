@@ -33,10 +33,11 @@ enum EntryOp {
 	ENTRY_BADGE = 2,
 	ENTRY_PENALTIES = 3,
 	ENTRY_RUNNER = 4,
-	ENTRY_OP_COUNT = 5
+	ENTRY_PENALTY_LAPS = 5,
+	ENTRY_OP_COUNT = 6
 };
 
-// "dns", "start_time", "badge", "penalties", "runner".
+// "dns", "start_time", "badge", "penalties", "runner", "penalty_laps".
 const char *entryOpName(EntryOp op);
 bool parseEntryOp(const std::string &name, EntryOp &op);
 
@@ -150,12 +151,14 @@ struct EntryRequest {
 	int shooting;            // penalties: 0 = the whole table, 1.. = one shooting
 	std::string shootings;   // penalties ENTRY_SET: '0'..'9' or '-' per shooting;
 	                         // one character with shooting > 0
+	int laps;                // penalty_laps ENTRY_SET: laps to add; negative takes
+	                         // earlier laps off (batch 7)
 	// runner: the fields given; a missing one is kept (V-SYO-19)
 	bool hasFirstName, hasLastName, hasClub, hasLicense;
 	std::string firstName, lastName, club;  // UTF-8
 	long long license;       // 0 = none
 	EntryRequest() : op(ENTRY_DNS), action(ENTRY_SET), bib(0), leg(0), force(false),
-		hasIfMatch(false), startMs(-1), card(0), slot(0), rental(-1), shooting(0),
+		hasIfMatch(false), startMs(-1), card(0), slot(0), rental(-1), shooting(0), laps(0),
 		hasFirstName(false), hasLastName(false), hasClub(false), hasLicense(false), license(0) {}
 };
 
@@ -179,6 +182,23 @@ struct EntryPenalties {
 	std::string shootings;   // after the request
 	std::string previous;    // before the request
 	EntryPenalties() : support(0), maxMisses(9) {}
+};
+
+// Where the program keeps the count of skied penalty laps (batch 7).
+enum LapStore {
+	LAPS_LOCAL_LOG = 0,      // individual: the lap log SakkoKierr.txt of this
+	                         // computer (HkKisaWin penalty loop window, H-183);
+	                         // not in the record and not sent to other computers
+	LAPS_RECORD = 1          // relay: the counter ampsakot[LSAKOT] of the leg in
+	                         // the record; saved and sent like any change
+};
+
+// Penalty laps of a competitor or a relay leg (batch 7).
+struct EntryLaps {
+	int store;               // LapStore
+	int skied;               // after the request
+	int previous;            // before the request
+	EntryLaps() : store(LAPS_LOCAL_LOG), skied(0), previous(0) {}
 };
 
 // Card of a competitor or a relay runner after a badge request (batch 4).
@@ -222,6 +242,7 @@ struct EntryOutcome {
 	EntryBadge badge;        // badge only
 	EntryPenalties penalties; // penalties only
 	EntryRunner runner;      // runner only
+	EntryLaps laps;          // penalty_laps only; penalties holds the shootings
 	EntryOutcome() : found(false), changed(false) {}
 };
 
@@ -414,6 +435,55 @@ void writePenaltyArray(JsonWriter &w, const std::string &shootings);
 
 // Sum of the recorded misses.
 int penaltyTotal(const std::string &shootings);
+
+// Batch 7: penalty laps (V-SYO-26..29).
+
+enum { MAX_LAPS_PER_ENTRY = 20, MAX_LAPS_SKIED = 99 };
+
+// POST .../penalty-laps: {"laps": 1}; laps an integer -20..20 other than
+// 0, a negative number takes earlier laps off. 400 invalid_body otherwise.
+EntryCheck parsePenaltyLapsBody(const std::string &body, EntryBody &common, int &laps);
+
+struct LapDecision {
+	EntryCheck check;        // 200 or 422
+	bool change;
+	int skied;               // the new count
+	LapDecision() : change(false), skied(0) {}
+};
+
+// In this order: 422 penalties_not_used and unsupported_penalty_type as
+// decidePenalties (f: the shootings of the class or leg); 422 invalid_laps
+// when skied + add would be below 0 or over MAX_LAPS_SKIED. More laps than
+// recorded misses are allowed: a miss can still be corrected afterwards,
+// and the open count then shows a negative number.
+LapDecision decidePenaltyLaps(const PenaltyFacts &f, int skied, int add);
+
+// One row of GET /api/v1/penalties: a competitor, or a leg of a team.
+struct PenaltyRow {
+	int bib;
+	int leg;                 // relay leg, 1-based; 0 = individual
+	std::string name;        // UTF-8
+	std::string className;   // UTF-8
+	std::string status;      // status code: "-", "E", "H", ...
+	std::string shootings;   // '0'..'9' or '-' per shooting
+	int skied;               // penalty laps skied
+	PenaltyRow() : bib(0), leg(0), skied(0) {}
+};
+
+enum PenaltyListFilter {
+	PENALTY_LIST_RECORDED = 0,   // a shooting or a lap recorded (default)
+	PENALTY_LIST_OPEN = 1,       // laps still to ski (misses > laps skied)
+	PENALTY_LIST_ALL = 2         // every competitor or leg with shootings
+};
+
+// "recorded", "open", "all".
+bool parsePenaltyListFilter(const std::string &s, int &filter);
+bool penaltyRowListed(const PenaltyRow &r, int filter);
+// {"bib", "leg"?, "name", "class", "status", "shootings", "total",
+// "laps_skied", "laps_open"} into the writer.
+void writePenaltyRow(JsonWriter &w, const PenaltyRow &r, bool relay);
+// "local_log" or "record".
+const char *lapStoreName(int store);
 
 // Batch 6: runner of a relay leg (V-SYO-19, -20, -21).
 

@@ -89,7 +89,12 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_TEAM_LEG_PENALTIES,       "GET", "/api/v1/teams/{bib}/legs/{leg}/penalties", "getLegPenalties", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
 	{ R_V1_TEAM_LEG_PENALTIES_SET,   "PUT", "/api/v1/teams/{bib}/legs/{leg}/penalties", "setLegPenalties", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
 	{ R_V1_TEAM_LEG_PENALTY,         "PUT", "/api/v1/teams/{bib}/legs/{leg}/penalties/{n}", "setLegShootingPenalty", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
-	{ R_V1_TEAM_LEG_RUNNER,          "PUT", "/api/v1/teams/{bib}/legs/{leg}/runner", "setLegRunner", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY }
+	{ R_V1_TEAM_LEG_RUNNER,          "PUT", "/api/v1/teams/{bib}/legs/{leg}/runner", "setLegRunner", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
+	{ R_V1_COMPETITOR_PENALTY_LAPS,  "GET", "/api/v1/competitors/{bib}/penalty-laps", "getPenaltyLaps", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
+	{ R_V1_COMPETITOR_PENALTY_LAPS_ADD, "POST", "/api/v1/competitors/{bib}/penalty-laps", "addPenaltyLaps", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
+	{ R_V1_TEAM_LEG_PENALTY_LAPS,    "GET", "/api/v1/teams/{bib}/legs/{leg}/penalty-laps", "getLegPenaltyLaps", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
+	{ R_V1_TEAM_LEG_PENALTY_LAPS_ADD, "POST", "/api/v1/teams/{bib}/legs/{leg}/penalty-laps", "addLegPenaltyLaps", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
+	{ R_V1_PENALTIES_LIST,           "GET", "/api/v1/penalties", "listPenalties", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_ANY }
 };
 
 typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];

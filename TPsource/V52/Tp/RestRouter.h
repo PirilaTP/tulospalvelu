@@ -92,6 +92,11 @@ enum RouteId {
 	R_V1_TEAM_LEG_PENALTIES_SET,
 	R_V1_TEAM_LEG_PENALTY,
 	R_V1_TEAM_LEG_RUNNER,           // batch 6: PUT .../runner (V-SYO-19..21)
+	R_V1_COMPETITOR_PENALTY_LAPS,   // batch 7: GET .../penalty-laps (V-SYO-26..29)
+	R_V1_COMPETITOR_PENALTY_LAPS_ADD, // POST .../penalty-laps
+	R_V1_TEAM_LEG_PENALTY_LAPS,     // relay leg
+	R_V1_TEAM_LEG_PENALTY_LAPS_ADD,
+	R_V1_PENALTIES_LIST,            // GET /api/v1/penalties (V-SYO-29)
 	R_ROUTE_COUNT
 };
 

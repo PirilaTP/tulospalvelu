@@ -168,6 +168,15 @@ avaimen, jolla on rooli `entry` ja toiminto `penalties`, esimerkiksi
 `<key client_id="ampumapaikka" roles="entry" entry_ops="penalties" .../>`. Anna jokaiselle
 ampumapaikan koneelle oma avain, niin audit-loki kertoo, mistä kirjaus tuli.
 
+Sakkokierrossovellus (`app/penalty-laps/`, *Sakkokierrokset*) kirjaa kierretyt sakkokierrokset
+kilpailunumerolla, yksi kierros kerrallaan tai useampi yhdellä kirjauksella, ja listaa ammunnan
+sakot ja kierrokset kilpailijoittain. Se tarvitsee toiminnon `penalty_laps`, esimerkiksi
+`<key client_id="kierros" roles="entry" entry_ops="penalty_laps" .../>`; luettelon näkee myös
+ampumapaikan avaimella. Jos `<entry>`-rivillä on oma `operations`-luettelo, lisää siihen
+`penalty_laps`. HkKisaWinissä kierrokset tallentuvat vain rajapintakoneen sakkokierroslokiin
+(`SakkoKierr.txt`) eivätkä siirry muille koneille; ViestiWinissä ne ovat osuuden tiedoissa ja
+siirtyvät tiedonsiirrolla. Käyttöohje: `docs-site/docs/rest-api/sovellukset.md`.
+
 Lähtöpaikan sovellus (`app/dns/`, *Ei lähteneet*) merkitsee kilpailijat ei lähteneiksi
 kilpailunumerolla, yksitellen tai listana, ja palauttaa vahingossa tehdyn merkinnän (toiminto
 `dns`). Korttien vaihtosovellus (`app/badge/`, *Kortin vaihto*) vaihtaa kilpailijan kortin ja
@@ -260,7 +269,7 @@ muille koneille ohjelman tiedonsiirrolla. Syöttö on oletuksena pois päältä.
 |---|---|---|
 | `enabled` | `no` | `yes` ottaa syötön käyttöön. Muuten syöttöreitit vastaavat 403 `entry_disabled`. |
 | `source` | `replica` | `replica`: rajapintakone on pääkoneen kopio (suositus, luku 1). `primary`: rajapinta on itse pääkoneella, esimerkiksi pienessä kilpailussa, jossa on vain yksi kone. Silloin rajapinnan viat koskevat suoraan ajanottoa (luku 1.1). |
-| `operations` | kaikki | Sallitut toiminnot: `dns`, `start_time`, `badge`, `penalties`, `runner`. |
+| `operations` | kaikki | Sallitut toiminnot: `dns`, `start_time`, `badge`, `penalties`, `runner`, `penalty_laps`. |
 | `max_stale_s` | `5` | Kuinka kauan pääkoneen vastausta odotetaan, kun lähteviä sanomia on jonossa (luku 8.2). |
 | `allow_force` | `no` | Saako jokin avain ohittaa tilatarkistuksen (`?force=true`). |
 | `audit_file`, `audit_max_bytes` | `restapi-audit.log`, 10 Mt | Audit-loki: jokainen syöttöpyyntö JSON-rivinä, yksi varatiedosto. |

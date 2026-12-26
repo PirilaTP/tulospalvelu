@@ -80,7 +80,7 @@ struct SafetyConfig {
 struct EntryConfig {
 	bool enabled;
 	bool allowForce;
-	std::vector<std::string> operations;  // dns, start_time, badge, penalties, runner
+	std::vector<std::string> operations;  // dns, start_time, badge, penalties, runner, penalty_laps
 	int maxStaleS;
 	// entry.source (decision 147): replica = the API computer holds a copy
 	// of the main computer's data and checks the link (V-VKA-1..4);

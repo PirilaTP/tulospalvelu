@@ -10,7 +10,8 @@
 
 namespace rest {
 
-static const char *const OP_NAMES[ENTRY_OP_COUNT] = { "dns", "start_time", "badge", "penalties", "runner" };
+static const char *const OP_NAMES[ENTRY_OP_COUNT] = { "dns", "start_time", "badge", "penalties", "runner",
+	"penalty_laps" };
 
 const char *entryOpName(EntryOp op)
 {
@@ -731,6 +732,108 @@ int penaltyTotal(const std::string &shootings)
 		if (shootings[i] >= '0' && shootings[i] <= '9')
 			n += shootings[i] - '0';
 	return n;
+}
+
+// ---------------------------------------------------------------------
+// Batch 7: penalty laps.
+
+EntryCheck parsePenaltyLapsBody(const std::string &body, EntryBody &common, int &laps)
+{
+	common = EntryBody();
+	laps = 0;
+	JsonDocument doc;
+	if (blank(body) || !doc.parse(body))
+		return EntryCheck::fail(400, "invalid_body",
+			"The body must be a JSON object with laps, e.g. {\"laps\": 1}.");
+	static const char *const extra[] = { "laps", 0 };
+	JsonRef root = doc.root();
+	EntryCheck c = commonMembers(root, extra, common);
+	if (!c.ok())
+		return c;
+	JsonRef v = root.member("laps");
+	long long n = 0;
+	if (!v.exists() || !v.isNumber() || !v.asInteger(n) || n == 0 || n < -MAX_LAPS_PER_ENTRY ||
+		n > MAX_LAPS_PER_ENTRY)
+		return EntryCheck::fail(400, "invalid_body",
+			"laps must be an integer " + num(-MAX_LAPS_PER_ENTRY) + ".." + num(MAX_LAPS_PER_ENTRY) +
+			" other than 0.");
+	laps = (int)n;
+	return EntryCheck();
+}
+
+LapDecision decidePenaltyLaps(const PenaltyFacts &f, int skied, int add)
+{
+	LapDecision d;
+	d.skied = skied;
+	if (f.support == PENALTIES_NOT_USED || (f.support == PENALTIES_OK && f.count <= 0)) {
+		d.check = EntryCheck::fail(422, "penalties_not_used",
+			"There are no shooting penalties in this competition or class.");
+		return d;
+	}
+	if (f.support != PENALTIES_OK) {
+		d.check = EntryCheck::fail(422, "unsupported_penalty_type",
+			"Only biathlon penalty laps can be entered through the API.");
+		return d;
+	}
+	int next = skied + add;
+	if (next < 0) {
+		d.check = EntryCheck::fail(422, "invalid_laps",
+			"Only " + num(skied < 0 ? 0 : skied) + " laps have been recorded.");
+		return d;
+	}
+	if (next > MAX_LAPS_SKIED) {
+		d.check = EntryCheck::fail(422, "invalid_laps",
+			"At most " + num(MAX_LAPS_SKIED) + " laps can be recorded.");
+		return d;
+	}
+	d.skied = next;
+	d.change = next != skied;
+	return d;
+}
+
+bool parsePenaltyListFilter(const std::string &s, int &filter)
+{
+	if (s == "recorded")
+		filter = PENALTY_LIST_RECORDED;
+	else if (s == "open")
+		filter = PENALTY_LIST_OPEN;
+	else if (s == "all")
+		filter = PENALTY_LIST_ALL;
+	else
+		return false;
+	return true;
+}
+
+bool penaltyRowListed(const PenaltyRow &r, int filter)
+{
+	if (filter == PENALTY_LIST_ALL)
+		return true;
+	if (filter == PENALTY_LIST_OPEN)
+		return penaltyTotal(r.shootings) > r.skied;
+	if (r.skied != 0)
+		return true;
+	for (size_t i = 0; i < r.shootings.size(); i++)
+		if (r.shootings[i] >= '0' && r.shootings[i] <= '9')
+			return true;
+	return false;
+}
+
+void writePenaltyRow(JsonWriter &w, const PenaltyRow &r, bool relay)
+{
+	int total = penaltyTotal(r.shootings);
+	w.beginObject().field("bib", r.bib);
+	if (relay)
+		w.field("leg", r.leg);
+	w.field("name", r.name).field("class", r.className).field("status", r.status);
+	w.key("shootings");
+	writePenaltyArray(w, r.shootings);
+	w.field("total", total).field("laps_skied", r.skied).field("laps_open", total - r.skied);
+	w.endObject();
+}
+
+const char *lapStoreName(int store)
+{
+	return store == LAPS_RECORD ? "record" : "local_log";
 }
 
 // ---------------------------------------------------------------------

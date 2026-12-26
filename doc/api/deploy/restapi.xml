@@ -46,9 +46,9 @@
        computer holds a copy of the main computer's data and refuses entries
        when no link to it is alive (decision 151); "primary": the API runs on
        the main computer itself. A key gets the role entry, and may be limited
-       to some operations, e.g. entry_ops="penalties" for a shooting range,
-       and given entry_force="yes" (also needs allow_force="yes"). -->
-  <entry enabled="no" allow_force="no" operations="dns,start_time,badge,penalties,runner"
+       to some operations, e.g. entry_ops="penalties" for a shooting range or
+       entry_ops="penalty_laps" for the penalty loop, and given entry_force="yes" (also needs allow_force="yes"). -->
+  <entry enabled="no" allow_force="no" operations="dns,start_time,badge,penalties,runner,penalty_laps"
          max_stale_s="5" source="replica" audit_file="restapi-audit.log" audit_max_bytes="10485760"/>
   <rate_limit requests_per_min_per_key="600"/>
   <cache max_bytes="16777216" rebuild_min_interval_ms="250" stale_max_ms="1000" snapshot_interval_ms="1000"/>

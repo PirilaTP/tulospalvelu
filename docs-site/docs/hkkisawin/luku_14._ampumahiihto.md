@@ -112,6 +112,20 @@ kirjaamattomina. Kirjaa siksi sakkokierrokset koko kilpailun ajan samalla koneel
     kilpailua, joko poistamalla tiedosto tai kaavakkeen valinnalla
     *Tiedosto → Poista kaikki merkinnät*.
 
+!!! note "Sakkokierrokset selainsovelluksella (REST-rajapinta)"
+    Sakkokierrokset voi kirjata myös puhelimen tai tabletin selaimella sovelluksella
+    *Sakkokierrokset*, joka käyttää ohjelman REST-rajapintaa (ks.
+    [Sovellukset](../rest-api/sovellukset.md#sakkokierrokset)). Sovelluksella kirjataan kierros
+    kerrallaan kilpailunumerolla tai useampi kierros yhdellä kirjauksella, ja se listaa ammunnan
+    sakot ja kierretyt kierrokset kilpailijoittain.
+
+    HkKisaWinissä sovelluksen kirjaukset menevät samaan tiedostoon SakkoKierr.txt kuin tämän
+    kaavakkeen kirjaukset, sen koneen kilpailukansioon, jolla rajapinta toimii. Kaavake näyttää
+    sovelluksen kirjaukset noin sekunnin kuluttua, ja sovellus laskee kaavakkeen kirjaukset. Pidä
+    siksi kaavake ja rajapinta samalla koneella: muiden koneiden kaavakkeet eivät näe
+    kirjauksia. Viestissä (ViestiWin) kierrokset ovat joukkueen tiedoissa ja siirtyvät kaikille
+    koneille.
+
 ### 14.4 Ammunnan laukaustasoinen seuranta
 
 Ohjelman valinnassa *Seuranta / Ampumapaikat*
