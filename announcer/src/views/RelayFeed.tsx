@@ -51,7 +51,8 @@ export function RelayFeed({ feed, classes, topN, feedLimit }: Props) {
               </span>
               <span className="feed-meta">
                 <em>{p.classId}</em>
-                {p.control === 'finish' ? 'Vaihto/maali' : `VA ${p.control}`}
+                {p.control !== 'finish' ? `VA ${p.control}`
+                  : classes.find((c) => c.classId === p.classId)?.legs.length === p.leg ? 'Maali' : 'Vaihto'}
               </span>
               <span className="feed-time">
                 {duration(p.teamTimeMs)}
