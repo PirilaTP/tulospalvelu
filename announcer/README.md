@@ -34,6 +34,10 @@ http://localhost:5173/?broker=ws://kisakone.local:8083&prefix=tp
 
 Osoitteen voi vaihtaa myös ratasymbolista; valinta muistetaan `localStorage`iin.
 
+Brokerissa voi olla useamman kisan retained-tila (esim. kun tulospalvelu vaihtaa kisaa).
+Sovellus näyttää sen, jonka syöte on nyt päällä (`meta/online`), tai `?event=KOODI`:n
+nimeämän.
+
 Brokeriin tarvitaan **WebSocket-listener** — selain ei osaa avata raakaa
 MQTT-socketia. Sekä `mqtt/mosquitto.conf` että live-mqtt:n sisäänrakennettu
 brokeri avaavat sen porttiin 8083, ja sama osoite toimii molempia vasten.

@@ -12,9 +12,9 @@ import type {
   Summary,
 } from './types';
 
-export interface LiveEvent {
-  connection: 'connecting' | 'connected' | 'error' | 'offline';
-  error: string | null;
+/** Everything known of one event (one {prefix}/v1/{eventId} tree). */
+export interface EventState {
+  eventId: string;
   event: EventInfo | null;
   online: OnlineStatus | null;
   classes: ClassInfo[];
@@ -29,7 +29,19 @@ export interface LiveEvent {
   summary: Summary | null;
 }
 
+export interface LiveEvent extends EventState {
+  connection: 'connecting' | 'connected' | 'error' | 'offline';
+  error: string | null;
+}
+
 const FEED_LIMIT = 200;
+
+function emptyEvent(eventId: string): EventState {
+  return {
+    eventId, event: null, online: null, classes: [], competitors: new Map(), feed: [],
+    relayClasses: [], teams: new Map(), relayFeed: [], summary: null,
+  };
+}
 
 /** Default to the machine serving this page — webadmin and the broker are usually the same box. */
 function defaultBroker(): string {
@@ -48,8 +60,91 @@ function defaultPrefix(): string {
     ?? 'tp';
 }
 
+const byClassId = <T extends { classId: string }>(a: T, b: T) => a.classId.localeCompare(b.classId);
+
+/** One message applied to the state of its event. */
+function apply(s: EventState, kind: string, rest: string[], payload: Uint8Array): EventState {
+  // An empty retained payload is a tombstone: the entry left this topic.
+  if (payload.length === 0) {
+    if (kind === 'team') {
+      const teams = new Map(s.teams);
+      teams.delete(Number(rest[1]));
+      return { ...s, teams };
+    }
+    if (kind === 'competitor') {
+      const kilpno = Number(rest[1]);
+      if (!s.competitors.has(kilpno)) return s;
+      const competitors = new Map(s.competitors);
+      competitors.delete(kilpno);
+      return { ...s, competitors };
+    }
+    return s;
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(new TextDecoder().decode(payload));
+  } catch {
+    return s;
+  }
+  if (kind === 'meta' && rest[0] === 'event') return { ...s, event: data as EventInfo };
+  if (kind === 'meta' && rest[0] === 'summary') return { ...s, summary: data as Summary };
+  if (kind === 'meta' && rest[0] === 'online') return { ...s, online: data as OnlineStatus };
+  if (kind === 'meta' && rest[0] === 'class') {
+    if (Array.isArray((data as RelayClassInfo).legs)) {
+      const info = data as RelayClassInfo;
+      return { ...s, relayClasses: [...s.relayClasses.filter((c) => c.classId !== info.classId), info].sort(byClassId) };
+    }
+    const info = data as ClassInfo;
+    return { ...s, classes: [...s.classes.filter((c) => c.classId !== info.classId), info].sort(byClassId) };
+  }
+  if (kind === 'team') {
+    const t = data as RelayTeam;
+    const previous = s.teams.get(t.bib);
+    if (previous && previous.seq > t.seq) return s;
+    const teams = new Map(s.teams);
+    teams.set(t.bib, t);
+    return { ...s, teams };
+  }
+  if (kind === 'competitor') {
+    const c = data as Competitor;
+    // QoS 1 is at-least-once and can reorder; seq decides what is current.
+    const previous = s.competitors.get(c.kilpno);
+    if (previous && previous.seq > c.seq) return s;
+    const competitors = new Map(s.competitors);
+    competitors.set(c.kilpno, c);
+    return { ...s, competitors };
+  }
+  if (kind === 'passing' && rest.length === 3) {
+    // Relay: passing/{class}/{leg}/{control}
+    return { ...s, relayFeed: [data as RelayPassing, ...s.relayFeed].slice(0, FEED_LIMIT) };
+  }
+  if (kind === 'passing') {
+    return { ...s, feed: [data as Passing, ...s.feed].slice(0, FEED_LIMIT) };
+  }
+  return s;
+}
+
 /**
- * Subscribes to one event and keeps a live model of it.
+ * The event to show: ?event= if given, else the one being published now
+ * (online, most recently up), else the one heard of last. A broker keeps the
+ * retained state of earlier events too, e.g. when the timing system switches
+ * from one competition to another; their feed is offline (its last will).
+ */
+function pickEvent(events: Map<string, EventState>, wanted: string | null): string | null {
+  if (wanted && events.has(wanted)) return wanted;
+  let best: EventState | null = null;
+  for (const e of events.values()) {
+    if (!e.online?.online) continue;
+    if (!best || (e.online.since ?? 0) > (best.online?.since ?? 0)) best = e;
+  }
+  if (best) return best.eventId;
+  const ids = [...events.keys()];
+  return ids.length > 0 ? ids[ids.length - 1] : null;
+}
+
+/**
+ * Subscribes to the events under a prefix and keeps a live model of each; one
+ * of them is shown (pickEvent).
  *
  * <p>The whole reason this is short: competitor state is retained, so
  * subscribing delivers the current standings and then only the changes. There
@@ -58,39 +153,18 @@ function defaultPrefix(): string {
 export function useLiveEvent() {
   const [broker, setBroker] = useState(defaultBroker);
   const [prefix, setPrefix] = useState(defaultPrefix);
-  const [state, setState] = useState<LiveEvent>({
-    connection: 'connecting',
-    error: null,
-    event: null,
-    online: null,
-    classes: [],
-    competitors: new Map(),
-    feed: [],
-    relayClasses: [],
-    teams: new Map(),
-    relayFeed: [],
-    summary: null,
-  });
+  const [wanted] = useState(() => new URLSearchParams(window.location.search).get('event'));
+  const [connection, setConnection] = useState<LiveEvent['connection']>('connecting');
+  const [error, setError] = useState<string | null>(null);
+  const [events, setEvents] = useState<Map<string, EventState>>(new Map());
   const clientRef = useRef<MqttClient | null>(null);
 
   useEffect(() => {
     window.localStorage.setItem('announcer.broker', broker);
     window.localStorage.setItem('announcer.prefix', prefix);
-
-    setState((s) => ({
-      ...s,
-      connection: 'connecting',
-      error: null,
-      event: null,
-      online: null,
-      classes: [],
-      competitors: new Map(),
-      feed: [],
-      relayClasses: [],
-      teams: new Map(),
-      relayFeed: [],
-      summary: null,
-    }));
+    setConnection('connecting');
+    setError(null);
+    setEvents(new Map());
 
     const client = mqtt.connect(broker, {
       clean: true,
@@ -100,99 +174,31 @@ export function useLiveEvent() {
     clientRef.current = client;
 
     client.on('connect', () => {
-      setState((s) => ({ ...s, connection: 'connected', error: null }));
+      setConnection('connected');
+      setError(null);
       client.subscribe(`${prefix}/v1/+/#`, { qos: 1 });
     });
-    client.on('reconnect', () => setState((s) => ({ ...s, connection: 'connecting' })));
-    client.on('close', () => setState((s) => ({ ...s, connection: 'offline' })));
-    client.on('error', (err) =>
-      setState((s) => ({ ...s, connection: 'error', error: String(err.message ?? err) })));
+    client.on('reconnect', () => setConnection('connecting'));
+    client.on('close', () => setConnection('offline'));
+    client.on('error', (err) => {
+      setConnection('error');
+      setError(String(err.message ?? err));
+    });
 
     client.on('message', (topic, payload) => {
       const parts = topic.split('/');
       // {prefix...}/v1/{eventId}/{kind}/...
       const v1 = parts.indexOf('v1');
       if (v1 < 0) return;
+      const eventId = parts[v1 + 1];
       const kind = parts[v1 + 2];
       const rest = parts.slice(v1 + 3);
-
-      // An empty retained payload is a tombstone: the competitor left this topic.
-      if (payload.length === 0 && kind === 'team') {
-        const bib = Number(rest[1]);
-        setState((s) => {
-          const teams = new Map(s.teams);
-          teams.delete(bib);
-          return { ...s, teams };
-        });
-        return;
-      }
-      if (payload.length === 0) {
-        if (kind === 'competitor') {
-          const kilpno = Number(rest[1]);
-          setState((s) => {
-            if (!s.competitors.has(kilpno)) return s;
-            const competitors = new Map(s.competitors);
-            competitors.delete(kilpno);
-            return { ...s, competitors };
-          });
-        }
-        return;
-      }
-
-      let data: unknown;
-      try {
-        data = JSON.parse(new TextDecoder().decode(payload));
-      } catch {
-        return;
-      }
-
-      if (kind === 'meta' && rest[0] === 'event') {
-        setState((s) => ({ ...s, event: data as EventInfo }));
-      } else if (kind === 'meta' && rest[0] === 'summary') {
-        setState((s) => ({ ...s, summary: data as Summary }));
-      } else if (kind === 'meta' && rest[0] === 'online') {
-        setState((s) => ({ ...s, online: data as OnlineStatus }));
-      } else if (kind === 'meta' && rest[0] === 'class' && Array.isArray((data as RelayClassInfo).legs)) {
-        const info = data as RelayClassInfo;
-        setState((s) => ({
-          ...s,
-          relayClasses: [...s.relayClasses.filter((c) => c.classId !== info.classId), info]
-            .sort((a, b) => a.classId.localeCompare(b.classId)),
-        }));
-      } else if (kind === 'team') {
-        const t = data as RelayTeam;
-        setState((s) => {
-          const previous = s.teams.get(t.bib);
-          if (previous && previous.seq > t.seq) return s;
-          const teams = new Map(s.teams);
-          teams.set(t.bib, t);
-          return { ...s, teams };
-        });
-      } else if (kind === 'passing' && rest.length === 3) {
-        // Relay: passing/{class}/{leg}/{control}
-        const p = data as RelayPassing;
-        setState((s) => ({ ...s, relayFeed: [p, ...s.relayFeed].slice(0, FEED_LIMIT) }));
-      } else if (kind === 'meta' && rest[0] === 'class') {
-        const info = data as ClassInfo;
-        setState((s) => ({
-          ...s,
-          classes: [...s.classes.filter((c) => c.classId !== info.classId), info]
-            .sort((a, b) => a.classId.localeCompare(b.classId)),
-        }));
-      } else if (kind === 'competitor') {
-        const c = data as Competitor;
-        setState((s) => {
-          // QoS 1 is at-least-once and can reorder; seq decides what is current.
-          const previous = s.competitors.get(c.kilpno);
-          if (previous && previous.seq > c.seq) return s;
-          const competitors = new Map(s.competitors);
-          competitors.set(c.kilpno, c);
-          return { ...s, competitors };
-        });
-      } else if (kind === 'passing') {
-        const p = data as Passing;
-        setState((s) => ({ ...s, feed: [p, ...s.feed].slice(0, FEED_LIMIT) }));
-      }
+      setEvents((all) => {
+        const before = all.get(eventId) ?? emptyEvent(eventId);
+        const after = apply(before, kind, rest, payload);
+        if (after === before && all.has(eventId)) return all;
+        return new Map(all).set(eventId, after);
+      });
     });
 
     return () => {
@@ -201,10 +207,13 @@ export function useLiveEvent() {
     };
   }, [broker, prefix]);
 
-  const classIds = useMemo(
-    () => state.classes.map((c) => c.classId),
-    [state.classes],
-  );
+  const activeId = pickEvent(events, wanted);
+  const active = (activeId && events.get(activeId)) || emptyEvent('');
 
-  return { ...state, classIds, broker, setBroker, prefix, setPrefix };
+  const classIds = useMemo(() => active.classes.map((c) => c.classId), [active.classes]);
+
+  return {
+    ...active, connection, error, classIds, broker, setBroker, prefix, setPrefix,
+    eventIds: [...events.keys()],
+  };
 }
