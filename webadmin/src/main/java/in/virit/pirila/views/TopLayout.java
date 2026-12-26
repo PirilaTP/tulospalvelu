@@ -42,7 +42,7 @@ public class TopLayout extends MainLayout implements AfterNavigationObserver {
     @Override
     protected boolean checkAccess(NavigationItem item) {
         Class<?> target = item.getNavigationTarget();
-        if (target == MainView.class || !tulospalveluService.isStarted()) {
+        if (target == MainView.class || target == SummaryView.class || !tulospalveluService.isStarted()) {
             return super.checkAccess(item);
         }
         boolean relayView = target.getPackageName().endsWith(".relay");

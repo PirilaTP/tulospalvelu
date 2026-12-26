@@ -116,6 +116,7 @@ public class RelayWebadmin {
             RelayLeg.putName(leg, 0, "Vaihdettu", "Juoksija");
             p2.sendRelayLeg(third.recordIndex(), third.bib(), 2, RelayProtocol.LegField.NAME.flag, leg).get(10, TimeUnit.SECONDS);
             page.locator("vaadin-button:has-text('Sulje')").click();
+            page.waitForTimeout(800);
             openTeam(page, third.bib());
             boolean shown = false;
             for (int i = 0; i < 20 && !shown; i++) {
@@ -126,7 +127,7 @@ public class RelayWebadmin {
 
             out.println("\n5. webadmin: swap the runners of legs 1 and 2 of " + third.bib());
             RelayTeam before = RelayKilpReader.readTeam(kilp, layout, third.recordIndex());
-            page.locator("vaadin-button:has-text('⇅ 1.2.')").click();
+            page.locator("vaadin-button:has-text('⇅')").first().click();   // legs 1 and 2
             page.locator("vaadin-button:has-text('Tallenna')").click();
             RelayTeam after = poll(() -> RelayKilpReader.readTeam(kilp, layout, third.recordIndex()),
                     t -> t.leg(1).surname().equals(before.leg(2).surname())
@@ -134,6 +135,26 @@ public class RelayWebadmin {
             results.put("legs 1 and 2 swapped", after != null
                     && after.leg(2).surname().equals(before.leg(1).surname())
                     && after.leg(1).badge() == before.leg(2).badge() && after.leg(2).badge() == before.leg(1).badge());
+            out.println("\n6. webadmin: drag the runner of leg 3 to leg 1 of " + third.bib());
+            RelayTeam beforeDrag = RelayKilpReader.readTeam(kilp, layout, third.recordIndex());
+            Locator legs = page.locator("vaadin-horizontal-layout:has(> span[draggable=true])");
+            legs.nth(2).locator("span[draggable=true]").dragTo(legs.nth(0));
+            page.waitForTimeout(800);
+            out.println("   leg 1 after drag: " + page.getByLabel("Sukunimi").nth(0).inputValue()
+                    + " (leg 3 was " + beforeDrag.leg(3).surname() + ")");
+            page.locator("vaadin-button:has-text('Tallenna')").click();
+            // Leg 3's runner to leg 1, the runners of legs 1 and 2 one leg on.
+            RelayTeam dragged = poll(() -> RelayKilpReader.readTeam(kilp, layout, third.recordIndex()),
+                    t -> t.leg(1).surname().equals(beforeDrag.leg(3).surname())
+                            && t.leg(2).surname().equals(beforeDrag.leg(1).surname())
+                            && t.leg(3).surname().equals(beforeDrag.leg(2).surname()), 10);
+            results.put("drag and drop order", dragged != null);
+            page.navigate("http://localhost:" + HTTP + "/yleistilanne");
+            page.waitForTimeout(2500);
+            String summary = page.locator("vaadin-app-layout").innerText();
+            results.put("Yleistilanne: 653 teams", summary.contains("Koko kisa") && summary.contains("653")
+                    && summary.contains("Joukkueita"));
+            page.screenshot(new Page.ScreenshotOptions().setPath(Harness.SCRIPT_DIR.resolve("relay-webadmin-summary.png")));
             String drawer = page.locator("vaadin-app-layout").innerText();
             results.put("drawer: competition and kind", drawer.contains("SM-viesti 2026") && drawer.contains("Viesti"));
             page.screenshot(new Page.ScreenshotOptions().setPath(Harness.SCRIPT_DIR.resolve("relay-webadmin.png")));

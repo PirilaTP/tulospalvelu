@@ -2,6 +2,9 @@ package in.virit.pirila.views.relay;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dnd.DragSource;
+import com.vaadin.flow.component.dnd.DropEffect;
+import com.vaadin.flow.component.dnd.DropTarget;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
@@ -106,6 +109,16 @@ class TeamEditor extends VerticalLayout {
     }
 
     /** One leg: runner's surname and first name, and the card. */
+    /** What moves when the running order changes: the runner and the card. */
+    private record Runner(String surname, String firstName, Integer card) {
+    }
+
+    /**
+     * One leg: a drag handle, the leg (fixed width so the rows line up), the
+     * runner and the card. Dragging a row onto another moves its runner to that
+     * leg and shifts the ones between; the ⇅ button swaps with the leg before
+     * (also for touch screens, where dragging is not available).
+     */
     private class LegRow extends HorizontalLayout {
         final int leg;
         final RelayLeg original;
@@ -117,32 +130,42 @@ class TeamEditor extends VerticalLayout {
             this.leg = leg;
             this.original = original;
             setDefaultVerticalComponentAlignment(FlexComponent.Alignment.BASELINE);
-            Span label = new Span(leg + ". osuus" + (km.isEmpty() ? "" : " (" + km + " km)"));
-            label.setWidth("8em");
+            setWrap(false);
+            Handle handle = new Handle(this);
+            handle.getStyle().setCursor("grab").setFontSize("1.3em").setWidth("1em").setFlexShrink("0")
+                    .setAlignSelf(com.vaadin.flow.dom.Style.AlignSelf.CENTER)
+                    .setColor("var(--vaadin-text-color-secondary)");
+            add(handle, new LegLabel(leg, km));
             surname.setValue(original.surname());
             firstName.setValue(original.firstName());
             if (original.badge() > 0) {
                 card.setValue(original.badge());
             }
             card.addFocusListener(e -> cardTarget = this);
-            card.setWidth("9em");
-            add(label, surname, firstName, card);
+            fixed(surname, "10em");
+            fixed(firstName, "9em");
+            fixed(card, "7.5em");
+            add(surname, firstName, card);
             if (leg > 1) {
                 add(new SwapButton(this));
             }
+            // Only the handle drags: text fields inside a draggable element are
+            // awkward to click and select in some browsers.
+            DropTarget<LegRow> drop = DropTarget.create(this);
+            drop.setDropEffect(DropEffect.MOVE);
+            drop.addDropListener(e -> e.getDragSourceComponent()
+                    .filter(c -> c instanceof Handle h && h.row != this)
+                    .ifPresent(c -> move(((Handle) c).row, this)));
         }
 
-        /** Takes the runner (name and card) of the other row, and gives it this one's. */
-        void swapWith(LegRow other) {
-            String s = surname.getValue();
-            String f = firstName.getValue();
-            Integer c = card.getValue();
-            surname.setValue(other.surname.getValue());
-            firstName.setValue(other.firstName.getValue());
-            card.setValue(other.card.getValue());
-            other.surname.setValue(s);
-            other.firstName.setValue(f);
-            other.card.setValue(c);
+        Runner runner() {
+            return new Runner(surname.getValue(), firstName.getValue(), card.getValue());
+        }
+
+        void setRunner(Runner r) {
+            surname.setValue(r.surname());
+            firstName.setValue(r.firstName());
+            card.setValue(r.card());
         }
 
         boolean isChanged() {
@@ -156,13 +179,63 @@ class TeamEditor extends VerticalLayout {
         }
     }
 
+    /** The grip of a leg row: drag it onto another leg. */
+    private static class Handle extends Span {
+        final LegRow row;
+
+        Handle(LegRow row) {
+            super("⠿");
+            this.row = row;
+            setTitle("Vedä toiselle osuudelle");
+            DragSource.create(this).setDraggable(true);
+        }
+    }
+
+    /** A column of the leg rows: the same width on every row, whatever the content or errors. */
+    private static void fixed(com.vaadin.flow.component.HasSize field, String width) {
+        field.setWidth(width);
+        ((com.vaadin.flow.component.Component) field).getStyle().setFlexShrink("0");
+    }
+
+    /** "2. osuus" with the length below, in a fixed width. */
+    private static class LegLabel extends com.vaadin.flow.component.html.Div {
+        LegLabel(int leg, String km) {
+            Span name = new Span(leg + ". osuus");
+            name.getStyle().setFontWeight(com.vaadin.flow.dom.Style.FontWeight.BOLD);
+            add(name);
+            if (!km.isEmpty()) {
+                Span length = new Span(km + " km");
+                length.getStyle().setDisplay(com.vaadin.flow.dom.Style.Display.BLOCK)
+                        .setFontSize("0.85em").setColor("var(--vaadin-text-color-secondary)");
+                add(length);
+            }
+            setWidth("5em");
+            getStyle().setFlexShrink("0").setAlignSelf(com.vaadin.flow.dom.Style.AlignSelf.CENTER);
+        }
+    }
+
+    /** Moves the runner of one leg to another; the runners between shift by one leg. */
+    private void move(LegRow from, LegRow to) {
+        List<Runner> order = new ArrayList<>(rows.stream().map(LegRow::runner).toList());
+        Runner moved = order.remove(rows.indexOf(from));
+        order.add(rows.indexOf(to), moved);
+        for (int i = 0; i < rows.size(); i++) {
+            rows.get(i).setRunner(order.get(i));
+        }
+    }
+
     /** Running order: swaps the runners of this leg and the one before (saved with Tallenna). */
     private class SwapButton extends Button {
         SwapButton(LegRow row) {
-            super("⇅ " + (row.leg - 1) + "." + row.leg + ".");
+            super("⇅");
             addThemeVariants(ButtonVariant.SMALL, ButtonVariant.TERTIARY);
             setTooltipText("Vaihda osuuksien " + (row.leg - 1) + " ja " + row.leg + " juoksijat keskenään");
-            addClickListener(e -> row.swapWith(rows.get(rows.indexOf(row) - 1)));
+            addClickListener(e -> {
+                LegRow before = rows.get(rows.indexOf(row) - 1);
+                Runner r = row.runner();
+                row.setRunner(before.runner());
+                before.setRunner(r);
+            });
         }
     }
 
