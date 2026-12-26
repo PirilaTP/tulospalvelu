@@ -297,6 +297,12 @@ public class DemoNetwork {
         startWebadmin();
     }
 
+    /** The simulator again from where it is, at the usual pace. */
+    public synchronized void restartSimulator() throws IOException {
+        getSimulator().stop();
+        getSimulator().start(DEFAULT_PACE_SECONDS);
+    }
+
     public synchronized void restartLiveMqtt() throws IOException {
         liveMqtt.stop();
         awaitMa();

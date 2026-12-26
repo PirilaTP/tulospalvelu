@@ -27,6 +27,8 @@ import fi.pirila.demo.Station;
 import com.vaadin.flow.component.html.Div;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Route("")
@@ -100,50 +102,71 @@ public class MainView extends VerticalLayout {
         }
     }
 
+    /**
+     * The programs of the competition network, each as a chip: status, name and
+     * a restart button; the reset of the whole competition at the end.
+     */
     private class StatusRow extends HorizontalLayout {
-        private final Span stations = new Span();
-        private final Span webadmin = new Span();
-        private final Span broker = new Span();
-        private final Span feed = new Span();
+        private final List<ServiceChip> chips = new ArrayList<>();
 
         StatusRow() {
             setWrap(true);
+            setSpacing(false);
+            getStyle().setGap("0.4rem");
             setAlignItems(Alignment.CENTER);
-            Button restartWebadmin = new Button("Käynnistä webadmin uudelleen", e -> run(network::restartWebadmin));
-            restartWebadmin.addThemeVariants(ButtonVariant.SMALL);
-            Button restartFeed = new Button("Käynnistä live-mqtt uudelleen", e -> run(network::restartLiveMqtt));
-            restartFeed.addThemeVariants(ButtonVariant.SMALL);
+            for (Station s : network.getStations()) {
+                chips.add(new ServiceChip(s.getName(), s.getRole(), s::isRunning, () -> network.restart(s)));
+            }
+            chips.add(new ServiceChip("Webadmin", "J1", network::isWebadminRunning, network::restartWebadmin));
+            chips.add(new ServiceChip("live-mqtt", "MQ", network::isLiveMqttRunning, network::restartLiveMqtt));
+            chips.add(new ServiceChip("Simulaattori", "SI", () -> network.getSimulator().isRunning(),
+                    network::restartSimulator));
+            chips.add(new ServiceChip("MQTT-välittäjä", "mosquitto, käynnistyy kontin mukana",
+                    network::isBrokerRunning, null));
+            chips.forEach(this::add);
             Button reset = new Button("Nollaa kisa", e -> new ResetDialog().open());
             reset.addThemeVariants(ButtonVariant.SMALL, ButtonVariant.ERROR);
-            add(stations, webadmin, feed, broker, restartWebadmin, restartFeed, reset);
-            for (Station s : network.getStations()) {
-                Button b = new Button("Käynnistä " + s.getName() + " uudelleen", e -> run(() -> network.restart(s)));
-                b.addThemeVariants(ButtonVariant.SMALL);
-                add(b);
-            }
+            reset.getStyle().setMarginLeft("0.5rem");
+            add(reset);
         }
 
         void refresh() {
-            stations.removeAll();
-            for (Station s : network.getStations()) {
-                stations.add(new StatusBadge(s.getName(), s.isRunning()));
-            }
-            webadmin.removeAll();
-            webadmin.add(new StatusBadge("Webadmin", network.isWebadminRunning()));
-            feed.removeAll();
-            feed.add(new StatusBadge("live-mqtt", network.isLiveMqttRunning()));
-            broker.removeAll();
-            broker.add(new StatusBadge("MQTT-välittäjä", network.isBrokerRunning()));
+            chips.forEach(ServiceChip::refresh);
         }
     }
 
-    /** A name with a green "käynnissä" or red "pysähtynyt" mark. */
-    private static class StatusBadge extends Span {
-        StatusBadge(String name, boolean running) {
-            super((running ? "● " : "○ ") + name + (running ? " käynnissä" : " pysähtynyt"));
-            getStyle().setColor(running ? "#1a7f37" : "#c62828");
-            getStyle().setMarginRight("0.75em");
-            getStyle().setFontWeight(Style.FontWeight.BOLD);
+    /** One program: a green or red dot, its name, and ⟳ to restart it. */
+    private class ServiceChip extends HorizontalLayout {
+        private final java.util.function.BooleanSupplier running;
+        private final Span dot = new Span("●");
+
+        ServiceChip(String name, String detail, java.util.function.BooleanSupplier running, Action restart) {
+            this.running = running;
+            setSpacing(false);
+            setAlignItems(Alignment.CENTER);
+            getStyle().setGap("0.3rem").setPadding("0.1rem 0.25rem 0.1rem 0.6rem")
+                    .setBorder("1px solid var(--vaadin-border-color-secondary, #ccc)").setBorderRadius("1rem")
+                    .setFontSize("0.875rem");
+            getElement().setAttribute("title", name + " (" + detail + ")");
+            Span label = new Span(name);
+            label.getStyle().setFontWeight(Style.FontWeight.BOLD);
+            add(dot, label);
+            if (restart != null) {
+                Button again = new Button("⟳", e -> run(restart));
+                again.addThemeVariants(ButtonVariant.SMALL, ButtonVariant.TERTIARY);
+                again.setTooltipText("Käynnistä " + name + " uudelleen");
+                again.getStyle().setMinWidth("0").setPadding("0 0.4rem");
+                add(again);
+            } else {
+                label.getStyle().setPaddingRight("0.4rem");
+            }
+            refresh();
+        }
+
+        void refresh() {
+            boolean up = running.getAsBoolean();
+            dot.getStyle().setColor(up ? "#1a7f37" : "#c62828");
+            dot.setTitle(up ? "käynnissä" : "pysähtynyt");
         }
     }
 
