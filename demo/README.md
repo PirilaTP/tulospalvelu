@@ -5,8 +5,8 @@ Yksi Docker-kontti, jossa pyörii pieni kisaverkko tutustumista ja demoamista va
 | Osa | Mitä se on |
 |---|---|
 | **Ohjaamo** (`ohjaamo/`) | Vaadin-sovellus, josta kaikki ohjataan: kahden HkMaalin ruudut selaimessa (xterm.js), uudelleenkäynnistys, kisan nollaus ja linkit muihin osiin |
-| **HkMaali MA** | Linux-versio, tulospalvelun keskuskone |
-| **HkMaali M2** | Linux-versio, maalikone, yhteydessä MA:han |
+| **HkMaali MA** | Linux-versio, tulospalvelun keskuskone (viestissä ViestiMaali) |
+| **HkMaali M2** | Linux-versio, maalikone, yhteydessä MA:han (viestissä ViestiMaali) |
 | **Simulaattori SI** | ohjaamon sisällä oleva työasema, yhteydessä MA:han; simuloidut juoksijat |
 | **Webadmin J1** | `webadmin/`, yhteydessä MA:han |
 | **live-mqtt MQ** | `live-mqtt/`, oma työasemansa, yhteydessä MA:han; julkaisee tulokset MQTT:hen |
@@ -15,8 +15,13 @@ Yksi Docker-kontti, jossa pyörii pieni kisaverkko tutustumista ja demoamista va
 | **Caddy** | Kontin ainoa portti 8080, yksi yhteinen salasana kaikelle |
 
 Asemat puhuvat keskenään UDP:llä kontin sisällä (127.0.0.1), kuten kisatoimiston koneet
-lähiverkossa. Aineistona on `TPsource/V52/Tests/data/hk/kevat2025`: kevään 2025
-suunnistuskilpailu ennen lähtöä, 1 493 kilpailijaa, nimet ja numerot vaihdettu.
+lähiverkossa. Kilpailu valitaan nollauksessa:
+
+- **Henkilökohtainen:** `TPsource/V52/Tests/data/hk/kevat2025`, kevään 2025
+  suunnistuskilpailu ennen lähtöä, 1 493 kilpailijaa, nimet ja numerot vaihdettu.
+- **Viesti:** `TPsource/V52/Tests/data/juk/smviesti2026`, SM-viesti 2026, 22 sarjaa,
+  653 joukkuetta, 3 osuutta, nimet ja kortit vaihdettu. MA ja M2 ajavat ViestiMaalia;
+  webadmin ja live-mqtt tunnistavat viestin aineistosta.
 
 ## Kokeile omalla koneella
 
@@ -45,11 +50,14 @@ Jos `DEMO_PASSWORD` puuttuu, kontti arpoo salasanan ja kirjoittaa sen lokiin.
 - **Ruudut:** kaikki kävijät näkevät samat HkMaali-ruudut. Paina *Ota vuoro*, niin näppäimesi
   menevät ohjelmalle; vuoro siirtyy seuraavalle, joka sen ottaa, ja vapautuu itsestään
   kolmen minuutin hiljaisuuden jälkeen.
+- Ruutu on harmaa, kun näppäimet eivät mene sille (ei vuoroa tai ei näppäimistön
+  fokusta), joten näkee, kumpaan on kirjoittamassa.
 - **Kokeiltavaa:** maaliaika M2:lla (*L)askenta*, kilpailijanumero, aika, `+`) näkyy MA:lla
   ja kuuluttajan näkymässä; emit-koodin vaihto webadminissa (*Card Change*) näkyy
-  molemmilla HkMaaleilla (*K)orjaukset*).
-- **Nollaa kisa** palauttaa kaikkien asemien tiedot alkutilaan ja siirtää lähtöajat tähän
-  päivään: ensimmäinen lähtö 5 minuutin päästä tai 20/60 minuuttia sitten, lähtövälit
+  molemmilla HkMaaleilla (*K)orjaukset*). Viestissä webadminin *Joukkueet*-näkymässä
+  vaihdetaan juoksijoita ja kortteja.
+- **Nollaa kisa** palauttaa kaikkien asemien tiedot alkutilaan (valittuna henkilökohtainen
+  kisa tai viesti) ja siirtää lähtöajat tähän päivään (viestissä sarjojen lähtöajat): ensimmäinen lähtö 5 minuutin päästä tai 20/60 minuuttia sitten, lähtövälit
   kuten kisassa tai 2–4 kertaa tiheämmin. *Kelaa nykyhetkeen* kirjoittaa valmiiksi sen,
   mitä simuloidut juoksijat olisivat jo tehneet, joten kisassa on heti maaliintulijoita.
   Kontin käynnistyessä kisa nollataan näin: alkoi tunti sitten, lähdöt 4 kertaa
@@ -60,7 +68,9 @@ Jos `DEMO_PASSWORD` puuttuu, kontti arpoo salasanan ja kirjoittaa sen lokiin.
   aikajärjestyksessä, joko tapahtuman 2–10 sekunnin välein tai lähtöaikojen mukaan.
   Juoksuaika on radan pituus kertaa sarjan ja iän mukaan arvottu vauhti; noin 3 % ei
   lähde, 2 % keskeyttää ja 1,5 % hylätään. Kilpailijat, joille kävijä on jo kirjannut
-  tuloksen tai tilan, ohitetaan.
+  tuloksen tai tilan, ohitetaan. Viestissä joukkueet etenevät osuus kerrallaan
+  (väliajat ja vaihto, viimeisellä osuudella maali); noin 1 % joukkueista ei lähde, juoksija
+  keskeyttää 1,2 %:n todennäköisyydellä osuutta kohden ja 1,5 % hylätään maalissa.
 
 ## Asetukset (ympäristömuuttujat)
 
@@ -68,7 +78,8 @@ Jos `DEMO_PASSWORD` puuttuu, kontti arpoo salasanan ja kirjoittaa sen lokiin.
 |---|---|---|
 | `DEMO_PASSWORD` | arvotaan | yhteinen salasana (HTTP Basic) |
 | `DEMO_USER` | `demo` | käyttäjätunnus |
-| `DEMO_RESET_CRON` | ei käytössä | ajastettu nollaus |
+| `DEMO_RESET_CRON` | ei käytössä | ajastettu nollaus (säilyttää valitun kilpailun) |
+| `DEMO_MODE` | `INDIVIDUAL` | kilpailu ensimmäisellä käynnistyksellä: `INDIVIDUAL` tai `RELAY` |
 | `DEMO_API_KEY` | ei käytössä | webadminin REST-rajapinnan avain (`webadmin/API.md`) |
 | `TZ` | `Europe/Helsinki` | kellonajat HkMaalissa ja MQTT-rajapinnassa |
 
@@ -89,7 +100,7 @@ Tiedot ovat taltiossa `/data` (compose: `demo-data`); `docker compose down -v` p
 
 ## Rakenne
 
-- `Dockerfile` kääntää HkMaalin (`TPsource/V52/Makefile`), pirila-commin, pirila-stationin,
+- `Dockerfile` kääntää HkMaalin ja ViestiMaalin (`TPsource/V52/Makefile`), pirila-commin, pirila-stationin,
   webadminin, live-mqtt:n, kuuluttajan näkymän ja ohjaamon, ja kokoaa ajokontin (JRE,
   mosquitto, Caddy, tini).
 - `entrypoint.sh` arpoo live-mqtt:n MQTT-salasanan, käynnistää mosquiton, Caddyn ja

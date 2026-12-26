@@ -3,6 +3,15 @@
 // "term-data" events; the server writes the program's output with write().
 import { Terminal } from '@xterm/xterm';
 
+// A terminal is grey unless typing goes to it: the viewer has the turn (the
+// server sets "turn") and the terminal has the keyboard focus ("focused").
+const style = document.createElement('style');
+style.textContent = `
+  tp-xterm { display: block; transition: filter 0.2s, opacity 0.2s; }
+  tp-xterm:not([turn][focused]) { filter: grayscale(1); opacity: 0.55; }
+`;
+document.head.appendChild(style);
+
 class TpXterm extends HTMLElement {
   connectedCallback() {
     if (this.term) {
@@ -18,6 +27,8 @@ class TpXterm extends HTMLElement {
       allowProposedApi: false,
     });
     this.term.open(this);
+    this.term.textarea.addEventListener('focus', () => this.setAttribute('focused', ''));
+    this.term.textarea.addEventListener('blur', () => this.removeAttribute('focused'));
     this.onResize = () => {
       const size = this.fittingFontSize();
       if (size !== this.term.options.fontSize) {

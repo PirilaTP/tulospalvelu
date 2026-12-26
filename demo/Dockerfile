@@ -1,4 +1,4 @@
-# The demo container: two HkMaali workstations, webadmin, the live results feed
+# The demo container: two HkMaali (or, for a relay, ViestiMaali) workstations, webadmin, the live results feed
 # live-mqtt, an MQTT broker, the announcer view and the control application
 # (ohjaamo) behind Caddy, all on one machine. See README.md.
 #
@@ -12,7 +12,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY TPsource/V52 /src/TPsource/V52
 WORKDIR /src/TPsource/V52
-RUN make -j"$(nproc)" && cp build/Linux/HkMaali /HkMaali
+RUN make -j"$(nproc)" && cp build/Linux/HkMaali build/Linux/JukMaali /
 
 # --- Java: pirila-comm, pirila-station, webadmin, live-mqtt, ohjaamo; announcer
 FROM eclipse-temurin:21-jdk-noble AS java
@@ -53,8 +53,9 @@ RUN apt-get update \
 COPY --from=caddy:2 /usr/bin/caddy /usr/bin/caddy
 RUN useradd --create-home --shell /usr/sbin/nologin demo \
     && mkdir -p /data && chown demo:demo /data
-COPY --from=hkmaali /HkMaali /opt/tulospalvelu/HkMaali
+COPY --from=hkmaali /HkMaali /JukMaali /opt/tulospalvelu/
 COPY TPsource/V52/Tests/data/hk/kevat2025 /opt/tulospalvelu/data/kevat2025
+COPY TPsource/V52/Tests/data/juk/smviesti2026 /opt/tulospalvelu/data/smviesti2026
 COPY --from=java /webadmin.jar /opt/tulospalvelu/webadmin.jar
 COPY --from=java /live-mqtt.jar /opt/tulospalvelu/live-mqtt.jar
 COPY --from=java /announcer /opt/demo/announcer

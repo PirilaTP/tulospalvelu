@@ -82,6 +82,8 @@ public class TerminalPanel extends VerticalLayout {
         turnInfo.setText(mine ? "Sinulla on vuoro: näppäimet menevät " + station.getName() + ":lle."
                 : holder != null ? "Vuoro: " + holder : "Kukaan ei ohjaa.");
         terminal.getStyle().setOutline(mine ? "2px solid var(--aura-accent-color, #2a6)" : "none");
+        // Grey unless the keys go here (tp-xterm.js: turn and keyboard focus).
+        terminal.getElement().setAttribute("turn", mine);
     }
 
     @Override

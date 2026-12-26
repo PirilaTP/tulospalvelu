@@ -38,6 +38,9 @@ public class Station {
      */
     private static final String[][] STARTUP_ANSWERS = {
             {"H)yväksy valinnat", "H"},
+            {"<Return>: hyväksy valinnat", "\r"},      // ViestiMaali
+            // A restart on existing data: keep the messages not yet sent.
+            {"S)äilytä T)uhoa", "S"},
             {"J)atka ilman", "J"},
             {"Vahvista kilpailup", "\r"},
             {"Paina Enter", "\r"},
@@ -56,7 +59,7 @@ public class Station {
 
     private final String name;
     private final String role;
-    private final Path executable;
+    private volatile Path executable;
     private final Path directory;
     private final List<Consumer<String>> listeners = new CopyOnWriteArrayList<>();
     private final List<Runnable> turnListeners = new CopyOnWriteArrayList<>();
@@ -96,6 +99,11 @@ public class Station {
 
     public String getRole() {
         return role;
+    }
+
+    /** HkMaali or ViestiMaali (JukMaali); takes effect at the next start. */
+    public void setExecutable(Path executable) {
+        this.executable = executable;
     }
 
     public Path getDirectory() {
@@ -206,13 +214,13 @@ public class Station {
     }
 
     /**
-     * Waits until the program has shown the text (e.g. its main menu) since it
+     * Waits until the program has shown one of the texts (e.g. its main menu) since it
      * was started. False if it did not within the time.
      */
-    public boolean awaitText(String text, long timeoutMs) throws InterruptedException {
+    public boolean awaitText(long timeoutMs, String... texts) throws InterruptedException {
         long end = System.currentTimeMillis() + timeoutMs;
         synchronized (screenTail) {
-            while (screenTail.indexOf(text) < 0) {
+            while (java.util.Arrays.stream(texts).noneMatch(t -> screenTail.indexOf(t) >= 0)) {
                 long left = end - System.currentTimeMillis();
                 if (left <= 0) {
                     return false;

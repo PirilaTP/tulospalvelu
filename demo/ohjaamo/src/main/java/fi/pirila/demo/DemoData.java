@@ -138,6 +138,44 @@ public final class DemoData {
         return runners.size();
     }
 
+    private static final java.util.regex.Pattern START_TIME =
+            java.util.regex.Pattern.compile("<StartTime>(\\d{1,2}):(\\d{2}):(\\d{2})</StartTime>");
+
+    /**
+     * Relay: moves the class start times in KilpSrj.xml so that the first class
+     * starts at {@code firstStart} and the gaps between class starts are divided
+     * by {@code compress}. The file is changed as text, everything else stays.
+     *
+     * @return how many class start times were moved
+     */
+    public static int shiftClassStartTimes(Path kilpSrj, int firstStart, int compress) throws IOException {
+        String xml = java.nio.file.Files.readString(kilpSrj, java.nio.charset.StandardCharsets.UTF_8);
+        java.util.regex.Matcher m = START_TIME.matcher(xml);
+        int earliest = Integer.MAX_VALUE;
+        while (m.find()) {
+            earliest = Math.min(earliest, msFromT0(m));
+        }
+        if (earliest == Integer.MAX_VALUE) {
+            return 0;
+        }
+        StringBuilder out = new StringBuilder();
+        m.reset();
+        int count = 0;
+        while (m.find()) {
+            int moved = firstStart + (msFromT0(m) - earliest) / compress;
+            m.appendReplacement(out, "<StartTime>" + java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss").format(toClock(moved)) + "</StartTime>");
+            count++;
+        }
+        m.appendTail(out);
+        java.nio.file.Files.writeString(kilpSrj, out, java.nio.charset.StandardCharsets.UTF_8);
+        return count;
+    }
+
+    private static int msFromT0(java.util.regex.Matcher m) {
+        return (Integer.parseInt(m.group(1)) * 3600 + Integer.parseInt(m.group(2)) * 60
+                + Integer.parseInt(m.group(3))) * 1000 - T0_MS;
+    }
+
     private static Document parse(Path xml) throws IOException {
         try {
             DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();

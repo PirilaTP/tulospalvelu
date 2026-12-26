@@ -12,6 +12,7 @@ services:
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       # Optional: reset the competition every night at 4 o'clock.
       # DEMO_RESET_CRON: "0 0 4 * * *"
+      # DEMO_MODE: RELAY          # first start as a relay (SM-viesti 2026)
     volumes:
       - demo-data:/data
     restart: unless-stopped

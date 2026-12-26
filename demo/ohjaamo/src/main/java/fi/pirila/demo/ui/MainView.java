@@ -20,6 +20,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.dom.Style;
+import fi.pirila.demo.DemoMode;
 import fi.pirila.demo.DemoNetwork;
 import fi.pirila.demo.Simulator;
 import fi.pirila.demo.Station;
@@ -47,12 +48,16 @@ public class MainView extends VerticalLayout {
         this.network = network;
         this.status = new StatusRow();
         this.simulation = new SimulationPanel();
-        Paragraph about = new Paragraph("Yksi kisaverkko tässä palvelimessa: kaksi HkMaali-työasemaa "
+        boolean relay = network.getMode() == DemoMode.RELAY;
+        Paragraph about = new Paragraph("Yksi kisaverkko tässä palvelimessa: kaksi "
+                        + (relay ? "ViestiMaali" : "HkMaali") + "-työasemaa "
                         + "(Linux-versio), webadmin, MQTT-syötteen julkaiseva live-mqtt ja simulaattori, "
-                        + "jotka vaihtavat tietoja UDP:llä kuten kisatoimiston koneet. Aineistona on kevään 2025 suunnistuskilpailu ennen "
-                        + "lähtöä (1 493 kilpailijaa, nimet ja numerot vaihdettu). Kaikki kävijät "
-                        + "näkevät samat ruudut; ota vuoro, kun haluat näppäillä. Nollaa kisa, jos "
-                        + "jokin menee sekaisin.");
+                        + "jotka vaihtavat tietoja UDP:llä kuten kisatoimiston koneet. Aineistona on "
+                        + (relay ? "SM-viesti 2026 (653 joukkuetta, 3 osuutta, nimet ja kortit vaihdettu)."
+                                 : "kevään 2025 suunnistuskilpailu (1 493 kilpailijaa, nimet ja numerot vaihdettu).")
+                        + " Kaikki kävijät näkevät samat ruudut; ota vuoro, kun haluat näppäillä. "
+                        + "Nollaa kisa, jos jokin menee sekaisin; nollauksessa voi vaihtaa "
+                        + "henkilökohtaisen kisan ja viestin välillä.");
         setSpacing(false);
         add(new Header(), new Terminals(), simulation, about, brokerUrl);
     }
@@ -130,6 +135,7 @@ public class MainView extends VerticalLayout {
 
     /** Reset: fresh data, with the start times moved to the present. */
     private class ResetDialog extends Dialog {
+        private final RadioButtonGroup<DemoMode> mode = new RadioButtonGroup<>("Kilpailu");
         private final RadioButtonGroup<Integer> firstStart = new RadioButtonGroup<>("Ensimmäinen lähtö");
         private final RadioButtonGroup<Integer> compress = new RadioButtonGroup<>("Lähtövälit");
         private final Checkbox prefill = new Checkbox("Kelaa nykyhetkeen: kirjoita valmiiksi väliajat, "
@@ -138,22 +144,30 @@ public class MainView extends VerticalLayout {
 
         ResetDialog() {
             setHeaderTitle("Nollaa kisa");
+            mode.setItems(DemoMode.values());
+            mode.setItemLabelGenerator(DemoMode::label);
+            mode.setValue(network.getMode());
             firstStart.setItems(5, -20, -60);
             firstStart.setItemLabelGenerator(m -> m > 0 ? m + " min päästä" : "alkoi " + -m + " min sitten");
             firstStart.setValue(-60);
             compress.setItems(1, 2, 4);
-            compress.setItemLabelGenerator(c -> c == 1 ? "kuten kisassa (lähdöt n. 3,5 h)"
-                    : c + " kertaa tiheämmin (n. " + Math.round(3.6 * 60 / c) + " min)");
+            compress.setItemLabelGenerator(c -> c == 1 ? "kuten kisassa" : c + " kertaa tiheämmin");
             compress.setValue(4);
             add(new Paragraph("Kaikkien asemien tiedot palautetaan alkutilaan, lähtöajat siirretään "
                     + "tähän päivään ja ohjelmat käynnistetään uudelleen. Muutokset häviävät "
-                    + "kaikilta kävijöiltä."), firstStart, compress, prefill, simulate);
+                    + "kaikilta kävijöiltä. Viestissä siirretään sarjojen lähtöajat (osuudet "
+                    + "kestävät silti oikean ajan)."), mode, firstStart, compress, prefill, simulate);
             Button reset = new Button("Nollaa", e -> {
                 close();
                 run(() -> {
-                    network.reset(firstStart.getValue(), compress.getValue(), prefill.getValue());
+                    DemoMode before = network.getMode();
+                    network.reset(mode.getValue(), firstStart.getValue(), compress.getValue(), prefill.getValue());
                     if (simulate.getValue()) {
                         network.getSimulator().start(5);
+                    }
+                    if (before != network.getMode()) {
+                        // Texts and the simulator of the other competition.
+                        UI.getCurrent().getPage().reload();
                     }
                 });
             });
@@ -164,7 +178,6 @@ public class MainView extends VerticalLayout {
 
     /** Start and stop of the simulated runners, and what they have done lately. */
     private class SimulationPanel extends VerticalLayout {
-        private final Simulator simulator = network.getSimulator();
         private final Button toggle = new Button();
         private final Select<Integer> pace = new Select<>();
         private final Span progress = new Span();
@@ -175,6 +188,7 @@ public class MainView extends VerticalLayout {
             setSpacing(false);
             toggle.addThemeVariants(ButtonVariant.SMALL);
             toggle.addClickListener(e -> {
+                Simulator simulator = network.getSimulator();
                 if (simulator.isRunning()) {
                     simulator.stop();
                 } else {
@@ -189,13 +203,19 @@ public class MainView extends VerticalLayout {
             events.getStyle().setFontSize("0.8rem").setWhiteSpace(Style.WhiteSpace.PRE_LINE);
             HorizontalLayout row = new HorizontalLayout(new Span("Kilpailun simulointi:"), toggle, pace, progress);
             row.setAlignItems(Alignment.CENTER);
-            add(row, new Paragraph("Simuloidut juoksijat (asema SI, yhteydessä MA:han) lähettävät "
+            add(row, new Paragraph(network.getMode() == DemoMode.RELAY
+                    ? "Simuloidut joukkueet (asema SI, yhteydessä MA:han) lähettävät osuus kerrallaan "
+                    + "väliajat ja vaihdon (viimeisellä osuudella maalin) aikajärjestyksessä; muutama "
+                    + "joukkue ei lähde, juoksija keskeyttää tai joukkue hylätään. Ajat, jotka joku "
+                    + "on jo kirjannut, ohitetaan."
+                    : "Simuloidut juoksijat (asema SI, yhteydessä MA:han) lähettävät "
                     + "väliajat, maaliajan ja leimantarkastuksen tuloksen aikajärjestyksessä; muutama "
                     + "ei lähde, keskeyttää tai hylätään. Kilpailijat, joille joku on jo kirjannut "
                     + "tuloksen tai tilan, ohitetaan."), events);
         }
 
         void refresh() {
+            Simulator simulator = network.getSimulator();
             toggle.setText(simulator.isRunning() ? "Pysäytä" : "Käynnistä");
             pace.setEnabled(!simulator.isRunning());
             progress.setText(simulator.progress());
@@ -234,8 +254,10 @@ public class MainView extends VerticalLayout {
         simulation.refresh();
         ui.setPollInterval(5000);
         ui.addPollListener(e -> status.refresh());
-        Runnable registration = network.getSimulator().addListener(() -> ui.access(simulation::refresh));
-        addDetachListener(e -> registration.run());
+        for (Simulator s : network.getSimulators()) {
+            Runnable registration = s.addListener(() -> ui.access(simulation::refresh));
+            addDetachListener(e -> registration.run());
+        }
         // The announcer finds the broker from ?broker=; behind Caddy it is the
         // MQTT WebSocket at /mqtt on this same address.
         ui.getPage().fetchCurrentURL(url -> {
