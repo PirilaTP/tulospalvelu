@@ -94,7 +94,7 @@ int TFormNaytaTulos::applyParams(void)
 {
 	Nyttulosjasija1->Checked= IkkParam.NaytaTulos;
 	Kesto[0] = IkkParam.OkKesto;
-	Kesto[0] = IkkParam.OngKesto;
+	Kesto[1] = IkkParam.OngKesto;
 	Memo1->Clear();
 	for (int r = 0; r < sizeof(IkkParam.Teksti) / sizeof(IkkParam.Teksti[0]); r++) {
 		if (IkkParam.Teksti[r]) {

@@ -1222,6 +1222,13 @@ INT pros_emit(wchar_t *msg1)
 			emitLisaKilpno = kno;
 			emitLisaOsuus = os;
 			}
+		 // An unknown card that was not attached is not the second card of this leg: it is
+		 // rejected, but the wait goes on and the held-back report is not printed yet
+		 else if (tulos == -1 && bk <= 0 && rek == 0) {
+			emitLisaKilpno = kno;
+			emitLisaOsuus = os;
+			emit_unohda_kortti(em.badge0 ? em.badge0 : em.badge);
+			}
 		 writeerror_w(cmsg, 0);
 		 if (emitLisaKilpno == 0)	// not waiting any more: print the held-back report
 			emit_rap_viivastetty();
