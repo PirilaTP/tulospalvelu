@@ -16,6 +16,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -33,7 +34,8 @@ public class DemoNetwork {
 
     private static final Logger log = LoggerFactory.getLogger(DemoNetwork.class);
 
-    // UDP ports: MA talks to M2 on 15901 <-> 15911 and to J1 on 15902 <-> 15921.
+    // UDP ports: MA talks to M2 on 15901 <-> 15911, to J1 on 15902 <-> 15921 and
+    // to the simulator SI on 15903 <-> 15931.
     private static final String CFG_MA = """
             Kone=MA
             Emit
@@ -41,7 +43,17 @@ public class DemoNetwork {
             lähemit1
             yhteys2=udp:15902/127.0.0.1:15921
             lähemit2
+            yhteys3=udp:15903/127.0.0.1:15931
+            lähemit3
             """;
+    /**
+     * Reset on boot and on schedule: started an hour ago, starts 4 times as dense,
+     * what has happened by now already in the data, and the simulation running
+     * with an event every 5 seconds.
+     */
+    private static final int DEFAULT_FIRST_START_MIN = -60;
+    private static final int DEFAULT_COMPRESS = 4;
+    private static final int DEFAULT_PACE_SECONDS = 5;
     private static final String CFG_M2 = """
             Kone=M2
             Emit
@@ -64,6 +76,7 @@ public class DemoNetwork {
     private final String apiKey;
     private final Station ma;
     private final Station m2;
+    private final Simulator simulator;
     private volatile Process webadmin;
 
     public DemoNetwork(@Value("${demo.home:/opt/tulospalvelu}") Path home,
@@ -80,6 +93,11 @@ public class DemoNetwork {
         Path exe = home.resolve("HkMaali");
         this.ma = new Station("MA", "Tulospalvelu (keskuskone)", exe, dataDir.resolve("MA"));
         this.m2 = new Station("M2", "Maalikone", exe, dataDir.resolve("M2"));
+        this.simulator = new Simulator(dataDir.resolve("MA"), "127.0.0.1", 15903, 15931);
+    }
+
+    public Simulator getSimulator() {
+        return simulator;
     }
 
     public List<Station> getStations() {
@@ -97,20 +115,45 @@ public class DemoNetwork {
                 reset();
             } else {
                 startAll();
+                simulator.start(DEFAULT_PACE_SECONDS);
             }
         } catch (IOException e) {
             log.error("Could not start the competition network", e);
         }
     }
 
-    /** Stops everything, copies fresh competition data and starts again. */
     public synchronized void reset() throws IOException {
+        reset(DEFAULT_FIRST_START_MIN, DEFAULT_COMPRESS, true);
+        simulator.start(DEFAULT_PACE_SECONDS);
+    }
+
+    /**
+     * Stops everything, copies fresh competition data, moves the start times to
+     * the present and starts again.
+     *
+     * @param firstStartMin minutes from now to the first start (negative: the
+     *                      competition started that long ago)
+     * @param compress      the gaps between starts are divided by this
+     * @param prefill       write what the simulated runners would have done by now
+     */
+    public synchronized void reset(int firstStartMin, int compress, boolean prefill) throws IOException {
+        simulator.stop();
         stopAll();
         deleteRecursively(dataDir);
         prepare(ma.getDirectory(), CFG_MA);
         prepare(m2.getDirectory(), CFG_M2);
         prepare(dataDir.resolve("J1"), CFG_J1);
-        log.info("Competition data reset from {}", sourceData);
+        int firstStart = DemoData.fromClock(LocalTime.now().plusMinutes(firstStartMin));
+        int moved = 0;
+        for (Path dir : List.of(ma.getDirectory(), m2.getDirectory(), dataDir.resolve("J1"))) {
+            moved = DemoData.shiftStartTimes(dir.resolve("KILP.DAT"), firstStart, compress);
+        }
+        log.info("Competition data reset from {}: {} start times from {}, gaps / {}",
+                sourceData, moved, DemoData.toClock(firstStart), compress);
+        if (prefill) {
+            simulator.prefill(List.of(ma.getDirectory().resolve("KILP.DAT"),
+                    m2.getDirectory().resolve("KILP.DAT"), dataDir.resolve("J1/KILP.DAT")));
+        }
         startAll();
     }
 
@@ -149,6 +192,7 @@ public class DemoNetwork {
 
     @PreDestroy
     public synchronized void stopAll() {
+        simulator.stop();
         stopWebadmin();
         ma.stop();
         m2.stop();
@@ -156,7 +200,9 @@ public class DemoNetwork {
 
     public synchronized void restart(Station station) throws IOException {
         if (station == ma) {
-            // webadmin is connected to MA and has to shake hands again.
+            // webadmin and the simulator are connected to MA and would have to
+            // shake hands again.
+            simulator.stop();
             stopWebadmin();
         }
         station.stop();

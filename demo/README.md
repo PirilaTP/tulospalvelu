@@ -7,6 +7,7 @@ Yksi Docker-kontti, jossa pyörii pieni kisaverkko tutustumista ja demoamista va
 | **Ohjaamo** (`ohjaamo/`) | Vaadin-sovellus, josta kaikki ohjataan: kahden HkMaalin ruudut selaimessa (xterm.js), uudelleenkäynnistys, kisan nollaus ja linkit muihin osiin |
 | **HkMaali MA** | Linux-versio, tulospalvelun keskuskone |
 | **HkMaali M2** | Linux-versio, maalikone, yhteydessä MA:han |
+| **Simulaattori SI** | ohjaamon sisällä oleva työasema, yhteydessä MA:han; simuloidut juoksijat |
 | **Webadmin J1** | `webadmin/`, yhteydessä MA:han; julkaisee tulokset MQTT:hen |
 | **Kuuluttajan näkymä** | `announcer/`, webadminin sisällä polussa `/webadmin/announcer/index.html`; lukee MQTT:tä selaimessa |
 | **Mosquitto** | MQTT-välittäjä (WebSocket polussa `/mqtt`) |
@@ -46,8 +47,19 @@ Jos `DEMO_PASSWORD` puuttuu, kontti arpoo salasanan ja kirjoittaa sen lokiin.
 - **Kokeiltavaa:** maaliaika M2:lla (*L)askenta*, kilpailijanumero, aika, `+`) näkyy MA:lla
   ja kuuluttajan näkymässä; emit-koodin vaihto webadminissa (*Card Change*) näkyy
   molemmilla HkMaaleilla (*K)orjaukset*).
-- **Nollaa kisa** palauttaa kaikkien asemien tiedot alkutilaan. Yöllinen nollaus:
+- **Nollaa kisa** palauttaa kaikkien asemien tiedot alkutilaan ja siirtää lähtöajat tähän
+  päivään: ensimmäinen lähtö 5 minuutin päästä tai 20/60 minuuttia sitten, lähtövälit
+  kuten kisassa tai 2–4 kertaa tiheämmin. *Kelaa nykyhetkeen* kirjoittaa valmiiksi sen,
+  mitä simuloidut juoksijat olisivat jo tehneet, joten kisassa on heti maaliintulijoita.
+  Kontin käynnistyessä kisa nollataan näin: alkoi tunti sitten, lähdöt 4 kertaa
+  tiheämmin, kelattu, simulointi käynnissä. Yöllinen nollaus:
   `DEMO_RESET_CRON="0 0 4 * * *"` (Springin cron-muoto).
+- **Kilpailun simulointi:** neljäs työasema SI (ohjaamon sisällä, yhteydessä MA:han)
+  lähettää juoksijoiden väliajat, maaliajan ja leimantarkastuksen tuloksen
+  aikajärjestyksessä, joko tapahtuman 2–10 sekunnin välein tai lähtöaikojen mukaan.
+  Juoksuaika on radan pituus kertaa sarjan ja iän mukaan arvottu vauhti; noin 3 % ei
+  lähde, 2 % keskeyttää ja 1,5 % hylätään. Kilpailijat, joille kävijä on jo kirjannut
+  tuloksen tai tilan, ohitetaan.
 
 ## Asetukset (ympäristömuuttujat)
 
