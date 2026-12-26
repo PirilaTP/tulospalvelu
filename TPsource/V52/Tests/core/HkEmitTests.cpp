@@ -1,0 +1,206 @@
+// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+// Copyright (C) 2015 Pekka Pirila
+
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+// Regression tests for the second emit card (issue #95, review of PR #120):
+// which record stays active on a station that receives a record and after a
+// reload, the wait at a stage change, and the expiry of the wait.
+
+#include <time.h>
+#include <fcntl.h>
+#include <io.h>
+#include "../doctest.h"
+#include "../fixtures/TpCore.h"
+#include "HkDeclare.h"
+#include "../fixtures/HkFixture.h"
+
+void initindex(void);                        // Hk/HkIx.cpp:102
+extern ekditp *kuvio;                        // Hk/HkEmit.cpp:72: codes accepted per control
+extern INT nkuvio;
+
+static const int BADGE1 = 100100;
+static const int BADGE2 = 200200;
+
+// Competitor 12 with two registered cards on a course with controls 31, 32, 33.
+static void kaksiKorttiaFixture()
+{
+	REQUIRE(tp::sandboxOk());
+	tph::initBase();
+	kilpparam.n_pv_akt = 1;
+	kilpparam.kaksibadge = 1;
+	tph::setStages(1, 10);
+	loki = 0;
+	k_pv = 0;
+	sarjaluku = 1;
+	maxyhteys = 0;
+	maxrec = 10;
+	minkilpno = 1;
+	maxkilpno = 100;
+	wcscpy(Sarjat[0].sarjanimi, L"H21");
+	Sarjat[0].mno[0] = 1;
+	kilparr = new kilptietue[maxrec + 1];
+	kilptietue &x = kilparr[1];
+	x.nollaa();
+	x.setIdAll(12);
+	wcscpy(x.sukunimi, L"Testaaja");
+	x.setSarjaAll(0);
+	x.pv[0].badge[0] = BADGE1;
+	x.pv[0].badge[1] = BADGE2;
+	initindex();
+	idindex->ix = (char *) calloc(maxrec + 2, idindex->recl);
+	idindex->nrec = 0;
+	tph::makeEmptyKilpDat();
+	char buf[KILPBUFSIZE];
+	x.pack(buf);
+	DATAREF d = 0;
+	addrec(&datf2, &d, buf);
+	nrec = datf2.numrec;
+	REQUIRE(setpos(12, 1) == 0);
+
+	nrata = 1;
+	rata = (ratatp *) calloc(1, sizeof(ratatp));
+	wcscpy(rata[0].tunnus, L"H21");
+	rata[0].rastiluku = 3;
+	for (int i = 0; i < 3; i++)
+		rata[0].rastikoodi[i] = 31 + i;
+
+	nkuvio = 3;
+	kuvio = (ekditp *) calloc(nkuvio, sizeof(ekditp));
+	for (int i = 0; i < nkuvio; i++) {
+		kuvio[i].rasti = 31 + i;
+		kuvio[i].koodi = 31 + i;
+		}
+
+	bdg_kno = (bdg_kno_tp *) calloc(maxrec + 2, sizeof(bdg_kno_tp));
+	bdg_kno[0].badge = BADGE1;
+	bdg_kno[0].kilpno = 12;
+	bdg_kno[1].badge = BADGE2;
+	bdg_kno[1].kilpno = 12;
+	nbadge = 2;
+	emitjarr[0] = (INT *) malloc((maxrec + 2) * sizeof(INT));
+	for (int i = 0; i < maxrec + 2; i++)
+		emitjarr[0][i] = -1;
+
+	wcscpy(emitfname, L"EMIT.DAT");
+	emitfile = _wopen(emitfname, _O_RDWR | _O_CREAT | _O_BINARY, _S_IREAD | _S_IWRITE);
+	REQUIRE(emitfile >= 0);
+	femitfile = _wfdopen(emitfile, L"r+b");
+	setvbuf(femitfile, NULL, _IONBF, 0);
+	emithead = emithead2 = 0;
+	emitfl = 1;
+	KuntoMaali = -1;
+	ProsEmitOn = true;
+}
+
+// A read card with controls 31.. up to the given count.
+static emittp kortti(int badge, int rasteja, int luettu)
+{
+	emittp em;
+	em.nollaa();
+	em.kilpno = 12;
+	em.badge = badge;
+	em.badge0 = badge;
+	em.time = luettu;
+	em.maali = TMAALI0 / KSEK;
+	em.kirjaus = TMAALI0 / KSEK;
+	int j = 1;		// entry 0 is the card's zeroing (code 0)
+	for (int i = 0; i < rasteja; i++, j++) {
+		em.ctrlcode[j] = (char) (31 + i);
+		em.ctrltime[j] = (UINT16) (100 * (i + 1));
+		}
+	em.ctrlcode[j] = (char) 250;
+	em.ctrltime[j] = 2000;
+	return(em);
+}
+
+static int aktiivinenKortti()
+{
+	emittp em;
+	REQUIRE(getem(&em, 12, 0) >= 0);
+	return(em.badge);
+}
+
+// Reload of the emit file, as at program start or a stage change.
+static void lataaUudelleen()
+{
+	ProsEmitOn = false;
+	REQUIRE(lueemitfile() == 0);
+	ProsEmitOn = true;
+}
+
+TEST_CASE("PR120-2 an incomplete second card does not replace the accepted first card")
+{
+	kaksiKorttiaFixture();
+	emittp a = kortti(BADGE1, 3, 1000), b = kortti(BADGE2, 1, 1001);
+	REQUIRE(tarkista(&a, NULL, 0, &kilparr[1]) == 0);
+	REQUIRE(tarkista(&b, NULL, 0, &kilparr[1]) != 0);
+	addem(&a, 0);
+	addem(&b, 0);
+	CHECK(emithead == 2);
+	CHECK(aktiivinenKortti() == BADGE1);
+	lataaUudelleen();
+	CHECK(aktiivinenKortti() == BADGE1);
+}
+
+TEST_CASE("PR120-2 a second card that alone is complete becomes the active record")
+{
+	kaksiKorttiaFixture();
+	emittp a = kortti(BADGE1, 1, 1000), b = kortti(BADGE2, 3, 1001);
+	addem(&a, 0);
+	addem(&b, 0);
+	CHECK(aktiivinenKortti() == BADGE2);
+	lataaUudelleen();
+	CHECK(aktiivinenKortti() == BADGE2);
+}
+
+TEST_CASE("PR120-5 the wait of one stage is not carried over to another")
+{
+	REQUIRE(tp::sandboxOk());
+	tph::initBase();
+	wcscpy(emitfname, L"EMIT1.DAT");
+	emitlisa_palauta();
+	emitLisaKilpno = 12;
+	emitLisaAika = (INT32) time(NULL);
+	emitRapKilpno = 12;
+	emitlisa_tallenna();
+
+	wcscpy(emitfname, L"EMIT2.DAT");		// stage without a wait file
+	emitlisa_palauta();
+	CHECK(emitLisaKilpno == 0);
+	CHECK(emitRapKilpno == 0);
+
+	wcscpy(emitfname, L"EMIT1.DAT");		// back to the first stage
+	emitlisa_palauta();
+	CHECK(emitLisaKilpno == 12);
+	CHECK(emitRapKilpno == 12);
+}
+
+TEST_CASE("PR120-8 an expired wait ends without another card")
+{
+	REQUIRE(tp::sandboxOk());
+	tph::initBase();
+	wcscpy(emitfname, L"EMIT.DAT");
+	emittulparam = NULL;			// nothing is printed
+	emitLisaKilpno = 12;
+	emitRapKilpno = 12;
+	emitLisaAika = (INT32) time(NULL);
+	CHECK(!emit_odotus_vanhentunut());
+	CHECK(emitLisaKilpno == 12);
+	emitLisaAika = (INT32) time(NULL) - 181;
+	CHECK(emit_odotus_vanhentunut());
+	CHECK(emitLisaKilpno == 0);
+	CHECK(emitRapKilpno == 0);
+	CHECK(!emit_odotus_vanhentunut());
+}
