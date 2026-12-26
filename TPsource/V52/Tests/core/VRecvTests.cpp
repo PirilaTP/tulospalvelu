@@ -15,11 +15,12 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 // Relay receive-queue tests (TpCoreJuk):
-//  H-032: the UDP length check (Tp/TpComY.cpp:1001) is skipped for packet
+//  H-032: the UDP length check (Tp/TpComY.cpp:1028) is skipped for packet
 //    classes whose class_len is 0 (7, 11, 12 in the relay), so a packet of
-//    any length up to the read size reaches addseur (:629), which copies
-//    len+14 bytes (:654) into a receive slot of sizeof(combufrec) bytes
-//    (inbuf = calloc(INBUFL+1, sizeof(combufrec)), :2399).
+//    any length up to the read size reaches addseur (:648), which copies
+//    len+14 bytes (:681) into a receive slot of sizeof(combufrec) bytes
+//    (inbuf = calloc(INBUFL+1, sizeof(combufrec)), :2427). Lines as of
+//    1d9bd13 (REST phase 5); the ASan check in manifest.json pins :681.
 //  H-026: the relay receive loop tarkcom (Juk/VCom.cpp:893) has no case for
 //    those classes; the default branch (:971-974) sets lisa = 0, so inbens
 //    never advances (:981) and the inner loop, which does not check comfl,
