@@ -47,7 +47,14 @@ export function RelayFeed({ feed, classes, topN, feedLimit }: Props) {
               <span className="feed-pos">{p.teamPosition ? `${p.teamPosition}.` : ''}</span>
               <span className="feed-name">
                 {p.teamName}
-                <small>{p.leg}. os. {`${p.firstName} ${p.lastName}`.trim()}</small>
+                <small>
+                  {p.leg}. os. {`${p.firstName} ${p.lastName}`.trim()}
+                  {p.legTimeMs !== null && (
+                    <span className="leg-time">
+                      {' · osuus '}{duration(p.legTimeMs)}{p.legPosition ? ` (${p.legPosition}.)` : ''}
+                    </span>
+                  )}
+                </small>
               </span>
               <span className="feed-meta">
                 <em>{p.classId}</em>

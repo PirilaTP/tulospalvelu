@@ -158,6 +158,61 @@ body {
 
 .settings .hint { display: block; }
 
+/* Columns that fold on a narrow screen: .sub lines replace .wide columns. */
+.results small.sub { display: none; }
+.narrow, .narrow-inline, .short { display: none; }
+.results td.other { color: var(--dim); white-space: nowrap; }
+.filters select.mode { border-color: var(--accent); }
+.feed-name .leg-time { white-space: nowrap; }
+
+/* --- Phones ------------------------------------------------------------ */
+
+@media (max-width: 640px) {
+  :root { font-size: 15px; }
+  .app { padding: 0 0.5rem 2rem; }
+
+  .topbar { gap: 0.4rem 0.75rem; padding: 0.5rem 0; }
+  .title { flex: 1 1 100%; }
+  .title h1 { font-size: 1.1rem; }
+  .title small { font-size: 0.75rem; }
+  .tabs { margin-left: 0; flex: 1 1 auto; overflow-x: auto; }
+  .tab { padding: 0.35rem 0.7rem; font-size: 0.9rem; white-space: nowrap; }
+  .connection { gap: 0.5rem; font-size: 0.75rem; }
+  .settings input { min-width: 0; width: 100%; }
+  .settings label { flex: 1 1 100%; }
+
+  .panel { margin-top: 0.6rem; padding: 0.6rem 0.6rem 1rem; border-radius: 8px; }
+  .panel-head { gap: 0.5rem; margin-bottom: 0.5rem; }
+  .panel-head h2 { font-size: 1rem; }
+  .filters { margin-left: 0; flex-wrap: wrap; width: 100%; gap: 0.35rem; }
+  .filters select { flex: 1 1 40%; min-width: 0; font-size: 0.9rem; padding: 0.35rem 0.4rem; }
+
+  /* Passing: position | name, with clock and class/point below | time. */
+  .feed-row {
+    grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+    grid-template-areas: "pos name time" "pos meta time";
+    gap: 0.1rem 0.5rem;
+    padding: 0.45rem 0 0.45rem 0.4rem;
+  }
+  .feed-clock { grid-area: meta; justify-self: end; font-size: 0.75rem; }
+  .feed-pos { grid-area: pos; font-size: 1rem; align-self: center; }
+  .feed-name { grid-area: name; font-size: 0.95rem; min-width: 0; }
+  .feed-name small { font-size: 0.75rem; }
+  .feed-meta { grid-area: meta; flex-direction: row; gap: 0.4rem; font-size: 0.75rem; }
+  .feed-time { grid-area: time; font-size: 1rem; align-self: center; }
+
+  .results th, .results td { padding: 0.35rem 0.25rem; }
+  .results thead th { font-size: 0.7rem; }
+  .results .time { font-size: 0.95rem; }
+  .results td.other { font-size: 0.8rem; }
+  .results .wide { display: none; }
+  .results .narrow { display: table-cell; }
+  .narrow-inline, .short { display: inline; }
+  .long { display: none; }
+  .results small.sub { display: block; color: var(--dim); font-size: 0.75rem; }
+  .results td.time small.sub { font-style: normal; }
+}
+
 .feed-clock { color: var(--dim); font-size: 0.9rem; }
 .feed-pos { font-weight: 700; font-size: 1.15rem; text-align: right; color: var(--accent); }
 .feed-name { display: flex; flex-direction: column; font-size: 1.05rem; }
