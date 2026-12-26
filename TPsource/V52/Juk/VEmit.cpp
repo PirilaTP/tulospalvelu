@@ -3042,6 +3042,16 @@ bool emit_toisen_osuuden_kortti(INT kno, INT os, INT32 badge)
    return(false);
    }
 
+// The second card that was left unprocessed because other cards were queued behind it
+static INT32 ohitettuKortti;
+static INT ohitettuKno;
+
+// Returns that card while the wait for it goes on, otherwise 0
+INT32 emit_ohitettu_kortti(INT kno)
+   {
+   return(kno > 0 && kno == ohitettuKno ? ohitettuKortti : 0);
+   }
+
 // Palauttaa 1 = kaikki rastit kunnossa, 0 = viela puutteita, -1 = kortti hylatty
 // (mikaan ei muutu). msg-tekstiin lisataan selitys.
 // -2 = other records are queued behind the card: it was not used and nothing changed;
@@ -3059,9 +3069,16 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
    kilptietue kilp;
 
    if (*uusipos != emithead-1) {
-	  emitmsg_cat(msg, L"Toista korttia ei k\u00e4sitelty, koska jonossa on muita kortteja. Odotus jatkuu - lue toinen kortti uudelleen. ");
+	  wchar_t st[160];
+
+	  ohitettuKno = kno;
+	  ohitettuKortti = em2->badge;
+	  swprintf(st, L"Korttia %ld ei k\u00e4sitelty, koska jonossa on muita kortteja. Odotus jatkuu - lue kortti %ld uudelleen. ",
+		 (long) em2->badge, (long) em2->badge);
+	  emitmsg_cat(msg, st);
 	  return(-2);
 	  }
+   ohitettuKortti = 0;
    if (kno < minkilpno || (d = getpos(kno)) < 1) {
 	  emitmsg_cat(msg, L"Joukkuetta ei l\u00f6ydy - toista korttia ei k\u00e4ytetty. ");
 	  return(-1);

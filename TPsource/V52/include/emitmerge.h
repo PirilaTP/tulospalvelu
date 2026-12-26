@@ -161,7 +161,8 @@ int emitmerge_jarjestetyt(int nrata, int nleima, M &m)
 //
 // tilat (valinnainen): kortin 2 leimalle j: 0 ei kasitelty, 1 rasti on jo kortilla 1,
 // 2 lisatty, 3 siirretty aika ei kelpaa (ajat[j] = aika, valinnainen), 4 ei parantanut
-// tarkastusta (esim. jarjestys ei tasmaa).
+// tarkastusta (esim. jarjestys ei tasmaa), 5 kortit ovat ristiriidassa (mitaan ei lisata;
+// leima on vain kortilla 2).
 //
 // Palauttaa lisattyjen leimojen maaran tai -1, jos rataa ei ole tai tarkistus
 // epaonnistuu.
@@ -284,8 +285,15 @@ int emitmerge_taydenna(EM *em1, EM *em2, K &k, int n, int *tilat = 0, long *ajat
 				continue;
 			for (i = 0; i < lukija1 && i < MAXANK; i++)
 				if (!kaytetty[i] && em1->ctrltime[i] && em1->ctrlcode[i] == em2->ctrlcode[j] &&
-					k.kelpaa(em1, i))
+					k.kelpaa(em1, i)) {
+					// Tell the caller which punches are on card 2 only, so that they
+					// are not reported as missing from it
+					if (tilat)
+						for (a = 0; a < lukija2 && a < MAXANK; a++)
+							if (m1[a] < 0 && em2->ctrltime[a] && k.kelpaa(em2, a))
+								tilat[a] = 5;
 					return(0);
+					}
 			}
 
 	for (j = 0; j < lukija2; j++) {

@@ -952,13 +952,24 @@ static bool samatleimat(emittp *em1, emittp *em2, int regnlaji)
 	return(true);
 }
 
+// The previous card of each reader, used to skip repeated transmissions of one reading
+static emittp *ed_em[NREGNLY];
+
+// An unattached card was rejected during the wait for a second card: reading it again
+// must not be skipped as a repeat of the same reading
+static void emit_unohda_kortti(INT32 badge)
+   {
+   for (INT r_no = 0; r_no < NREGNLY; r_no++)
+	  if (ed_em[r_no] && ed_em[r_no]->badge == badge)
+		 ed_em[r_no]->badge = 0;
+   }
+
 INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
    {
    static INT uusin = 0;
    INT i, smm, ssek, sosat;
    emittp em;
 	INT32 emtm;
-   static emittp *ed_em[NREGNLY];
    INT mm, sek, osat;
 #ifdef SPORTIDENT
 	INT32 start;
@@ -1283,6 +1294,8 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 		 // Toisen kilpailijan kortti: kasitellaan normaalisti, ensimmainen tulos ei muutu
 		 emitLisaKilpno = kno;	// keep waiting for the second card
 		 wcscat(mt, L"Kortti kuuluu toiselle kilpailijalle - toista korttia ei k\u00e4ytetty, odotus jatkuu. ");
+		 if (emit_ohitettu_kortti(kno))
+			swprintf(mt+wcslen(mt), L"Lue kortti %ld uudelleen. ", (long) emit_ohitettu_kortti(kno));
 #ifdef _CONSOLE
 		 writeerror_w(mt, 0);
 #endif
@@ -1308,8 +1321,10 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 			   }
 			// An unknown card that was not attached is not the second card of this competitor: it is
 			// rejected, but the wait goes on and nothing is printed yet
-			else if (lt == -1 && tuntematon && !emitLisaRekisteroi)
+			else if (lt == -1 && tuntematon && !emitLisaRekisteroi) {
 			   emitLisaKilpno = kno;
+			   emit_unohda_kortti(em.badge);
+			   }
 			}
 #ifdef _CONSOLE
 		 writeerror_w(mt, 0);

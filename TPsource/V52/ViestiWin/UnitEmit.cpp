@@ -1009,6 +1009,7 @@ void __fastcall TFormEmit::ProsEmit(void)
 				emitLisaKilpno = kno;
 				emitLisaOsuus = os;
 				BtnPeruToinen->Visible = true;
+				emit_unohda_kortti(Em.badge0 ? Em.badge0 : Em.badge);
 				}
 			else if (tulos == -3) {	// the same card again: the wait goes on
 				emitLisaKilpno = kno;
@@ -1073,6 +1074,11 @@ void __fastcall TFormEmit::ProsEmit(void)
 			}
 		}
 	HaeTietue(emithead2-1, 0);
+	if (emitLisaKilpno > 0 && emit_ohitettu_kortti(emitLisaKilpno)) {
+		EdtMessage->Text = UnicodeString(L"Kortti ") + UnicodeString((int) emit_ohitettu_kortti(emitLisaKilpno)) +
+			L" on viel\u00e4 k\u00e4sittelem\u00e4tt\u00e4 - lue se uudelleen.";
+		EdtMessage->Color = clYellow;
+		}
 	TarjoaToinenKortti();
 }
 //---------------------------------------------------------------------------

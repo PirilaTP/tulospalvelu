@@ -62,6 +62,14 @@ END_MESSAGE_MAP(TComponent)
 
 	int Kesto[2];
 	int Aika;
+	// Shown while the program waits for a competitor's second card
+	TLabel *LblOdotus;
+	TTimer *TmrOdotus;
+	int OdotusAvain;
+	int haeOdotusAvain(void);
+	void naytaOdotus(void);
+	void sijoitaOdotus(void);
+	void __fastcall OdotusAjastin(TObject *Sender);
 public:		// User declarations
 	__fastcall TFormNaytaTulos(TComponent* Owner);
 	void __fastcall NaytaTulos(wchar_t *nimi, wchar_t trk, int tls, int sj, int ntls, int nro, int osuus);

@@ -930,6 +930,18 @@ void addluenta(emittp *em)
 	uusi_emit = em->badge;
 }
 
+// The previous card of each reader, used to skip repeated transmissions of one reading
+static emittp *ed_em[NREGNLY];
+
+// An unattached card was rejected during the wait for a second card: reading it again
+// must not be skipped as a repeat of the same reading
+void emit_unohda_kortti(INT32 badge)
+{
+	for (int r_no = 0; r_no < NREGNLY; r_no++)
+		if (ed_em[r_no] && ed_em[r_no]->badge == badge)
+			ed_em[r_no]->badge = 0;
+}
+
 static int samatleimat(emittp *em1, emittp *em2, int regnlaji)
 {
 	int i;
@@ -949,7 +961,6 @@ INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
    INT i, smm = 0, ssek = 0, sosat = 0;
    emittp em;
 //	int emittime = 0;
-static emittp *ed_em[NREGNLY];
 #ifdef AJANOTTO
    INT mm = 0, sek = 0, osat = 0;
 #endif
@@ -1188,6 +1199,10 @@ INT pros_emit(wchar_t *msg1)
 		 emitLisaKilpno = kno;	// keep waiting for the second card
 		 emitLisaOsuus = os;
 		 writeerror_w(L"Toisen joukkueen tai osuuden kortti - odotus jatkuu.", 0);
+		 if (emit_ohitettu_kortti(kno)) {
+			swprintf(wmsg, L"Lue kortti %ld uudelleen.", (long) emit_ohitettu_kortti(kno));
+			writeerror_w(wmsg, 0);
+			}
 		 }
 	  else {
 		 tulos = lue_toinen_badge(&em, kno, os, &upos, rek, cmsg);

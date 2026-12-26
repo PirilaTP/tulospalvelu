@@ -2638,6 +2638,16 @@ static void emitmsg_cat(wchar_t *msg, const wchar_t *txt)
 	  wcsncat(msg, txt, EMITMSG_LEN - 1 - len);
    }
 
+// The second card that was left unprocessed because other cards were queued behind it
+static INT32 ohitettuKortti;
+static INT ohitettuKno;
+
+// Returns that card while the wait for it goes on, otherwise 0
+INT32 emit_ohitettu_kortti(INT kno)
+   {
+   return(kno > 0 && kno == ohitettuKno ? ohitettuKortti : 0);
+   }
+
 // Kasittelee toisen kortin (em2) luennan kilpailijalle kno. Kortin on kuuluttava
 // samalle kilpailijalle kuin ensimmainen kortti, tai se liitetaan kilpailijalle
 // (rekisteroi = valittu koodipaikka + 1; 0 = ei liiteta). Puuttuvat rastit haetaan
@@ -2661,9 +2671,16 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
    kilptietue kilp, entkilp;
 
    if (!vanha && *uusipos != emithead-1) {
-	  emitmsg_cat(msg, L"Toista korttia ei k\u00e4sitelty, koska jonossa on muita kortteja. Odotus jatkuu - lue toinen kortti uudelleen. ");
+	  wchar_t st[160];
+
+	  ohitettuKno = kno;
+	  ohitettuKortti = em2->badge;
+	  swprintf(st, L"Korttia %ld ei k\u00e4sitelty, koska jonossa on muita kortteja. Odotus jatkuu - lue kortti %ld uudelleen. ",
+		 (long) em2->badge, (long) em2->badge);
+	  emitmsg_cat(msg, st);
 	  return(-2);
 	  }
+   ohitettuKortti = 0;
    if (kno < minkilpno || (d = getpos(kno)) < 1) {
 	  emitmsg_cat(msg, L"Kilpailijaa ei l\u00f6ydy - toista korttia ei k\u00e4ytetty. ");
 	  return(-1);
@@ -5283,7 +5300,7 @@ static void emit_ylimaaraiset(tulostusparamtp *tulprm, EmitAnalyysi *an, INT pos
 static void emit_syy(tulostusparamtp *tulprm, emittp *em, ratatp *rt, INT tarkvirhe,
 	INT *tulkinta, wchar_t tark, kilptietue *kilp, INT pos, INT leveys)
    {
-   wchar_t txt[1000], tmp[60], lm[200], lt[600], lo[600], le[600];
+   wchar_t txt[1000], tmp[60], lm[200], lt[600], lo[600], le[600], lr[600];
    INT idx, jj, n = 0, nm = 0, mn[MAXNRASTI], mk[MAXNRASTI];
    bool loytyi;
    EmitAnalyysi an;
@@ -5421,11 +5438,15 @@ static void emit_syy(tulostusparamtp *tulprm, emittp *em, ratatp *rt, INT tarkvi
 			ensim = *em;
 			memset(ajat, 0, sizeof(ajat));
 			emitmerge_taydenna(&ensim, &e2, tk, MAXNLEIMA, tilat, ajat);
-			lt[0] = lo[0] = le[0] = 0;
+			lt[0] = lo[0] = le[0] = lr[0] = 0;
 			for (idx = 0; idx < nm; idx++) {
 			   swprintf(tmp, L"%d (%d)", (int) mn[idx], (int) mk[idx]);
+			   // mk is the control number; the punch holds one of the codes accepted for it
+			   INT ri;
+			   for (ri = 0; ri < rt->rastiluku && rt->rastikoodi[ri] != mk[idx]; ri++)
+				  ;
 			   for (j = 0; j < MAXNLEIMA; j++)
-				  if ((UCHAR) e2.ctrlcode[j] == mk[idx] && tilat[j] >= 2)
+				  if (tilat[j] >= 2 && oikeakoodi(rt, ri, (UCHAR) e2.ctrlcode[j], 0) == 1)
 					 break;
 			   if (j >= MAXNLEIMA) {
 				  if (le[0])
@@ -5447,6 +5468,11 @@ static void emit_syy(tulostusparamtp *tulprm, emittp *em, ratatp *rt, INT tarkvi
 				  wcscat(lo, tmp);
 				  no++;
 				  }
+			   else if (tilat[j] == 5) {
+				  if (lr[0])
+					 wcscat(lr, L", ");
+				  wcscat(lr, tmp);
+				  }
 			   }
 			if (nt) {
 			   swprintf(txt, L"Rastit %s l\u00f6ytyv\u00e4t toiselta kortilta (%ld), mutta niiden aikaa ei voitu siirt\u00e4\u00e4 ensimm\u00e4isen kortin aikaan",
@@ -5462,6 +5488,12 @@ static void emit_syy(tulostusparamtp *tulprm, emittp *em, ratatp *rt, INT tarkvi
 			if (no) {
 			   swprintf(txt, L"Rastit %s l\u00f6ytyv\u00e4t toiselta kortilta (%ld), mutta ne eiv\u00e4t sopineet oikeaan j\u00e4rjestykseen ensimm\u00e4isen kortin leimojen kanssa. Siksi rasteja ei voitu liitt\u00e4\u00e4 tulokseen.",
 				  lo, (long) e2.badge);
+			   emit_syyrivit(tulprm, txt, pos, leveys);
+			   txt[0] = 0;
+			   }
+			if (lr[0]) {
+			   swprintf(txt, L"Rastit %s l\u00f6ytyv\u00e4t toiselta kortilta (%ld), mutta korttien ajat ovat ristiriidassa toisen rastin kohdalla. Siksi rasteja ei voitu liitt\u00e4\u00e4 tulokseen.",
+				  lr, (long) e2.badge);
 			   emit_syyrivit(tulprm, txt, pos, leveys);
 			   txt[0] = 0;
 			   }

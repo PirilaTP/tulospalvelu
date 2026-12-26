@@ -317,6 +317,11 @@ static void testTaydenna(void)
 	CHECK(emitmerge_taydenna(&c1, &c2, kc, N) == 0);
 	CHECK(c1.ctrlcode[1] == (C) 33 && c1.ctrltime[1] == 300 && c1.ctrlcode[2] == (C) 250);
 
+	// The punches without a partner on card 1 are marked 5, so they are not reported as absent from card 2
+	int ctl[N];
+	CHECK(emitmerge_taydenna(&c1, &c2, kc, N, ctl) == 0);
+	CHECK(ctl[0] == 0 && ctl[1] == 5 && ctl[2] == 5);
+
 	// Same visit tolerance is 10 s: control 33 on card 2 is 8 s after card 1 (same visit, 32 is added),
 	// 15 s after card 1 it is a different time (conflict, nothing added).
 	TestiEm<C> t1, t2, u1, u2;
