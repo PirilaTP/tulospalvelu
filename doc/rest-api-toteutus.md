@@ -4641,3 +4641,60 @@ Johtopäätös: integroidun mallin riskit tulevat samasta prosessista (kaatumine
 lukot, muisti), UDP-mallin riskit tietojen eheydestä. Rajapintakone (`entry.source = replica`)
 antaa ajanottokoneelle UDP-mallin eristyksen. Suositukset (laji E) on viety käyttöönotto-ohjeeseen
 (`doc/api/deploy/README.md` luku 1.1, 7 ja 8.2; käyttöohjeen `rest-api/kayttoonotto.md`).
+
+### 13.16 Katselmointi (#126, 2026-12-26)
+
+Katselmoija luki revision `2cb970d` osia (vaiheen 5 kirjoitusfunktiot, uudet selainsovellukset,
+asetukset ja tunneliohje). Vaiheen 1–4 koodia, suurinta osaa REST-palvelimesta ja yksikkötestejä ei
+luettu. Havainnot ja korjaukset (laji D):
+
+**CI: välityspalvelinpaketin päästä päähän -testi epäonnistui (korjattu, `27efb14`).** Testi odotti
+Ei lähteneet -sovellukselta lähtöaikaa `10:12`, mutta UTC-ajossa sivu näytti `08:12:00 AM`.
+Sovellus muunsi rajapinnan ajan selaimen aikavyöhykkeelle ja kieliasetuksen muotoon. Kun tarkistus
+ei osunut, `check()` lisäsi tuloksiin arvon `None`, ja yhteenveto kaatui `TypeError`-virheeseen.
+
+- `check()` tallentaa `bool(ok)`.
+- Sovellukset näyttävät kellonajan suoraan rajapinnan ISO-merkkijonosta (`apiClock`). Rajapinta
+  antaa kilpailun paikallisen ajan poikkeamineen (V-API-5), joten toisella aikavyöhykkeellä oleva
+  puhelin näyttää kilpailun ajan. Sama korjaus tehtiin aiempiin sovelluksiin, jotka muunsivat ajan
+  `toLocaleTimeString`-kutsulla: `cis` (lähtö- ja väliajat), `dashboard` ja `mobile-status`
+  (palvelimen kello). Laitteen oma kello (`deviceClock`, aina 24 tunnin muoto) jää sovellusten
+  `awards`, `badge`, `penalties` ja `dns` tilariveille.
+- `e2e.py`: testiaineiston lähtöajan poikkeama on −03:00, joten tarkistus epäonnistuu, jos
+  sovellus muuntaa ajan koneen vyöhykkeelle. Uudet tarkistukset `cis`, `dashboard` ja
+  `mobile-status` -sovelluksille, ja mikään sovellus ei saa näyttää AM/PM-aikaa.
+- Ajettu: `e2e.py` 130/130 ja `paketoi.py tarkista` OK. Negatiivinen ajo vanhoilla sovelluksilla:
+  `dns` ja `mobile-status` epäonnistuivat. Ei todennettu: `cis` ja `dashboard` -tarkistukset
+  läpäisivät myös vanhan koodin tällä koneella, koska niiden aineisto on +02:00 eli koneen
+  vyöhykkeessä; ne epäonnistuvat vain muulla vyöhykkeellä, kuten CI:n UTC-ajossa.
+  Kieliasetusta `--lang=en-US` ei voitu käyttää Edgen testiajossa, koska se rikkoi paikallisesti
+  kojelaudan WebSocket-tarkistukset.
+
+**Sakkokierroslaskuria ei tallennettu (korjattu, `fcac289`; H-183).** Korjaus `8b8a141` laski
+hiihdetyt kierrokset kenttään `asakot[LSAKKO]` kuten ViestiWin. HkKisaWinin tietueen kenttä
+`ampsakot` on kuitenkin 6 merkkiä (`Hk/HkDat.cpp`), joten seitsemäs alkio ei tallentunut eikä
+välittynyt muille koneille, ja kierrokset näkyivät taas avoimina uudelleenkäynnistyksen jälkeen.
+
+- Korjaus palauttaa alkuperäisen ratkaisun: taulukko `Kierretyt` täytetään ikkunan kirjauksista,
+  jotka luetaan tiedostosta `SakkoKierr.txt`. Kirjaus ja peruutus eivät enää kirjoita kilpailijan
+  tietuetta.
+- `TextFl::Open("at")` tyhjentää tiedoston (H-086). Siksi ikkuna kirjoittaa avattaessa luetut rivit
+  tiedostoon uudelleen tilassa `"wt"`, ja jokainen kirjoitus tyhjennetään levylle. Tulos ei muutu,
+  kun H-086 korjataan.
+- Rajoitus (kirjattu H-183:een): laskenta on sen koneen oma, jolla ikkuna on auki.
+- Ajettu: C++Builder-käännös (`build-gui.ps1`, kaikki neljä projektia OK) ja GUI-ajo HkKisaWinillä
+  ampumahiihdon pikakilpailussa, ohilaukauksia 2 + 1. Kolme peräkkäistä ohjelman käynnistystä:
+  kirjaukset luettiin joka kerta takaisin, kolmannen kierroksen jälkeen kilpailijalla ei ollut
+  avoimia kierroksia, virheilmoituksia ei tullut, ja sakot pysyivät ennallaan.
+- Rekisteri: `riskiarvio.csv` H-183 (`huomio`, `korjaus`) ja H-086 (`peruste`); kortit H-183 ja H-086.
+
+**PR:n kuvaus oli vanhentunut (päivitetty).** Kuvaukseen lisättiin vaiheen 5 viimeiset muutokset ja
+tämän katselmoinnin korjaukset.
+
+**Yhdistämisjärjestys.** Haara sisältää PR:t #113, #114, #116 ja #118, jotka ovat vielä auki. Ne
+yhdistetään ensin järjestyksessä; tämä PR tuo muuten ne kaikki kerralla.
+
+**Vaiheen 4 korjaus mukana.** PR #118:n katselmoinnin korjaus `33a9ef7` (luku 12.20) yhdistettiin
+tähän haaraan (`578906f`). Luvussa 12.20 mainittu C++Builder-käännös ajettiin tässä haarassa
+yhdistämisen jälkeen, ja `Hk/HkTulostus.cpp` käännettiin osana HkKisaWiniä virheittä. Sivutulosteen
+poikkeuspolkua ei ajettu GUI-ohjelmalla; sen kattaa ydintesti `H-091-docabort`.
