@@ -83,7 +83,7 @@ class EmbeddedBrokerIT {
     }
 
     private LiveMqttPublisher startPublisher(MqttProperties props) {
-        LiveMqttPublisher p = new LiveMqttPublisher(live, tulospalvelu, props);
+        LiveMqttPublisher p = new LiveMqttPublisher(live, tulospalvelu, new MqttConnection(props));
         p.start();
         return p;
     }

@@ -37,6 +37,8 @@ const STATUS_LABELS: Record<string, string> = {
   DNF: 'Keskeytti',
   DSQ: 'Hylätty',
   NOT_COMPETING: 'Ei kilpaile',
+  RUNNING: '',
+  OPEN: '',
 };
 
 export function statusLabel(status: string): string {

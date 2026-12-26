@@ -55,7 +55,7 @@ public final class DemoFeed {
             props.setUsername("tulospalvelu");
             props.setPassword("tulospalvelu");
         }
-        LiveMqttPublisher publisher = new LiveMqttPublisher(live, tulospalvelu, props);
+        LiveMqttPublisher publisher = new LiveMqttPublisher(live, tulospalvelu, new MqttConnection(props));
         publisher.start();
 
         System.out.printf("DemoFeed: %d competitors -> %s, one split every %d ms%n",

@@ -6,6 +6,9 @@ import type {
   EventInfo,
   OnlineStatus,
   Passing,
+  RelayClassInfo,
+  RelayPassing,
+  RelayTeam,
 } from './types';
 
 export interface LiveEvent {
@@ -18,6 +21,10 @@ export interface LiveEvent {
   competitors: Map<number, Competitor>;
   /** Most recent passings first, newest-capped. */
   feed: Passing[];
+  /** Relay: classes with their legs, teams by bib, passings newest first. */
+  relayClasses: RelayClassInfo[];
+  teams: Map<number, RelayTeam>;
+  relayFeed: RelayPassing[];
 }
 
 const FEED_LIMIT = 200;
@@ -57,6 +64,9 @@ export function useLiveEvent() {
     classes: [],
     competitors: new Map(),
     feed: [],
+    relayClasses: [],
+    teams: new Map(),
+    relayFeed: [],
   });
   const clientRef = useRef<MqttClient | null>(null);
 
@@ -73,6 +83,9 @@ export function useLiveEvent() {
       classes: [],
       competitors: new Map(),
       feed: [],
+      relayClasses: [],
+      teams: new Map(),
+      relayFeed: [],
     }));
 
     const client = mqtt.connect(broker, {
@@ -100,6 +113,15 @@ export function useLiveEvent() {
       const rest = parts.slice(v1 + 3);
 
       // An empty retained payload is a tombstone: the competitor left this topic.
+      if (payload.length === 0 && kind === 'team') {
+        const bib = Number(rest[1]);
+        setState((s) => {
+          const teams = new Map(s.teams);
+          teams.delete(bib);
+          return { ...s, teams };
+        });
+        return;
+      }
       if (payload.length === 0) {
         if (kind === 'competitor') {
           const kilpno = Number(rest[1]);
@@ -124,6 +146,26 @@ export function useLiveEvent() {
         setState((s) => ({ ...s, event: data as EventInfo }));
       } else if (kind === 'meta' && rest[0] === 'online') {
         setState((s) => ({ ...s, online: data as OnlineStatus }));
+      } else if (kind === 'meta' && rest[0] === 'class' && Array.isArray((data as RelayClassInfo).legs)) {
+        const info = data as RelayClassInfo;
+        setState((s) => ({
+          ...s,
+          relayClasses: [...s.relayClasses.filter((c) => c.classId !== info.classId), info]
+            .sort((a, b) => a.classId.localeCompare(b.classId)),
+        }));
+      } else if (kind === 'team') {
+        const t = data as RelayTeam;
+        setState((s) => {
+          const previous = s.teams.get(t.bib);
+          if (previous && previous.seq > t.seq) return s;
+          const teams = new Map(s.teams);
+          teams.set(t.bib, t);
+          return { ...s, teams };
+        });
+      } else if (kind === 'passing' && rest.length === 3) {
+        // Relay: passing/{class}/{leg}/{control}
+        const p = data as RelayPassing;
+        setState((s) => ({ ...s, relayFeed: [p, ...s.relayFeed].slice(0, FEED_LIMIT) }));
       } else if (kind === 'meta' && rest[0] === 'class') {
         const info = data as ClassInfo;
         setState((s) => ({

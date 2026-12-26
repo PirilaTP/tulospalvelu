@@ -11,7 +11,6 @@ import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -39,7 +38,6 @@ import java.util.concurrent.TimeUnit;
  */
 @Component
 @ConditionalOnProperty(prefix = "tulospalvelu.mqtt", name = "enabled", havingValue = "true")
-@EnableConfigurationProperties(MqttProperties.class)
 public class LiveMqttPublisher implements LiveUpdateListener {
 
     private static final Logger log = LoggerFactory.getLogger(LiveMqttPublisher.class);
@@ -60,6 +58,7 @@ public class LiveMqttPublisher implements LiveUpdateListener {
             });
 
     private MqttPublisher publisher;
+    private MqttConnection connection;
     private volatile TopicNames topics;
 
     /** Competitor states waiting for the next flush, keyed by kilpno. */
@@ -73,8 +72,9 @@ public class LiveMqttPublisher implements LiveUpdateListener {
     // Explicit: the second constructor below makes the injection point ambiguous.
     @org.springframework.beans.factory.annotation.Autowired
     public LiveMqttPublisher(LiveResultsService live, TulospalveluService tulospalvelu,
-                             MqttProperties props) {
-        this(live, tulospalvelu, props, null);
+                             MqttConnection connection) {
+        this(live, tulospalvelu, connection.properties(), null);
+        this.connection = connection;
     }
 
     /** Test seam: run the whole topic-mapping logic against a collecting publisher. */
@@ -89,9 +89,8 @@ public class LiveMqttPublisher implements LiveUpdateListener {
     @PostConstruct
     void start() {
         if (publisher == null) {
-            publisher = props.isEmbedded()
-                    ? new EmbeddedMqttPublisher(props)
-                    : new ExternalMqttPublisher(props, this::republishEverything);
+            publisher = connection.publisher();
+            connection.addReconnectListener(this::republishEverything);
         }
         live.addListener(this);
         scheduler.scheduleWithFixedDelay(this::publishOnline,
@@ -106,7 +105,9 @@ public class LiveMqttPublisher implements LiveUpdateListener {
         if (publisher != null && topics != null) {
             // Best effort: the last will covers the case where we don't get here.
             publish(topics.online(), online(false), true);
-            publisher.disconnect();
+            if (connection == null) {
+                publisher.disconnect();
+            }
         }
     }
 
@@ -121,7 +122,11 @@ public class LiveMqttPublisher implements LiveUpdateListener {
         boolean first = topics == null;
         topics = t;
         if (first) {
-            publisher.connect(t.online(), online(false));
+            if (connection != null) {
+                connection.connectOnce(t.online(), online(false));
+            } else {
+                publisher.connect(t.online(), online(false));
+            }
         }
         // Off the caller's thread: onReset can arrive on the thread that started
         // the competition service, and the full burst is ~1500 messages.

@@ -87,7 +87,7 @@ class LiveMqttBrokerIT {
         // the publisher account — matches mqtt/passwords.
         props.setUsername(System.getProperty("mqtt.test.username", "tulospalvelu"));
         props.setPassword(System.getProperty("mqtt.test.password", "tulospalvelu"));
-        publisher = new LiveMqttPublisher(live, tulospalvelu, props);
+        publisher = new LiveMqttPublisher(live, tulospalvelu, new MqttConnection(props));
         publisher.start();
         waitForPublish();
     }

@@ -21,18 +21,39 @@ import java.util.List;
  * @param legs      number of legs of this class
  * @param startTime class start as "hh:mm:ss", empty if none
  * @param distances leg lengths as written ("5,7"), one per leg
+ * @param intermediaries intermediate time points of each leg, one list per leg
  */
-public record RelayClass(int index, String id, int legs, String startTime, List<String> distances) {
+public record RelayClass(int index, String id, int legs, String startTime, List<String> distances,
+                         List<List<Intermediary>> intermediaries) {
 
-    public static List<RelayClass> read(Path kilpSrj) throws IOException {
-        Document doc;
+    /** An intermediate time point of a leg: order 1.., control code, distance as written. */
+    public record Intermediary(int order, int code, String distance, boolean isPublic) {
+    }
+
+    /** Event code, name and date (Event/EventData of KilpSrj.xml). */
+    public record EventData(String code, String name, String date) {
+    }
+
+    public static EventData readEvent(Path kilpSrj) throws IOException {
+        Element data = child(parse(kilpSrj).getDocumentElement(), "EventData");
+        if (data == null) {
+            return new EventData("", "", "");
+        }
+        return new EventData(text(data, "EventCode"), text(data, "Name"), text(data, "Date"));
+    }
+
+    private static Document parse(Path kilpSrj) throws IOException {
         try {
             DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
             f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            doc = f.newDocumentBuilder().parse(kilpSrj.toFile());
+            return f.newDocumentBuilder().parse(kilpSrj.toFile());
         } catch (Exception e) {
             throw new IOException("Cannot read " + kilpSrj + ": " + e.getMessage(), e);
         }
+    }
+
+    public static List<RelayClass> read(Path kilpSrj) throws IOException {
+        Document doc = parse(kilpSrj);
         List<RelayClass> classes = new ArrayList<>();
         NodeList list = doc.getElementsByTagName("Class");
         for (int i = 0; i < list.getLength(); i++) {
@@ -42,19 +63,34 @@ public record RelayClass(int index, String id, int legs, String startTime, List<
                 continue;
             }
             List<String> distances = new ArrayList<>();
+            List<List<Intermediary>> points = new ArrayList<>();
             Element legs = child(c, "Legs");
             if (legs != null) {
                 for (Node n = legs.getFirstChild(); n != null; n = n.getNextSibling()) {
                     if (n instanceof Element leg && leg.getTagName().equals("Leg")) {
                         Element d = child(leg, "Distance");
                         distances.add(d == null ? "" : text(d, "Value"));
+                        List<Intermediary> legPoints = new ArrayList<>();
+                        Element inter = child(leg, "Intermediaries");
+                        if (inter != null) {
+                            for (Node m = inter.getFirstChild(); m != null; m = m.getNextSibling()) {
+                                if (m instanceof Element p && p.getTagName().equals("Intermediary")) {
+                                    String id = text(p, "Id");
+                                    String pub = text(p, "Public");
+                                    legPoints.add(new Intermediary(Integer.parseInt(p.getAttribute("Order")),
+                                            id.isEmpty() ? 0 : Integer.parseInt(id), text(p, "Distance"),
+                                            !pub.equalsIgnoreCase("No")));
+                                }
+                            }
+                        }
+                        points.add(List.copyOf(legPoints));
                     }
                 }
             }
             String count = text(c, "LegCount");
             classes.add(new RelayClass(Integer.parseInt(no) - 1, text(c, "ClassId"),
                     count.isEmpty() ? distances.size() : Integer.parseInt(count),
-                    text(c, "StartTime"), List.copyOf(distances)));
+                    text(c, "StartTime"), List.copyOf(distances), List.copyOf(points)));
         }
         return classes;
     }

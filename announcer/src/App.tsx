@@ -3,6 +3,8 @@ import { useLiveEvent } from './api/useLiveEvent';
 import { PassingFeed } from './views/PassingFeed';
 import { ResultList } from './views/ResultList';
 import { HeadToHead } from './views/HeadToHead';
+import { RelayFeed } from './views/RelayFeed';
+import { RelayStandings } from './views/RelayStandings';
 
 type Tab = 'feed' | 'results' | 'duel';
 
@@ -14,7 +16,10 @@ const TABS: { id: Tab; label: string }[] = [
 
 export function App() {
   const live = useLiveEvent();
+  const relay = live.event?.type === 'relay';
   const [tab, setTab] = useState<Tab>('feed');
+  // The head-to-head comparison is for individual competitions.
+  const tabs = relay ? TABS.filter((t) => t.id !== 'duel') : TABS;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [brokerDraft, setBrokerDraft] = useState(live.broker);
   const [prefixDraft, setPrefixDraft] = useState(live.prefix);
@@ -32,13 +37,13 @@ export function App() {
           <h1>{live.event?.name ?? 'Kuuluttajanäkymä'}</h1>
           {live.event && (
             <small>
-              {live.event.eventId} · osuus {live.event.stage} · {live.event.eventDate}
+              {live.event.eventId} · {relay ? 'viesti' : `osuus ${live.event.stage}`} · {live.event.eventDate}
             </small>
           )}
         </div>
 
         <nav className="tabs">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
@@ -90,17 +95,21 @@ export function App() {
       {live.error && <p className="error">Yhteysvirhe: {live.error}</p>}
 
       <main>
-        {tab === 'feed' && <PassingFeed feed={live.feed} classes={live.classes} />}
-        {tab === 'results' && (
+        {relay && tab === 'feed' && <RelayFeed feed={live.relayFeed} classes={live.relayClasses} />}
+        {relay && tab !== 'feed' && <RelayStandings teams={live.teams} classes={live.relayClasses} />}
+        {!relay && tab === 'feed' && <PassingFeed feed={live.feed} classes={live.classes} />}
+        {!relay && tab === 'results' && (
           <ResultList competitors={live.competitors} classes={live.classes} />
         )}
-        {tab === 'duel' && (
+        {!relay && tab === 'duel' && (
           <HeadToHead competitors={live.competitors} classes={live.classes} />
         )}
       </main>
 
       <footer className="footer">
-        {live.competitors.size} kilpailijaa · {live.classes.length} sarjaa ·
+        {relay
+          ? `${live.teams.size} joukkuetta · ${live.relayClasses.length} sarjaa ·`
+          : `${live.competitors.size} kilpailijaa · ${live.classes.length} sarjaa ·`}
         {' '}esimerkkisovellus Tulospalvelun MQTT-rajapinnalle
       </footer>
     </div>

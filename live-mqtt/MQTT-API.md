@@ -25,6 +25,7 @@ punches and Emit-derived leg times are out of scope.
 - [How the topic tree works](#how-the-topic-tree-works)
 - [Topics](#topics)
 - [Payloads](#payloads)
+- [Relay competitions](#relay-competitions)
 - [Times and timestamps](#times-and-timestamps)
 - [Ordering, delivery and reconnects](#ordering-delivery-and-reconnects)
 - [Client examples](#client-examples)
@@ -349,6 +350,76 @@ promotes.
 `order` is `-1` start, `0` finish, `1..N` intermediate — the numeric form of
 `control`. `position`, `behindLeaderMs` and `leaderKilpno` describe the
 situation *at that point, at that moment*, which is what an announcer reads out.
+
+## Relay competitions
+
+When the data directory holds a relay competition (KilpSrj.xml of ViestiWin or
+ViestiMaali), live-mqtt publishes a relay feed in the same tree instead of the
+individual one. A consumer tells them apart from `meta/event`:
+
+```json
+{ "eventId": "TESTIVIESTI", "name": "SM-viesti 2026", "type": "relay", "stage": 1,
+  "eventDate": "2026-05-23", "timezone": "Europe/Helsinki", "apiVersion": "1.0", "generatedAt": 1779526800000 }
+```
+
+`type` is absent in an individual competition.
+
+| Topic | Retained | Payload |
+|---|---|---|
+| `meta/event`, `meta/online` | yes | as above |
+| `meta/class/{classId}` | yes | the legs of the class |
+| `team/{classId}/{bib}` | yes | a team's whole state |
+| `passing/{classId}/{leg}/{control}` | no | a team through a point of a leg |
+
+`{control}` is `1`, `2`, ... for the intermediate points of a leg and `finish`
+for the changeover (on the last leg, the finish).
+
+### Relay class
+
+```json
+{ "classId": "H21", "teams": 68, "startTime": "11:00:00",
+  "legs": [ { "leg": 1, "distanceKm": 7.4,
+              "controls": [ { "order": 1, "code": 61, "distanceKm": 3.2, "isPublic": true }, ... ] }, ... ] }
+```
+
+### Team
+
+```json
+{ "eventId": "TESTIVIESTI", "bib": 24, "classId": "H21", "name": "Angelniemen Ankkuri 1",
+  "club": "Angelniemen Ankkuri", "status": "RUNNING", "leg": 1, "control": "finish",
+  "teamTimeMs": 2594000, "position": 2, "behindMs": 94000,
+  "legs": [ { "leg": 1, "firstName": "Paavo", "lastName": "Holopainen", "status": "FINISHED",
+              "startTimeOfDay": 1779523200000, "legTimeMs": 2594000, "legPosition": 2,
+              "splits": [ { "control": "1", "order": 1, "legTimeMs": 1228000, "teamTimeMs": 1228000,
+                            "timeOfDay": 1779524428000, "legPosition": 2, "teamPosition": 2, "behindMs": 28000 },
+                          ...,
+                          { "control": "finish", "order": 0, ... } ] }, ... ],
+  "seq": 1204 }
+```
+
+- `leg`/`control` is the latest point the team has reached; `teamTimeMs`,
+  `position` and `behindMs` are at that point.
+- At every point `teamPosition` ranks the class by team time (from the class
+  start) and `legPosition` by leg time (from the leg start); ties share a
+  position.
+- A leg starts at the previous leg's changeover, the first leg at the class
+  start, unless the leg has a start time of its own (a mass start of the
+  remaining runners).
+- Team `status`: `REGISTERED`, `RUNNING`, `FINISHED`, or `DNF`/`DSQ`/`DNS` when a
+  leg has one. Leg `status` also has `OPEN` for a leg with no runner named.
+  A team out of the race is not ranked from that leg on.
+
+### Relay passing
+
+```json
+{ "eventId": "TESTIVIESTI", "classId": "H21", "bib": 24, "teamName": "Angelniemen Ankkuri 1",
+  "leg": 1, "control": "finish", "order": 0, "firstName": "Paavo", "lastName": "Holopainen",
+  "legTimeMs": 2594000, "legPosition": 2, "teamTimeMs": 2594000, "teamPosition": 2, "behindMs": 94000,
+  "timeOfDay": 1779525794000, "receivedAt": 1779525795120, "seq": 1205 }
+```
+
+Positions are those when the passing happened; a later, faster team changes
+them in the retained team states, not in passings already sent.
 
 ## Times and timestamps
 

@@ -13,6 +13,8 @@ export type CompetitorStatus =
 
 export interface EventInfo {
   eventId: string;
+  /** "relay" for a relay competition; absent for an individual one. */
+  type?: string;
   name: string;
   discipline: string;
   stage: number;
@@ -116,4 +118,78 @@ export function controlLabel(order: number): string {
   if (order === FINISH_ORDER) return 'Maali';
   if (order === -1) return 'Lähtö';
   return `Väliaika ${order}`;
+}
+
+// --- Relay (MQTT-API.md, "Relay") --------------------------------------------
+
+export interface RelayLegInfo {
+  leg: number;
+  distanceKm: number | null;
+  controls: ControlInfo[];
+}
+
+export interface RelayClassInfo {
+  classId: string;
+  teams: number;
+  startTime: string;
+  legs: RelayLegInfo[];
+}
+
+/** A point of a leg: control "1", "2", ... or "finish" (the changeover). */
+export interface RelaySplit {
+  control: string;
+  order: number;
+  legTimeMs: number | null;
+  teamTimeMs: number | null;
+  timeOfDay: number | null;
+  legPosition: number | null;
+  teamPosition: number | null;
+  behindMs: number | null;
+}
+
+export interface RelayTeamLeg {
+  leg: number;
+  firstName: string;
+  lastName: string;
+  status: string;
+  startTimeOfDay: number | null;
+  legTimeMs: number | null;
+  legPosition: number | null;
+  splits: RelaySplit[];
+}
+
+export interface RelayTeam {
+  eventId: string;
+  bib: number;
+  classId: string;
+  name: string;
+  club: string;
+  status: string;
+  leg: number | null;
+  control: string | null;
+  teamTimeMs: number | null;
+  position: number | null;
+  behindMs: number | null;
+  legs: RelayTeamLeg[];
+  seq: number;
+}
+
+export interface RelayPassing {
+  eventId: string;
+  classId: string;
+  bib: number;
+  teamName: string;
+  leg: number;
+  control: string;
+  order: number;
+  firstName: string;
+  lastName: string;
+  legTimeMs: number | null;
+  legPosition: number | null;
+  teamTimeMs: number | null;
+  teamPosition: number | null;
+  behindMs: number | null;
+  timeOfDay: number | null;
+  receivedAt: number;
+  seq: number;
 }

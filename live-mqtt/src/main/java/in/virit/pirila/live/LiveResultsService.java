@@ -114,6 +114,9 @@ public class LiveResultsService implements CompetitionEventListener {
 
     /** Rebuild the whole model from the local KILP.DAT mirror. */
     public synchronized void rebuild() {
+        if (tulospalvelu.isRelay()) {
+            return;     // a relay competition: RelayLiveService
+        }
         Path kilpFile = tulospalvelu.getKilpFile();
         if (kilpFile == null) {
             log.warn("Live results not built: no KILP.DAT");

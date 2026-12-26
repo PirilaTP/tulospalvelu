@@ -42,4 +42,14 @@ public record TopicNames(String prefix, String eventId) {
     public String passing(String classId, String control) {
         return base() + "/passing/" + classId + "/" + control;
     }
+
+    /** Relay: a team's state. */
+    public String team(String classId, int bib) {
+        return base() + "/team/" + classId + "/" + bib;
+    }
+
+    /** Relay: a passing of leg {@code leg} at {@code control} ("1", "2", ..., "finish"). */
+    public String relayPassing(String classId, int leg, String control) {
+        return base() + "/passing/" + classId + "/" + leg + "/" + control;
+    }
 }

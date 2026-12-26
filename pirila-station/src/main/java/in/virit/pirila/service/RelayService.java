@@ -56,6 +56,7 @@ public class RelayService implements RelayListener {
     private Path kilpFile;
     private RelayLayout layout;
     private List<RelayClass> classes = List.of();
+    private RelayClass.EventData event = new RelayClass.EventData("", "", "");
     private TulospalveluConnection connection;
     private EventLoopGroup group;
     private Channel channel;
@@ -79,6 +80,7 @@ public class RelayService implements RelayListener {
         try {
             layout = RelayLayout.fromKilpSrj(srj);
             classes = RelayClass.read(srj);
+            event = RelayClass.readEvent(srj);
             for (RelayTeam t : RelayKilpReader.read(kilpFile, layout)) {
                 teams.put(t.recordIndex(), t);
             }
@@ -141,6 +143,11 @@ public class RelayService implements RelayListener {
 
     public boolean isConnected() {
         return connection != null && connection.isConnected();
+    }
+
+    /** Event code, name and date from KilpSrj.xml. */
+    public RelayClass.EventData getEvent() {
+        return event;
     }
 
     public RelayLayout getLayout() {

@@ -16,6 +16,8 @@ tarkoitettu myös malliksi omille kuulutus- ja grafiikkatyökaluille.
 | **Tilanne** | Yhden sarjan järjestys yhdellä pisteellä — myös väliaikapisteellä, ei vain maalissa. Keskeyttäneet ja hylätyt omana lohkonaan. |
 | **Kärkitaistelu** | 2–5 kilpailijaa rinnakkain, väliajat pisteittäin, nopein korostettuna. |
 
+Viestikilpailussa (`meta/event` `type: "relay"`) näkymät vaihtuvat: **Ohitukset** näyttää joukkueen, osuuden, juoksijan ja pisteen (väliaika tai vaihto), **Tilanne** valitsee sarjan, osuuden ja pisteen ja näyttää joukkueen sijan, juoksijan, joukkueen ajan, eron sekä osuusajan ja osuussijan. Kärkitaistelu piilotetaan.
+
 ## Ajaminen
 
 ```bash
