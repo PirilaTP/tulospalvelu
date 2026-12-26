@@ -289,6 +289,15 @@ aikasakko `sakko` ja ampumahiihdon sakkoaika `amptsak` sarjassa (`Juk/vkilp.cpp:
 Sakkokierroslomake (`UnitSakkoKierr`) kirjaa sakkokierrokset joukkueen osuudelle; osuusnumeroa ei rajata
 [AA: H-082].
 
+**Sakkokierrokset REST-rajapinnan kautta** (REST-erä 7, haara `feature/rest-api-phase5`, ei vielä
+julkaistu) [todennettu: koodi ja GUI-ajo 2026-12-26]. `POST /api/v1/competitors/{bib}/penalty-laps` ja
+`POST /api/v1/teams/{bib}/legs/{leg}/penalty-laps` lisäävät tai perivät kierroksia (`laps` −20…20), ja
+`GET /api/v1/penalties` listaa ammuntasakot ja kierretyt kierrokset kilpailijoittain. Säilytys eroaa
+ohjelmittain: HkKisaWinissä kierrokset ovat sakkokierrosikkunan lokissa `SakkoKierr.txt` sillä koneella,
+jolla rajapinta toimii (`lap_store` = `local_log`; ikkuna ja rajapinta jakavat saman lokin, muut työasemat
+eivät näe kierroksia), ViestiWinissä osuuden laskurissa `ampsakot[LSAKOT]`, joka tallennetaan ja
+lähetetään muille koneille (`lap_store` = `record`). Kirjausoikeus on syöttötoiminto `penalty_laps`.
+
 ### 1.7 Pisteet
 
 Pisteitä on kolmea eri laatua [todennettu, luettu käsikirjaa varten: `Hk/HkTls.cpp:373-431`,
@@ -443,6 +452,7 @@ virheestä.
 | Sakkokierroslomake | [H-082](../vikakortit/H/H-082.md) | avoin | P4 | ViestiWinin sakkokierroslomakkeessa tyhjä tai liian suuri osuusnumero kirjoittaa joukkueen tietueeseen tai sen ohi, ja virheellinen tietue tallennetaan ja lähetetään |
 | Sakkokierroslomake | [H-183](../vikakortit/H/H-183.md) | korjattu | P4 | Sakkokierrosten seurannan avaaminen antoi toistuvia virheilmoituksia |
 | Sakkokierroslomake | [H-185](../vikakortit/H/H-185.md) | korjattu | P5 | Kirjauksen peruutus ilman valittua riviä antoi virheilmoituksen viestin sakkoseurannassa |
+| Sakkokierroslomake | [H-186](../vikakortit/H/H-186.md) | avoin | P5 | Viestin sakkokierrosten määrä nollautuu, kun viiden ammunnan osuuden sakot tallennetaan |
 | Tulosten muuttaminen ajanottolomakkeella | [H-111](../vikakortit/H/H-111.md) | avoin | P2 | Ajanoton "Tallenna muutos" muuttaa lähtö- tai automaattipisteen rivin maaliriviksi ja voi kirjoittaa lähtökellon ajan kilpailijan maaliajaksi |
 | Tulosten muuttaminen ajanottolomakkeella | [H-117](../vikakortit/H/H-117.md) | avoin | P3 | HkKisaWinin ajanotossa sarjan rajan ylittävä piste tyhjentää kilpailijan vanhan tuloksen eikä tallenna uutta |
 | Tulosten muuttaminen ajanottolomakkeella | [H-121](../vikakortit/H/H-121.md) | avoin | P4 | ViestiWinin ajanotossa Ctrl+Enter ei pakota aikarivin uudelleenlähetystä muille työasemille ja ohittaa ensimmäisen yhteyden |

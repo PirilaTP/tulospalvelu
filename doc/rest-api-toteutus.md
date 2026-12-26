@@ -4714,3 +4714,85 @@ valitun rivin tarkistamatta valintaa ja antoi ilman valittua riviä virheen "Lis
 - Erätaulukko (`synteesi.py`) kattaa nyt H-183:n ja H-185:n (erä REST).
 - Testiaineistosta: viestin sopimustestin hakemiston `Init.cfg` osoittaa hakemistoon `contract\relay`,
   joten kopion on osoitettava omaan hakemistoonsa.
+
+### 13.17 Sakkokierrokset: rajapinta ja sovellus (tehty 2026-12-26)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A). Tehty omistajan pyynnöstä: ammuntasakkojen
+rinnalle sovellus, jolla kirjataan kierretyt sakkokierrokset joko kierros kerrallaan kilpailunumerolla
+tai useampi kierros yhdellä kirjauksella, sekä luettelo ammuntasakoista ja kierroksista kilpailijoittain.
+Vaatimukset: luku 7.5 (V-SYO-26–29) ja V-SYO-12 (`penalty_laps`).
+
+**Rajapinta** (OpenAPI päivitetty, `doc/api/gen/` tuotettu uudelleen):
+- Uusi syöttötoiminto `penalty_laps` (`ENTRY_PENALTY_LAPS`, `Tp/RestEntry.h`). Se on oletusarvoisessa
+  `entry.operations`-luettelossa. Jos `restapi.xml`:ssä on oma `operations=`-luettelo, siihen on
+  lisättävä `penalty_laps`.
+- `GET`/`POST /api/v1/competitors/{bib}/penalty-laps` (henkilökilpailu) ja
+  `GET`/`POST /api/v1/teams/{bib}/legs/{leg}/penalty-laps` (viesti). Runko `{"laps": n}`, n = −20…20,
+  ei 0 (`parsePenaltyLapsBody`); päätös `decidePenaltyLaps` (422 `penalties_not_used`,
+  `unsupported_penalty_type`, `invalid_laps`, kun tulos olisi alle 0 tai yli 99).
+- `GET /api/v1/penalties?filter=recorded|open|all` (`handlePenaltyList`): rivit kilpailijoittain,
+  viestissä osuuksittain (`PenaltyRow`, `writePenaltyRow`). Oikeus `penalty_laps` tai `penalties`.
+- Sovittimet: `HkData` (`Hk/HkRest.cpp`) ja `VData` (`Juk/VRest.cpp`), uusi `DataProvider::penaltyList`.
+  Luettelot kopioivat tietueet lukkojen alla ja rakentavat rivit lukkojen ulkopuolella.
+
+**HkKisaWinin kierrosloki.** Kierrosten kirjaukset olivat ennen vain sakkokierrosikkunan muistissa ja
+tiedostossa `SakkoKierr.txt`. Nyt loki on säieturvallinen yhteinen tila (`lapLog*`,
+`cbHk/UnitSakkoKierr.cpp`), jota ikkuna ja rajapinta käyttävät. Tiedosto luetaan kerran ja kirjoitetaan
+kokonaan jokaisen muutoksen jälkeen `TextFl`-konstruktorilla (tila `"wt"`), joten `TextFl::Open`ia
+(H-079, H-086) ei tästä ikkunasta enää kutsuta. Ikkunan taustapäivitys (`HaeAvoimetHandler`) lukee
+luettelon uudelleen, kun lokin versio muuttuu, joten rajapinnan kautta kirjatut kierrokset näkyvät
+ikkunassa noin sekunnissa. Lukkojärjestys: `tall_CriticalSection` ennen lokin lukkoa; lokin lukkoa ei
+pidetä toista lukkoa otettaessa.
+
+**Sovellus** `proxy/app/penalty-laps/` (portaalissa "Sakkokierrokset", rooli `entry`):
+- *Kirjaus*, tila "Kierros kerrallaan": kilpailunumero ja Enter kirjaa heti yhden kierroksen. Viestissä
+  numero `31-2` valitsee osuuden; pelkällä numerolla valitaan ainoa osuus, jolla on avoimia kierroksia,
+  muuten ainoa osuus, jolla on ammuntoja, muuten kysytään osuutta.
+- Tila "Useita kerralla": kortti näyttää ammunnat, ohilaukaukset, kierretyt ja avoimet; määrä, "Kaikki
+  avoimet (n)", +1 ja −1 (peru yksi). Avoimia enemmän kierroksia vaatii vahvistuksen.
+- Viimeisimmät kirjaukset ja niiden "Peru" (`laps: −n`). Kirjausta ei toisteta automaattisesti.
+- *Luettelo*: `GET /api/v1/penalties` suodattimella, päivitys 15 s välein; rivin napautus avaa
+  kilpailijan. Ammunnan sakot -sovelluksen alalaidassa on linkki luetteloon.
+
+Omat ratkaisut (ehdotus, vahvistamatta):
+
+195. **Kierrokset lisätään eroina (`laps`), ei asettamalla kokonaismäärää.** Kaksi kirjaajaa (ikkuna ja
+     sovellus, tai kaksi puhelinta) voi kirjata saman kilpailijan kierroksia yhtä aikaa; ero ei kumoa
+     toisen kirjausta, kokonaismäärä kumoaisi.
+196. **Säilytys pidetään ohjelmien nykyisessä paikassa, ja vastaus kertoo sen (`lap_store`).**
+     HkKisaWinin tietueessa ei ole kierroskenttää (H-183), eikä tiedostomuotoa muuteta tämän takia.
+     Siksi henkilökilpailun kierrokset ovat paikallisia: ne näkyvät vain sillä koneella, jolla
+     rajapinta ja ikkuna toimivat. ViestiWinissä laskuri on tietueessa ja kulkee muille koneille.
+197. **Pääkoneen yhteysvaatimus (`entryGate`) koskee myös henkilökilpailun kierroksia**, vaikka ne
+     eivät mene tiedonsiirtoon. Näin kaikki syötöt käyttäytyvät samoin, ja kirjaus ei mene koneelle,
+     joka ei ole ajan tasalla.
+198. **Kierroksista ei tule tapahtumaa (`penalty`) eikä tulos muutu.** Sakkoaika lasketaan
+     ohilaukauksista (V-SYO-18); kierros on vain valvontatieto.
+199. **Kierroksia saa kirjata enemmän kuin ohilaukauksia** (sovellus kysyy vahvistuksen), koska
+     ammunnan kirjaus voi tulla rajapinnalle myöhemmin kuin kierros.
+
+**Testit:**
+- Yksikkötestit (`Tests/rest/RestPenaltyTest.cpp`, erä 7): runko, päätös, luettelorivit ja suodattimet,
+  palvelun GET/POST (henkilö ja viesti), virheet ja oikeudet, luettelo. g++ (WSL) 322/322 ja MSVC
+  `RestTest` 343/343.
+- `kuvaukset.py tarkista` OK; `paketoi.py tarkista` OK; `e2e.py` 147/147 (uusia 17: kummankin tilan
+  kirjaus, osuuden valinta, vahvistus, peruutus, luettelo ja suodatin, polut `openapi.json`:ssa).
+- C++Builder-käännös `build-gui.ps1`: kaikki projektit OK.
+- GUI-ajo HkKisaWinillä (kopio ampumahiihdon pikakilpailusta, 27 tarkistusta): rajapinnan kierros
+  näkyy lokissa ja ikkunassa, ikkunan kirjaus ja peruutus näkyvät rajapinnassa, −1 poistaa viimeisimmän,
+  alle 0 hylätään (422), luettelo ja suodatin `open`, `penalties`-avain ei saa kirjata kierroksia (403),
+  audit-loki, sakot ennallaan, ja uudelleenkäynnistyksen jälkeen rajapinta lukee kierrokset lokista.
+- GUI-ajo ViestiWinillä (kopio viestin testikilpailusta, 14 tarkistusta): kierros osuuden laskuriin,
+  vanhentunut `If-Match` 412, ikkunan kirjaus ja peruutus näkyvät rajapinnassa, −1, alle 0 hylätään,
+  luettelo `lap_store: "record"`, sakot ennallaan.
+
+**Ei todennettu:** sovellusta ei ole ajettu puhelimella eikä oikeaa ohjelmaa vasten selaimesta (vain
+headless Edge ja valerajapinta); viestin kierrosten siirtoa toiselle työasemalle ei ajettu.
+
+**Uusi havainto H-186 (avoin, P5).** Viestin kierroslaskuri `ampsakot[LSAKOT]` on ammuntojen
+merkkijonon loppumerkin paikalla. Viiden ammunnan osuudella (`paikat == LSAKOT`) sakkojen tallennus
+ammuntasakkojen ikkunassa (`UnitASakot`) ja joukkueen taulukossa (`UnitJoukkueet`) nollaa laskurin, ja
+nollasta poikkeava laskuri saa merkkijonona lukevat kohdat jatkamaan kenttään `sakko`, myös tämän
+haaran `strcmp`:n (`Juk/VRest.cpp`, tapahtumavertailu). Koskee ikkunan ja rajapinnan kirjauksia. Luettu
+koodista, ei ajettu. Rekisteri: `havainnot.md`, `riskiarvio.csv`, `vaikutukset.csv`, kortti H-186,
+kokonaisuus KK-C13-15 (jäsenkortit päivitetty) ja käsikirjan toiminnot.
