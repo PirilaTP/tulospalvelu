@@ -123,6 +123,19 @@ public class RelayWebadmin {
                 shown = "Vaihdettu".equals(page.getByLabel("Sukunimi").nth(1).inputValue());
             }
             results.put("webadmin shows P2's change", shown);
+
+            out.println("\n5. webadmin: swap the runners of legs 1 and 2 of " + third.bib());
+            RelayTeam before = RelayKilpReader.readTeam(kilp, layout, third.recordIndex());
+            page.locator("vaadin-button:has-text('⇅ 1.2.')").click();
+            page.locator("vaadin-button:has-text('Tallenna')").click();
+            RelayTeam after = poll(() -> RelayKilpReader.readTeam(kilp, layout, third.recordIndex()),
+                    t -> t.leg(1).surname().equals(before.leg(2).surname())
+                            && t.leg(2).surname().equals(before.leg(1).surname()), 10);
+            results.put("legs 1 and 2 swapped", after != null
+                    && after.leg(2).surname().equals(before.leg(1).surname())
+                    && after.leg(1).badge() == before.leg(2).badge() && after.leg(2).badge() == before.leg(1).badge());
+            String drawer = page.locator("vaadin-app-layout").innerText();
+            results.put("drawer: competition and kind", drawer.contains("SM-viesti 2026") && drawer.contains("Viesti"));
             page.screenshot(new Page.ScreenshotOptions().setPath(Harness.SCRIPT_DIR.resolve("relay-webadmin.png")));
             browser.close();
             c2.close().sync();

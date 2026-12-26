@@ -32,7 +32,7 @@ public class TopLayout extends MainLayout implements AfterNavigationObserver {
     @Override
     protected void addDrawerContent() {
         super.addDrawerContent();
-        addToDrawer(indicator);
+        addToDrawer(new CompetitionInfo(tulospalveluService), indicator);
     }
 
     /**

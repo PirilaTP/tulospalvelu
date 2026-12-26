@@ -1,5 +1,7 @@
 package in.virit.pirila.views.relay;
 
+import com.vaadin.flow.component.html.Paragraph;
+
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Composite;
 import com.vaadin.flow.component.DetachEvent;
@@ -63,7 +65,12 @@ public class TeamListView extends Composite<MasterDetailLayout> implements Consu
             }
         });
 
-        VerticalLayout master = new VerticalLayout(new HorizontalLayout(search, classSelect), grid);
+        Paragraph hint = new Paragraph("Valitse joukkue listasta: osuuksittain voit vaihtaa juoksijan "
+                + "(suku- ja etunimi) ja Emit-kortin, myös 250-lukijalla. Juoksujärjestystä muutetaan "
+                + "⇅-painikkeilla, jotka vaihtavat kahden osuuden juoksijat. Tallenna lähettää muutokset tulospalveluun.");
+        hint.getStyle().setMargin("0").setColor("var(--lumo-secondary-text-color, gray)")
+                .setFontSize("var(--lumo-font-size-s, 0.875rem)");
+        VerticalLayout master = new VerticalLayout(new HorizontalLayout(search, classSelect), hint, grid);
         master.setSizeFull();
         master.setPadding(false);
         getContent().setMaster(master);

@@ -30,7 +30,10 @@ public record RelayClass(int index, String id, int legs, String startTime, List<
     public record Intermediary(int order, int code, String distance, boolean isPublic) {
     }
 
-    /** Event code, name and date (Event/EventData of KilpSrj.xml). */
+    /**
+     * Event code, name and date (Event/EventData of KilpSrj.xml). The name is
+     * Name, or the Title the individual-competition programs write.
+     */
     public record EventData(String code, String name, String date) {
     }
 
@@ -39,7 +42,9 @@ public record RelayClass(int index, String id, int legs, String startTime, List<
         if (data == null) {
             return new EventData("", "", "");
         }
-        return new EventData(text(data, "EventCode"), text(data, "Name"), text(data, "Date"));
+        String name = text(data, "Name");
+        return new EventData(text(data, "EventCode"), name.isBlank() ? text(data, "Title") : name,
+                text(data, "Date"));
     }
 
     private static Document parse(Path kilpSrj) throws IOException {

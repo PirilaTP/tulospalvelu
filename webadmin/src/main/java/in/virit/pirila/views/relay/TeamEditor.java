@@ -127,6 +127,22 @@ class TeamEditor extends VerticalLayout {
             card.addFocusListener(e -> cardTarget = this);
             card.setWidth("9em");
             add(label, surname, firstName, card);
+            if (leg > 1) {
+                add(new SwapButton(this));
+            }
+        }
+
+        /** Takes the runner (name and card) of the other row, and gives it this one's. */
+        void swapWith(LegRow other) {
+            String s = surname.getValue();
+            String f = firstName.getValue();
+            Integer c = card.getValue();
+            surname.setValue(other.surname.getValue());
+            firstName.setValue(other.firstName.getValue());
+            card.setValue(other.card.getValue());
+            other.surname.setValue(s);
+            other.firstName.setValue(f);
+            other.card.setValue(c);
         }
 
         boolean isChanged() {
@@ -137,6 +153,16 @@ class TeamEditor extends VerticalLayout {
 
         int cardValue() {
             return card.getValue() == null ? 0 : card.getValue();
+        }
+    }
+
+    /** Running order: swaps the runners of this leg and the one before (saved with Tallenna). */
+    private class SwapButton extends Button {
+        SwapButton(LegRow row) {
+            super("⇅ " + (row.leg - 1) + "." + row.leg + ".");
+            addThemeVariants(ButtonVariant.SMALL, ButtonVariant.TERTIARY);
+            setTooltipText("Vaihda osuuksien " + (row.leg - 1) + " ja " + row.leg + " juoksijat keskenään");
+            addClickListener(e -> row.swapWith(rows.get(rows.indexOf(row) - 1)));
         }
     }
 

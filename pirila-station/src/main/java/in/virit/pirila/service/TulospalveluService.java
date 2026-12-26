@@ -386,6 +386,21 @@ public class TulospalveluService implements MessageListener {
         return relayService;
     }
 
+    /** The competition's name from KilpSrj.xml, empty before start or if there is none. */
+    public String getEventName() {
+        if (relay) {
+            return relayService.getEvent().name();
+        }
+        if (kilpFile == null) {
+            return "";
+        }
+        try {
+            return fi.pirila.tulospalvelu.relay.RelayClass.readEvent(kilpFile.resolveSibling("KilpSrj.xml")).name();
+        } catch (java.io.IOException e) {
+            return "";
+        }
+    }
+
     public boolean isConnected() {
         if (relay) return relayService.isConnected();
         if (tcpConnection != null) return tcpConnection.isConnected();
