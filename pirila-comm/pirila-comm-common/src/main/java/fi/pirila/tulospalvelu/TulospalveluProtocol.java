@@ -141,13 +141,22 @@ public final class TulospalveluProtocol {
 
     // --- Payload builders ---
 
-    /** Build ALKUT handshake payload (10 bytes). */
+    /** Build ALKUT handshake payload (10 bytes) of the individual competition, stage 1. */
     public static byte[] buildAlkutData(String machineId, int nrec) {
+        return buildAlkutData(machineId, nrec, 1);
+    }
+
+    /**
+     * Build ALKUT handshake payload (10 bytes). {@code vaihe} is the stage (1-based)
+     * of an individual competition and 0 for a relay: a relay station refuses a
+     * peer that sends another stage, and an individual one refuses stage 0.
+     */
+    public static byte[] buildAlkutData(String machineId, int nrec, int vaihe) {
         byte[] data = new byte[ALKUT_DATA_SIZE];
         data[0] = 1; // tunn
         data[1] = (byte) machineId.charAt(0);
         data[2] = (byte) machineId.charAt(1);
-        data[3] = 1; // vaihe
+        data[3] = (byte) vaihe;
         writeInt16LE(data, 4, (short) nrec);
         // bytes 6-9: flags = 0
         return data;

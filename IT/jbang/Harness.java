@@ -41,6 +41,10 @@ public class Harness {
     public static final Path TEST_DATA = PROJECT_ROOT.resolve("TPsource/V52/Tests/data/hk");
     /** Pekka Pirilä's demo competition after the race (20 competitors, 2 stages). */
     public static final Path SOURCE_DATA = TEST_DATA.resolve("demo");
+    /** ViestiMaali (relay console program) as the Makefile builds it. */
+    public static final Path JUKMAALI = HKMAALI.resolveSibling("JukMaali");
+    /** The relay test competition (TPsource/V52/Tests/data/juk/README.md). */
+    public static final Path RELAY_DATA = PROJECT_ROOT.resolve("TPsource/V52/Tests/data/juk/smviesti2026");
     /** A spring 2025 event before the start (1 493 competitors). */
     public static final Path KEVAT2025_DATA = TEST_DATA.resolve("kevat2025");
     /** Lazily-created derivative of SOURCE_DATA with every stage open (no results). */
@@ -92,11 +96,19 @@ public class Harness {
         private static final Pattern CTRL =
                 Pattern.compile("[\\x00-\\x08\\x0b-\\x1f\\x7f]");
 
-        public HkMaali(Path workdir) { this.workdir = workdir; }
+        private final Path executable;
+
+        public HkMaali(Path workdir) { this(workdir, HKMAALI); }
+
+        /** Another console program of the suite, e.g. {@link #JUKMAALI}. */
+        public HkMaali(Path workdir, Path executable) {
+            this.workdir = workdir;
+            this.executable = executable;
+        }
 
         public void start() throws IOException {
             proc = new PtyProcessBuilder()
-                    .setCommand(new String[]{HKMAALI.toString()})
+                    .setCommand(new String[]{executable.toString()})
                     .setDirectory(workdir.toString())
                     .setRedirectErrorStream(true)
                     .setInitialColumns(80)

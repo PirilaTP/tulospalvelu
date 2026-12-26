@@ -70,6 +70,9 @@ public class TulospalveluConnection extends SimpleChannelInboundHandler<Datagram
 
     private MessageListener listener;
     private ChannelHandlerContext ctx;
+    /** Relay mode: stage 0 in the handshake, relay message classes. */
+    private boolean relay;
+    private volatile fi.pirila.tulospalvelu.relay.RelayListener relayListener;
 
     /**
      * @deprecated Use {@link MessageListener} instead.
@@ -90,6 +93,27 @@ public class TulospalveluConnection extends SimpleChannelInboundHandler<Datagram
     /** Listen-only constructor: peer address is learned from the first incoming packet. */
     public static TulospalveluConnection passive(String machineId, int nrec) {
         return new TulospalveluConnection(null, 0, machineId, nrec);
+    }
+
+    /**
+     * A connection to a relay station (ViestiWin, ViestiMaali): the handshake
+     * carries stage 0, and the relay message classes go to the
+     * {@link fi.pirila.tulospalvelu.relay.RelayListener} instead of the
+     * individual-competition callbacks. Send only with the relay methods: a relay
+     * station stops receiving for good on a class it does not know.
+     */
+    public static TulospalveluConnection relay(String serverHost, int serverPort, String machineId, int nrec) {
+        TulospalveluConnection c = new TulospalveluConnection(serverHost, serverPort, machineId, nrec);
+        c.relay = true;
+        return c;
+    }
+
+    public boolean isRelay() {
+        return relay;
+    }
+
+    public void setRelayListener(fi.pirila.tulospalvelu.relay.RelayListener relayListener) {
+        this.relayListener = relayListener;
     }
 
     public void setListener(MessageListener listener) {
@@ -408,6 +432,9 @@ public class TulospalveluConnection extends SimpleChannelInboundHandler<Datagram
 
     private void dispatchMessage(SohFrame frame) {
         byte[] data = frame.data();
+        if (relay && dispatchRelay(frame.pkgclass(), data)) {
+            return;
+        }
 
         switch (frame.pkgclass()) {
             case PKGCLASS_KILPPVT -> {
@@ -480,10 +507,86 @@ public class TulospalveluConnection extends SimpleChannelInboundHandler<Datagram
         }
     }
 
+    /** The relay classes; false for a class both kinds share (ALKUT, EXTRA). */
+    private boolean dispatchRelay(byte pkgclass, byte[] data) {
+        var l = relayListener;
+        switch (pkgclass) {
+            case fi.pirila.tulospalvelu.relay.RelayProtocol.KILPT -> {
+                var m = fi.pirila.tulospalvelu.relay.RelayProtocol.parseTeam(data);
+                log.info("Incoming relay KILPT: {}", m == null ? "short" : "dk=" + m.dk() + ", entno=" + m.entno());
+                if (m != null && l != null) l.onRelayTeam(m);
+            }
+            case fi.pirila.tulospalvelu.relay.RelayProtocol.OSUUST -> {
+                var m = fi.pirila.tulospalvelu.relay.RelayProtocol.parseLeg(data);
+                log.info("Incoming relay OSUUST: {}", m == null ? "short" : "dk=" + m.dk() + ", bib=" + m.bib()
+                        + ", leg=" + m.leg() + ", mask=0x" + Integer.toHexString(m.mask()));
+                if (m != null && l != null) l.onRelayLeg(m);
+            }
+            case fi.pirila.tulospalvelu.relay.RelayProtocol.VAIN_TULOST -> {
+                var m = fi.pirila.tulospalvelu.relay.RelayProtocol.parseTime(data);
+                log.info("Incoming relay VAIN_TULOST: {}", m);
+                if (m != null && l != null) l.onRelayTime(m);
+            }
+            case fi.pirila.tulospalvelu.relay.RelayProtocol.TARKT -> {
+                var m = fi.pirila.tulospalvelu.relay.RelayProtocol.parseStatus(data);
+                log.info("Incoming relay TARKT: {}", m);
+                if (m != null && l != null) l.onRelayStatus(m);
+            }
+            case PKGCLASS_ALKUT, PKGCLASS_EXTRA -> {
+                return false;
+            }
+            default -> log.debug("Relay message class {} not handled", pkgclass & 0xFF);
+        }
+        lastMessageTime = Instant.now();
+        return true;
+    }
+
+    // --- Relay sending (see fi.pirila.tulospalvelu.relay.RelayProtocol) ---
+
+    /** OSUUST: the fields {@code mask} names of leg {@code leg} (1-based), from {@code legData} (148 bytes). */
+    public CompletableFuture<Boolean> sendRelayLeg(int dk, int bib, int leg, int mask, byte[] legData) {
+        return sendRelay(fi.pirila.tulospalvelu.relay.RelayProtocol.OSUUST,
+                fi.pirila.tulospalvelu.relay.RelayProtocol.buildLeg(dk, bib, leg, mask, legData), "OSUUST");
+    }
+
+    /** VAIN_TULOST: a time (ms from t0) of a leg; point 0 = changeover/finish, 1.. intermediate. */
+    public CompletableFuture<Boolean> sendRelayTime(int dk, int bib, int leg, int point, int time) {
+        return sendRelay(fi.pirila.tulospalvelu.relay.RelayProtocol.VAIN_TULOST,
+                fi.pirila.tulospalvelu.relay.RelayProtocol.buildTime(dk, bib, leg, point, time), "VAIN_TULOST");
+    }
+
+    /** TARKT: status and penalties of a leg. */
+    public CompletableFuture<Boolean> sendRelayStatus(int dk, int bib, int leg, char status,
+                                                      String penalties, int penalty) {
+        return sendRelay(fi.pirila.tulospalvelu.relay.RelayProtocol.TARKT,
+                fi.pirila.tulospalvelu.relay.RelayProtocol.buildStatus(dk, bib, leg, status, penalties, penalty),
+                "TARKT");
+    }
+
+    /** KILPT: team data (138 bytes) of record {@code dk}; {@code entno} the current bib. */
+    public CompletableFuture<Boolean> sendRelayTeam(int dk, int entno, byte[] base) {
+        return sendRelay(fi.pirila.tulospalvelu.relay.RelayProtocol.KILPT,
+                fi.pirila.tulospalvelu.relay.RelayProtocol.buildTeam(dk, entno, base), "KILPT");
+    }
+
+    private CompletableFuture<Boolean> sendRelay(byte pkgclass, byte[] data, String label) {
+        if (!relay) {
+            throw new IllegalStateException("not a relay connection");
+        }
+        CompletableFuture<Boolean> future = new CompletableFuture<>();
+        ctx.executor().execute(() -> enqueueSend(() -> {
+            pendingFuture = future;
+            pendingPacketId = outPacketId;
+            sendProtocolMessage(ctx, pkgclass, data, label);
+            advancePacketId();
+        }));
+        return future;
+    }
+
     // --- Send helpers ---
 
     private void sendAlkut(ChannelHandlerContext ctx) {
-        byte[] data = buildAlkutData(machineId, nrec);
+        byte[] data = buildAlkutData(machineId, nrec, relay ? 0 : 1);
         enqueueSend(() -> {
             alkutId = outPacketId;
             sendProtocolMessage(ctx, PKGCLASS_ALKUT, data, "ALKUT");
@@ -498,7 +601,7 @@ public class TulospalveluConnection extends SimpleChannelInboundHandler<Datagram
         }
         byte next = outPacketId;
         outPacketId = alkutId;
-        sendProtocolMessage(ctx, PKGCLASS_ALKUT, buildAlkutData(machineId, nrec), "ALKUT again");
+        sendProtocolMessage(ctx, PKGCLASS_ALKUT, buildAlkutData(machineId, nrec, relay ? 0 : 1), "ALKUT again");
         outPacketId = next;
     }
 
