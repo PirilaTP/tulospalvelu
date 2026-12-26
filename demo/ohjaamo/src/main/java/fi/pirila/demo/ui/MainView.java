@@ -70,7 +70,21 @@ public class MainView extends VerticalLayout {
             setAlignItems(Alignment.BASELINE);
             H1 title = new H1("Tulospalvelun demo");
             title.getStyle().setFontSize("1.3rem").setMargin("0");
-            add(title, new Links(), status);
+            add(title, new Competition(), new Links(), status);
+        }
+    }
+
+    /** Which competition is running: its name, and individual or relay. */
+    private class Competition extends Span {
+        Competition() {
+            boolean relay = network.getMode() == DemoMode.RELAY;
+            Span name = new Span(network.getEventName());
+            name.getStyle().setFontWeight(Style.FontWeight.BOLD);
+            Span kind = new Span(relay ? "viesti" : "henkilökohtainen kilpailu");
+            kind.getStyle().setPadding("0.1em 0.6em").setMarginLeft("0.5em").setBorderRadius("1em")
+                    .setFontSize("0.85em").setColor("white")
+                    .setBackgroundColor(relay ? "#7b3fb5" : "#1f6fb2");
+            add(name, kind);
         }
     }
 

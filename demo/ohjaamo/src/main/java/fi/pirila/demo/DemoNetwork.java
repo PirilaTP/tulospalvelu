@@ -144,6 +144,11 @@ public class DemoNetwork {
         return mode;
     }
 
+    /** The name of the competition in MA's data, e.g. "SM-viesti 2026 (testiaineisto)". */
+    public String getEventName() {
+        return DemoData.eventName(ma.getDirectory().resolve("KilpSrj.xml"));
+    }
+
     /** The mode of the data on disk (written at reset), else demo.mode. */
     private DemoMode readMode() {
         try {

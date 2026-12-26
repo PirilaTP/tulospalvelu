@@ -57,6 +57,20 @@ public final class DemoData {
         return 0;
     }
 
+    /** The competition's name: EventData/Name, or the Title the individual programs write. */
+    public static String eventName(Path kilpSrj) {
+        try {
+            Element data = child(parse(kilpSrj).getDocumentElement(), "EventData");
+            if (data == null) {
+                return "";
+            }
+            String name = text(data, "Name");
+            return (name == null || name.isBlank() ? String.valueOf(text(data, "Title")) : name).trim();
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
     /** Classes by their index in KILP.DAT (ClassNo - 1); data of race 1. */
     public static Map<Integer, ClassInfo> readClasses(Path kilpSrj) throws IOException {
         Document doc = parse(kilpSrj);
