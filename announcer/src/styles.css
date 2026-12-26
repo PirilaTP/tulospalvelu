@@ -187,19 +187,19 @@ body {
   .filters { margin-left: 0; flex-wrap: wrap; width: 100%; gap: 0.35rem; }
   .filters select { flex: 1 1 40%; min-width: 0; font-size: 0.9rem; padding: 0.35rem 0.4rem; }
 
-  /* Passing: position | name, with clock and class/point below | time. */
+  /* Passing: position | name over class and point | time over clock. */
   .feed-row {
     grid-template-columns: 2.4rem minmax(0, 1fr) auto;
-    grid-template-areas: "pos name time" "pos meta time";
+    grid-template-areas: "pos name time" "pos meta clock";
     gap: 0.1rem 0.5rem;
     padding: 0.45rem 0 0.45rem 0.4rem;
   }
-  .feed-clock { grid-area: meta; justify-self: end; font-size: 0.75rem; }
-  .feed-pos { grid-area: pos; font-size: 1rem; align-self: center; }
-  .feed-name { grid-area: name; font-size: 0.95rem; min-width: 0; }
-  .feed-name small { font-size: 0.75rem; }
-  .feed-meta { grid-area: meta; flex-direction: row; gap: 0.4rem; font-size: 0.75rem; }
-  .feed-time { grid-area: time; font-size: 1rem; align-self: center; }
+  .feed-row .feed-pos { grid-area: pos; font-size: 1rem; align-self: center; }
+  .feed-row .feed-name { grid-area: name; font-size: 0.95rem; min-width: 0; }
+  .feed-row .feed-name small { font-size: 0.75rem; }
+  .feed-row .feed-meta { grid-area: meta; flex-direction: row; gap: 0.4rem; font-size: 0.75rem; }
+  .feed-row .feed-time { grid-area: time; font-size: 1rem; }
+  .feed-row .feed-clock { grid-area: clock; justify-self: end; font-size: 0.75rem; }
 
   .results th, .results td { padding: 0.35rem 0.25rem; }
   .results thead th { font-size: 0.7rem; }
