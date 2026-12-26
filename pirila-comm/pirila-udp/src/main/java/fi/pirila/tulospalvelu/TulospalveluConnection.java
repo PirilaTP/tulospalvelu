@@ -49,6 +49,10 @@ public class TulospalveluConnection extends SimpleChannelInboundHandler<Datagram
     private byte alkutId = 1;
     private int alkutResends;
     private static final int MAX_ALKUT_RESENDS = 10;
+    /** An unanswered ALKUT is sent again this often until the peer answers. */
+    private static final int ALKUT_RETRY_SECONDS = 5;
+    private volatile java.util.concurrent.ScheduledFuture<?> alkutRetry;
+    private int silentRetries;
     private byte inPacketId = 0;
     private boolean inPacketIdInit = true;
 
@@ -161,8 +165,26 @@ public class TulospalveluConnection extends SimpleChannelInboundHandler<Datagram
     public void channelActive(ChannelHandlerContext ctx) throws Exception {
         this.ctx = ctx;
         resolveLocalPort(ctx);
-        if (!passive) sendAlkut(ctx);
-        else log.info("Passive UDP listener active; awaiting peer ALKUT");
+        if (!passive) {
+            sendAlkut(ctx);
+            // A peer that is not listening yet (still starting, or answering its
+            // start-up questions) drops the ALKUT without a word; ask again until
+            // it answers, as HkMaali resends an unacknowledged packet.
+            alkutRetry = ctx.executor().scheduleWithFixedDelay(() -> {
+                if (connected) {
+                    alkutRetry.cancel(false);
+                    return;
+                }
+                silentRetries++;
+                if (silentRetries <= 3 || silentRetries % 12 == 0) {
+                    log.info("No answer to ALKUT from {}:{}; sending it again ({})",
+                            serverHost, serverPort, silentRetries);
+                }
+                resendAlkut();
+            }, ALKUT_RETRY_SECONDS, ALKUT_RETRY_SECONDS, TimeUnit.SECONDS);
+        } else {
+            log.info("Passive UDP listener active; awaiting peer ALKUT");
+        }
     }
 
     private void resolveLocalPort(ChannelHandlerContext ctx) {
@@ -695,6 +717,9 @@ public class TulospalveluConnection extends SimpleChannelInboundHandler<Datagram
 
     @Override
     public void channelInactive(ChannelHandlerContext ctx) throws Exception {
+        if (alkutRetry != null) {
+            alkutRetry.cancel(false);
+        }
         stopHeartbeat();
         super.channelInactive(ctx);
     }
