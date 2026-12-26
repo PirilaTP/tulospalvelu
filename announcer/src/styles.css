@@ -131,8 +131,32 @@ body {
   padding: 0.6rem 0;
   border-bottom: 1px solid var(--line);
 }
-.feed-row:first-child { animation: flash 1.2s ease-out; }
-@keyframes flash { from { background: rgba(90, 200, 250, 0.18); } to { background: transparent; } }
+/* Every new row flashes once (React keeps the old rows), long enough to notice. */
+.feed-row { animation: flash 8s ease-out; }
+@keyframes flash {
+  0%, 25% { background: rgba(90, 200, 250, 0.22); }
+  100% { background: transparent; }
+}
+
+/* The top positions (settings: how many): gold, silver, bronze, then the accent. */
+.top { --top: var(--accent); }
+.top-1 { --top: #e0b020; }
+.top-2 { --top: #a8b2c0; }
+.top-3 { --top: #c07a3a; }
+.feed-row.top { box-shadow: inset 4px 0 0 var(--top); padding-left: 0.5rem; }
+.feed-row.top .feed-pos, .results tr.top td.pos { color: var(--top); }
+.results tr.top td.pos { font-weight: 700; }
+
+/* Standings: entries that have no time at this point yet. */
+.results tr.pending td { color: var(--dim); opacity: 0.7; }
+.results tr.pending td.time { font-style: italic; }
+.results tr.pending.first td { border-top: 2px solid var(--line); }
+
+/* Summary */
+.results tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+.results td.open { color: var(--accent); font-weight: 600; }
+
+.settings .hint { display: block; }
 
 .feed-clock { color: var(--dim); font-size: 0.9rem; }
 .feed-pos { font-weight: 700; font-size: 1.15rem; text-align: right; color: var(--accent); }

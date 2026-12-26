@@ -193,3 +193,25 @@ export interface RelayPassing {
   receivedAt: number;
   seq: number;
 }
+
+// --- Summary (meta/summary) ---------------------------------------------------
+
+/** How far the competition is; teams in a relay, competitors otherwise. */
+export interface SummaryCounts {
+  classId: string | null;
+  entries: number;
+  notStarted: number;
+  onCourse: number;
+  finished: number;
+  dns: number;
+  dnf: number;
+  dsq: number;
+  open: number;
+}
+
+export interface Summary {
+  eventId: string;
+  type: string;
+  total: SummaryCounts;
+  classes: SummaryCounts[];
+}

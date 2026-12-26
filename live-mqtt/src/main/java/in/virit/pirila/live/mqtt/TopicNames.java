@@ -31,6 +31,10 @@ public record TopicNames(String prefix, String eventId) {
         return base() + "/meta/online";
     }
 
+    public String summary() {
+        return base() + "/meta/summary";
+    }
+
     public String clazz(String classId) {
         return base() + "/meta/class/" + classId;
     }

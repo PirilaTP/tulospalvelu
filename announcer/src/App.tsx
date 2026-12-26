@@ -5,13 +5,16 @@ import { ResultList } from './views/ResultList';
 import { HeadToHead } from './views/HeadToHead';
 import { RelayFeed } from './views/RelayFeed';
 import { RelayStandings } from './views/RelayStandings';
+import { SummaryView } from './views/SummaryView';
+import { useSettings } from './api/settings';
 
-type Tab = 'feed' | 'results' | 'duel';
+type Tab = 'feed' | 'results' | 'duel' | 'summary';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'feed', label: 'Ohitukset' },
   { id: 'results', label: 'Tilanne' },
   { id: 'duel', label: 'Kärkitaistelu' },
+  { id: 'summary', label: 'Yleistilanne' },
 ];
 
 export function App() {
@@ -23,6 +26,9 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [brokerDraft, setBrokerDraft] = useState(live.broker);
   const [prefixDraft, setPrefixDraft] = useState(live.prefix);
+  const [settings, setSettings] = useSettings();
+  const [topDraft, setTopDraft] = useState(String(settings.topN));
+  const [limitDraft, setLimitDraft] = useState(String(settings.feedLimit));
 
   // Two independent links: to the broker, and from webadmin to the timing
   // system. Showing them separately is the difference between "the race is
@@ -75,6 +81,10 @@ export function App() {
             e.preventDefault();
             live.setBroker(brokerDraft.trim());
             live.setPrefix(prefixDraft.trim());
+            setSettings({
+              topN: Math.max(0, Number(topDraft) || 0),
+              feedLimit: Math.max(5, Number(limitDraft) || 40),
+            });
             setSettingsOpen(false);
           }}
         >
@@ -88,18 +98,37 @@ export function App() {
             <input value={prefixDraft} onChange={(e) => setPrefixDraft(e.target.value)}
                    placeholder="tp" />
           </label>
-          <button type="submit">Yhdistä</button>
+          <label>
+            Korostettavat kärkisijat
+            <input type="number" min={0} max={20} value={topDraft}
+                   onChange={(e) => setTopDraft(e.target.value)} />
+          </label>
+          <label>
+            Ohituksia näytöllä enintään
+            <input type="number" min={5} max={200} value={limitDraft}
+                   onChange={(e) => setLimitDraft(e.target.value)} />
+          </label>
+          <button type="submit">Tallenna</button>
         </form>
       )}
 
       {live.error && <p className="error">Yhteysvirhe: {live.error}</p>}
 
       <main>
-        {relay && tab === 'feed' && <RelayFeed feed={live.relayFeed} classes={live.relayClasses} />}
-        {relay && tab !== 'feed' && <RelayStandings teams={live.teams} classes={live.relayClasses} />}
-        {!relay && tab === 'feed' && <PassingFeed feed={live.feed} classes={live.classes} />}
+        {tab === 'summary' && <SummaryView summary={live.summary} relay={relay} />}
+        {relay && tab === 'feed' && (
+          <RelayFeed feed={live.relayFeed} classes={live.relayClasses}
+                     topN={settings.topN} feedLimit={settings.feedLimit} />
+        )}
+        {relay && tab === 'results' && (
+          <RelayStandings teams={live.teams} classes={live.relayClasses} topN={settings.topN} />
+        )}
+        {!relay && tab === 'feed' && (
+          <PassingFeed feed={live.feed} classes={live.classes}
+                       topN={settings.topN} feedLimit={settings.feedLimit} />
+        )}
         {!relay && tab === 'results' && (
-          <ResultList competitors={live.competitors} classes={live.classes} />
+          <ResultList competitors={live.competitors} classes={live.classes} topN={settings.topN} />
         )}
         {!relay && tab === 'duel' && (
           <HeadToHead competitors={live.competitors} classes={live.classes} />
@@ -110,6 +139,7 @@ export function App() {
         {relay
           ? `${live.teams.size} joukkuetta · ${live.relayClasses.length} sarjaa ·`
           : `${live.competitors.size} kilpailijaa · ${live.classes.length} sarjaa ·`}
+        {live.summary && ` maalissa ${live.summary.total.finished}, avoinna ${live.summary.total.open} ·`}
         {' '}esimerkkisovellus Tulospalvelun MQTT-rajapinnalle
       </footer>
     </div>

@@ -9,6 +9,7 @@ import type {
   RelayClassInfo,
   RelayPassing,
   RelayTeam,
+  Summary,
 } from './types';
 
 export interface LiveEvent {
@@ -25,6 +26,7 @@ export interface LiveEvent {
   relayClasses: RelayClassInfo[];
   teams: Map<number, RelayTeam>;
   relayFeed: RelayPassing[];
+  summary: Summary | null;
 }
 
 const FEED_LIMIT = 200;
@@ -67,6 +69,7 @@ export function useLiveEvent() {
     relayClasses: [],
     teams: new Map(),
     relayFeed: [],
+    summary: null,
   });
   const clientRef = useRef<MqttClient | null>(null);
 
@@ -86,6 +89,7 @@ export function useLiveEvent() {
       relayClasses: [],
       teams: new Map(),
       relayFeed: [],
+      summary: null,
     }));
 
     const client = mqtt.connect(broker, {
@@ -144,6 +148,8 @@ export function useLiveEvent() {
 
       if (kind === 'meta' && rest[0] === 'event') {
         setState((s) => ({ ...s, event: data as EventInfo }));
+      } else if (kind === 'meta' && rest[0] === 'summary') {
+        setState((s) => ({ ...s, summary: data as Summary }));
       } else if (kind === 'meta' && rest[0] === 'online') {
         setState((s) => ({ ...s, online: data as OnlineStatus }));
       } else if (kind === 'meta' && rest[0] === 'class' && Array.isArray((data as RelayClassInfo).legs)) {

@@ -1,20 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import { availableOrders, type ClassInfo, type Competitor } from '../api/types';
-import { duration, fullName, gap, statusLabel } from '../api/format';
+import { clock, duration, fullName, gap, statusLabel } from '../api/format';
+import { topClass, useNow } from '../api/settings';
 
 interface Props {
   competitors: Map<number, Competitor>;
   classes: ClassInfo[];
+  topN: number;
 }
 
 /**
  * Standings for one class at one timing point. Not just the finish: picking an
  * intermediate point gives the order out on the course, which is what an
  * announcer talks about while the race is still running.
+ *
+ * <p>Below the ranked rows, in grey, those still to come: a runner on the
+ * course with the running time in brackets and the position it would give if
+ * they reached the point now, then those not started yet with their start time.
  */
-export function ResultList({ competitors, classes }: Props) {
+export function ResultList({ competitors, classes, topN }: Props) {
   const [classId, setClassId] = useState('');
   const [order, setOrder] = useState(0);
+  const now = useNow();
 
   useEffect(() => {
     if (!classId && classes.length > 0) setClassId(classes[0].classId);
@@ -33,18 +40,30 @@ export function ResultList({ competitors, classes }: Props) {
   const distanceOf = (order: number) =>
     selectedClass?.controls.find((c) => c.order === order)?.distanceKm ?? null;
 
-  const { ranked, other } = useMemo(() => {
-    const inClass = inClassAll;
-    const withTime = inClass
+  const { ranked, other, coming } = useMemo(() => {
+    const withTime = inClassAll
       .map((c) => ({ competitor: c, split: c.splits.find((s) => s.order === order) }))
       .filter((row) => row.split !== undefined)
       .sort((a, b) => a.split!.timeMs - b.split!.timeMs);
     // Retirements and disqualifications hold no placement but still belong on
     // the list — an announcer needs to know why someone is missing.
-    const decided = inClass.filter(
+    const decided = inClassAll.filter(
       (c) => c.status === 'DNF' || c.status === 'DSQ' || c.status === 'DNS');
-    return { ranked: withTime, other: decided };
+    const waiting = inClassAll.filter((c) => c.status === 'REGISTERED'
+      && !c.splits.some((s) => s.order === order));
+    return { ranked: withTime, other: decided, coming: waiting };
   }, [inClassAll, order]);
+
+  const { onCourse, notStarted } = useMemo(() => {
+    const started = coming.filter((c) => c.startTime !== null && c.startTime <= now)
+      .map((c) => ({ competitor: c, elapsed: now - c.startTime! }))
+      .sort((a, b) => b.elapsed - a.elapsed);
+    const later = coming.filter((c) => c.startTime === null || c.startTime > now)
+      .sort((a, b) => (a.startTime ?? Infinity) - (b.startTime ?? Infinity));
+    return { onCourse: started, notStarted: later };
+  }, [coming, now]);
+
+  const wouldBe = (elapsed: number) => 1 + ranked.filter((r) => r.split!.timeMs < elapsed).length;
 
   return (
     <section className="panel">
@@ -67,7 +86,7 @@ export function ResultList({ competitors, classes }: Props) {
         </div>
       </header>
 
-      {ranked.length === 0 ? (
+      {ranked.length === 0 && coming.length === 0 ? (
         <p className="empty">Ei vielä aikoja tälle pisteelle.</p>
       ) : (
         <table className="results">
@@ -76,12 +95,31 @@ export function ResultList({ competitors, classes }: Props) {
           </thead>
           <tbody>
             {ranked.map(({ competitor, split }) => (
-              <tr key={competitor.kilpno}>
-                <td className="num">{split!.position ?? ''}</td>
+              <tr key={competitor.kilpno} className={topClass(split!.position, topN)}>
+                <td className="num pos">{split!.position ?? ''}</td>
                 <td>{fullName(competitor)}</td>
                 <td className="club">{competitor.club}</td>
                 <td className="num time">{duration(split!.timeMs)}</td>
                 <td className="num behind">{gap(split!.behindLeaderMs)}</td>
+              </tr>
+            ))}
+            {onCourse.map(({ competitor, elapsed }, i) => (
+              <tr key={competitor.kilpno} className={i === 0 ? 'pending first' : 'pending'}>
+                <td className="num">({wouldBe(elapsed)}.)</td>
+                <td>{fullName(competitor)}</td>
+                <td className="club">{competitor.club}</td>
+                <td className="num time">({duration(elapsed)})</td>
+                <td className="num">radalla</td>
+              </tr>
+            ))}
+            {notStarted.map((competitor, i) => (
+              <tr key={competitor.kilpno}
+                  className={i === 0 && onCourse.length === 0 ? 'pending first' : 'pending'}>
+                <td className="num" />
+                <td>{fullName(competitor)}</td>
+                <td className="club">{competitor.club}</td>
+                <td className="num time">{competitor.startTime ? `lähtö ${clock(competitor.startTime)}` : ''}</td>
+                <td className="num">ei lähtenyt vielä</td>
               </tr>
             ))}
           </tbody>

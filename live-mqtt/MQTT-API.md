@@ -199,6 +199,7 @@ Prefix `tp` and event id `KOODI` in the examples.
 |---|---|---|---|
 | `tp/v1/KOODI/meta/event` | yes | 1 | [Event](#event) |
 | `tp/v1/KOODI/meta/online` | yes | 1 | [Online](#online) |
+| `tp/v1/KOODI/meta/summary` | yes | 1 | [Summary](#summary) |
 | `tp/v1/KOODI/meta/class/{classId}` | yes | 1 | [Class](#class) |
 | `tp/v1/KOODI/competitor/{classId}/{kilpno}` | yes | 1 | [Competitor](#competitor) |
 | `tp/v1/KOODI/passing/{classId}/{control}` | no | 1 | [Passing](#passing) |
@@ -248,6 +249,26 @@ MQTT last will if the process dies, so a stale feed is detectable.
 `connectedToTimingSystem` is whether live-mqtt's link to the Pirilä server is
 up. The two together let a client distinguish "the race is quiet" from "we
 stopped hearing about it".
+
+### Summary
+
+How far the competition is, for the whole event and by class: how many have
+not started, are on the course, have finished, did not start / finish or were
+disqualified, and how many results are still open. Counts competitors, or teams
+in a relay (`type`). Republished every 5 seconds when it changes, since it also
+moves with the clock (a start time passing turns "not started" into "on course").
+
+```json
+{ "eventId": "KOODI", "type": "individual",
+  "total": { "classId": null, "entries": 1474, "notStarted": 610, "onCourse": 212, "finished": 612,
+             "dns": 21, "dnf": 12, "dsq": 7, "open": 822 },
+  "classes": [ { "classId": "H21", "entries": 96, ... }, ... ] }
+```
+
+- `open` = `notStarted` + `onCourse`: results still to come.
+- `notStarted`: the start time is in the future (or there is none); in a relay,
+  the class has not started.
+- Not-competing entries (vacant places) are not counted.
 
 ### Class
 
@@ -366,7 +387,7 @@ individual one. A consumer tells them apart from `meta/event`:
 
 | Topic | Retained | Payload |
 |---|---|---|
-| `meta/event`, `meta/online` | yes | as above |
+| `meta/event`, `meta/online`, `meta/summary` | yes | as above ([Summary](#summary) counts teams) |
 | `meta/class/{classId}` | yes | the legs of the class |
 | `team/{classId}/{bib}` | yes | a team's whole state |
 | `passing/{classId}/{leg}/{control}` | no | a team through a point of a leg |

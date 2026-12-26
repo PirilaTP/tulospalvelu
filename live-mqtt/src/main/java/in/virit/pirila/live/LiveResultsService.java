@@ -236,6 +236,26 @@ public class LiveResultsService implements CompetitionEventListener {
         return out;
     }
 
+    /** Where the competition is, by class; not-competing entries are left out. */
+    public LiveSummary summary(long now) {
+        LiveSummary.Builder b = new LiveSummary.Builder();
+        for (LiveCompetitor c : snapshot()) {
+            LiveSummary.State state = switch (c.status()) {
+                case FINISHED -> LiveSummary.State.FINISHED;
+                case DNS -> LiveSummary.State.DNS;
+                case DNF -> LiveSummary.State.DNF;
+                case DSQ -> LiveSummary.State.DSQ;
+                case NOT_COMPETING -> null;
+                case REGISTERED -> c.startTime() != null && c.startTime() <= now
+                        ? LiveSummary.State.ON_COURSE : LiveSummary.State.NOT_STARTED;
+            };
+            if (state != null) {
+                b.add(c.classId(), state);
+            }
+        }
+        return b.build(getEventId(), "individual");
+    }
+
     /** Every competitor's current state. */
     public synchronized List<LiveCompetitor> snapshot() {
         List<LiveCompetitor> out = new ArrayList<>(states.size());

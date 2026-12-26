@@ -1,20 +1,24 @@
 import { useMemo, useState } from 'react';
 import type { RelayClassInfo, RelayPassing } from '../api/types';
 import { clock, duration, gap } from '../api/format';
+import { topClass } from '../api/settings';
 
 interface Props {
   feed: RelayPassing[];
   classes: RelayClassInfo[];
+  topN: number;
+  feedLimit: number;
 }
 
 /** Relay passings as they happen: which team, which leg and point, team position and gap. */
-export function RelayFeed({ feed, classes }: Props) {
+export function RelayFeed({ feed, classes, topN, feedLimit }: Props) {
   const [classId, setClassId] = useState('');
   const [leg, setLeg] = useState(0);
   const legs = useMemo(
     () => Math.max(0, ...classes.filter((c) => !classId || c.classId === classId).map((c) => c.legs.length)),
     [classes, classId]);
-  const shown = feed.filter((p) => (!classId || p.classId === classId) && (!leg || p.leg === leg));
+  const shown = feed.filter((p) => (!classId || p.classId === classId) && (!leg || p.leg === leg))
+    .slice(0, feedLimit);
 
   return (
     <section className="panel">
@@ -38,7 +42,7 @@ export function RelayFeed({ feed, classes }: Props) {
       ) : (
         <ol className="feed">
           {shown.map((p) => (
-            <li key={`${p.seq}-${p.bib}-${p.leg}-${p.control}`} className="feed-row">
+            <li key={`${p.seq}-${p.bib}-${p.leg}-${p.control}`} className={`feed-row ${topClass(p.teamPosition, topN)}`}>
               <span className="feed-clock">{clock(p.timeOfDay)}</span>
               <span className="feed-pos">{p.teamPosition ? `${p.teamPosition}.` : ''}</span>
               <span className="feed-name">

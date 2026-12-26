@@ -3,6 +3,7 @@ package in.virit.pirila.live.relay;
 import fi.pirila.tulospalvelu.relay.RelayClass;
 import fi.pirila.tulospalvelu.relay.RelayLeg;
 import fi.pirila.tulospalvelu.relay.RelayTeam;
+import in.virit.pirila.live.LiveSummary;
 import in.virit.pirila.live.LiveTime;
 import in.virit.pirila.live.Topics;
 import in.virit.pirila.service.RelayService;
@@ -126,6 +127,25 @@ public class RelayLiveService {
             out.add(new RelayLiveModel.ClassInfo(c.id(), (int) count, c.startTime(), legs));
         }
         return out;
+    }
+
+    /** Where the relay is, by class, counting teams. */
+    public synchronized LiveSummary summary(long now) {
+        var b = new LiveSummary.Builder();
+        for (RelayLiveModel.Team t : teams.values()) {
+            Long start = t.legs().isEmpty() ? null : t.legs().get(0).startTimeOfDay();
+            b.add(t.classId(), switch (t.status()) {
+                case "FINISHED" -> LiveSummary.State.FINISHED;
+                case "DNS" -> LiveSummary.State.DNS;
+                case "DNF" -> LiveSummary.State.DNF;
+                case "DSQ" -> LiveSummary.State.DSQ;
+                case "RUNNING" -> LiveSummary.State.ON_COURSE;
+                default -> start != null && start <= now
+                        ? LiveSummary.State.ON_COURSE
+                        : LiveSummary.State.NOT_STARTED;
+            });
+        }
+        return b.build(eventId, "relay");
     }
 
     public synchronized List<RelayLiveModel.Team> snapshot() {

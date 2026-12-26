@@ -1,17 +1,20 @@
 import { useMemo, useState } from 'react';
 import type { ClassInfo, Passing } from '../api/types';
 import { clock, duration, fullName, gap } from '../api/format';
+import { topClass } from '../api/settings';
 
 interface Props {
   feed: Passing[];
   classes: ClassInfo[];
+  topN: number;
+  feedLimit: number;
 }
 
 /**
  * "Who just went past." The announcer's primary view: a running list of
  * passings, optionally narrowed to one class or one control.
  */
-export function PassingFeed({ feed, classes }: Props) {
+export function PassingFeed({ feed, classes, topN, feedLimit }: Props) {
   const [classId, setClassId] = useState('');
   const [control, setControl] = useState('');
 
@@ -31,7 +34,8 @@ export function PassingFeed({ feed, classes }: Props) {
   }, [classes, classId, feed]);
 
   const shown = feed.filter(
-    (p) => (!classId || p.classId === classId) && (!control || p.control === control));
+    (p) => (!classId || p.classId === classId) && (!control || p.control === control))
+    .slice(0, feedLimit);
 
   return (
     <section className="panel">
@@ -58,7 +62,7 @@ export function PassingFeed({ feed, classes }: Props) {
       ) : (
         <ol className="feed">
           {shown.map((p) => (
-            <li key={`${p.seq}-${p.kilpno}-${p.control}`} className="feed-row">
+            <li key={`${p.seq}-${p.kilpno}-${p.control}`} className={`feed-row ${topClass(p.position, topN)}`}>
               <span className="feed-clock">{clock(p.timeOfDay)}</span>
               <span className="feed-pos">{p.position ? `${p.position}.` : ''}</span>
               <span className="feed-name">

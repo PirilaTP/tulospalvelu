@@ -205,10 +205,12 @@ public class LiveMqttPublisher implements LiveUpdateListener {
         publish(topic, encode(c), true);
     }
 
+    /** Every tick: online, and the summary, which also moves with the clock (starts). */
     private void publishOnline() {
         TopicNames t = topics;
         if (t == null) return;
         publish(t.online(), online(true), true);
+        publish(t.summary(), encode(live.summary(System.currentTimeMillis())), true);
     }
 
     private byte[] online(boolean up) {

@@ -144,6 +144,17 @@ public class RelayMqttE2E {
             JsonNode stateB = JSON.readTree(retained.get(base + "/team/H21/" + b.bib()));
             out.println("   " + b.bib() + " status " + stateB.get("status"));
             results.put("team state: DNF", "DNF".equals(stateB.get("status").asText()));
+            // The summary follows on the next 5 s tick.
+            JsonNode summary = null, h21Sum = null;
+            for (long end = System.currentTimeMillis() + 15_000; System.currentTimeMillis() < end; ) {
+                drain(stream, retained, events, 1);
+                summary = JSON.readTree(retained.getOrDefault(base + "/meta/summary", "{}"));
+                for (JsonNode c : summary.path("classes")) if ("H21".equals(c.path("classId").asText())) h21Sum = c;
+                if (h21Sum != null && h21Sum.path("dnf").asInt() == 1) break;
+            }
+            out.println("   summary H21: " + h21Sum);
+            results.put("summary: 653 teams, H21 1 DNF", summary.path("total").path("entries").asInt() == 653
+                    && h21Sum != null && h21Sum.path("dnf").asInt() == 1);
             c1.close().sync();
         } finally {
             if (sub != null && sub.getState().isConnected()) sub.disconnect();

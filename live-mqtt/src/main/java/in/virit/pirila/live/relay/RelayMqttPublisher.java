@@ -120,6 +120,7 @@ public class RelayMqttPublisher implements RelayLiveListener {
         TopicNames t = topics;
         if (t != null) {
             publish(t.online(), online(true), true);
+            publish(t.summary(), encode(live.summary(System.currentTimeMillis())), true);
         }
     }
 
