@@ -46,6 +46,9 @@ void __fastcall TFormSakkoKierr::Poistakaikkimerkinnt1Click(TObject *Sender)
 		KierrFile->Close();
 		KierrFile->Open(L"wt");
 		}
+	// No entries left: every penalty lap is open again (H-183).
+	LaskeKierrokset();
+	LaskeAvoimet();
 }
 //---------------------------------------------------------------------------
 void __fastcall TFormSakkoKierr::Vaihdatiedosto1Click(TObject *Sender)
@@ -102,9 +105,11 @@ void TFormSakkoKierr::LaskeAvoimet(void)
 		kilp.GETREC(d);
 		if (kilp.kilpstatus != 0)
 			continue;
-		// Laps already skied are counted in the record (asakot[LSAKKO]), as in
-		// ViestiWin; the Kierretyt table is no longer allocated (H-183).
-		Avoimet[d] = kilp.asakkolkm() - kilp.pv[k_pv].asakot[LSAKKO];
+		// Laps already skied come from the list of this window (Kierretyt,
+		// LaskeKierrokset). The record has no room for a counter in the
+		// individual competition: ampsakot holds LSAKKO characters only
+		// (H-183, review of #126).
+		Avoimet[d] = kilp.asakkolkm() - Kierretyt[d];
 		}
 	LeaveCriticalSection(&tall_CriticalSection);
 }
@@ -123,6 +128,18 @@ void TFormSakkoKierr::LaskeKierrokset(void)
 			}
 		}
 */
+	// Laps skied per record from the entries of the list, which FormShow
+	// reads from KierrFlName; so the count survives a restart on this
+	// machine (H-183).
+	memset(Kierretyt, 0, (maxrec+1)*sizeof(int));
+	for (int r = 0; r < LBKirjatut->Count; r++) {
+		if (LBKirjatut->Items->Strings[r].Length() > 15) {
+			int kno = _wtoi(LBKirjatut->Items->Strings[r].SubString(10,4).c_str());
+			int d = getpos(kno);
+			if (d > 0 && d <= maxrec)
+				Kierretyt[d]++;
+			}
+		}
 }
 //---------------------------------------------------------------------------
 void __fastcall TFormSakkoKierr::EdtKirjausKeyPress(TObject *Sender, System::WideChar &Key)
@@ -135,18 +152,21 @@ void __fastcall TFormSakkoKierr::EdtKirjausKeyPress(TObject *Sender, System::Wid
 			kilptietue kilp;
 			wchar_t ln[80], st[40];
 
+			// Only the name is read; the lap is counted in Kierretyt (H-183).
 			EnterCriticalSection(&tall_CriticalSection);
 			kilp.GETREC(d);
-			kilp.pv[k_pv].asakot[LSAKKO]++;
-			kilp.tallenna(d, 0, 0, 0, 0);
 			LeaveCriticalSection(&tall_CriticalSection);
 			swprintf(ln, L"%s %04d %-30.30s", wkello(), kno, kilp.nimi(st, 30, false));
 			LBKirjatut->Items->Add(ln);
 			LBKirjatut->ItemIndex = LBKirjatut->Count-1;
 			wcscat(ln, L"\n");
-			if (KierrFile)
+			if (KierrFile) {
 				KierrFile->WriteLine(ln);
+				KierrFile->Flush();     // the count is read from this file (H-183)
+				}
 //			Kierretyt[d]++;
+			if (d <= maxrec)
+				Kierretyt[d]++;
 			LaskeAvoimet();
 			if (memcmp(Avoimet, EdAvoimet, (maxrec+1)*sizeof(int))) {
 				PaivitaAvoimet();
@@ -160,9 +180,11 @@ void __fastcall TFormSakkoKierr::FormCreate(TObject *Sender)
 {
 	wcscpy(KierrFlName, L"SakkoKierr.txt");
 //	Kierretyt = new int[maxrec+1];
+	Kierretyt = new int[maxrec+1];
 	Avoimet = new int[maxrec+1];
 	EdAvoimet = new int[maxrec+1];
 //	memset(Kierretyt, 0, (maxrec+1)*sizeof(int));
+	memset(Kierretyt, 0, (maxrec+1)*sizeof(int));
 	memset(Avoimet, 0, (maxrec+1)*sizeof(int));
 	memset(EdAvoimet, 0, (maxrec+1)*sizeof(int));
 	SGAvoimet->ColWidths[0] = 40 * Screen->PixelsPerInch / 96;
@@ -183,6 +205,7 @@ void __fastcall TFormSakkoKierr::FormDestroy(TObject *Sender)
 	delete[] EdAvoimet;
 	delete[] Avoimet;
 //	delete[] Kierretyt;
+	delete[] Kierretyt;
 }
 //---------------------------------------------------------------------------
 void __fastcall TFormSakkoKierr::FormShow(TObject *Sender)
@@ -200,7 +223,16 @@ void __fastcall TFormSakkoKierr::FormShow(TObject *Sender)
 					}
 				}
 			KierrFile->Close();
-			KierrFile->Open(L"at");
+//			KierrFile->Open(L"at");
+			// Rewrite the file with the entries read above, so that the log
+			// keeps the laps of earlier sessions and LaskeKierrokset finds
+			// them after the next restart too. "wt" rather than "at": the
+			// result does not depend on whether TextFl::Open appends or
+			// empties the file in append mode (H-086).
+			KierrFile->Open(L"wt");
+			for (int r = 0; r < LBKirjatut->Count; r++)
+				KierrFile->WriteLine((LBKirjatut->Items->Strings[r]+L"\n").c_str());
+			KierrFile->Flush();
 			}
 		}
 	LaskeKierrokset();
@@ -222,18 +254,8 @@ void __fastcall TFormSakkoKierr::BtnPeruutaClick(TObject *Sender)
 	// No selected row: nothing to cancel (H-183).
 	if (LBKirjatut->ItemIndex >= 0 &&
 		LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].Length() > 15) {
-		int kno, d;
-		kno = _wtoi(LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].SubString(10, 4).c_str());
-		if ((d = getpos(kno)) > 0) {
-			kilptietue kilp;
-			EnterCriticalSection(&tall_CriticalSection);
-			kilp.GETREC(d);
-			// Cancelling a lap takes it off the counter (H-183).
-			if (kilp.pv[k_pv].asakot[LSAKKO] > 0)
-				kilp.pv[k_pv].asakot[LSAKKO]--;
-			kilp.tallenna(d, 0, 0, 0, 0);
-			LeaveCriticalSection(&tall_CriticalSection);
-			}
+		// The lap comes off the count when LaskeKierrokset below reads the
+		// list without this entry (H-183).
 		LBKirjatut->Items->Delete(LBKirjatut->ItemIndex);
 		}
 	if (KierrFile) {
@@ -242,6 +264,7 @@ void __fastcall TFormSakkoKierr::BtnPeruutaClick(TObject *Sender)
 		for (int r = 0; r < LBKirjatut->Count; r++)
 			if (LBKirjatut->Items->Strings[r].Length() > 15)
 				KierrFile->WriteLine((LBKirjatut->Items->Strings[r]+L"\n").c_str());
+		KierrFile->Flush();
 		}
 	LaskeKierrokset();
 	LaskeAvoimet();
