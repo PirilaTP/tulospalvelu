@@ -55,6 +55,13 @@ class Check(unittest.TestCase):
     def test_legacy_code_page(self):
         self.assertIn('not UTF-8', msgs('// \u00e4\n'.encode('cp1252'))[0])
 
+    def test_legacy_exception_must_stay_cp1252(self):
+        src = 'TLabel *L\u00e4ht\u00f6;\n'
+        self.assertEqual(m.check_legacy_bytes(src.encode('cp1252')), [])
+        self.assertEqual(m.check_legacy_bytes(b'int a;\n'), [])
+        self.assertIn('saved as UTF-8', m.check_legacy_bytes(src.encode('utf-8'))[0][1])
+        self.assertIn('BOM', m.check_legacy_bytes(BOM + src.encode('utf-8'))[0][1])
+
     def test_bom_but_invalid_utf8_reports_line(self):
         self.assertEqual(m.check_bytes(BOM + b'int a;\n// \xe4\n')[0][0], 2)
 

@@ -18,8 +18,8 @@
 | [H-001](#h-001) | Viestin tekstitulosteen rivi nollaa 120 tavua apumuuttujan jälkeistä muistia, kun osuudelle on määritelty ampumapaikkoja | avoin | P3 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-002](#h-002) | Vanhan muodon sarjatiedosto (KILP.SRJ) saa viestiohjelman kirjoittamaan tekstiä väärään muistipaikkaan | avoin | P4 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-003](#h-003) | Tekstin muotoilukäskyt ja niiden arvot eivät täsmää 16 kohdassa: väärää tekstiä tulosteisiin ja kaksi kohtaa, jotka voivat kaataa ohjelman | avoin | P5 | keskitaso | yhden analyysin löydös, ei riippumattomasti tarkastettu |
-| [H-004](#h-004) | Aikarivin vahvistuskehotteessa ja "aikataulukko täysi" -ilmoituksessa ä ja Ä näkyvät korvausmerkkinä | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
-| [H-005](#h-005) | Ohjelmien ilmoitus-, valikko- ja lokitekstien ä ja ö näkyvät väärin (esim. "riitÃ¤") | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
+| [H-004](#h-004) | Aikarivin vahvistuskehotteessa ja "aikataulukko täysi" -ilmoituksessa ä ja Ä näkyvät korvausmerkkinä | korjattu | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
+| [H-005](#h-005) | Ohjelmien ilmoitus-, valikko- ja lokitekstien ä ja ö näkyvät väärin (esim. "riitÃ¤") | korjattu | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
 | [H-006](#h-006) | Yksikkötestien ajoskripti Tests/run.sh on rikki, eikä testejä ajeta automaattisesti | avoin | P5 | matala | yhden analyysin löydös, ei riippumattomasti tarkastettu |
 | [H-007](#h-007) | Toiselta asemalta tullut päivitys voi kumota samaan aikaan paikallisesti tehdyn muutoksen ja levittää vanhan tiedon muille asemille (HK) | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-008](#h-008) | Virheellinen ampumasakkosanoma voi jättää tallennuksen lukon päälle, jolloin tallennukset eivät etene | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
@@ -313,8 +313,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `db30a99`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 15b106269360; `riskiarvio.csv` 02da1a4c082e; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 2689bdabe64b; `korjauskokonaisuudet.csv` 8d6b4ac23ff2.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `0647a64`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 15b106269360; `riskiarvio.csv` 2003636d0c5b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 2689bdabe64b; `korjauskokonaisuudet.csv` 8d6b4ac23ff2.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -804,7 +804,7 @@ Rekisteririvien tiiviste nyt: `d78263fe780e`.
 
 ## H-004 – Aikarivin vahvistuskehotteessa ja "aikataulukko täysi" -ilmoituksessa ä ja Ä näkyvät korvausmerkkinä
 
-> **H-004** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
+> **H-004** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
@@ -934,13 +934,14 @@ osoitettu. Rekisterin mukaan vika on kosmeettinen.
 - Miltä korvausmerkki näyttää ruudulla (kirjasinriippuvaista); ei ajettu.
 - Aikajonon koko ja täyttymisen todennäköisyys: aineisto ei kerro.
 
-### 13. Miten vika on tarkoitus korjata
+### 13. Miten vika korjattiin
 
-`korjaussuunnitelma.md`, kokonaisuus KK-C13-17 (aalto 4): rikkinäiset tekstit palautetaan
-alkuperäisistä. Merkistön käsittely päätetään omistajan päätöksellä OP-15; projektin sääntö kieltää
-tiedoston merkistön ja BOMin muuttamisen ilman päätöstä. Testit: merkkijonojen tavuvertailu ja
-objektivertailu (`vertaa_omf.py`, MSVC:llä `/Brepro`). Hyväksymiskriteeri: käyttöliittymän tekstit
-ovat oikein molemmilla kääntäjillä. OP-9 koskee kokonaisuuden muita osia (H-081).
+Korjattu: `Hk/HkAjat.cpp`:n ja `Juk/vajat.cpp`:n 37 riviä palautettiin revisiosta `50db2f8`
+(commit `bf05e673`, PR #127; tulee seuraavaan julkaisuun). Samassa muutoksessa kaikki
+lähdetiedostot muunnettiin UTF-8:ksi BOM-merkillä, ja CI:n työ *Source encoding* hylkää merkin
+U+FFFD. PR:n katselmoinnissa objektit verrattiin molemmilla kääntäjillä (MSVC v145, C++Builder 12
+`bcc32`): `HkAjat` ja `vajat` eroavat cp1252:na tallennetusta lähtötilanteesta vain palautetuissa
+merkeissä. Näyttöjä, joissa tekstit näkyvät, ei ajettu.
 
 ### 14. Tekniset tiedot ja lähteet
 
@@ -949,7 +950,7 @@ ovat oikein molemmilla kääntäjillä. OP-9 koskee kokonaisuuden muita osia (H-
 | Tunnus | H-004 |
 | Rekisterin kuvaus | U+FFFD käyttäjälle näkyvissä teksteissä; väärin kääntäjästä riippumatta (lähteessä tavut `EF BF BD`), alkuperäiset tekstit commitissa `50db2f8` / U+FFFD in UI strings, wrong with any compiler |
 | Erä | K1 |
-| Tila | avoin |
+| Tila | korjattu (korjaus: bf05e673 (PR #127, next release): the 37 lines of Hk/HkAjat.cpp and Juk/vajat.cpp restored from revision 50db2f8. Test: object comparison in the PR #127 review (MSVC v145 and C++Builder 12 bcc32, base 88cc26a2 against 82926011): HkAjat and vajat differ from the base re-saved as cp1252 only in the restored characters; merkistot.py tarkista (CI job Source encoding) rejects U+FFFD. The screens with these texts were not run.) |
 | Vakavuus (rekisteri) | matala / low |
 | Varmuus (rekisteri) | [todennettu] (tavut / bytes) |
 | Todennus (rekisteri) | riippumaton lähdetarkastus / independent source review (C-5) |
@@ -967,7 +968,7 @@ ovat oikein molemmilla kääntäjillä. OP-9 koskee kokonaisuuden muita osia (H-
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkAjat.cpp:191`, `:234`, `:235`; `Juk/vajat.cpp:155`, `:191`, `:193`; syntyi / introduced `5a65c64`; toimitetut ohjelmat / shipped programs: `../todisteet/c5/litexe_main.out` |
 
-Rekisteririvien tiiviste nyt: `4e7970459a5c`.
+Rekisteririvien tiiviste nyt: `0ecdff1eb82d`.
 
 
 ---
@@ -976,7 +977,7 @@ Rekisteririvien tiiviste nyt: `4e7970459a5c`.
 
 ## H-005 – Ohjelmien ilmoitus-, valikko- ja lokitekstien ä ja ö näkyvät väärin (esim. "riitÃ¤")
 
-> **H-005** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
+> **H-005** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
@@ -1112,13 +1113,13 @@ Koodisivumittaus on tehty vain koodisivulla 1252.
 - Lukeeko jokin ohjelma tai käyttäjä ViestiWinin vientitiedoston otsikkoriviä: aineisto ei kerro.
 - Mitkä tekstit ovat tavallisessa kilpailukäytössä näkyvissä; aineisto ei luokittele niitä.
 
-### 13. Miten vika on tarkoitus korjata
+### 13. Miten vika korjattiin
 
-`korjaussuunnitelma.md`, kokonaisuus KK-C13-17 (aalto 4): UTF-8-tekstien käsittely päätöksen OP-15
-mukaan. Omistajan päätösasiakirjan vaihtoehdot ovat: ei muuteta, korjataan vain rikkinäiset
-merkkijonot tavutasolla tai yhtenäistetään koko puun merkistö. Projektin muokkaussääntö kieltää
-BOMin lisäämisen ja merkistön muuttamisen ilman päätöstä. Testit: merkkijonojen tavuvertailu ja
-objektivertailu. Hyväksymiskriteeri: käyttöliittymän tekstit ovat oikein molemmilla kääntäjillä.
+Korjattu: kaikki C/C++-lähdetiedostot ovat UTF-8:aa BOM-merkillä, jonka molemmat kääntäjät
+lukevat oikein (commit `ea9fcb21`, PR #127; tulee seuraavaan julkaisuun). CI:n työ
+*Source encoding* hylkää BOMittoman UTF-8-tiedoston. PR:n katselmoinnissa objektit verrattiin
+molemmilla kääntäjillä (MSVC v145, C++Builder 12 `bcc32`): `TpLaitteet`-objektit ovat samat kuin
+cp1252:na tallennetusta lähtötilanteesta käännetyt. C++Builder 13:n objekteja ei verrattu.
 
 ### 14. Tekniset tiedot ja lähteet
 
@@ -1127,7 +1128,7 @@ objektivertailu. Hyväksymiskriteeri: käyttöliittymän tekstit ovat oikein mol
 | Tunnus | H-005 |
 | Rekisterin kuvaus | UTF-8-tiedostojen (ilman BOMia) ei-ASCII-tekstit väärin **kaikissa** ohjelmissa: sekä MSVC että bcc32 lukevat tiedoston ANSI-koodisivuna (C-5 korjasi aiemman väitteen, että vain MSVC); 36 merkkijonoa, joista 34 käännetään; BOM korjaisi molemmat (Q7) / UTF-8 text without BOM wrong in all programs, both compilers; 36 literals, 34 compiled |
 | Erä | K1 |
-| Tila | avoin |
+| Tila | korjattu (korjaus: ea9fcb21 (PR #127, next release): every C/C++ source is UTF-8 with a BOM, which both compilers read correctly. Test: object comparison in the PR #127 review (MSVC v145 and C++Builder 12 bcc32, base 88cc26a2 against 82926011): the TpLaitteet objects equal those built from the base re-saved as cp1252; merkistot.py tarkista (CI job Source encoding) rejects UTF-8 without a BOM. C++Builder 13 objects not compared.) |
 | Vakavuus (rekisteri) | matala / low |
 | Varmuus (rekisteri) | [todennettu] (koeohjelmat ja tavut / probes and bytes) |
 | Todennus (rekisteri) | riippumaton lähdetarkastus / independent source review (C-5) |
@@ -1145,7 +1146,7 @@ objektivertailu. Hyväksymiskriteeri: käyttöliittymän tekstit ovat oikein mol
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Tp/TpLaitteet.cpp:1548`, `:1874`, `:1892`, `:1914`, `:1948`, `:2223`, `:2523-2943`; `Juk/vajat.cpp:417`; `HkMaali.exe`, `HkKisaWin.exe`, `ViestiWin.exe` sisältävät / contain `00C3 00A4`; `../todisteet/c5/litexe_main.out` |
 
-Rekisteririvien tiiviste nyt: `8043c46f2635`.
+Rekisteririvien tiiviste nyt: `9fddd93739af`.
 
 
 ---

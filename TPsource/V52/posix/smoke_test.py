@@ -99,18 +99,33 @@ def check_hkmaali(exe, work):
         p.expect('Sarja : H21')
         p.keys('+', pause=0.5)
         p.expect('Nimi : ____')
+        # A second competitor in one write, as pasted text or a script gives it:
+        # more than the 64 bytes the key decoder holds, and nothing may be lost.
+        pasted = ('Mäkelä-Yhdysnimi\rMaija-Liisa Kaarina\r\r\r\r\r'
+                  'Pohjois-Hämeen Rasti\rPHR\r\rFIN\r\rH21\r')
+        assert len(pasted.encode('utf-8')) > 64
+        p.keys(pasted, pause=0.5)
+        p.expect('Sarja : H21')
+        p.keys('+', pause=0.5)
+        p.expect('Nimi : ____')
     finally:
         p.stop()
 
     data = open(os.path.join(work, 'KILP.DAT'), 'rb').read()
     # Record 1 starts after the header record; surname at 48, first name at 98,
     # club at 180, club abbreviation at 244, country at 340 (Hk/HkDat.cpp kilp_fields).
-    recsize = len(data) // 2
+    recsize = len(data) // 3
     for text, offset in (('Äijälä', 48), ('Örjan', 98), ('Seura ÅÄÖ', 180), ('SÅÖ', 244), ('FIN', 340)):
         want = text.encode('utf-16-le')
         got = data[recsize + offset:recsize + offset + len(want)]
         if got != want:
             raise AssertionError('KILP.DAT offset %d: %r, expected %r' % (recsize + offset, got, want))
+    for text, offset in (('Mäkelä-Yhdysnimi', 48), ('Maija-Liisa Kaarina', 98),
+                         ('Pohjois-Hämeen Rasti', 180), ('PHR', 244), ('FIN', 340)):
+        want = text.encode('utf-16-le')
+        got = data[2*recsize + offset:2*recsize + offset + len(want)]
+        if got != want:
+            raise AssertionError('KILP.DAT offset %d: %r, expected %r' % (2*recsize + offset, got, want))
 
     p = Program(exe, work)
     try:

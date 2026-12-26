@@ -172,9 +172,28 @@ def check_bytes(b):
     return sorted(errs)
 
 
+def check_legacy_bytes(b):
+    """Violations for a file that must stay cp1252 (LEGACY_CP1252). Re-saving
+    one as UTF-8 would change the identifier the form loader binds by name."""
+    if b.startswith(BOM):
+        return [(1, 'this file must stay cp1252, but it has a UTF-8 BOM')]
+    if any(c >= 0x80 for c in b) and is_utf8(b):
+        return [(1, 'this file must stay cp1252, but it was saved as UTF-8')]
+    return []
+
+
 def cmd_tarkista(root):
     files = source_files(root)
     bad = 0
+    for f in LEGACY_CP1252:
+        path = os.path.join(root, f)
+        if not os.path.exists(path):
+            continue
+        with open(path, 'rb') as fh:
+            errs = check_legacy_bytes(fh.read())
+        for line, msg in errs:
+            print('%s:%d: %s' % (f, line, msg))
+        bad += bool(errs)
     for f in files:
         with open(os.path.join(root, f), 'rb') as fh:
             errs = check_bytes(fh.read())
@@ -182,8 +201,8 @@ def cmd_tarkista(root):
             print('%s:%d: %s' % (f, line, msg))
         bad += bool(errs)
     if bad:
-        print('\n%d of %d source files break the encoding rule (UTF-8 with BOM).'
-              % (bad, len(files)))
+        print('\n%d of %d source files break the encoding rule (UTF-8 with BOM; '
+              'the legacy exceptions cp1252).' % (bad, len(files) + len(LEGACY_CP1252)))
         print('See doc/arkkitehtuuri/merkistot.md.')
         return 1
     print('%d source files: all UTF-8 with BOM (%d legacy exceptions, %d third-party).'

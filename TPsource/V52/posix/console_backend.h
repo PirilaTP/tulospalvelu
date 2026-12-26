@@ -46,7 +46,8 @@ WORD tp_scan_code(WORD vk);
 
 // keys.cpp: input bytes to key events.  Bytes of an unfinished escape or UTF-8
 // sequence wait in the decoder for the next call; flush takes them as they are
-// (after a pause, a lone ESC is the Esc key).
+// (after a pause, a lone ESC is the Esc key).  A call may bring at most as many
+// bytes as buf has room for (sizeof(buf) - n); the rest would be dropped.
 struct TpKeyDecoder {
 	unsigned char buf[64];
 	int n;

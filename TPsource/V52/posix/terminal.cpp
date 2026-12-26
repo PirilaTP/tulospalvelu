@@ -362,8 +362,15 @@ bool tp_term_read(INPUT_RECORD *events, int max, int *count, int timeout_ms)
 			tp_keys_feed(&decoder, NULL, 0, true, events, max, count);
 		return true;
 	}
-	unsigned char buf[256];
-	ssize_t n = read(0, buf, sizeof(buf));
+	// Read no more than the decoder has room for: it keeps the bytes of an
+	// unfinished sequence, and what does not fit would be lost.
+	int room = (int)sizeof(decoder.buf) - decoder.n;
+	if (room <= 0) {
+		tp_keys_feed(&decoder, NULL, 0, true, events, max, count);
+		return true;
+	}
+	unsigned char buf[sizeof(decoder.buf)];
+	ssize_t n = read(0, buf, room);
 	if (n <= 0)
 		return n < 0 && (errno == EINTR || errno == EAGAIN);
 	if (tp_console_processed_input()) {
