@@ -327,6 +327,14 @@ No header; record number = index. A torn last record is ignored and overwritten.
 `putem`/`lueem` use separate seek and I/O calls on a shared handle, so every caller
 must hold `emit_CS` (H-011, H-045).
 
+HK:n `package`-kentän ylin bitti (`EMIT_TOINEN_TIETUE`, `Hk/HkDef.h`, issue #95) merkitsee
+kilpailijan toisen kortin oman tietueen: se ei korvaa voimassa olevaa tietuetta uudelleenluennassa
+eikä vastaanottavalla asemalla. Vanhemmat versiot eivät tulkitse bittiä.
+
+In HK the top bit of `package` (`EMIT_TOINEN_TIETUE`, `Hk/HkDef.h`, issue #95) marks the own record
+of a competitor's second card: it does not replace the active record on a reload or on a receiving
+station. Older versions do not interpret the bit.
+
 **AJAT-jono / time queue.** Tietue 0 on `sizeof(aikatp)` tavun otsake, jossa
 ASCII "AJAT_V<n>" (`Hk/HkIV.cpp:4040-4045`); vain 6 ensimmäistä tavua tarkistetaan
 (`:4026`), versionumeroa ei. Ilman otsaketta tiedosto luetaan vanhana muotona.

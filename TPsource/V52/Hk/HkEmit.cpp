@@ -1797,8 +1797,25 @@ static bool emit_taydennys(emittp *em)
    return(old.kilpno == em->kilpno && emit_taydennys_rec(&old, em));
    }
 
+// True if em extends an earlier record of its card, i.e. it is a merged record. Reads the file
+// directly, as getem() does not work when the emit file is read at start.
+static bool emit_yhdistetty(emittp *em)
+   {
+   emittp old;
+   std::map<EmitKorttiAvain, INT>::iterator it = emitkorttipos.find(emitkorttiavain(em));
+
+   if (it == emitkorttipos.end() || it->second < 0)
+	  return(false);
+   EnterCriticalSection(&emit_CriticalSection);
+   _lseek(emitfile, (INT32) it->second * sizeof(emittp), SEEK_SET);
+   bool luettu = _read(emitfile, &old, sizeof(emittp)) == (int) sizeof(emittp);
+   LeaveCriticalSection(&emit_CriticalSection);
+   return(luettu && old.kilpno == em->kilpno && emit_taydennys_rec(&old, em));
+   }
+
 // With two registered cards an accepted Badge2 record does not replace the active Badge1 record
-// of the competitor, the same as at the reading station. It does if only it passes the check.
+// of the competitor, the same as at the reading station. It does if only it passes the check or
+// if it is a merged record, which carries the Badge2 number when the Badge2 card was read first.
 static bool emit_sailyta_aktiivinen(emittp *em)
    {
    emittp akt;
@@ -1808,8 +1825,13 @@ static bool emit_sailyta_aktiivinen(emittp *em)
 
    if (kilpparam.kaksibadge != 1 || (d = getpos(em->kilpno)) <= 0)
 	  return(false);
+   // The second card's own record from the reading station: keep what is active there
+   if ((em->package & EMIT_TOINEN_TIETUE) && getEmitJarr(em->kilpno, &z) >= 0)
+	  return(true);
    kilp.GETREC(d);
    if (kilp.pv[k_pv].badge[1] != em->badge || kilp.pv[k_pv].badge[0] == em->badge)
+	  return(false);
+   if (emit_yhdistetty(em))
 	  return(false);
    // Not getem(): the emit file is read at start before ProsEmitOn is set
    if ((ep = getEmitJarr(em->kilpno, &z)) < 0)
@@ -2836,6 +2858,9 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t
    if (lisatty > 0 && !HkTaydennys(&kilp).kellot(&em1, em2))
 	  emitmsg_cat(msg, L"Korttien kellojen eroa ei tiedet\u00e4 - ajat lis\u00e4tty siirt\u00e4m\u00e4tt\u00e4. ");
    em1.kirjaus = em2->kirjaus;
+   em1.package &= ~EMIT_TOINEN_TIETUE;
+   // Stored and sent with the flag, so that a reload and the other stations keep the active record
+   em2->package |= EMIT_TOINEN_TIETUE;
    // Toisen kortin omat tiedot s\u00e4ilyv\u00e4t paikassa *uusipos, t\u00e4ydennetty tietue
    // kirjoitetaan per\u00e4\u00e4n ja liitet\u00e4\u00e4n kilpailijaan
    // Append the merged record only if it adds something: a copy of card 1 does not extend
@@ -3661,6 +3686,7 @@ INT lueemitfile(void)
    if (femitfile) {
 		_lseek(emitfile, 0, SEEK_SET);
 		uusinta = true;
+		emitkorttipos_tyhjenna();
 		for (int i = 0; i < maxrec + 1; i++) {
 		   emitjarr[0][i] = -1;
 		   if (kilpparam.kaksibadge == 2)

@@ -27,6 +27,7 @@
 #include "../fixtures/HkFixture.h"
 
 void initindex(void);                        // Hk/HkIx.cpp:102
+INT on_emit(emittp *em, int poista);         // Hk/HkEmit.cpp: clears the record index
 extern ekditp *kuvio;                        // Hk/HkEmit.cpp:72: codes accepted per control
 extern INT nkuvio;
 
@@ -140,6 +141,17 @@ static void lataaUudelleen()
 	ProsEmitOn = true;
 }
 
+// Program start: the emit file is closed and the record index is empty.
+static void kaynnistaUudelleen()
+{
+	fclose(femitfile);
+	femitfile = NULL;
+	on_emit(NULL, 1);
+	for (int i = 0; i < maxrec + 2; i++)
+		emitjarr[0][i] = -1;
+	lataaUudelleen();
+}
+
 TEST_CASE("PR120-2 an incomplete second card does not replace the accepted first card")
 {
 	kaksiKorttiaFixture();
@@ -162,6 +174,68 @@ TEST_CASE("PR120-2 a second card that alone is complete becomes the active recor
 	addem(&b, 0);
 	CHECK(aktiivinenKortti() == BADGE2);
 	lataaUudelleen();
+	CHECK(aktiivinenKortti() == BADGE2);
+}
+
+// The second registered card is read first: the merged record then has the Badge2
+// number. It must stay active although a control is still missing.
+TEST_CASE("PR120-9 a merged record stays active when the Badge2 card was read first")
+{
+	kaksiKorttiaFixture();
+	emittp b = kortti(BADGE2, 1, 1000);			// control 31
+	emittp a = kortti(BADGE1, 2, 1001);			// controls 31, 32
+	emittp m = kortti(BADGE2, 2, 1000);			// b extended with control 32, 33 missing
+	REQUIRE(tarkista(&m, NULL, 0, &kilparr[1]) != 0);
+	addem(&b, 0);
+	addem(&a, 0);
+	addem(&m, 0);
+	REQUIRE(emithead == 3);
+	emittp akt;
+	REQUIRE(getem(&akt, 12, 0) >= 0);
+	CHECK(akt.badge == BADGE2);
+	CHECK(akt.ctrlcode[2] == 32);
+	lataaUudelleen();
+	REQUIRE(getem(&akt, 12, 0) >= 0);
+	CHECK(akt.badge == BADGE2);
+	CHECK(akt.ctrlcode[2] == 32);
+	kaynnistaUudelleen();
+	REQUIRE(getem(&akt, 12, 0) >= 0);
+	CHECK(akt.badge == BADGE2);
+	CHECK(akt.ctrlcode[2] == 32);
+}
+
+// Badge2 is read first and Badge1 adds nothing: the reading station keeps the Badge2
+// record, and so must a reload, a program start and a receiving station.
+TEST_CASE("PR120-10 a second card that adds nothing does not replace the first card")
+{
+	kaksiKorttiaFixture();
+	kilparr[1].set_tark(L'H', 0);		// set by hand: the merge does not rewrite the result lists
+	emittp b = kortti(BADGE2, 2, 1000);		// controls 31, 32
+	addem(&b, 0);
+	emittp a = kortti(BADGE1, 1, 1001);		// control 31 only
+	a.kilpno = 0;							// queued, not yet processed
+	addem(&a, 0);
+	INT upos = emithead2 = emithead - 1;
+	wchar_t msg[600] = L"";
+	REQUIRE(lue_toinen_badge(&a, 12, &upos, 0, msg, false) == 0);
+	REQUIRE(emithead == 2);					// nothing to merge
+	CHECK(aktiivinenKortti() == BADGE2);
+	lataaUudelleen();
+	CHECK(aktiivinenKortti() == BADGE2);
+	kaynnistaUudelleen();
+	CHECK(aktiivinenKortti() == BADGE2);
+
+	// a receiving station gets the same two records
+	emittp t[2];
+	REQUIRE(lueem(&t[0], 0) == 0);
+	REQUIRE(lueem(&t[1], 1) == 0);
+	_chsize(emitfile, 0);
+	emithead = emithead2 = 0;
+	on_emit(NULL, 1);
+	for (int i = 0; i < maxrec + 2; i++)
+		emitjarr[0][i] = -1;
+	addem(&t[0], 0);
+	addem(&t[1], 0);
 	CHECK(aktiivinenKortti() == BADGE2);
 }
 

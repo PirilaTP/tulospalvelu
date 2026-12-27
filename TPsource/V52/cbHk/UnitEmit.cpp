@@ -2758,6 +2758,7 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 		if (Em.badge != 0 && Em.badge == Kilp.pv[k_pv].badge[Em.osuus] && Em.kilpno == Kilp.id()) {
 			EnterCriticalSection(&tall_CriticalSection);
 			Kilp.tallenna(DKilp, 0, -1, 0, 0);
+			Em.package &= ~EMIT_TOINEN_TIETUE;
 			Em.put(Tietue, false);
 			LeaveCriticalSection(&tall_CriticalSection);
 			addbadge(Em.badge, Kilp.id(), 0);
@@ -2813,8 +2814,9 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 	else
 		EnterCriticalSection(&tall_CriticalSection);
 	Em.get(Tietue);
-	if (Em.osuus != ibdg) {
+	if (Em.osuus != ibdg || (Em.package & EMIT_TOINEN_TIETUE)) {
 		Em.osuus = ibdg;
+		Em.package &= ~EMIT_TOINEN_TIETUE;
 		Em.put(Tietue, false);
 		}
 	Kilp.pv[k_pv].badge[ibdg] = Em.badge;

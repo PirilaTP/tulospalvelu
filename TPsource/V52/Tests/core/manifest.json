@@ -599,6 +599,22 @@
       "timeout": 30
     },
     {
+      "id": "hk-pr120-9",
+      "program": "TpCoreHk",
+      "test_case": "PR120-9 a merged record stays active when the Badge2 card was read first",
+      "kind": "control",
+      "expected": "PASS: the merged record stays active after addem, after a reload and after a program start",
+      "timeout": 30
+    },
+    {
+      "id": "hk-pr120-10",
+      "program": "TpCoreHk",
+      "test_case": "PR120-10 a second card that adds nothing does not replace the first card",
+      "kind": "control",
+      "expected": "PASS: the first card stays active after the merge, a reload, a program start and on a receiving station",
+      "timeout": 30
+    },
+    {
       "id": "hk-pr120-5",
       "program": "TpCoreHk",
       "test_case": "PR120-5 the wait of one stage is not carried over to another",
