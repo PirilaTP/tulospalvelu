@@ -1657,7 +1657,9 @@ INT addem(emittp *em, INT kielto)
 		res = 1;
 	else {
 		if ((res = putem(em, emithead, 1)) == 0) {
-			if (em->kilpno && em->badge)
+			// The second card's own record from the reading station: keep what is active there
+			if (em->kilpno && em->badge &&
+				!((em->package & EMIT_TOINEN_TIETUE) && EmitJarr(em->kilpno, em->osuus) >= 0))
 				setEmitJarr(em->kilpno, em->osuus, emithead);
 			emitkortti_asetus(em, emithead);
 			emithead++;
@@ -3183,6 +3185,9 @@ INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi,
    if (lisatty > 0 && !VTaydennys(&kilp, os).kellot(&em1, em2))
 	  emitmsg_cat(msg, L"Korttien kellojen eroa ei tiedet\u00e4 - ajat lis\u00e4tty siirt\u00e4m\u00e4tt\u00e4. ");
    em1.kirjaus = em2->kirjaus;
+   em1.package &= ~EMIT_TOINEN_TIETUE;
+   // Stored and sent with the flag, so that a reload and the other stations keep the active record
+   em2->package |= EMIT_TOINEN_TIETUE;
    // Toisen kortin omat tiedot s\u00e4ilyv\u00e4t paikassa *uusipos, t\u00e4ydennetty tietue
    // kirjoitetaan per\u00e4\u00e4n ja liitet\u00e4\u00e4n osuuteen
    // Append the merged record only if it adds something: a copy of card 1 does not extend
@@ -4248,8 +4253,9 @@ INT lueemitfile(void)
 				  int bkno = bdg2kno(em.badge, &btab);
 				  if (em.kilpno == bkno &&
 					  em.osuus < kilpparam.n_os_akt) {
-					 // The record of a second card (Badge2) is not the current record of the leg
-					 if (btab == 0) {
+					 // The own record of a second card does not replace an active record. A merged record
+					 // carries the Badge2 code when the Badge2 card was read first, so the code table does not tell
+					 if (!((em.package & EMIT_TOINEN_TIETUE) && EmitJarr(em.kilpno, em.osuus) >= 0)) {
 #ifndef _CONSOLE
 						if (emitanal_fl && EmitJarr(em.kilpno, em.osuus) < 0)
 						   addemitanal(&em, 0);
@@ -4630,6 +4636,7 @@ void tallkvaihto(INT ekno, INT eos, INT kno, INT os, INT kielto)
 
    if ((ep = getem(&em, ekno, eos)) >= 0 && EmitJarr(kno, os) < 0) {
 	  setEmitJarr(ekno, eos, -1);
+	  em.package &= ~EMIT_TOINEN_TIETUE;
 	  em.osuus = os;
 	  em.kilpno = kno;
 	  putem(&em, ep, 0);

@@ -629,6 +629,22 @@
       "kind": "control",
       "expected": "PASS: emit_odotus_vanhentunut ends a wait older than 180 s once",
       "timeout": 30
+    },
+    {
+      "id": "v-pr120-1",
+      "program": "TpCoreJuk",
+      "test_case": "PR120V-1 relay active record after a reload",
+      "kind": "control",
+      "expected": "PASS: a Badge2 card read alone and the merged or first record stay active after a reload",
+      "timeout": 30
+    },
+    {
+      "id": "v-pr120-2",
+      "program": "TpCoreJuk",
+      "test_case": "PR120V-2 relay active record on a receiving station",
+      "kind": "control",
+      "expected": "PASS: a receiving station keeps the same record active as the reading station, in both reading orders",
+      "timeout": 30
     }
   ]
 }

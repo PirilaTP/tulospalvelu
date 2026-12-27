@@ -2369,6 +2369,7 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 		if (Em.badge != 0 && Em.badge == Kilp.ostiet[Osuus].badge[0] && Em.kilpno == Kilp.kilpno) {
 			EnterCriticalSection(&tall_CriticalSection);
 			tallenna(&Kilp, DKilp, 0, -1, 0, 0);
+			Em.package &= ~EMIT_TOINEN_TIETUE;
 			Em.put(Tietue, false);
 			LeaveCriticalSection(&tall_CriticalSection);
 			addbadge(Em.badge, Kilp.kilpno, 0, 0, 0);
