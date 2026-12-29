@@ -26,3 +26,6 @@ doc/rest-api-issue.md
 
 # POSIX build of the console programs (TPsource/V52/Makefile)
 /TPsource/V52/build/
+
+# macOS Finder housekeeping
+.DS_Store

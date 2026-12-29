@@ -51,6 +51,19 @@ jobs:
       - name: Smoke test
         run: make -C TPsource/V52 smoke
 
+  integration:
+    name: Integration tests (workstations in Docker)
+    # HkMaali workstations in containers exchanging data over UDP; user stories in
+    # TPsource/V52/Tests/integration (README.md).
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Two workstations
+        working-directory: TPsource/V52
+        run: python3 -I -m unittest discover -s Tests/integration -v
+
   console:
     name: Console programs (MSVC)
     runs-on: windows-latest
