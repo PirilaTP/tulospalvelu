@@ -183,6 +183,9 @@ uintptr_t _beginthread(void (*fn)(void *), unsigned stack, void *arg);
 uintptr_t _beginthread(void *(*fn)(void *), unsigned stack, void *arg);
 void _endthread(void);
 #define _getpid getpid
+/* _exit puts the terminal back first (the programs end with _exit(0)). */
+void tp_exit_now(int code);
+#define _exit tp_exit_now
 int _wsystem(const wchar_t *cmd);
 intptr_t _wspawnl(int mode, const wchar_t *path, const wchar_t *arg0, ...);
 #define _P_WAIT 0

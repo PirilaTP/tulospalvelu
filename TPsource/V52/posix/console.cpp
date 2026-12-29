@@ -268,6 +268,7 @@ BOOL read_input(PINPUT_RECORD buf, DWORD n, LPDWORD nread, bool narrow, bool rem
 void tp_console_lock(void) { pthread_mutex_lock(&lock); }
 void tp_console_unlock(void) { pthread_mutex_unlock(&lock); }
 const TpScreen *tp_console_screen(void) { return &con.screen; }
+bool tp_console_processed_input(void) { return (con.in_mode & ENABLE_PROCESSED_INPUT) != 0; }
 
 WORD tp_scan_code(WORD vk)
 {
@@ -645,6 +646,14 @@ BOOL ReadConsoleW(HANDLE h, LPVOID buf, DWORD n, LPDWORD nread, LPVOID)
 	if (nread)
 		*nread = k;
 	return TRUE;
+}
+
+// _exit as the programs call it: the terminal is put back first.
+#undef _exit
+void tp_exit_now(int code)
+{
+	tp_backend_exit();
+	::_exit(code);
 }
 
 // conio.h
