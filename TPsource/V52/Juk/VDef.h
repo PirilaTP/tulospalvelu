@@ -1091,6 +1091,10 @@ typedef struct {
 	wchar_t kh;
 } emiterotp;
 
+// Flag in emittp::package: the own record of the second card of a leg (issue #95). Such a record
+// does not replace an active record. The bit is never set in a package number of a reader.
+#define EMIT_TOINEN_TIETUE 0x80000000U
+
 class emittp {
    public:
    UINT32 package;

@@ -1140,6 +1140,7 @@ void kilptietue::tallenna(INT d, INT comtarfl, INT kielto, INT pakota_lah, kilpt
 
 					em.badge = ubadge[ibdg];
 					em.osuus = ibdg;
+					em.package &= ~EMIT_TOINEN_TIETUE;
 
 				// Tallennetaan emit-tietueeseen tulleet muutokset (lähinnä kilpno)
 

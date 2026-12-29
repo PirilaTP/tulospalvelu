@@ -44,6 +44,24 @@ __fastcall TFormNaytaTulos::TFormNaytaTulos(TComponent* Owner)
 	Esiluennanlhtraja1->Visible = true;
 	IkkParam.LahtoRaja = 60;
 #endif
+	LblOdotus = new TLabel(this);
+	LblOdotus->Parent = this;
+	LblOdotus->Visible = false;
+	LblOdotus->AutoSize = false;
+	LblOdotus->WordWrap = true;
+	LblOdotus->Alignment = taCenter;
+	LblOdotus->Layout = tlCenter;
+	LblOdotus->Transparent = false;
+	LblOdotus->Color = clYellow;
+	LblOdotus->Font->Color = clBlack;
+	LblOdotus->Font->Style = TFontStyles() << fsBold;
+	LblOdotus->Caption = L"Lue toinen kortti\n\nRead your second card\n\nL\u00e4s ditt andra kort";
+	OdotusTeksti = LblOdotus->Caption;
+	KysymysAuki = false;
+	OdotusAvain = 0;
+	TmrOdotus = new TTimer(this);
+	TmrOdotus->Interval = 300;
+	TmrOdotus->OnTimer = OdotusAjastin;
 }
 //---------------------------------------------------------------------------
 NaytaTulosIkkParamClass::NaytaTulosIkkParamClass(void)
@@ -76,7 +94,7 @@ int TFormNaytaTulos::applyParams(void)
 {
 	Nyttulosjasija1->Checked= IkkParam.NaytaTulos;
 	Kesto[0] = IkkParam.OkKesto;
-	Kesto[0] = IkkParam.OngKesto;
+	Kesto[1] = IkkParam.OngKesto;
 	Memo1->Clear();
 	for (int r = 0; r < sizeof(IkkParam.Teksti) / sizeof(IkkParam.Teksti[0]); r++) {
 		if (IkkParam.Teksti[r]) {
@@ -104,11 +122,130 @@ void NaytaTulosTimerThread(LPVOID lpCn)
 	NaytaTulosTimerThreadOn = false;
 	}
 //---------------------------------------------------------------------------
+// Identifies the wait for a second card, 0 = none. The wait expires 180 s after
+// emitLisaAika (the same rule as in the card processing, which ends it only when the
+// next card is read).
+int TFormNaytaTulos::haeOdotusAvain(void)
+{
+	if (emitLisaKilpno <= 0 || (INT32) time(NULL) - emitLisaAika > 180)
+		return(0);
+#ifdef MAXOSUUSLUKU
+	return(emitLisaKilpno * 100 + emitLisaOsuus + 1);
+#else
+	return(emitLisaKilpno);
+#endif
+}
+//---------------------------------------------------------------------------
+void TFormNaytaTulos::naytaOdotus(void)
+{
+	wchar_t st[60];
+	int d = getpos(emitLisaKilpno);
+
+	st[0] = 0;
+	if (d > 0) {
+		kilptietue kilp;
+#ifdef MAXOSUUSLUKU
+		kilp.getrec(d);
+		kilp.Nimi(st, 40, emitLisaOsuus, false);
+#else
+		kilp.GETREC(d);
+		kilp.nimi(st, 40, false);
+#endif
+		}
+	Aika = 0;
+	Label1->Caption = st;
+	LblTulos->Caption = L"";
+	LblSija->Caption = L"";
+	LblEro->Caption = L"";
+	Panel1->Visible = false;
+	Memo1->Visible = false;
+	sijoitaOdotus();
+	LblOdotus->Visible = true;
+	LblOdotus->BringToFront();
+}
+//---------------------------------------------------------------------------
+// The wait text covers the area of the number panel and the text box
+void TFormNaytaTulos::sijoitaOdotus(void)
+{
+	if (!LblOdotus)
+		return;
+	LblOdotus->SetBounds(Panel1->Left, Panel1->Top,
+		Memo1->Left + Memo1->Width - Panel1->Left, Panel1->Height);
+	LblOdotus->Font->Size = (ClientWidth * 18) / 450;
+}
+//---------------------------------------------------------------------------
+// The check result is shown before the operator is asked about the second card. The
+// runner must not be sent away while the answer is open.
+void TFormNaytaTulos::kysymysAlkaa(wchar_t *nimi)
+{
+	KysymysAuki = true;
+	// The form may hold another competitor's result: do not show it under this name
+	if (Label1->Caption != UnicodeString(nimi)) {
+		Label1->Caption = nimi;
+		LblTulos->Caption = L"";
+		LblSija->Caption = L"";
+		LblEro->Caption = L"";
+		}
+	Panel1->Visible = false;
+	Memo1->Visible = false;
+	sijoitaOdotus();
+	LblOdotus->Caption = L"Odota hetki\n\nPlease wait\n\nV\u00e4nta ett \u00f6gonblick";
+	LblOdotus->Visible = true;
+}
+//---------------------------------------------------------------------------
+// Called after the answer: shows the wait text if the wait started, else the result
+void TFormNaytaTulos::kysymysPaattyy(void)
+{
+	int Vast;
+
+	if (!KysymysAuki)
+		return;
+	KysymysAuki = false;
+	LblOdotus->Caption = OdotusTeksti;
+	int avain = haeOdotusAvain();
+	if (avain) {
+		OdotusAvain = avain;
+		naytaOdotus();
+		return;
+		}
+	LblOdotus->Visible = false;
+	// The question is asked only for a rejected result: show the text for problems
+	Panel1->Visible = false;
+	Memo1->Visible = true;
+	Aika = 5*Kesto[1];
+	if (!NaytaTulosTimerThreadOn)
+		_beginthread(NaytaTulosTimerThread, 10240, &Vast);
+}
+//---------------------------------------------------------------------------
+// The wait starts and ends in several places, so the form follows the state itself.
+// A result read during the wait is shown for its normal time, then the wait text returns.
+void __fastcall TFormNaytaTulos::OdotusAjastin(TObject *Sender)
+{
+	if (!Visible || KysymysAuki)
+		return;
+	int avain = haeOdotusAvain();
+	if (!avain) {
+		if (LblOdotus->Visible) {
+			LblOdotus->Visible = false;
+			Label1->Caption = L"Kilpailija";
+			}
+		OdotusAvain = 0;
+		return;
+		}
+	if (avain != OdotusAvain || (Aika <= 0 && !LblOdotus->Visible)) {
+		OdotusAvain = avain;
+		naytaOdotus();
+		}
+}
+//---------------------------------------------------------------------------
 void __fastcall TFormNaytaTulos::NaytaTulos(wchar_t *nimi, wchar_t trk, int tls, int sj, int ntls, int nro, int osuus)
 {
 	int Vast;
 	wchar_t st[60];
 
+	LblOdotus->Visible = false;
+	LblOdotus->Caption = OdotusTeksti;
+	KysymysAuki = false;
 	Label1->Caption = nimi;
 	LblTulos->Caption = aikatowstr_cols_n(st, tls, 0, 0, 8);
 	LblSija->Visible = (sj != 0 || ntls != 0);
@@ -142,12 +279,14 @@ void __fastcall TFormNaytaTulos::NaytaTulos(wchar_t *nimi, wchar_t trk, int tls,
 MESSAGE void __fastcall TFormNaytaTulos::DisplTimerHandler(TMyMessage &msg)
 {
 	if (Aika <= 0) {
-		Label1->Caption = L"Kilpailija";
-		LblTulos->Caption = L"";
-		LblSija->Caption = L"";
-		LblEro->Caption = L"";
-		Panel1->Visible = false;
-		Memo1->Visible = false;
+		if (!LblOdotus->Visible) {
+			Label1->Caption = L"Kilpailija";
+			LblTulos->Caption = L"";
+			LblSija->Caption = L"";
+			LblEro->Caption = L"";
+			Panel1->Visible = false;
+			Memo1->Visible = false;
+			}
 		NaytaTulosTimerThreadOn = false;
 		}
 	else
@@ -198,6 +337,7 @@ void __fastcall TFormNaytaTulos::FormResize(TObject *Sender)
 	LblEro->Font->Size = LblTulos->Font->Size;
 	LblSija->Left = LblEro->Left + (100 * LblEro->Width) / 74;
 #endif
+	sijoitaOdotus();
 }
 //---------------------------------------------------------------------------
 void __fastcall TFormNaytaTulos::Nyttulosjasija1Click(TObject *Sender)

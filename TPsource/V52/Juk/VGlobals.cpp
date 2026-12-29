@@ -83,6 +83,10 @@ sarjatietue Sarjat[MAXSARJALUKU+MAXYHD];
 void ajanotto(void);
 
 	bool ProsEmitOn;
+	INT emitLisaKilpno = 0;	// Joukkue, jonka osuuden toista korttia odotetaan
+	INT emitRapKilpno = 0, emitRapOsuus = 0;	// Joukkue/osuus, jonka raportin tulostus odottaa toista korttia
+	INT emitLisaOsuus = 0;
+	INT32 emitLisaAika = 0;	// Odotuksen alkamisaika (time)
 	wchar_t sulkusalasana[12];
    INT  max_lahportti = MAX_LAHPORTTI, max_portti = MAX_PORTTI;
    int chkstk;
