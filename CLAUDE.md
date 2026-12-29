@@ -79,6 +79,8 @@ run `TpTest.exe`, or with g++ `make test` in `TPsource/V52` (the same test files
 `TpTest.vcxproj`; `Tests/run.sh` builds only two of them); CI runs
 the latter on Linux.
 
+There are no automated tests for the GUI or the database layers. Pure helper logic without dependencies (currently `TPsource/V52/include/emitmerge.h` and `emitanalyysi.h`) has standalone unit tests in `tests/`; run them with `tests\run-tests.ps1` (uses the clang-based `bcc32c` from the Embarcadero install, or pass `-Compiler`).
+
 ## Architecture documentation and editing rules
 
 Detailed, bilingual (Finnish/English) architecture docs are in `doc/arkkitehtuuri/`;
