@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -306,7 +306,7 @@ void __fastcall TTilanneForm::PaivitaGrid(bool scroll)
 		}
 	else if (Va > 0) {
 		Caption = UnicodeString(Sarjat[Sarja].Sarjanimi(wst)) + L" - " + UnicodeString(Osuus+1) + L". osuus "
-			+ Va + L". väliaika " + Sarjat[Sarja].vaMatka(Osuus, Va-1, wln) + L"km";
+			+ Va + L". vÃ¤liaika " + Sarjat[Sarja].vaMatka(Osuus, Va-1, wln) + L"km";
 		}
 	else
 		Caption = UnicodeString(Sarjat[Sarja].Sarjanimi(wst)) + L" - " + UnicodeString(Osuus+1) + L". osuus";
@@ -722,7 +722,7 @@ void __fastcall TTilanneForm::FormActivate(TObject *Sender)
 	PisteVal->Items->Add(L"Osanottajat");
 	PisteVal->Items->Add(L"Vaihto/Maali");
 	for (int va = 1; va <= kilpparam.maxvaluku; va++)
-		PisteVal->Items->Add(UnicodeString(va)+L". väliaika");
+		PisteVal->Items->Add(UnicodeString(va)+L". vÃ¤liaika");
 	PisteVal->ItemIndex = IkkParam.Va+1;
 	// Alustaa mm. CBkaikki/CB1puute/CB2puute-suodattimien nakyvyyden heti
 	// kaavakkeen avautuessa. Taytyy tehda vasta taalla (ei FormShow:ssa),
@@ -847,7 +847,7 @@ void __fastcall TTilanneForm::Muumerkkikoko1Click(TObject *Sender)
 	int fnt;
 
 	fnt = IkkParam.FontSize;
-	inputint_prompt(&fnt, L"Valitse koko pisteinä", &ch, this);
+	inputint_prompt(&fnt, L"Valitse koko pisteinÃ¤", &ch, this);
 	if (ch == ESC)
 		return;
 	IkkParam.FontSize = fnt;
@@ -1065,7 +1065,7 @@ void __fastcall TTilanneForm::aukosarjanptteeksi1Click(TObject *Sender)
 	int sV;
 
 	sV = IkkParam.ScrollVali/1000;
-	inputint_prompt(&sV, L"Tuloksen näytön minimikesto (sek)", &ch, this);
+	inputint_prompt(&sV, L"Tuloksen nÃ¤ytÃ¶n minimikesto (sek)", &ch, this);
 	IkkParam.ScrollVali = sV*1000;
 }
 //---------------------------------------------------------------------------
@@ -1076,7 +1076,7 @@ void __fastcall TTilanneForm::Sarjanminimikesto1Click(TObject *Sender)
 	int sK;
 
 	sK = IkkParam.ScrollRiviKesto/100;
-	inputint_prompt(&sK, L"Näytön lisäkesto 10 riviä kohti (sek)", &ch, this);
+	inputint_prompt(&sK, L"NÃ¤ytÃ¶n lisÃ¤kesto 10 riviÃ¤ kohti (sek)", &ch, this);
 	IkkParam.ScrollRiviKesto = sK*100;
 	ScrollViive = IkkParam.ScrollRiviKesto / TulosGrid->DefaultRowHeight;
 }

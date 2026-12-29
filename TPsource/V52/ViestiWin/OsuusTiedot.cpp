@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -125,7 +125,7 @@ void __fastcall TFormOsuus::naytaTiedot(void)
 			Tulos->Text = L"Sulj";
 			break;
 		 case 'E' :
-			Tulos->Text = L"Eiläht.";
+			Tulos->Text = L"EilÃ¤ht.";
 			break;
 		 case '-' :
 		 case 'T' :
@@ -144,6 +144,8 @@ void __fastcall TFormOsuus::naytaTiedot(void)
 		Sija->Text = psija(kilp.kilpno, kilp.sarja, os, 0);
 		OsSija->Text = psija(kilp.kilpno, kilp.sarja, os, kilpparam.maxvaluku+1);
 		Ekoodi->Text = kilp.ostiet[os].badge[0];
+		Ekoodi2->Visible = kilpparam.kaksibadge != 0;
+		Ekoodi2->Text = kilp.ostiet[os].badge[1];
 		if (naytahajonta)
 			EdHajonta->Text = kilp.ostiet[os].Hajonta(line);
 	  if (os > 0 && (sj = psija(kilp.kilpno, kilp.sarja, os-1, 0)) > 0)
@@ -182,7 +184,7 @@ void __fastcall TFormOsuus::naytaTiedot(void)
 			EmitGrid->Cells[2][0] = UnicodeString(L"Aika");
 			EmitGrid->Cells[3][0] = UnicodeString(L"Ero/nop.");
 			EmitGrid->Cells[4][0] = UnicodeString(L"Sj/")+nradalla;
-			EmitGrid->Cells[5][0] = UnicodeString(L"R-väli");
+			EmitGrid->Cells[5][0] = UnicodeString(L"R-vÃ¤li");
 			EmitGrid->Cells[6][0] = UnicodeString(L"Suht rv.");
 			EmitGrid->Cells[7][0] = UnicodeString(L"Vert.aik");
 			EmitGrid->Cells[8][0] = UnicodeString(L"Ero/nop.");
@@ -427,6 +429,13 @@ void __fastcall TFormOsuus::ValSarjaChange(TObject *Sender)
 
 void __fastcall TFormOsuus::FormCreate(TObject *Sender)
 {
+	Ekoodi2 = new TEdit(this);
+	Ekoodi2->Parent = this;
+	Ekoodi2->SetBounds(Ekoodi->Left, Ekoodi->Top + Ekoodi->Height + 2, Ekoodi->Width, Ekoodi->Height);
+	Ekoodi2->Font->Assign(Ekoodi->Font);
+	Ekoodi2->ReadOnly = true;
+	Ekoodi2->TabStop = false;
+	Ekoodi2->Visible = false;
    ValSarja->Clear();
    for (int srj = 0; srj < sarjaluku; srj++)
       ValSarja->Items->Add(Sarjat[srj].sarjanimi);

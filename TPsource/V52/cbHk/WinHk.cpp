@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -139,9 +139,9 @@ FormItem  FormList[] = {
 	{(TForm **)&FormSeurat, L"Seuraluettelo",L""},
 	{(TForm **)&TulosteForm, L"Tulosteet",L""},
 	{(TForm **)&FormEmit, L"Emitluenta",L""},
-	{(TForm **)&FormEmitKoodit, L"Emitkoodien syˆttˆ",L""},
-	{(TForm **)&FormASakot, L"AHsakkojen syˆttˆ",L""},
-	{(TForm **)&FormSakkoKierr, L"Sakkokierr. syˆttˆ",L""},
+	{(TForm **)&FormEmitKoodit, L"Emitkoodien sy√∂tt√∂",L""},
+	{(TForm **)&FormASakot, L"AHsakkojen sy√∂tt√∂",L""},
+	{(TForm **)&FormSakkoKierr, L"Sakkokierr. sy√∂tt√∂",L""},
 	{(TForm **)&FormASuunn, L"Ampumasuunn.",L""},
 	{(TForm **)&FormAmpPaikat, L"Ampumapaikat",L""},
 	{(TForm **)&FormAjanotot[0], L"Ajanotto 1",L""},
@@ -280,7 +280,7 @@ void __fastcall TFormMain::Initialisoi(wchar_t *kilphak, wchar_t *cfgflnm)
 	Sleep(50);
 	if (aloitus(0, 0, cfgflnm)) {
 		ToimintaTila = 0;
-		writeerror_w(L"Siirtyminen pyydettyyn toimintatilaan ei onnistunut. Vain k‰ynnistysasetusten muuttaminen sallittua", 0);
+		writeerror_w(L"Siirtyminen pyydettyyn toimintatilaan ei onnistunut. Vain k√§ynnistysasetusten muuttaminen sallittua", 0);
 		return;
 	}
 	if (ikkunaots[0])
@@ -349,7 +349,7 @@ void __fastcall TFormMain::Initialisoi(wchar_t *kilphak, wchar_t *cfgflnm)
 			Vliaikojenhakupalvelimelta1->Visible = false;
 			}
 		if (wcswcind(kilpparam.kilplaji, L"NP") >= 0) {
-			Ammunnansakot1->Caption = L"&Sakkojen ja pisteiden syˆttˆ";
+			Ammunnansakot1->Caption = L"&Sakkojen ja pisteiden sy√∂tt√∂";
 			}
 		if (wcswcind(kilpparam.kilplaji, L"NPU") >= 0) {
 			Lueeratjaradat1->Visible = true;
@@ -649,7 +649,7 @@ void __fastcall TFormMain::EmitGrafiikkaClick(int i)
 {
 	if (i < 0 || !FrmGr[i]) {
 		if (!emitanal_fl) {
-			Application->MessageBoxW(SIsana(L"Emitaikojen analyysia ei ole k‰ynnistetty").c_str(), L"Este", MB_OK);
+			Application->MessageBoxW(SIsana(L"Emitaikojen analyysia ei ole k√§ynnistetty").c_str(), L"Este", MB_OK);
 			return;
 			}
 		 for (i = 0; i < NFORMVAGR; i++)
@@ -721,7 +721,7 @@ void __fastcall TFormMain::Asetukset1Click(TObject *Sender)
 void __fastcall TFormMain::Yhteenveto1Click(TObject *Sender)
 {
 	if (!emitanal_fl) {
-		Application->MessageBoxW(SIsana(L"Emitaikojen analyysia ei ole k‰ynnistetty").c_str(), L"Este", MB_OK);
+		Application->MessageBoxW(SIsana(L"Emitaikojen analyysia ei ole k√§ynnistetty").c_str(), L"Este", MB_OK);
 		return;
 		}
    if (!Yv1)
@@ -840,7 +840,7 @@ void __fastcall TFormMain::TallennaIkkunatV(UnicodeString FlNm)
 	if (tallfl->IsOpen()) {
 		tallfl->put_wtag(L"ikkunat", level++);
 		tallfl->put_wtag(L"ikkuna", level++);
-		tallfl->put_wxml_s(L"laji", L"p‰‰kaavake", level);
+		tallfl->put_wxml_s(L"laji", L"p√§√§kaavake", level);
 		TallennaIkkunaYhtV(tallfl, FormMain, level);
 		tallfl->put_wantitag(L"ikkuna", level);
 		for (int i = 0; i < NTILANNEFORM; i++) {
@@ -986,7 +986,7 @@ void __fastcall TFormMain::HaeIkkunatV(UnicodeString FlNm)
 											elimwbl(p);
 											if (*p == L'/' && !wcscmp(p+1, tags[tagno])) {
 												if (tagno == 2) {
-													if (!wcscmp(st, L"p‰‰kaavake")) {
+													if (!wcscmp(st, L"p√§√§kaavake")) {
 														laji = 0;
 														}
 													else if (!wcscmp(st, L"tilanne")) {
@@ -2017,8 +2017,8 @@ void __fastcall TFormMain::Lhettiedosto1Click(TObject *Sender)
 	OpenDialog2->Filter = L"Kaikki tiedostot (*.*)|*.*";
 	if (OpenDialog2->Execute()) {
 		if (lah_tiedosto(OpenDialog2->FileName.c_str(), 0, 1))
-			Application->MessageBoxW(L"Tiedoston l‰hett‰minen ei onnistunut. Tiedoston on sijaittava tyˆkansiossa tai sen alihakemistossa",
-				L"Ei l‰hetetty", MB_OK);
+			Application->MessageBoxW(L"Tiedoston l√§hett√§minen ei onnistunut. Tiedoston on sijaittava ty√∂kansiossa tai sen alihakemistossa",
+				L"Ei l√§hetetty", MB_OK);
 		}
 }
 //---------------------------------------------------------------------------
@@ -2038,7 +2038,7 @@ void __fastcall TFormMain::Valitseer1Click(TObject *Sender)
 	int era;
 
 	era = era_akt;
-	inputint_prompt(&era, L"Anna er‰n numero", &ch);
+	inputint_prompt(&era, L"Anna er√§n numero", &ch);
 	if (era >= 0 && era < MAXERA)
 		era_akt = era;
 }
@@ -2063,7 +2063,7 @@ void __fastcall TFormMain::Vaiheenvaihto1Click(TObject *Sender)
 
 	for (int cn = 0; cn < maxyhteys; cn++) {
 		if (comopen[cn] && !keyclose[cn] && lahettamatta(cn)) {
-			writeerror_w(L"Avoimen yhteyden l‰hett‰m‰tt‰ olevat sanomat est‰v‰t vaihdon", 0, true);
+			writeerror_w(L"Avoimen yhteyden l√§hett√§m√§tt√§ olevat sanomat est√§v√§t vaihdon", 0, true);
 			return;
 			}
 		}
@@ -2082,7 +2082,7 @@ void __fastcall TFormMain::Vaiheenvaihto1Click(TObject *Sender)
 			return;
 		}
 	if (vaiheenvaihto) {
-		writeerror_w(L"Vaihto jo k‰ynniss‰", 0, true);
+		writeerror_w(L"Vaihto jo k√§ynniss√§", 0, true);
 		return;
 		}
 
@@ -2165,7 +2165,7 @@ MESSAGE void __fastcall TFormMain::VaihdaVaiheHandler(TMyMessage &msg)
 		 return;
 	for (int cn = 0; cn < maxyhteys; cn++) {
 		if (comopen[cn] && !keyclose[cn] && lahettamatta(cn)) {
-			writeerror_w(L"Vaiheen vaihtoa tai uusintak‰ynnistyst‰ pyydetty. Avoimen yhteyden l‰hett‰m‰tt‰ olevat sanomat est‰v‰t vaihdon", 0, true);
+			writeerror_w(L"Vaiheen vaihtoa tai uusintak√§ynnistyst√§ pyydetty. Avoimen yhteyden l√§hett√§m√§tt√§ olevat sanomat est√§v√§t vaihdon", 0, true);
 			return;
 			}
 		}
@@ -2173,7 +2173,7 @@ MESSAGE void __fastcall TFormMain::VaihdaVaiheHandler(TMyMessage &msg)
 		vaiheenvaihto = true;
 		lkmThreadOn = 0;
 		ProsEmitOn = false;
-		writewarning_w(L"Vaiheen vaihto tai uusintak‰ynnistys. Odota muutama sekunti.", 3000);
+		writewarning_w(L"Vaiheen vaihto tai uusintak√§ynnistys. Odota muutama sekunti.", 3000);
 		if (FormOsanottajat) {
 			FormOsanottajat->Close();
 			delete FormOsanottajat;

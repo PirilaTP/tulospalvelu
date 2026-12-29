@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -83,6 +83,10 @@ sarjatietue Sarjat[MAXSARJALUKU+MAXYHD];
 void ajanotto(void);
 
 	bool ProsEmitOn;
+	INT emitLisaKilpno = 0;	// Joukkue, jonka osuuden toista korttia odotetaan
+	INT emitRapKilpno = 0, emitRapOsuus = 0;	// Joukkue/osuus, jonka raportin tulostus odottaa toista korttia
+	INT emitLisaOsuus = 0;
+	INT32 emitLisaAika = 0;	// Odotuksen alkamisaika (time)
 	wchar_t sulkusalasana[12];
    INT  max_lahportti = MAX_LAHPORTTI, max_portti = MAX_PORTTI;
    int chkstk;
@@ -122,8 +126,8 @@ void ajanotto(void);
    char  tarstr[13][13] = {
 				  "",
 				  "Keskeytt.",
-				  "Hyl‰tty",
-				  "Ei l‰ht.",
+				  "Hyl√§tty",
+				  "Ei l√§ht.",
 				  ". os",
 				  "Korj.",
 				  "Maali:",
@@ -213,20 +217,7 @@ void ajanotto(void);
    int lahtarfl = FALSE;
    int listfl;
    int autofl = FALSE;
-	struct {
-		wchar_t afname[202];
-		int aflaji;
-		int autokomentolaji;
-		wchar_t autokomento[202];
-		bool vainMuutt;
-		int afvali;
-		bool af_flag;
-		wchar_t aflstnm[202];
-		wchar_t sanafname[202];
-		wchar_t sanafchars;
-		wchar_t wtitlea[202];
-		wchar_t wheadera[202];
-		} autofileparam;
+	autofileparamtp autofileparam;
    int pscr;
    wchar_t *psinit;
    int  kynnys = 10;
@@ -381,8 +372,8 @@ void ajanotto(void);
    int valiajat = -1;
    int maxnvaika = MAXNVAIKA;
    int vainvaliajat;
-   char aika_int_mask = 17;    // N‰m‰ kaksi rivi‰ ovat aina mukana
-   int aika_esto=2;            // koska muuttujat esiintyv‰t ASYNCH:ssa
+   char aika_int_mask = 17;    // N√§m√§ kaksi rivi√§ ovat aina mukana
+   int aika_esto=2;            // koska muuttujat esiintyv√§t ASYNCH:ssa
    int va_mpiste[MAXJONO];
    int ol_osuus, os_raja = MAXOSUUSLUKU;
    int aika_com=0;

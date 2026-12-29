@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila
 
 // This program is free software: you can redistribute it and/or modify
@@ -661,4 +661,203 @@ TEST_CASE("H-184 relay: a course of MAXNRASTI entries stays inside oikeat")
 		REQUIRE(g_rata.rastiluku == MAXNRASTI);
 		CHECK(tarkista(&em, &kilp, 0, 0, 0) != 0);           // no card has all of these controls stored
 		}
+}
+#include <fcntl.h>
+#include <io.h>
+#include <stdio.h>
+#include <string>
+#include <vector>
+
+void initindex(void);
+void vapautaemitmuisti(bool vapautarata, bool vapautaleimat, bool vapautalainaemit, bool vapautaanal);
+INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi, wchar_t *msg);
+extern ekditp *kuvio;
+extern INT nkuvio;
+
+static const int B1 = 100100, B2 = 200200;
+
+static emittp vkortti(int badge, int mask, int luettu)
+{
+	emittp em;
+	em.nollaa();
+	em.kilpno = 12;
+	em.osuus = 0;
+	em.badge = badge;
+	em.badge0 = badge;
+	em.time = luettu;
+	em.maali = TMAALI0 / KSEK;
+	em.kirjaus = TMAALI0 / KSEK;
+	int j = 1;
+	for (int i = 0; i < 5; i++)
+		if (mask & (1 << i)) {
+			em.ctrlcode[j] = (UCHAR) (31 + i);
+			em.ctrltime[j++] = (UINT16) (100 * (i + 1));
+			}
+	em.ctrlcode[j] = 250;
+	em.ctrltime[j] = 2000;
+	return(em);
+}
+
+static std::string vnyk()
+{
+	emittp em;
+	char b[40];
+	if (getem(&em, 12, 0) < 0) return "none";
+	std::string s = em.badge == B1 ? "Badge1:" : "Badge2:";
+	for (int i = 1; i < 50; i++)
+		if (em.ctrlcode[i] && em.ctrlcode[i] != 250) { sprintf(b, " %d", em.ctrlcode[i] - 30); s += b; }
+	return s;
+}
+
+static void vtyhjaa()
+{
+	_chsize(emitfile, 0);
+	emithead = emithead2 = 0;
+	vapautaemitmuisti(false, false, false, false);
+	for (int i = 0; i < 12; i++) emitjarr[0][i] = -1;
+}
+
+static void vuudelleen()
+{
+	fclose(femitfile);
+	femitfile = NULL;
+	vapautaemitmuisti(false, false, false, false);
+	for (int i = 0; i < 12; i++) emitjarr[0][i] = -1;
+	REQUIRE(lueemitfile() == 0);
+}
+
+// Relay leg with both badges of one team registered and a six control course. The sixth control
+// is on neither card, so the result of the leg is never recalculated.
+static void vleg()
+{
+	REQUIRE(tp::sandboxOk());
+	tpv::initBase();
+	kilpparam.n_os = kilpparam.n_os_akt = kilpparam.osuusluku = 1;
+	kilpparam.valuku = 1;
+	tpv::computeRecordSizes();
+	kilpparam.kaksibadge = 1;
+	loki = 0;
+	emitfl = 1;
+	minkilpno = 1;
+	maxkilpno = 100;
+	kilpnoix = (int *) malloc(101 * sizeof(int));
+	for (int i = 0; i < 101; i++) kilpnoix[i] = -1;
+	Sarjat[0].osuusluku = 1;
+	Sarjat[0].valuku[0] = 0;
+	initindex();
+	kilparr = (char *) calloc(4, kilpparam.kilprecsize);
+	datf2.numrec = 2;
+	{
+		kilptietue k;
+		k.nollaa();
+		k.kilpno = 12;
+		k.sarja = 0;
+		k.ostiet[0].badge[0] = B1;
+		k.ostiet[0].badge[1] = B2;
+		strcpy(k.ostiet[0].hajonta, "R1");
+		k.pack(kilparr + kilpparam.kilprecsize);
+	}
+	REQUIRE(setpos(12, 1) == 1);
+	nrata = 1;
+	rata = (ratatp *) calloc(1, sizeof(ratatp));
+	strcpy(rata[0].rata, "R1");
+	wcscpy(rata[0].tunnus, L"R1");
+	rata[0].rastiluku = 6;
+	nkuvio = 6;
+	kuvio = (ekditp *) calloc(nkuvio, sizeof(ekditp));
+	for (int i = 0; i < 6; i++) {
+		rata[0].rastikoodi[i] = 31 + i;
+		kuvio[i].rasti = 31 + i;
+		kuvio[i].koodi = 31 + i;
+		}
+	bdg_kno[0] = (bdg_kno_tp *) calloc(4, sizeof(bdg_kno_tp));
+	bdg_kno[1] = (bdg_kno_tp *) calloc(4, sizeof(bdg_kno_tp));
+	bdg_kno[0][0].badge = B1;
+	bdg_kno[0][0].kilpno = 12;
+	bdg_kno[1][0].badge = B2;
+	bdg_kno[1][0].kilpno = 12;
+	nbadge[0] = nbadge[1] = 1;
+	REQUIRE(bdg2kno(B1, NULL) == 12);
+	emitjarr[0] = (INT *) malloc(12 * sizeof(INT));
+	ntulost[0] = 1;						// no question when the emit file is read
+	wcscpy(emitfname, L"EMIT.DAT");
+	emitfile = _wopen(emitfname, _O_RDWR | _O_CREAT | _O_BINARY, _S_IREAD | _S_IWRITE);
+	REQUIRE(emitfile >= 0);
+	femitfile = _wfdopen(emitfile, L"r+b");
+	setvbuf(femitfile, NULL, _IONBF, 0);
+	ProsEmitOn = true;
+
+}
+
+// Reads the first card, then offers the second card to the same leg as the reading station does.
+// Returns the records of the emit file and the active record in asema.
+static std::vector<emittp> vluenta(bool badge2Ensin, int m1, int m2, std::string &asema)
+{
+	static int aika = 1000;
+
+	vtyhjaa();
+	aika += 2;
+	emittp a = vkortti(badge2Ensin ? B2 : B1, m1, aika);
+	addem(&a, 0);
+	emittp b = vkortti(badge2Ensin ? B1 : B2, m2, aika + 1);
+	b.kilpno = 0;
+	addem(&b, 0);
+	emithead2 = emithead - 1;
+	INT upos = emithead2;
+	wchar_t msg[600] = L"";
+	REQUIRE(lue_toinen_badge(&b, 12, 0, &upos, 0, msg) == 0);
+	asema = vnyk();
+	std::vector<emittp> t(emithead);
+	for (int i = 0; i < emithead; i++)
+		REQUIRE(lueem(&t[i], i) >= 0);
+	return(t);
+}
+
+TEST_CASE("PR120V-1 relay active record after a reload")
+{
+	vleg();
+	std::string asema;
+
+	// A single read of the Badge2 card stays active
+	vtyhjaa();
+	emittp a = vkortti(B2, 3, 500);
+	addem(&a, 0);
+	CHECK(vnyk() == "Badge2: 1 2");
+	vuudelleen();
+	CHECK(vnyk() == "Badge2: 1 2");
+
+	for (int badge2Ensin = 0; badge2Ensin < 2; badge2Ensin++) {
+		CAPTURE(badge2Ensin);
+		std::string ensin = badge2Ensin ? "Badge2:" : "Badge1:";
+		// The second card adds controls: the merged record
+		vluenta(badge2Ensin != 0, 3, 12, asema);
+		CHECK(asema == ensin + " 1 2 3 4");
+		vuudelleen();
+		CHECK(vnyk() == asema);
+		// The second card adds nothing: the first card
+		vluenta(badge2Ensin != 0, 15, 3, asema);
+		CHECK(asema == ensin + " 1 2 3 4");
+		vuudelleen();
+		CHECK(vnyk() == asema);
+		}
+}
+
+TEST_CASE("PR120V-2 relay active record on a receiving station")
+{
+	vleg();
+	std::string asema;
+
+	for (int badge2Ensin = 0; badge2Ensin < 2; badge2Ensin++)
+		for (int lisaa = 0; lisaa < 2; lisaa++) {
+			CAPTURE(badge2Ensin);
+			CAPTURE(lisaa);
+			std::vector<emittp> t = vluenta(badge2Ensin != 0, lisaa ? 3 : 15, lisaa ? 12 : 3, asema);
+			vtyhjaa();
+			// Times shifted so that the records are not taken as repeats of the reading above
+			for (size_t i = 0; i < t.size(); i++) {
+				t[i].time += 1000000;
+				addem(&t[i], 0);
+				}
+			CHECK(vnyk() == asema);
+			}
 }

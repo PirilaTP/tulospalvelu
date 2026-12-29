@@ -26,6 +26,22 @@ Command line: `MSBuild.exe <sln> /p:Configuration=Release /p:Platform=Win32`.
 
 Language standard: C++03 (the doctest unit tests need C++11).
 
+### Console programs on Linux and macOS (g++)
+
+```sh
+cd TPsource/V52
+make            # build/<system>/HkMaali and JukMaali
+make test       # unit tests
+make smoke      # runs both programs (posix/smoke_test.py)
+```
+
+Same sources; `TPsource/V52/posix/` stands in for the Windows API and the Makefile
+takes sources and defines from the Visual Studio projects. macOS needs Homebrew GCC
+(`brew install gcc`; the Makefile finds it). Read `TPsource/V52/posix/README.md` before changing anything there
+or code that depends on the size of `wchar_t` (4 bytes on Linux and macOS, 2 on
+Windows). CI builds and runs them on Linux in the `posix` job of
+`.github/workflows/build.yml` (macOS is left out of CI for now).
+
 ### Windows GUI programs (Embarcadero C++ Builder Community Edition)
 
 No third-party add-ons are required.
@@ -59,16 +75,32 @@ If linker heap errors occur: run `bcdedit /set IncreaseUserVa 3072` as Administr
 ### Unit tests
 
 doctest tests in `TPsource\V52\Tests\`: build `TPsource\V52\VS\Tests\TpTest.sln` and
-run `TpTest.exe`. CI runs them in the `unit-tests-gcc` job (`Tests/run.sh`, g++) and
-`unit-tests-msvc`; `Tests/run.sh` is also the quick local path with g++.
+run `TpTest.exe`, or with g++ `make test` in `TPsource/V52` (the same test files, from
+`TpTest.vcxproj`; `Tests/run.sh` is a quicker g++ path that builds only part of them).
+CI runs `make test` on Linux, `Tests/run.sh` in the `unit-tests-gcc` job and the MSVC build
+in `unit-tests-msvc`.
+
+Integration tests: HkMaali workstations in Docker containers exchanging data over
+UDP, as user stories (`TPsource/V52/Tests/integration/README.md`):
+`python3 -I -m unittest discover -s Tests/integration` in `TPsource/V52` (needs Docker);
+CI runs them in the `integration` job.
+
+GUI end-to-end tests: two HkKisaWin on one Windows machine over UDP, driven through
+their windows with Windows UI Automation (pywinauto) (`TPsource/V52/Tests/gui/README.md`).
+CI runs them on the self-hosted runner in the `gui-e2e` job after `gui`
+(`.github/workflows/gui-e2e.yml`; machine set-up: `.github/self-hosted-runner.md`, section 5).
+
+Apart from these, there are no automated tests for the GUI or the database layers. Pure helper logic without dependencies (currently `TPsource/V52/include/emitmerge.h` and `emitanalyysi.h`) has standalone unit tests in `tests/`; run them with `tests\run-tests.ps1` (uses the clang-based `bcc32c` from the Embarcadero install, or pass `-Compiler`).
 
 ## Architecture documentation and editing rules
 
 Detailed, bilingual (Finnish/English) architecture docs are in `doc/arkkitehtuuri/`;
 start from its `README.md`. Before editing source files read
-`doc/arkkitehtuuri/merkistot.md`: files mix cp1252, UTF-8 and ASCII, and the two
-compilers read UTF-8 differently. Do not change a file's encoding, BOM or line
-endings; write new comments in English using ASCII only.
+`doc/arkkitehtuuri/merkistot.md`: every C/C++ source file is UTF-8 with a BOM, which
+is the only form of UTF-8 both compilers read correctly. Do not remove the BOM or
+change a file's encoding or line endings; create new source files as UTF-8 with a
+BOM; write new comments in English. CI checks this; run
+`python -I doc/arkkitehtuuri/tyokalut/merkistot.py tarkista` before committing.
 
 ## Architecture
 

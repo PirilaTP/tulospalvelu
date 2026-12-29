@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -162,7 +162,7 @@ void __fastcall TFormKilpSeurat::Nayta(void)
 	clisa = 2 + ((vpv - epv) ? (vpv -epv + 1) : 0);
 	SG1->ColCount = sarjaluku + clisa;
 	SG1->FixedRows = 2;
-	wcscpy(sra[0].seura, L"Yhteensä");
+	wcscpy(sra[0].seura, L"YhteensÃ¤");
 	SG1->Cells[sracol][0] = L"Seura";
 	SG1->ColWidths[sracol] = 180 * Screen->PixelsPerInch / 96;
 	SG1->Cells[1][0] = L"Kaikki";
@@ -201,7 +201,7 @@ void __fastcall TFormKilpSeurat::NaytaSarjat(void)
 	SG1->ColWidths[0] = 70 * Screen->PixelsPerInch / 96;
 	SG1->ColWidths[1] = 60 * Screen->PixelsPerInch / 96;
 	SG1->Cells[0][0] = L"Sarja";
-	SG1->Cells[1][0] = L"Yhteensä";
+	SG1->Cells[1][0] = L"YhteensÃ¤";
 	SG1->Cells[1][1] = nilmt;
 }
 //---------------------------------------------------------------------------

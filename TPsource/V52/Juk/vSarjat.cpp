@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -226,7 +226,7 @@ int maaraaOsuusluku(bool kysy)
 		{
 		if (er) {
 			wchar_t ch = L' ';
-			wselectopt(L"Osuuslukum‰‰riss‰ ristiriita. Yritet‰‰nkˆ lukea tiedot? (K/E)", L"KE", &ch);
+			wselectopt(L"Osuuslukum√§√§riss√§ ristiriita. Yritet√§√§nk√∂ lukea tiedot? (K/E)", L"KE", &ch);
 			if (ch == L'E')
 				lopetus();
 			}
@@ -253,11 +253,11 @@ void luesarjayhdistelmat(void)
 		}
 	n = 0;
 	while (!yhdfile->Feof()) {
-		yhdfile->ReadLine(buf, sizeof(buf)/2-1);
+		yhdfile->ReadLine(buf, sizeof(buf)/sizeof(wchar_t)-1);
 		p = wcstok(buf, L" \t\n", &ctx);
 		if (p) {
 			if (n >= MAXYHD) {
-				swprintf(buf, L"Liikaa sarjayhdistelmi‰. Maksimim‰‰r‰ on %d.", MAXYHD);
+				swprintf(buf, L"Liikaa sarjayhdistelmi√§. Maksimim√§√§r√§ on %d.", MAXYHD);
 				writeerror_w(buf, 0);
 				}
 //			wcsncpy(yhdnimet[n], p, LSARJA);
@@ -296,7 +296,7 @@ void luesarjayhdistelmat(void)
 		}
 	nsarjayhd = n;
 	if (n > 0) {
-		swprintf(buf, L"Tiedostosta %s luettu %d sarjayhdistelm‰‰", yhdfilename, n);
+		swprintf(buf, L"Tiedostosta %s luettu %d sarjayhdistelm√§√§", yhdfilename, n);
 		vidspwmsg(1,5,7,0,buf);
 		}
 	delete yhdfile;
@@ -333,7 +333,7 @@ int luesarjat(void)
 			}
 		else {
 			trimline_ast(s);
-			ansitowcs(kilpailu, s, sizeof(kilpailu)/2-1);
+			ansitowcs(kilpailu, s, sizeof(kilpailu)/sizeof(wchar_t)-1);
 //			if (fscanf(sarjaf, "%d %d %d\n", &sarjaluku, &minkilpno, &maxkilpno) != 3) {
 			if (fscanf(sarjaf, "%d %d %d\n", &sarjaluku, &i, &j) != 3) {
 				er = 2;
@@ -454,17 +454,17 @@ error :
 			sccurset(15,0);
 			sprintf(prs,"Tiedosto %s viallinen", sarjafname);
 			vidspmsg(15,0,7,0,prs);
-			sprintf(prs,"Virhe rivill‰ %d tai ennen sit‰", er);
+			sprintf(prs,"Virhe rivill√§ %d tai ennen sit√§", er);
 			vidspmsg(16,0,7,0,prs);
 			vidspmsg(17,0,7,0,
-				"Korjaa tiedosto ennen uutta k‰ynnistyst‰");
+				"Korjaa tiedosto ennen uutta k√§ynnistyst√§");
 			writeerror("Virhe vanhoja sarjatietoja (KILP.SRJ) luettaessa.", 0);
 			return(1);
 			}
 		fclose(sarjaf);
 		}
 	else {
-		strcpy(prs, "Sarjatietoja ei lˆydy, k‰yttˆ mahdotonta");
+		strcpy(prs, "Sarjatietoja ei l√∂ydy, k√§ytt√∂ mahdotonta");
 		writeerror(prs, 0);
 		scpclr();
 		return(1);

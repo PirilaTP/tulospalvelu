@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -19,7 +19,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "globals.h"
-#include "console.h"
+#include "Console.h"
 #include "size.h"  /* for resizeConBufAndWindow() */
 
 HANDLE hStdIn, hStdOut, hConIn, hConOut; /* standard input, output handles */

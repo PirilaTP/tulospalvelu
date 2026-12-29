@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -49,7 +49,7 @@ __fastcall TFormKilpMaaritys::TFormKilpMaaritys(TComponent* Owner)
 	CBVaihe[3] = CBVaihe4;
 	CBVaihe[4] = CBVaihe5;
 	Label3->Caption = L"Osuuksien tilavaraus (version max. "+UnicodeString(MAXOSUUSLUKU)+L")";
-	Label4->Caption = L"V‰liaikojen tilavaraus (version max. "+UnicodeString(VAIKALUKU)+L")";
+	Label4->Caption = L"V√§liaikojen tilavaraus (version max. "+UnicodeString(VAIKALUKU)+L")";
 	if (KSEK == 100 && CBTarkkuus->Items->Count == 3) {
 		CBTarkkuus->Items->Add(L"0,001 s");
 		CBJrjTarkkuus->Items->Add(L"0,001 s");
@@ -66,12 +66,12 @@ void __fastcall TFormKilpMaaritys::ButtonOKClick(TObject *Sender)
 	int ed_n_os_akt;
 	int pvm;
 
-	// Kilpailun p‰iv‰m‰‰r‰ on pakollinen ja tallennetaan muodossa vvvv-kk-pp, koska se
+	// Kilpailun p√§iv√§m√§√§r√§ on pakollinen ja tallennetaan muodossa vvvv-kk-pp, koska se
 	// kirjoitetaan sellaisenaan IOF XML -tiedostojen Date-elementtiin
 	if ((pvm = DateNoTarkka(EdtPvm->Text.c_str())) <= 0) {
-		Application->MessageBoxW(L"Anna kilpailun p‰iv‰m‰‰r‰ muodossa pp.kk.vvvv"
-			L" (esim. 27.9.2026). P‰iv‰m‰‰r‰ tarvitaan mm. IOF XML -tiedostoihin.",
-			L"P‰iv‰m‰‰r‰ puuttuu tai on virheellinen", MB_OK);
+		Application->MessageBoxW(L"Anna kilpailun p√§iv√§m√§√§r√§ muodossa pp.kk.vvvv"
+			L" (esim. 27.9.2026). P√§iv√§m√§√§r√§ tarvitaan mm. IOF XML -tiedostoihin.",
+			L"P√§iv√§m√§√§r√§ puuttuu tai on virheellinen", MB_OK);
 		EdtPvm->SetFocus();
 		return;
 		}
@@ -79,12 +79,12 @@ void __fastcall TFormKilpMaaritys::ButtonOKClick(TObject *Sender)
 	kilpparam.n_os = _wtoi(EditTiedOsluku->Text.c_str());
 	kilpparam.valuku = _wtoi(EditTiedVa->Text.c_str());
 	if (EditOsluku->Text.ToInt() > kilpparam.n_os) {
-		Application->MessageBox(L"Joukkuekoko ei voi ylitt‰‰ tiedoston tilavarausta. Korjaa tiedot.", L"Virhe",
+		Application->MessageBox(L"Joukkuekoko ei voi ylitt√§√§ tiedoston tilavarausta. Korjaa tiedot.", L"Virhe",
 			MB_OK);
 		return;
 		}
 	if (EditOsluku->Text.ToInt() < kilpparam.osuusluku) {
-		Application->MessageBox(L"Kilpailun joukkuekoko ei voi alittaa mink‰‰n sarjan joukkuekokoa. Korjaa tiedot.", L"Virhe",
+		Application->MessageBox(L"Kilpailun joukkuekoko ei voi alittaa mink√§√§n sarjan joukkuekokoa. Korjaa tiedot.", L"Virhe",
 			MB_OK);
 		return;
 		}
@@ -164,7 +164,7 @@ void __fastcall TFormKilpMaaritys::ButtonOKClick(TObject *Sender)
 			kirjEventXml(sarjaxmlfname, true, false, false);
 			}
 		else {
-			Application->MessageBox(L"Sarjalukum‰‰r‰ ei sallitulla alueella", L"Virhe",
+			Application->MessageBox(L"Sarjalukum√§√§r√§ ei sallitulla alueella", L"Virhe",
 				MB_OK);
 			return;
 			}
@@ -174,11 +174,11 @@ void __fastcall TFormKilpMaaritys::ButtonOKClick(TObject *Sender)
 /*
 			if (sarjaluku < MAXSARJALUKU && CBTunnistin->ItemIndex > 0 && !Sarjat[sarjaluku-1].vakanttisarja && haesarja_w(L"VAKANTIT", false) < 0) {
 				if (ToimintaTila == 0)
-					vakantit = select3(2, L"Sarjojen viimeiseksi suositellaan vakanttisarjaa, kun k‰ytˆss‰ on tunnistin (esim. Emit). Lis‰t‰‰nkˆ", L"Vakanttisarja",
-						L"Lis‰‰ sarja", L"ƒl‰ lis‰‰ sarjaa", L"", this);
+					vakantit = select3(2, L"Sarjojen viimeiseksi suositellaan vakanttisarjaa, kun k√§yt√∂ss√§ on tunnistin (esim. Emit). Lis√§t√§√§nk√∂", L"Vakanttisarja",
+						L"Lis√§√§ sarja", L"√Ñl√§ lis√§√§ sarjaa", L"", this);
 				else
-					vakantit = select3(3, L"Sarjojen viimeiseksi suositellaan vakanttisarjaa ja 20 kilpailijaa, kun k‰ytˆss‰ on tunnistin (esim. Emit). Lis‰t‰‰nkˆ", L"Vakanttisarja",
-						L"Lis‰‰ sarja", L"ƒl‰ lis‰‰ sarjaa", L"Lis‰‰ sarja ja 20 vakanttikilpailijaa", this);
+					vakantit = select3(3, L"Sarjojen viimeiseksi suositellaan vakanttisarjaa ja 20 kilpailijaa, kun k√§yt√∂ss√§ on tunnistin (esim. Emit). Lis√§t√§√§nk√∂", L"Vakanttisarja",
+						L"Lis√§√§ sarja", L"√Ñl√§ lis√§√§ sarjaa", L"Lis√§√§ sarja ja 20 vakanttikilpailijaa", this);
 				if (vakantit != 2) {
 					sarjaluku++;
 					Sarjat[sarjaluku-1].nollaa();
@@ -199,10 +199,10 @@ void __fastcall TFormKilpMaaritys::ButtonOKClick(TObject *Sender)
 				orig_laji = kilpparam.kilplaji;
 				if ((err = maaraaOsuusluku(false)) != 0) {
 					if (err == 2)
-						Application->MessageBoxW(L"Osuusm‰‰r‰n tilavaraus ristiriidassa aiempien sarjatietojen kanssa",
+						Application->MessageBoxW(L"Osuusm√§√§r√§n tilavaraus ristiriidassa aiempien sarjatietojen kanssa",
 							L"Virhe", MB_OK);
 					if (err == 1)
-						Application->MessageBoxW(L"M‰‰ritelty osuusluku ristiriidassa aiempien sarjatietojen kanssa",
+						Application->MessageBoxW(L"M√§√§ritelty osuusluku ristiriidassa aiempien sarjatietojen kanssa",
 							L"Virhe", MB_OK);
 					return;
 					}
@@ -367,12 +367,12 @@ void __fastcall TFormKilpMaaritys::EditTiedVaExit(TObject *Sender)
 
 	n = _wtoi(EditTiedVa->Text.c_str());
 	if (ToimintaTila > 0 && n != kilpparam.valuku) {
-		Application->MessageBox(L"V‰liaikojen tilavarausta ei voi muuttaa, kun kilpailijatiedot on jo luotu",
+		Application->MessageBox(L"V√§liaikojen tilavarausta ei voi muuttaa, kun kilpailijatiedot on jo luotu",
 			L"Rajoitus", MB_OK);
 		EditTiedVa->Text = kilpparam.valuku;
 		}
 	if (n < 1 || n > VAIKALUKU) {
-		Application->MessageBox(L"V‰liaikojen tilavaraus ei sallitulla alueella", L"Virhe",
+		Application->MessageBox(L"V√§liaikojen tilavaraus ei sallitulla alueella", L"Virhe",
 			MB_OK);
 		EditTiedVa->Text = kilpparam.valuku;
 		}
@@ -422,7 +422,7 @@ void __fastcall TFormKilpMaaritys::RGMuuLajiClick(TObject *Sender)
 {
 	for (int i = 0; i < 5; i++) {
 		CBVaihe[i]->Items->Clear();
-		CBVaihe[i]->Items->Add(L"Ei k‰ytˆss‰");
+		CBVaihe[i]->Items->Add(L"Ei k√§yt√∂ss√§");
 		CBVaihe[i]->ItemIndex = 0;
 		}
 }

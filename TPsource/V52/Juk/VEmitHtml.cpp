@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -68,25 +68,23 @@ void EmitHtmlTulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 				aikatowstr_cols_n(as, tl, 0, tulprm->decsep, kilpparam.laika2);
 				wpoistanollat(as);
 				}
-			// No place (and no time) when the approved team has no overall result yet, e.g. only
-			// the first of several legs is read: sj1 and as were left uninitialised then
 			if (sj1 > 0)
 				swprintf(st, L"<p><b>%d. %d ", sj1, kilp.kilpno);
 			else
-				swprintf(st, L"<p><b>%d ", kilp.kilpno);
+				swprintf(st, L"<p><b>%d ", kilp.kilpno);	// no result yet, so no place
 			}
 		else {
 			swprintf(st, L"<p><b>%d ", kilp.kilpno);
 			as[0] = 0;
 			if (wcswcind(kilp.Tark(Sarjat[kilp.sarja].osuusluku-1, 1), L"KHSE") >= 0) {
 				if (tulprm->language == 0)
-					wcscpy(as, L"Keskeytt‰nyt");
+					wcscpy(as, L"Keskeytt√§nyt");
 				else
 					wcscpy(as, L"DNF");
 				for (os = 0; os < Sarjat[kilp.sarja].osuusluku; os++) {
 					if (kilp.Tark(os, 1) == L'H') {
 						if (tulprm->language == 0)
-							wcscpy(as, L"Hyl‰tty");
+							wcscpy(as, L"Hyl√§tty");
 						else
 							wcscpy(as, L"DQ");
 						break;
@@ -113,7 +111,7 @@ void EmitHtmlTulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 			tulprm->writehtml(L"<tr><th>Osuus</th><th>Nimi</th><th>Rata</th><th>OsTls</th>");
 			tulprm->writehtml(stspan);
 			if (tulprm->rastivali)
-				tulprm->writehtml(L"<em>Rastikoodi:</em> Rastiv‰lin aika</th>");
+				tulprm->writehtml(L"<em>Rastikoodi:</em> Rastiv√§lin aika</th>");
 			else
 				tulprm->writehtml(L"<em>Rastikoodi:</em> Aika rastille</th>");
 			}
@@ -154,6 +152,10 @@ void EmitHtmlTulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 								if (!tulprm->rastivali)
 									aikatowstr_cols_n(as, SEK*va[i], 0, tulprm->decsep, 8);
 								else {
+									if (i > 0 && !va[i-1]) {	// the previous control has no time: no leg time
+										wcscat(line, L"<td/>");
+										continue;
+										}
 									if (i > 0)
 										edva = va[i-1];
 									else
@@ -239,7 +241,7 @@ void EmitHtmlOsuus(kilptietue& kilp, int osuus, INT sj, tulostusparamtp *tulprm)
 //				wcscat(line, L"<th>Maali</th></tr>\n");
 				tulprm->writehtml(line);
 				if (tulprm->rastivali) {
-					tulprm->writehtml(L"<tr><th></th><th></th><th>Rastiv‰livertailu</th><th><em>Lkm</em> ja paras aika</th><th></th>");
+					tulprm->writehtml(L"<tr><th></th><th></th><th>Rastiv√§livertailu</th><th><em>Lkm</em> ja paras aika</th><th></th>");
 					line[0] = 0;
 					for (int i = 0; i < emvaluku; i++) {
 						int n;

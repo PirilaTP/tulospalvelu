@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		scclrmsg -- Clear a message on the screen.
 *

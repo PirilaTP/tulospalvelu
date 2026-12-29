@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -53,6 +53,9 @@ __fastcall TFormEmit::TFormEmit(TComponent* Owner)
 	if (Screen->PixelsPerInch != 96) {
 		ScaleBy(Screen->PixelsPerInch, 96);
 		}
+	TTimer *tmr = new TTimer(this);
+	tmr->Interval = 1000;
+	tmr->OnTimer = OdotusAjastin;
 }
 //---------------------------------------------------------------------------
 __fastcall TFormEmit::~TFormEmit(void)
@@ -86,6 +89,7 @@ void __fastcall TFormEmit::FormCreate(TObject *Sender)
 	Cells[5][0].text = L"Korj.";
 	Cells[6][0].text = L"Kello";
 	LblPari->Visible = kilpparam.kaksibadge == 2;
+	BtnToinenKortti->Visible = kilpparam.kaksibadge != 0;
 	EdtTark1->Visible = kilpparam.kaksibadge == 2;
 	EdtTark2->Visible = kilpparam.kaksibadge == 2;
 	if (kilpparam.kaksibadge == 2) {
@@ -261,8 +265,8 @@ void __fastcall TFormEmit::InitTila(void)
 		Panel1->Visible = false;
 		BtnOhita->Visible = true;
 		if (esiluenta == 2) {
-			Caption = L"V‰liaikatulosteet";
-			EdtBdgMsg->Text = L"Lue kortti tai syˆt‰ KilpNo";
+			Caption = L"V√§liaikatulosteet";
+			EdtBdgMsg->Text = L"Lue kortti tai sy√∂t√§ KilpNo";
 			Height = 350 * Screen->PixelsPerInch / 96;
 			BtnOhita->Visible = false;
 			}
@@ -470,7 +474,7 @@ void __fastcall TFormEmit::NaytaEmit(void)
 	if (_wtoi(EdtOrigBadge->Text.c_str()) == 0)
 		EdtOrigBadge->Text = Em.badge0;
 	memset(tulkinta, 0, sizeof(tulkinta));
-	if (Kilp.id() > 0 && Kilp.id() == Em.kilpno && Kilp.Badge(k_pv, Em.osuus) == Em.badge) {
+	if (Kilp.id() > 0 && Kilp.id() == Em.kilpno && (Kilp.Badge(k_pv, Em.osuus) == Em.badge || (kilpparam.kaksibadge == 1 && Kilp.Badge(k_pv, 1) == Em.badge))) {
 		if (Em.time != TMAALI0) {
 			aikatowstr_ls(st, Em.time, t0);
 			st[pvparam[k_pv].laika] = 0;
@@ -544,7 +548,7 @@ void __fastcall TFormEmit::NaytaEmit(void)
 			Cells[col][i+1].style = style;
 			}
 		}
-	if (Kilp.id() > 0 && Kilp.id() == Em.kilpno && Kilp.Badge(k_pv, Em.osuus) == Em.badge &&
+	if (Kilp.id() > 0 && Kilp.id() == Em.kilpno && (Kilp.Badge(k_pv, Em.osuus) == Em.badge || (kilpparam.kaksibadge == 1 && Kilp.Badge(k_pv, 1) == Em.badge)) &&
 		TViimRasti != TMAALI0 && Kilp.maali(0) != TMAALI0) {
 		EdtEro->Text = UnicodeString((Kilp.maali(0)-TViimRasti)/SEK);
 		}
@@ -561,6 +565,7 @@ void __fastcall TFormEmit::NaytaEmit(void)
 			}
 		}
 	EmitGrid->Refresh();
+	PaivitaKorttiNappi();
 }
 //---------------------------------------------------------------------------
 void __fastcall TFormEmit::Nayta(void)
@@ -630,9 +635,9 @@ void __fastcall TFormEmit::Paivita(emittp *pEm)
 			int Vast;
 			setEmitJarr(-1, Kilp.kilpno, 0);
 			KasittelyKesken = true;
-			Vast = select3(2, (L"Kortti jo rekisterˆity kilpailijalle "+UnicodeString(Kilp.kilpno)).c_str(),
-				L"Valitse toimintatapa", L"J‰t‰ kortti aiemmalle k‰ytt‰j‰lle",
-				L"Ota kortti uuteen k‰yttˆˆn", L"", this);
+			Vast = select3(2, (L"Kortti jo rekister√∂ity kilpailijalle "+UnicodeString(Kilp.kilpno)).c_str(),
+				L"Valitse toimintatapa", L"J√§t√§ kortti aiemmalle k√§ytt√§j√§lle",
+				L"Ota kortti uuteen k√§ytt√∂√∂n", L"", this);
 			switch (Vast) {
 				case 1:
 					NaytaMemo(1);
@@ -645,7 +650,7 @@ void __fastcall TFormEmit::Paivita(emittp *pEm)
 					Kilp.tallenna(DKilp, 0, 0, 0, 0);
 					Kilp.nollaa();
 					Kilp.pv[k_pv].badge[0] = Em.badge;
-					Kilp.tall_lajat_pv(tl, k_pv);         // Mit‰ t‰ss‰ pit‰isi antaa l‰htˆajaksi?
+					Kilp.tall_lajat_pv(tl, k_pv);         // Mit√§ t√§ss√§ pit√§isi antaa l√§ht√∂ajaksi?
 					Kilp.set_tark(L'-', k_pv);
 					Kilp.pv[k_pv].uusi = 'U';
 					NaytaMemo(2);
@@ -681,11 +686,11 @@ void __fastcall TFormEmit::Paivita(emittp *pEm)
 					NimiKeyHit = False;
 					SiirraHTTiedot(0);
 					if (vahvistaaina) {
-						if (Application->MessageBoxW(L"Oikea kilpailija lˆytynyt?", L"Vahvista", MB_YESNO) != IDYES)
+						if (Application->MessageBoxW(L"Oikea kilpailija l√∂ytynyt?", L"Vahvista", MB_YESNO) != IDYES)
 							Vast = false;
 						}
 	//			if (select3(2, L"Onko haettu osanottaja oikea?", L"Vahvista",
-	//				L"Oikea valittuna", L"Hae tai syˆt‰ toinen", L"", this) == 1)
+	//				L"Oikea valittuna", L"Hae tai sy√∂t√§ toinen", L"", this) == 1)
 					if (Vast) {
 						if (!tallennaKilpailija(false)) {
 							FocusControl(EdtBadge);
@@ -699,14 +704,14 @@ void __fastcall TFormEmit::Paivita(emittp *pEm)
 				if (n > 1) {
 					erbeep();
 					erbeep();
-					Application->MessageBoxW(SIsana(L"Valitse osanottaja luettelosta k‰ytt‰en alas/ylˆs -n‰pp‰imi‰ Emit-kent‰ss‰").c_str(), L"Valitse", MB_OK);
+					Application->MessageBoxW(SIsana(L"Valitse osanottaja luettelosta k√§ytt√§en alas/yl√∂s -n√§pp√§imi√§ Emit-kent√§ss√§").c_str(), L"Valitse", MB_OK);
 					EdtBadge->Color = clLime;
 					FocusControl(EdtBadge);
 					}
 				if (n == 0) {
 					erbeep();
 					erbeep();
-					Application->MessageBoxW(L"Syˆt‰ osanottajan tiedot tai valitse k‰ytt‰en nimihakua", L"Anna tiedot", MB_OK);
+					Application->MessageBoxW(L"Sy√∂t√§ osanottajan tiedot tai valitse k√§ytt√§en nimihakua", L"Anna tiedot", MB_OK);
 					FocusControl(EdtSNimi);
 					}
 				}
@@ -843,7 +848,7 @@ MESSAGE void __fastcall TFormEmit::DisplTimerHandler(TMyMessage &msg)
 		}
 	EdtBdgMsg->Color = TColor((1 + 256 + 65536) * BdgMsgKirkkaus);
 	if (BdgMsgKirkkaus <= 40 && esiluenta == 2) {
-		FormEmit->EdtBdgMsg->Text = L"Lue kortti tai syˆt‰ KilpNo";
+		FormEmit->EdtBdgMsg->Text = L"Lue kortti tai sy√∂t√§ KilpNo";
 		EdtBdgMsg->Color = TColor((1 + 256 + 65536) * 255);
 		DKilp = 0;
 		if (Em.kilpno) {
@@ -867,6 +872,16 @@ void DisplTimerThread(LPVOID lpCn)
 	   }
 	DisplTimerThreadOn = false;
 	}
+//---------------------------------------------------------------------------
+// The wait for a second card ends after 180 s even if no other card is read
+void __fastcall TFormEmit::OdotusAjastin(TObject *Sender)
+{
+	if (!ProsEmitOn || KasittelyKesken || !emit_odotus_vanhentunut())
+		return;
+	BtnPeruToinen->Visible = false;
+	EdtBdgMsg->Text = L"Toisen kortin odotus p\u00e4\u00e4ttyi";
+	BdgMsgKirkkaus = 256;
+}
 //---------------------------------------------------------------------------
 
 void __fastcall TFormEmit::HaeTulostukseen(int badge)
@@ -903,10 +918,29 @@ void __fastcall TFormEmit::HaeTulostukseen(int badge)
 }
 //---------------------------------------------------------------------------
 
+struct EmitLisaSaver {
+	~EmitLisaSaver(void) { emitlisa_tallenna(); }
+	};
+
+static bool jonoKysyttiin;	// a question was shown: new-card messages may have been ignored meanwhile
+
+static bool kysy_jonokortti(INT kno, INT32 kortti, INT32 viimeinen)
+{
+	wchar_t msg[260];
+
+	jonoKysyttiin = true;
+
+	swprintf(msg, L"Jonossa on useita rekister\u00f6im\u00e4tt\u00f6mi\u00e4 kortteja.\n\n"
+		L"Onko kortti %ld kilpailijan %d toinen kortti?\n(Viimeksi luettu kortti on %ld.)", (long) kortti, (int) kno, (long) viimeinen);
+	return Application->MessageBoxW(msg, L"Toinen kortti", MB_YESNO | MB_ICONQUESTION) == IDYES;
+}
+//---------------------------------------------------------------------------
+
 MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 {
 	int Vast, bdg;
-	wchar_t msgtxt[200];
+	wchar_t msgtxt[EMITMSG_LEN];
+	EmitLisaSaver lisaSaver;
 
 	if (KasittelyKesken)
 		return;
@@ -930,6 +964,8 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 					Beep(500,400);
 					}
 				BtnLoppuun->Visible = true;
+				// The wait panel of the second card is at the same place: the button must stay on top
+				BtnLoppuun->BringToFront();
 					return;
 				}
 			else if (OnkoMuutoksia()) {
@@ -937,8 +973,8 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 				EdtMessage->Color = clYellow;
 				return;
 /*
-				Vast = select3(3, L"K‰sitellyiss‰ tiedoissa tallentamattomia muutoksia. Tallennetaanko ennen uuden kortin k‰sittely‰?",
-					L"Tallennetaanko muutokset", L"Tallenna", L"Hylk‰‰ muutokset", L"Palaa aiempiin tietoihin", this);
+				Vast = select3(3, L"K√§sitellyiss√§ tiedoissa tallentamattomia muutoksia. Tallennetaanko ennen uuden kortin k√§sittely√§?",
+					L"Tallennetaanko muutokset", L"Tallenna", L"Hylk√§√§ muutokset", L"Palaa aiempiin tietoihin", this);
 				switch (Vast) {
 					case 1:
 						tallennaKilpailija(false);
@@ -959,9 +995,38 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 	BtnLoppuun->Visible = false;
 	if (emithead2 < emithead) {
 		msgtxt[0] = 0;
+		if (emitLisaKilpno > 0 && (INT32) time(NULL) - emitLisaAika > 180) {
+			emitLisaKilpno = 0;	// odotus vanhentunut
+			emit_rap_viivastetty();
+			}
+		emitLisaRekisteroi = 0;
+		if (emitLisaKilpno > 0) {
+			emittp ek;
+			KasittelyKesken = true;
+			jonoKysyttiin = false;
+			emit_jono_jarjesta(kysy_jonokortti);
+			KasittelyKesken = false;
+			if (jonoKysyttiin)
+				PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
+			lueem(&ek, emithead2);
+			if (ek.badge && bdg2kno(ek.badge) <= 0 && kilpparam.kaksibadge && emithead2 == emithead-1) {	// not asked when other cards are queued: the card is not used then (-2)
+				if (!FormEmitMuutokset)
+					FormEmitMuutokset = new TFormEmitMuutokset(this);
+				KasittelyKesken = true;
+				emit_jono_tarjottu(ek.badge);
+				emitLisaRekisteroi = FormEmitMuutokset->ValitseToinenKortti(ek.badge, emitLisaKilpno);
+				if (!emitLisaRekisteroi)
+					emit_jono_tarjottu(0);
+				KasittelyKesken = false;
+				PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
+				}
+			}
 		bdg = pros_emit(&EKilp, msgtxt);
 		if (bdg <= 0) {
-			Application->MessageBoxW(msgtxt, L"Virhe luennassa", MB_OK);
+			// 0 also means that nothing was processed (e.g. pros_emit is already running while a modal
+			// error box is open, and this message arrived in its message loop): no empty error box then
+			if (msgtxt[0])
+				Application->MessageBoxW(msgtxt, L"Virhe luennassa", MB_OK);
 			return;
 			}
 		if (esiluenta || kuntoLahto) {
@@ -973,13 +1038,70 @@ MESSAGE void __fastcall TFormEmit::NewCardHandler(TMyMessage &msg)
 			EdtMessage->Text = msgtxt;
 			EdtMessage->Color = msgtxt[0] ? clYellow : clBtnFace;
 			}
-		EdtBdgMsg->Text = UnicodeString(L"K‰sittelyyn kortti ")+UnicodeString(bdg);
+		EdtBdgMsg->Text = UnicodeString(L"K√§sittelyyn kortti ")+UnicodeString(bdg);
 		BdgMsgKirkkaus = 256;
 		if (!DisplTimerThreadOn)
 			_beginthread(DisplTimerThread, 10240, &Vast);
 		UusiTietue = true;
 		HaeTietue(emithead2-1, 0);
+		BtnPeruToinen->Visible = emitLisaKilpno > 0;
+		if (emitLisaValmis)
+			emitLisaValmis = 0;
+		else
+			TarjoaToinenKortti();
 		}
+}
+//---------------------------------------------------------------------------
+
+// Kun kortilta puuttuu rasteja (tulos "Esitys"/I), kysyt√§√§n luetaanko
+// kilpailijan seuraava kortti. Seuraavasta kortista haetaan vain puuttuvat rastit.
+void __fastcall TFormEmit::TarjoaToinenKortti(void)
+{
+	if (emitLisaKilpno > 0)
+		return;
+	if (esiluenta || kuntoLahto || !kilpparam.kaksibadge || kilpparam.kaksibadge == 2 ||
+		!Kilp.kilpno || Em.kilpno != Kilp.id() || Kilp.tark(k_pv) != L'I' ||
+		tarkista(&Em, NULL, 0, &Kilp) <= 0) {
+		emit_rap_viivastetty();	// no second card to wait for: print the report now
+		return;
+		}
+	KasittelyKesken = true;
+	if (FormNaytaTulos) {
+		wchar_t st[60];
+		Kilp.nimi(st, 40, false);
+		FormNaytaTulos->kysymysAlkaa(st);
+		}
+	int Vast = Application->MessageBoxW(
+		L"Kortilta puuttuu rasteja.\n\nLuetaanko kilpailijan seuraava kortti? "
+		L"Siit√§ haetaan vain puuttuvat rastit.",
+		L"Puuttuvia rasteja", MB_YESNO | MB_ICONQUESTION);
+	KasittelyKesken = false;
+	if (Vast == IDYES) {
+		emitLisaKilpno = Kilp.id();
+		emitLisaAika = (INT32) time(NULL);
+		EdtBdgMsg->Text = L"Lue kilpailijan seuraava kortti";
+		BtnPeruToinen->Visible = true;
+		BdgMsgKirkkaus = 256;
+		}
+	else
+		emit_rap_viivastetty();
+	if (FormNaytaTulos)
+		FormNaytaTulos->kysymysPaattyy();
+	emitlisa_tallenna();
+	// Dialogin aikana luettu kortti k√§sitell√§√§n nyt
+	if (emithead2 < emithead)
+		PostMessage(Handle, WM_MYMSGNEWCARD, 0, 0);
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TFormEmit::BtnPeruToinenClick(TObject *Sender)
+{
+	emitLisaKilpno = 0;
+	BtnPeruToinen->Visible = false;
+	EdtBdgMsg->Text = L"Toisen kortin odotus peruttu";
+	BdgMsgKirkkaus = 256;
+	emit_rap_viivastetty();
+	emitlisa_tallenna();
 }
 //---------------------------------------------------------------------------
 
@@ -1067,6 +1189,10 @@ void __fastcall TFormEmit::EdtTietueExit(TObject *Sender)
 	  }
    else {
 	  pos = _wtoi(EdtTietue->Text.c_str());
+	  }
+   if (kilpparam.kaksibadge && pos >= 1 && pos <= emithead) {
+	  NaytaTietueSuoraan(pos-1);
+	  return;
 	  }
    HaeTietue(pos-1, 0);
 }
@@ -1304,7 +1430,7 @@ void __fastcall TFormEmit::EdtSNimiChange(TObject *Sender)
 		if (Henkiltietokanta1->Checked && FormTKanta->HenkiloHakuOn()) {
 			FormTKanta->Caller = FormEmit;
 			FormTKanta->NaytaHenkilot(EdtSNimi->Text.SubString(1, LSn).c_str(),
-				(EdtSNimi->Text.SubString(1, LSn)+UnicodeString(L"ˆˆˆ")).c_str(), NULL, NULL, 0);
+				(EdtSNimi->Text.SubString(1, LSn)+UnicodeString(L"√∂√∂√∂")).c_str(), NULL, NULL, 0);
 			}
 		}
 }
@@ -1328,7 +1454,7 @@ void __fastcall TFormEmit::EdtENimiChange(TObject *Sender)
 		if (Henkiltietokanta1->Checked && FormTKanta->HenkiloHakuOn()) {
 			FormTKanta->Caller = FormEmit;
 			FormTKanta->NaytaHenkilot(EdtSNimi->Text.c_str(), EdtSNimi->Text.c_str(),
-				EdtENimi->Text.SubString(1, LEn).c_str(), (EdtENimi->Text.SubString(1, LEn)+UnicodeString(L"ˆˆˆ")).c_str(), 0);
+				EdtENimi->Text.SubString(1, LEn).c_str(), (EdtENimi->Text.SubString(1, LEn)+UnicodeString(L"√∂√∂√∂")).c_str(), 0);
 			}
 		}
 }
@@ -1343,7 +1469,7 @@ void __fastcall TFormEmit::EdtSeuraChange(TObject *Sender)
 	if (Seuraluettelo1->Checked && FormSeurat->SeuraHakuOn()) {
 		FormSeurat->Caller = FormEmit;
 		FormSeurat->NaytaSeurat(EdtSeura->Text.SubString(1, LSe).c_str(),
-			(EdtSeura->Text.SubString(1, LSe)+UnicodeString(L"ˆˆˆ")).c_str());
+			(EdtSeura->Text.SubString(1, LSe)+UnicodeString(L"√∂√∂√∂")).c_str());
 		}
 }
 //---------------------------------------------------------------------------
@@ -1521,7 +1647,7 @@ int __fastcall TFormEmit::tallennaKilpailija(bool kysy)
 		if (Kilp.pv[k_pv].laina[1] != L'L' && !(on_lainakortti(bdg) || on_lainakortti(orgbdg)) && HTBadge != 0 &&
 			((bdg != HTBadge && bdg > 30000 && bdg < BADGEASKEL) || (orgbdg != HTBadge && orgbdg > 30000 && bdg < BADGEASKEL)) &&
 			_wtoi(EdtLisno->Text.c_str()) != 0) {
-			if (Application->MessageBox(SIsana(L"Vaihdetaanko tietokannan Emit-koodi?").c_str(), L"Pysyv‰ muutos?",
+			if (Application->MessageBox(SIsana(L"Vaihdetaanko tietokannan Emit-koodi?").c_str(), L"Pysyv√§ muutos?",
 				MB_YESNO) != IDYES) {
 				Kilp.pv[k_pv].laina[1] = L'L';
 				}
@@ -1534,16 +1660,16 @@ int __fastcall TFormEmit::tallennaKilpailija(bool kysy)
 		}
 	if ((kuntosuunnmoodi == 1) && Kilp.pv[k_pv].uusi == 'U' && (Kilp.p_aika(0) || (Em.ctrlcode[1] && Em.ctrlcode[1] != 250))) {
 		if (kuntoMaali) {
-			if (select3(2, L"Suunnistajan kortti saattaa sis‰lt‰‰ suorituksen. "
-				L"Merkit‰‰nkˆ kuitenkin l‰htij‰ksi? Jos ei merkit‰, tulkitaan suunnistaja maaliintulijaksi.",
-				L"Onko l‰htij‰?", L"L‰htij‰", L"Maaliin tulija", L"", this) != 1) {
+			if (select3(2, L"Suunnistajan kortti saattaa sis√§lt√§√§ suorituksen. "
+				L"Merkit√§√§nk√∂ kuitenkin l√§htij√§ksi? Jos ei merkit√§, tulkitaan suunnistaja maaliintulijaksi.",
+				L"Onko l√§htij√§?", L"L√§htij√§", L"Maaliin tulija", L"", this) != 1) {
 /*
-			if (Application->MessageBoxW(L"Suunnistajan kortti saattaa sis‰lt‰‰ suorituksen. "
-				L"Merkit‰‰nkˆ kuitenkin l‰htij‰ksi? Jos ei merkit‰, tulkitaan suunnistaja maaliintulijaksi.",
-				L"Onko l‰htij‰?", MB_YESNO) != IDYES) {
+			if (Application->MessageBoxW(L"Suunnistajan kortti saattaa sis√§lt√§√§ suorituksen. "
+				L"Merkit√§√§nk√∂ kuitenkin l√§htij√§ksi? Jos ei merkit√§, tulkitaan suunnistaja maaliintulijaksi.",
+				L"Onko l√§htij√§?", MB_YESNO) != IDYES) {
 			if (select3(2, L"Suunnistajalla saattaa olla jo suoritus. "
-				L"Merkit‰‰nkˆ kuitenkin l‰htij‰ksi?",
-				L"Onko l‰htij‰?", L"L‰htij‰", L"Maaliin tulija", L"", this) != 1)
+				L"Merkit√§√§nk√∂ kuitenkin l√§htij√§ksi?",
+				L"Onko l√§htij√§?", L"L√§htij√§", L"Maaliin tulija", L"", this) != 1)
 */
 				Kilp.pv[k_pv].uusi = 0;
 				}
@@ -1723,7 +1849,7 @@ void __fastcall TFormEmit::EdtKilpnoKeyDown(TObject *Sender, WORD &Key, TShiftSt
 		d = getpos(kno);
 		if (d != DKilp) {
 			if (d <= 0) {
-				Application->MessageBoxW(L"Pyydetty kilpailijanumero ei ole k‰ytˆss‰", L"Ei lˆydy",
+				Application->MessageBoxW(L"Pyydetty kilpailijanumero ei ole k√§yt√∂ss√§", L"Ei l√∂ydy",
 					MB_OK);
 				return;
 				}
@@ -1746,7 +1872,7 @@ void __fastcall TFormEmit::EdtKilpnoKeyDown(TObject *Sender, WORD &Key, TShiftSt
 		kno = _wtoi(st);
 		d = getpos(kno);
 		if (d <= 0) {
-			Application->MessageBoxW(L"Pyydetty kilpailijanumero ei ole k‰ytˆss‰", L"Ei lˆydy",
+			Application->MessageBoxW(L"Pyydetty kilpailijanumero ei ole k√§yt√∂ss√§", L"Ei l√∂ydy",
 				MB_OK);
 			}
 		else {
@@ -1942,14 +2068,14 @@ void __fastcall TFormEmit::BadgeHaku(void)
 	if (n == 1) {
 		NimiKeyHit = False;
 		SiirraHTTiedot(0);
-		if (Application->MessageBoxW(L"Oikea kilpailija lˆytynyt?", L"Vahvista", MB_YESNO) == IDYES) {
+		if (Application->MessageBoxW(L"Oikea kilpailija l√∂ytynyt?", L"Vahvista", MB_YESNO) == IDYES) {
 			tallennaKilpailija(false);
 			return;
 			}
 		FocusControl(EdtSNimi);
 		}
 	if (n > 1) {
-		Application->MessageBoxW(SIsana(L"Valitse osanottaja luettelosta k‰ytt‰en alas/ylˆs -n‰pp‰imi‰ Emit-kent‰ss‰").c_str(), L"Valitse", MB_OK);
+		Application->MessageBoxW(SIsana(L"Valitse osanottaja luettelosta k√§ytt√§en alas/yl√∂s -n√§pp√§imi√§ Emit-kent√§ss√§").c_str(), L"Valitse", MB_OK);
 		EdtBadge->Color = clLime;
 		FocusControl(EdtBadge);
 		}
@@ -1967,8 +2093,8 @@ void __fastcall TFormEmit::CBVaadiChange(TObject *Sender)
 {
 	if (CBVaadi->ItemIndex >= CBVaadi->Items->Count - 2) {
 		naytaEiAkt = true;
-		Application->MessageBoxW(L"Ei-aktiivisiin tietoihin tehdyt muutokset eiv‰t siirry verkossa."
-			L"Haku vain lukemisj‰rjestyksen mukaan.",
+		Application->MessageBoxW(L"Ei-aktiivisiin tietoihin tehdyt muutokset eiv√§t siirry verkossa."
+			L"Haku vain lukemisj√§rjestyksen mukaan.",
 			L"Varoitus", MB_OK);
 		RGHakuPeruste->ItemIndex = 3;
 		RGHakuPeruste->Enabled = false;
@@ -2612,6 +2738,71 @@ void __fastcall TFormEmit::SiirraKilpailijalle(int kno, INT16 kbdg)
 }
 //---------------------------------------------------------------------------
 
+// Target competitor already has a first card: offer to merge this (already read) card as the
+// competitor's second card (Badge2). Returns true if the change was handled here.
+bool __fastcall TFormEmit::YhdistaToisenaKorttina(void)
+{
+	emittp em1, em2;
+	wchar_t msg[EMITMSG_LEN] = L"";
+	int kno = Kilp.id(), rek = 0, upos = Tietue, vast, lt;
+
+	if (kno <= 0 || Em.badge <= 0 || getem(&em1, kno, 0) < 0 || em1.badge == Em.badge ||
+		em2.get(Tietue) != 0)
+		return(false);
+	vast = Application->MessageBoxW(
+		L"Kohdekilpailijalla on jo ensimm√§inen kortti.\n\nYhdistet√§√§nk√∂ t√§m√§ kortti kilpailijan "
+		L"toisena korttina (Badge2)? Siit√§ haetaan vain puuttuvat rastit.\n\n"
+		L"Kyll√§ = yhdist√§ toisena korttina\nEi = muut vaihtoehdot\nPeruuta = luovu siirrosta",
+		L"Toinen kortti", MB_YESNOCANCEL | MB_ICONQUESTION);
+	if (vast == IDNO)
+		return(false);
+	if (vast == IDYES) {
+		if (bdg2kno(em2.badge) <= 0 || (bdg2kno(em2.badge) == em2.kilpno && em2.kilpno != kno))
+			rek = 2;	// unregistered card, or one still on the place it was read for, is linked as Badge2
+		lt = lue_toinen_badge(&em2, kno, &upos, rek, msg, true);
+		if (lt >= 0) {
+			// The record now belongs to the target competitor: release it from the competitor
+			// (e.g. vacant place) it was read for, as the normal move does
+			if (DKilp_0 > 0 && Kilp_0.id() > 0 && Kilp_0.id() != kno) {
+				if (getEmitJarr(Kilp_0.id(), 0) == Tietue)
+					setEmitJarr(-1, Kilp_0.id(), 0);
+				EnterCriticalSection(&tall_CriticalSection);
+				if (Kilp_0.pv[k_pv].vac == 'V') {
+					int kno_0 = Kilp_0.id();
+					for (int ipv = k_pv; ipv < kilpparam.n_pv_akt; ipv++) {
+						Kilp_0.pv[ipv].nollaa();
+						Kilp_0.set_tark(L'V', ipv);
+						Kilp_0.setId(kno_0, ipv);
+						}
+					Kilp_0.setSarjaAll(kilpparam.vakanttisarja);
+					_itow(Kilp_0.id(), Kilp_0.etunimi, 10);
+					}
+				else {
+					for (int s = 0; s < 2; s++)
+						if (Kilp_0.pv[k_pv].badge[s] == em2.badge) {
+							Kilp_0.pv[k_pv].badge[s] = 0;
+							Kilp_0.pv[k_pv].laina[s] = 0;
+							}
+					}
+				Kilp_0.tallenna(DKilp_0, -1, 0, 0, 0);
+				LeaveCriticalSection(&tall_CriticalSection);
+				}
+			NaytaTietueSuoraan(emithead-1);
+			}
+		else {
+			Em.get(Tietue);
+			Paivita(&Em);
+			}
+		EdtMessage->Text = msg;
+		EdtMessage->Color = clYellow;
+		return(true);
+		}
+	Em.get(Tietue);
+	Paivita(&Em);
+	return(true);
+}
+//---------------------------------------------------------------------------
+
 void __fastcall TFormEmit::TallennaMuutokset(void)
 {
 	int Vast = 2, kno = 0;
@@ -2625,6 +2816,7 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 		if (Em.badge != 0 && Em.badge == Kilp.pv[k_pv].badge[Em.osuus] && Em.kilpno == Kilp.id()) {
 			EnterCriticalSection(&tall_CriticalSection);
 			Kilp.tallenna(DKilp, 0, -1, 0, 0);
+			Em.package &= ~EMIT_TOINEN_TIETUE;
 			Em.put(Tietue, false);
 			LeaveCriticalSection(&tall_CriticalSection);
 			addbadge(Em.badge, Kilp.id(), 0);
@@ -2639,11 +2831,13 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 		Application->MessageBoxW(L"Ei tallennettavaa muutosta", L"", MB_OK);
 		return;
 		}
+	if (kilpparam.kaksibadge == 1 && YhdistaToisenaKorttina())
+		return;
 	ibdg = Em.osuus;
 	if (getEmitJarr(Kilp.id(), &Em.osuus) >= 0) {
 		Vast = select3(3, L"Kohdekilpailijalla jo leimaustiedot.", L"Valitse toimintatapa",
-			L"Luovu siirrosta", L"Siirr‰ menett‰en yhteys \r\n aiempiin leimaustietoihin",
-			L"Siirr‰ aiemmat \r\nleimat vakantille", this);
+			L"Luovu siirrosta", L"Siirr√§ menett√§en yhteys \r\n aiempiin leimaustietoihin",
+			L"Siirr√§ aiemmat \r\nleimat vakantille", this);
 		if (Vast <= 1) {
 			Em.get(Tietue);
 			Paivita(&Em);
@@ -2678,8 +2872,9 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 	else
 		EnterCriticalSection(&tall_CriticalSection);
 	Em.get(Tietue);
-	if (Em.osuus != ibdg) {
+	if (Em.osuus != ibdg || (Em.package & EMIT_TOINEN_TIETUE)) {
 		Em.osuus = ibdg;
+		Em.package &= ~EMIT_TOINEN_TIETUE;
 		Em.put(Tietue, false);
 		}
 	Kilp.pv[k_pv].badge[ibdg] = Em.badge;
@@ -2755,8 +2950,16 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 		Kilp.tallenna(DKilp, 0, -1, 0, 0);
 		LeaveCriticalSection(&tall_CriticalSection);
 		if (emittulparam && autorap > 9 && Em.kilpno == Kilp.id() &&
-			(autorap > 1 || Kilp.tark(k_pv) == L'I' || autorapsrj[Kilp.Sarja()]))
-			emit_rap(emittulparam, Em.kilpno);
+			(autorap > 1 || Kilp.tark(k_pv) == L'I' || autorapsrj[Kilp.Sarja()])) {
+			// Controls missing and a second card may be read: print only after it
+			if (kilpparam.kaksibadge == 1 && !esiluenta && !kuntoLahto && Em.badge && emitLisaKilpno == 0 &&
+				Kilp.tark(k_pv) == L'I' && tarkista(&Em, NULL, 0, &Kilp) > 0) {
+				emit_rap_viivastetty();
+				emitRapKilpno = Em.kilpno;
+				}
+			else
+				emit_rap(emittulparam, Em.kilpno);
+			}
 		if (emittulparam && autorap < 0 && Em.kilpno == Kilp.id())
 			tulostaRastiVa(emittulparam, Em.kilpno);
 		if (emitanal_fl && vakantilta && Em.osuus == 0)
@@ -2764,7 +2967,7 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 		}
 	else {
 		Application->MessageBoxW(L"Kilpailijan tulosta ja leimantarkastustietoa ei "
-			L"muutettu vastaamaan siirrettyj‰ leimoja. Aiemmat tiedot s‰ilytetty kilpailijalla",
+			L"muutettu vastaamaan siirrettyj√§ leimoja. Aiemmat tiedot s√§ilytetty kilpailijalla",
 			L"Varoitus", MB_OK);
 		}
 	if (kno) {
@@ -2774,6 +2977,14 @@ void __fastcall TFormEmit::TallennaMuutokset(void)
 	Nayta();
 	TallVals();
 	KasittelyKesken = false;
+	// Card moved to another competitor by hand: offer the second card if controls are missing.
+	// Other saves (names, status, ...) must not ask.
+	if (kilpVapaa && Kilp.id() > 0 && DKilp != DKilp_0) {
+		Em.kilpno = Kilp.id();
+		TarjoaToinenKortti();
+		}
+	else
+		emit_rap_viivastetty();
 }
 //---------------------------------------------------------------------------
 
@@ -2995,7 +3206,7 @@ void __fastcall TFormEmit::EmitGridDrawCell(TObject *Sender, int ACol, int ARow,
 			pBitmap->Canvas->Brush->Color = clYellow;  //clYellow;
 			break;
 		case 3:
-			pBitmap->Canvas->Brush->Color = TColor(0xc0ffc0);  //vihre‰
+			pBitmap->Canvas->Brush->Color = TColor(0xc0ffc0);  //vihre√§
 			break;
 		case 4:
 			pBitmap->Canvas->Brush->Color = clLime;
@@ -3089,7 +3300,7 @@ void __fastcall TFormEmit::Tulosta(int tuloste)
 	if (!EmitTulPrm.lstf) {
 		if ((EmitTulPrm.lstf = openprfile(EmitKirjoitin, 1, TRUE, FALSE, 0, FALSE))
 			== NULL) {
-			Application->MessageBoxW(L"Kirjoittimen k‰yttˆ ei onnistu", L"Virhe", MB_OK);
+			Application->MessageBoxW(L"Kirjoittimen k√§ytt√∂ ei onnistu", L"Virhe", MB_OK);
 			return;
 			}
 		if (EmitTulPrm.lstf && EmitTulPrm.lstf->prno == 2)
@@ -3153,7 +3364,7 @@ void __fastcall TFormEmit::Automaattinentulostus1Click(TObject *Sender)
 {
 	int vast;
 
-	vast = select3(3, L"Hylk‰ysesitystietojen automaattinen tulostus", L"Tulostus",
+	vast = select3(3, L"Hylk√§ysesitystietojen automaattinen tulostus", L"Tulostus",
 		L"Paikallisesti luetut kortit", L"Tiedonsiirron tuomat", L"Ei tulosteta", this);
 	if (vast < 3) {
 		if (!emittulparam)
@@ -3170,7 +3381,7 @@ void __fastcall TFormEmit::Automaattinentulostus1Click(TObject *Sender)
 			if (!lsttulparam.lstf) {
 				if ((lsttulparam.lstf = openprfile(EmitKirjoitin, 1, TRUE, FALSE, 0, FALSE))
 					== NULL) {
-					Application->MessageBoxW(L"Kirjoittimen k‰yttˆ ei onnistu", L"Virhe", MB_OK);
+					Application->MessageBoxW(L"Kirjoittimen k√§ytt√∂ ei onnistu", L"Virhe", MB_OK);
 					vast = 3;
 					}
 				if (lsttulparam.lstf && lsttulparam.lstf->prno == 2)
@@ -3213,7 +3424,7 @@ void __fastcall TFormEmit::Automaattinenvliaikatuloste1Click(TObject *Sender)
 {
 	int vast;
 
-	vast = select3(3, L"V‰liaikatulosteiden automaattinen tulostus", L"Tulostus",
+	vast = select3(3, L"V√§liaikatulosteiden automaattinen tulostus", L"Tulostus",
 		L"Paikallisesti luetuille", L"Tiedonsiirron tuomille", L"Ei tulosteta", this);
 	if (vast < 3) {
 		if (!emittulparam)
@@ -3230,7 +3441,7 @@ void __fastcall TFormEmit::Automaattinenvliaikatuloste1Click(TObject *Sender)
 			if (!lsttulparam.lstf) {
 				if ((lsttulparam.lstf = openprfile(EmitKirjoitin, 1, TRUE, FALSE, 0, FALSE))
 					== NULL) {
-					Application->MessageBoxW(L"Kirjoittimen k‰yttˆ ei onnistu", L"Virhe", MB_OK);
+					Application->MessageBoxW(L"Kirjoittimen k√§ytt√∂ ei onnistu", L"Virhe", MB_OK);
 					vast = 3;
 					}
 				if (lsttulparam.lstf && lsttulparam.lstf->prno == 2)
@@ -3272,13 +3483,33 @@ void __fastcall TFormEmit::EmitGridMouseWheelUp(TObject *Sender, TShiftState Shi
 }
 //---------------------------------------------------------------------------
 
+// Starts the wait for the second card of the competitor on screen with no time limit,
+// e.g. when the second card is read later than the normal wait allows.
+void __fastcall TFormEmit::Luetoinenkortti1Click(TObject *Sender)
+{
+	if (esiluenta || kuntoLahto || kilpparam.kaksibadge != 1 || Kilp.id() <= 0 ||
+		Em.kilpno != Kilp.id() || emitLisaKilpno > 0) {
+		Application->MessageBoxW(L"Hae ensin n√§kyviin kilpailija, jonka ensimm√§inen kortti on luettu. "
+			L"Toiminto vaatii kaksi korttia -asetuksen eik√§ toisen kortin odotus saa olla jo k√§ynniss√§.",
+			L"Toinen kortti", MB_OK);
+		return;
+		}
+	emitLisaKilpno = Kilp.id();
+	emitLisaAika = EMITLISA_30MIN;
+	BtnPeruToinen->Visible = true;
+	EdtBdgMsg->Text = L"Lue kilpailijan seuraava kortti";
+	BdgMsgKirkkaus = 256;
+	emitlisa_tallenna();
+}
+//---------------------------------------------------------------------------
+
 void __fastcall TFormEmit::Etsileimojavastaavarata1Click(TObject *Sender)
 {
 	int rr, vast, srj = -1;
 
 	rr = etsierata(&Em);
 	if (rr < 0) {
-		Application->MessageBoxW(L"Leimat eiv‰t vastaa mit‰‰ rataa", L"Ei lˆydy", MB_OK);
+		Application->MessageBoxW(L"Leimat eiv√§t vastaa mit√§√§ rataa", L"Ei l√∂ydy", MB_OK);
 		}
 	else {
 		wchar_t msg[200];
@@ -3286,7 +3517,7 @@ void __fastcall TFormEmit::Etsileimojavastaavarata1Click(TObject *Sender)
 			swprintf(msg, L"Leimat vastaavat sarjaa %s", Sarjat[srj].sarjanimi);
 		else
 			swprintf(msg, L"Leimat vastaavat rataa %s", rata[rr].tunnus);
-		vast = select3(2, msg, L"Lˆytyi", L"Vaihda rata kilpailijalle", L"J‰t‰ rata ennalleen", L"", this);
+		vast = select3(2, msg, L"L√∂ytyi", L"Vaihda rata kilpailijalle", L"J√§t√§ rata ennalleen", L"", this);
 		if (vast == 1) {
 			if (srj < 0) {
 				CRata->ItemIndex = rr+1;
@@ -3373,6 +3604,7 @@ void __fastcall TFormEmit::Suljedebugtiedosto1Click(TObject *Sender)
 
 void __fastcall TFormEmit::FormShow(TObject *Sender)
 {
+	BtnPeruToinen->Visible = emitLisaKilpno > 0;
 	Maalintietokone1->Checked = kuntoMaali;
 	if (kuntoMaali)
 		kuntoLahto = false;
@@ -3433,9 +3665,9 @@ void __fastcall TFormEmit::Laskeuudelleen1Click(TObject *Sender)
 	int vast;
 	INT16 ibdg;
 
-	if (Application->MessageBoxW(L"Vahvista kaikkien aikojen uudelleenlaskenta. Virheettˆm‰t avoimet ja hylk‰ysesityksen saaneet hyv‰ksyt‰‰n samalla.", L"Vahvista", MB_YESNO) != IDYES)
+	if (Application->MessageBoxW(L"Vahvista kaikkien aikojen uudelleenlaskenta. Virheett√∂m√§t avoimet ja hylk√§ysesityksen saaneet hyv√§ksyt√§√§n samalla.", L"Vahvista", MB_YESNO) != IDYES)
 		return;
-	vast = Application->MessageBoxW(L"Merkit‰‰nkˆ samalla hyv‰ksynt‰ myˆs virheettˆmille hyl‰tyille ja hylk‰ysesitys leimausvirheille.", L"Tarkastusmerkint‰", MB_YESNOCANCEL);
+	vast = Application->MessageBoxW(L"Merkit√§√§nk√∂ samalla hyv√§ksynt√§ my√∂s virheett√∂mille hyl√§tyille ja hylk√§ysesitys leimausvirheille.", L"Tarkastusmerkint√§", MB_YESNOCANCEL);
 	switch (vast) {
 		case IDYES:
 			muutahyv = true;
@@ -3547,6 +3779,118 @@ void __fastcall TFormEmit::BtnOhitaClick(TObject *Sender)
 //---------------------------------------------------------------------------
 
 
+// HaeTietue selaa vain kilpailijaan liitettyja tietueita. Tama nayttaa tietueen pos sellaisenaan,
+// myos kortin oman (korvatun tai yhdistamattoman) tietueen.
+void __fastcall TFormEmit::NaytaTietueSuoraan(int pos)
+{
+	emittp em;
+
+	if (pos < 0 || pos >= emithead)
+		return;
+	eiLiitetty = false;
+	emitptr = pos;
+	Tietue = pos;
+	em.get(Tietue);
+	SBTietue->SetParams(Tietue, 0, (emithead2 > 1) ? (emithead2 - 1) : 1);
+	EdtTietue->Text = UnicodeString(Tietue+1);
+	Paivita(&em);
+}
+//---------------------------------------------------------------------------
+
+// Kaksi tunnistetta: kilpailijan kortit omissa tietueissaan. pos[0] = ensimmainen kortti,
+// pos[1] = toinen kortti, pos[2] = yhdistelma (kilpailijaan liitetty tietue); -1 = ei ole.
+// Palauttaa 0, jos jarjestelya ei voi kayttaa.
+int __fastcall TFormEmit::KorttiLista(int *pos)
+{
+	emittp e;
+	INT16 z = 0;
+	int kno = Kilp.id(), m, bm, bo;
+
+	pos[0] = pos[1] = pos[2] = -1;
+	if (kilpparam.kaksibadge != 1 || kno <= 0)
+		return(0);
+	m = getEmitJarr(kno, &z);
+	if (m < 0 || e.get(m) != 0)
+		return(0);
+	bm = e.badge;
+	bo = (bm == Kilp.pv[k_pv].badge[0]) ? Kilp.pv[k_pv].badge[1] : Kilp.pv[k_pv].badge[0];
+	pos[2] = m;
+	for (int i = m-1; i >= 0; i--) {
+		if (e.get(i) == 0 && e.badge == bm) {
+			pos[0] = i;
+			break;
+			}
+		}
+	for (int i = emithead-1; bo > 0 && i >= 0; i--) {
+		if (i != m && e.get(i) == 0 && e.badge == bo) {
+			pos[1] = i;
+			break;
+			}
+		}
+	return(1);
+}
+//---------------------------------------------------------------------------
+
+// Painikkeen teksti kertoo, mika tietue on nyt nakyvissa (painallus siirtyy seuraavaan)
+void __fastcall TFormEmit::PaivitaKorttiNappi(void)
+{
+	int p[3], n = 0;
+
+	if (kilpparam.kaksibadge != 1)
+		return;
+	// Painike nakyy vain, jos kilpailijalla on ainakin kaksi nakyvaa tietuetta
+	if (KorttiLista(p))
+		for (int i = 0; i < 3; i++)
+			if (p[i] >= 0)
+				n++;
+	BtnToinenKortti->Visible = n >= 2;
+	if (!KorttiLista(p))
+		BtnToinenKortti->Caption = L"Toinen kortti";
+	else if (Tietue == p[0])
+		BtnToinenKortti->Caption = L"1. kortti  >";
+	else if (Tietue == p[1])
+		BtnToinenKortti->Caption = L"2. kortti  >";
+	else if (Tietue == p[2])
+		BtnToinenKortti->Caption = L"Yhdistelm\u00e4  >";
+	else
+		BtnToinenKortti->Caption = L"Toinen kortti";
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TFormEmit::BtnToinenKorttiClick(TObject *Sender)
+{
+	emittp em2;
+	int ip2 = -1;
+
+	if (!kilpparam.kaksibadge || Kilp.id() <= 0)
+		return;
+	if (kilpparam.kaksibadge == 2)
+		ip2 = em2.getbykno(Kilp.id(), 1-Em.osuus);
+	else {
+		// Kaksi tunnistetta: kierto ensimmainen kortti -> toinen kortti -> yhdistelma
+		int p[3], lista[3], n = 0, cur = -1;
+
+		if (KorttiLista(p)) {
+			for (int i = 0; i < 3; i++) {
+				if (p[i] >= 0) {
+					if (p[i] == Tietue)
+						cur = n;
+					lista[n++] = p[i];
+					}
+				}
+			if (n >= 2)
+				ip2 = lista[(cur+1)%n];
+			}
+		}
+	if (ip2 < 0) {
+		EdtMessage->Text = L"Toista korttia ei ole luettu";
+		EdtMessage->Color = clYellow;
+		return;
+		}
+	NaytaTietueSuoraan(ip2);
+}
+//---------------------------------------------------------------------------
+
 void __fastcall TFormEmit::BtnNaytaKarttaClick(TObject *Sender)
 {
 	ratatp *rt;
@@ -3604,9 +3948,9 @@ void __fastcall TFormEmit::BtnTyhjSanomaClick(TObject *Sender)
 
 void __fastcall TFormEmit::Luemysviallisetkortit1Click(TObject *Sender)
 {
-	Application->MessageBoxW(L"Viallisten korttien hyv‰ksyminen voi johtaa virheisiin "
-		L"myˆs muiden korttien lukemisessa. K‰yt‰ t‰t‰ valintaa vain tilap‰isesti yrityksen‰ "
-		L"lukea tiedot, jotka eiv‰t muuten tallennu", L"Varoitus", MB_OK);
+	Application->MessageBoxW(L"Viallisten korttien hyv√§ksyminen voi johtaa virheisiin "
+		L"my√∂s muiden korttien lukemisessa. K√§yt√§ t√§t√§ valintaa vain tilap√§isesti yrityksen√§ "
+		L"lukea tiedot, jotka eiv√§t muuten tallennu", L"Varoitus", MB_OK);
 	Luemysviallisetkortit1->Checked = !Luemysviallisetkortit1->Checked;
 	sallisummavirhe = Luemysviallisetkortit1->Checked;
 }
@@ -3726,7 +4070,7 @@ void __fastcall TFormEmit::BtnLoppuunClick(TObject *Sender)
 	if (OnkoMuutoksia()) {
 		int Vast;
 		Vast = select3(3, L"Muutoksia tallentamatta. Tallennetaanko? ",
-		L"Tallennetaanko muutokset", L"Tallenna", L"Hylk‰‰ muutokset", L"Jatka k‰sittely‰",
+		L"Tallennetaanko muutokset", L"Tallenna", L"Hylk√§√§ muutokset", L"Jatka k√§sittely√§",
 		this);
 		switch (Vast) {
 			case 1:

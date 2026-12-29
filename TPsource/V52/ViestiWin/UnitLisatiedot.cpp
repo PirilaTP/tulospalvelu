@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -87,7 +87,7 @@ void __fastcall TFormLisatiedot::SiirraTiedot(bool sellaisinaan)
 	TietoSar = EditTieto->Text.ToInt();
 	Ehtolaji = RGEhto->ItemIndex;
 	if (!sellaisinaan && TietoPv == -1 && Tieto == PohjTunnus) {
-		if (Application->MessageBoxW(L"T‰ss‰ valinnassa siirret‰‰n ensimm‰inen hajontakoodi jokaiselle osuudelle. Jatketaanko?",
+		if (Application->MessageBoxW(L"T√§ss√§ valinnassa siirret√§√§n ensimm√§inen hajontakoodi jokaiselle osuudelle. Jatketaanko?",
 			L"Varoitus", MB_YESNO) != IDYES)
 			return;
 		}
@@ -111,11 +111,11 @@ void __fastcall TFormLisatiedot::SiirraTiedot(bool sellaisinaan)
 		vpv = epv;
 		}
 	if (TunnSar <= 0 || TietoSar <= 0 || TunnSar == TietoSar) {
-		Application->MessageBoxW(L"M‰‰rittele sarakkeet", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"M√§√§rittele sarakkeet", L"Virhe", MB_OK);
 		return;
 		}
 	if (Tunniste < 0 || Tieto < 0) {
-		Application->MessageBoxW(L"Valitse molemmat kent‰t", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Valitse molemmat kent√§t", L"Virhe", MB_OK);
 		return;
 		}
 	if (Tunniste == 5 || Tunniste == 6 || Tunniste == 8 || Tunniste == 9) {
@@ -126,7 +126,7 @@ void __fastcall TFormLisatiedot::SiirraTiedot(bool sellaisinaan)
 			TunnPvY = kilpparam.osuusluku - 1;
 			}
 		else if (TunnPv < 0) {
-			Application->MessageBoxW(L"Mahdoton yhdistelm‰", L"Virhe", MB_OK);
+			Application->MessageBoxW(L"Mahdoton yhdistelm√§", L"Virhe", MB_OK);
 			return;
 			}
 		else {
@@ -135,7 +135,7 @@ void __fastcall TFormLisatiedot::SiirraTiedot(bool sellaisinaan)
 			}
 		}
 	if (Tunniste > 1 && Tunniste < 4 && Tieto == 0) {
-		Application->MessageBoxW(L"Mahdoton yhdistelm‰", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Mahdoton yhdistelm√§", L"Virhe", MB_OK);
 		return;
 		}
 	switch (Tunniste) {
@@ -210,7 +210,7 @@ void __fastcall TFormLisatiedot::SiirraTiedot(bool sellaisinaan)
 						nrv++;
 					}
 				if (nrv == 0) {
-					Application->MessageBoxW(L"Ei siirret‰v‰‰ tietoa", L"Virhe", MB_OK);
+					Application->MessageBoxW(L"Ei siirret√§v√§√§ tietoa", L"Virhe", MB_OK);
 					delete InFile;
 					return;
 					}
@@ -596,9 +596,9 @@ void __fastcall TFormLisatiedot::SiirraTiedot(bool sellaisinaan)
 	kirjheti = kirjheti0;
 	LeaveCriticalSection(&tall_CriticalSection);
 	if (err)
-		Application->MessageBoxW(L"Tietojen siirto keskeytyi virheelliseen tietoon (esim. liian pitk‰ merkkijono)",
+		Application->MessageBoxW(L"Tietojen siirto keskeytyi virheelliseen tietoon (esim. liian pitk√§ merkkijono)",
 			L"Virhe", MB_OK);
-	Application->MessageBoxW((UnicodeString(L"K‰sitelty ")+UnicodeString(nrv)+
+	Application->MessageBoxW((UnicodeString(L"K√§sitelty ")+UnicodeString(nrv)+
 		L" siirto-ohjetta, siirretty "+UnicodeString(nsiirr)+L" tietoa").c_str(),
 		L"Valmis", MB_OK);
 	if (nton)
@@ -689,7 +689,7 @@ void __fastcall TFormLisatiedot::Button3Click(TObject *Sender)
 		vpv = epv;
 		}
 	if (Tunniste < 0 || Tieto < 0) {
-		Application->MessageBoxW(L"Valitse molemmat kent‰t", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Valitse molemmat kent√§t", L"Virhe", MB_OK);
 		return;
 		}
 	if (Tunniste == 5 || Tunniste == 6 || Tunniste == 8 || Tunniste == 9) {
@@ -708,7 +708,7 @@ void __fastcall TFormLisatiedot::Button3Click(TObject *Sender)
 			}
 		}
 	if (Tunniste > 1 && Tunniste < 4 && Tieto == 0) {
-		Application->MessageBoxW(L"Mahdoton yhdistelm‰", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Mahdoton yhdistelm√§", L"Virhe", MB_OK);
 		return;
 		}
 
@@ -1030,7 +1030,7 @@ void __fastcall TFormLisatiedot::KopioiTiedot(void)
 				case 12:
 				case 13:
 				case 15:
-					Application->MessageBoxW(L"Siirr‰ nimi muodossa 'Sukunimi Etunimi'", L"Este", MB_OK);
+					Application->MessageBoxW(L"Siirr√§ nimi muodossa 'Sukunimi Etunimi'", L"Este", MB_OK);
 					d = 9999999;
 				   break;
 				default :

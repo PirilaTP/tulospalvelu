@@ -1,4 +1,4 @@
-// Real cards read with SI Config 2026-12-22 10:49 (the log of the SI Config reader): the course H21E has the
+﻿// Real cards read with SI Config 2026-12-22 10:49 (the log of the SI Config reader): the course H21E has the
 // controls 32, 33 and 100 (the finish station in control mode); after the finish punch 100 the cards have an
 // extra punch of the control 240 (a code of the reader range). The raw bytes are the blocks the reader returned,
 // put together as lue_SI gives them to tulkSI: SI5 with the 3 bytes of the 02 B1 frame, SI6-EXT blocks 0, 1 and 6,

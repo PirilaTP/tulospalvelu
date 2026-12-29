@@ -106,6 +106,7 @@
     <ClCompile Include="..\..\tputilv2\msdaytime.cpp" />
     <ClCompile Include="..\..\Tests\PaivamaaraTest.cpp" />
     <ClCompile Include="..\..\tputilv2\DateNo.cpp" />
+    <ClCompile Include="..\..\Tests\Wtext16Test.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\include\tptype.h" />

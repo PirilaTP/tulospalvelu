@@ -1,4 +1,4 @@
-// Real cards read with SI Config 2026-12-22 15:01-15:02, many punches on each: stations 31..82 in order with
+﻿// Real cards read with SI Config 2026-12-22 15:01-15:02, many punches on each: stations 31..82 in order with
 // 53 punched twice (SI6-EXT, SI11 and SIAC 53 punches, SI9 50 = card full, SI5 36 of which the last six
 // without a time, SI8 30 = card full). Every card has the finish station 100 in its finish field. The raw bytes
 // are the blocks as lue_SI gives them to tulkSI (SI5 with the 3 bytes of the 02 B1 frame; SI6-EXT blocks 0, 1,

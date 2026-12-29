@@ -1,4 +1,4 @@
-// Real cards read with SI Config 2026-12-20 23:03-23:04 (the log of the SI Config reader).
+﻿// Real cards read with SI Config 2026-12-20 23:03-23:04 (the log of the SI Config reader).
 // Start station code 31, controls 32 and 33, finish station code 100 (the finish field of the
 // card has no code in the program: it is row 240 of siEmitLeimat). The raw bytes are the blocks
 // the reader returned, put together as lue_SI gives them to tulkSI: SI5 with the 3 bytes of the

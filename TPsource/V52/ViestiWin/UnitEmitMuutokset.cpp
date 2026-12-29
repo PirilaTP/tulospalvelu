@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -31,6 +31,13 @@ TFormEmitMuutokset *FormEmitMuutokset;
 __fastcall TFormEmitMuutokset::TFormEmitMuutokset(TComponent* Owner)
 	: TForm(Owner)
 {
+	ToinenTila = false;
+	ToinenValittu = false;
+	ToinenKno = 0;
+	ToinenOs = 0;
+	ToinenSlot1 = 0;
+	ToinenValinta = 0;
+	RGToinen = NULL;
 	Scaled = false;
 	if (Screen->PixelsPerInch != 96) {
 		ScaleBy(Screen->PixelsPerInch, 96);
@@ -50,8 +57,24 @@ void __fastcall TFormEmitMuutokset::BtnPeruutaClick(TObject *Sender)
 //---------------------------------------------------------------------------
 void __fastcall TFormEmitMuutokset::BtnTallennaClick(TObject *Sender)
 {
+	if (ToinenTila) {
+		if (_wtoi(EdtKilpno->Text.c_str()) != ToinenKno || CBOsuus->ItemIndex-1 != ToinenOs) {
+			wchar_t msg[120];
+			swprintf(msg, L"Toisen kortin voi liitt\u00e4\u00e4 vain joukkueen %d osuudelle %d", ToinenKno, ToinenOs+1);
+			Application->MessageBoxW(msg, L"", MB_OK);
+			return;
+			}
+		if (RGToinen->ItemIndex == ToinenSlot1) {
+			Application->MessageBoxW(L"Ensimm\u00e4isen kortin koodin paikkaa ei voi k\u00e4ytt\u00e4\u00e4. Valitse toinen koodi.", L"", MB_OK);
+			return;
+			}
+		ToinenValinta = RGToinen->ItemIndex + 1;
+		ToinenValittu = true;
+		Close();
+		return;
+		}
 	if (joTiedot) {
-		if (Application->MessageBoxW(L"Tallentaminen valitulle kilpailijalle johtaa aeimmin kirjattujen tietojen menettämiseen."
+		if (Application->MessageBoxW(L"Tallentaminen valitulle kilpailijalle johtaa aeimmin kirjattujen tietojen menettÃ¤miseen."
 			L" Haluatko aivan varmasti tallentaa?", L"Varoitus", MB_YESNO) != IDYES) {
 			return;
 			}
@@ -74,8 +97,8 @@ void __fastcall TFormEmitMuutokset::naytaMemoOhje(bool nayta)
 {
 	if (nayta) {
 		MemoOhje->Lines->Clear();
-		MemoOhje->Lines->Text = L"Tällä kaavakkeella annetaan kilpailijan numero, kun kortti "
-			L"on viallinen tai väärä. Näytetty numero on vaihdettava.";
+		MemoOhje->Lines->Text = L"TÃ¤llÃ¤ kaavakkeella annetaan kilpailijan numero, kun kortti "
+			L"on viallinen tai vÃ¤Ã¤rÃ¤. NÃ¤ytetty numero on vaihdettava.";
 		MemoOhje->Color = clYellow;
 		}
 	else {
@@ -92,7 +115,7 @@ void __fastcall TFormEmitMuutokset::EdtKilpnoExit(TObject *Sender)
 	EdtKilpno->Text = kno;
 	DKilp = getpos(kno);
 	if (kno > 0 && DKilp <= 0) {
-		Application->MessageBoxW(L"Kilpailunumero ei käytössä", L"", MB_OK);
+		Application->MessageBoxW(L"Kilpailunumero ei kÃ¤ytÃ¶ssÃ¤", L"", MB_OK);
 		return;
 		}
 	Nayta(DKilp, CBOsuus->ItemIndex-1);
@@ -135,13 +158,13 @@ void __fastcall TFormEmitMuutokset::Nayta(int d, int osuus)
 			else {
 				MemoOhje->Lines->Clear();
 				MemoOhje->Lines->Text = SIsana(L"Kilpailijalle jo luettu Emit-tiedot. Yhteys aiempiin "
-					L"tietoihin menetetään tallennettaessa.");
+					L"tietoihin menetetÃ¤Ã¤n tallennettaessa.");
 				MemoOhje->Color = clFuchsia;
 				}
 			}
 		else {
 			MemoOhje->Lines->Clear();
-			MemoOhje->Lines->Text = L"Ei esteitä tietojen valitulle kilpailijalle tallentamiselle.";
+			MemoOhje->Lines->Text = L"Ei esteitÃ¤ tietojen valitulle kilpailijalle tallentamiselle.";
 			MemoOhje->Color = clWindow;
 			}
 		}
@@ -277,7 +300,7 @@ void __fastcall TFormEmitMuutokset::BtnVaihdaClick(TObject *Sender)
 {
 int d;
 
-	if (Application->MessageBoxW(L"Tietojen vaihto toteutetaan ilman lisävahvistusta. Jatka", L"Vahvista", MB_YESNO) == IDYES) {
+	if (Application->MessageBoxW(L"Tietojen vaihto toteutetaan ilman lisÃ¤vahvistusta. Jatka", L"Vahvista", MB_YESNO) == IDYES) {
 		d = getpos(_wtoi(EdtKilpno->Text.c_str()));
 		FormEmit->TallennaVaihto(d, CBOsuus->ItemIndex-1);
 		}
@@ -396,3 +419,60 @@ void __fastcall TFormEmitMuutokset::BtnKasvataClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
+// Avaa lomakkeen valitsemaan joukkue ja osuus, jolle tuntematon toinen kortti liitet\u00e4\u00e4n.
+// Palauttaa valitun koodipaikan + 1 (1 = Badge1, 2 = Badge2) tai 0, jos valinta peruttiin.
+int __fastcall TFormEmitMuutokset::ValitseToinenKortti(int badge, int kno, int os)
+{
+	bool v1 = BtnVaihda->Visible, v2 = Button1->Visible, v3 = BtnPeruuta->Visible;
+	bool vm = MemoOhje->Visible;
+	UnicodeString vt = MemoOhje->Lines->Text;
+	TColor vc = MemoOhje->Color;
+
+	ToinenTila = true;
+	ToinenValittu = false;
+	ToinenValinta = 0;
+	ToinenKno = kno;
+	ToinenOs = os;
+	{
+		emittp em1;
+		kilptietue k1;
+		int d1 = getpos(kno), ep = EmitJarr(kno, os);
+		ToinenSlot1 = 0;
+		if (d1 > 0 && os >= 0 && ep >= 0 && lueem(&em1, ep) >= 0) {
+			k1.getrec(d1);
+			ToinenSlot1 = (em1.badge == k1.ostiet[os].badge[0]) ? 0 : 1;
+			}
+	}
+	if (!RGToinen) {
+		RGToinen = new TRadioGroup(this);
+		RGToinen->Parent = GroupBox1;
+		RGToinen->SetBounds(166, 164, 77, 52);
+		RGToinen->Caption = L"Emit-koodi";
+		RGToinen->Items->Add(L"1. koodi");
+		RGToinen->Items->Add(L"2. koodi");
+		}
+	RGToinen->ItemIndex = 1 - ToinenSlot1;
+	RGToinen->Visible = true;
+	PageControl1->ActivePageIndex = 0;
+	BtnVaihda->Visible = false;
+	Button1->Visible = false;
+	BtnPeruuta->Visible = false;
+	Nayta(getpos(kno), os);
+	MemoOhje->Visible = true;
+	MemoOhje->Color = clWindow;
+	MemoOhje->Lines->Clear();
+	MemoOhje->Lines->Text = UnicodeString(L"Kortti ") + UnicodeString(badge) +
+		L" ei ole rekister\u00f6ity. Valitse koodikentt\u00e4 (Emit-koodi) ja Tallenna: kortti liitet\u00e4\u00e4n osuudelle ja puuttuvat rastit t\u00e4ydennet\u00e4\u00e4n."
+		L" Sulje kaavake hylk\u00e4\u00e4 kortin.";
+	ShowModal();
+	ToinenTila = false;
+	BtnVaihda->Visible = v1;
+	Button1->Visible = v2;
+	BtnPeruuta->Visible = v3;
+	MemoOhje->Visible = vm;
+	MemoOhje->Color = vc;
+	MemoOhje->Lines->Text = vt;
+	RGToinen->Visible = false;
+	return(ToinenValinta);
+}
+//---------------------------------------------------------------------------

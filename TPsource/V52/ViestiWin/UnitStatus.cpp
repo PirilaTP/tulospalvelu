@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -111,7 +111,7 @@ void naytayhteydet(void)
 	YhteysGrid->Cells[2][0] = UnicodeString(L"I/O");
 	YhteysGrid->Cells[3][0] = UnicodeString(L"Tila");
 	YhteysGrid->Cells[4][0] = UnicodeString(L"Jonossa");
-	YhteysGrid->Cells[5][0] = UnicodeString(L"L�hetetty");
+	YhteysGrid->Cells[5][0] = UnicodeString(L"Lähetetty");
 	YhteysGrid->ColCount = 6;
 	YhteysGrid->RowCount = YhtLkm > 1 ? YhtLkm+1 : 2;
 	jonossa = 0;

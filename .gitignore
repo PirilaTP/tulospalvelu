@@ -28,3 +28,9 @@ doc/rest-api-issue.md
 # IDE-tilatiedostot (Visual Studio, C++Builder)
 .vs/
 *.local
+
+# POSIX build of the console programs (TPsource/V52/Makefile)
+/TPsource/V52/build/
+
+# macOS Finder housekeeping
+.DS_Store

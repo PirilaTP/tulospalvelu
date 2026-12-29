@@ -18,8 +18,8 @@
 | [H-001](#h-001) | Viestin tekstitulosteen rivi nollaa 120 tavua apumuuttujan jälkeistä muistia, kun osuudelle on määritelty ampumapaikkoja | avoin | P3 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-002](#h-002) | Vanhan muodon sarjatiedosto (KILP.SRJ) saa viestiohjelman kirjoittamaan tekstiä väärään muistipaikkaan | avoin | P4 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-003](#h-003) | Tekstin muotoilukäskyt ja niiden arvot eivät täsmää 16 kohdassa: väärää tekstiä tulosteisiin ja kaksi kohtaa, jotka voivat kaataa ohjelman | avoin | P5 | keskitaso | yhden analyysin löydös, ei riippumattomasti tarkastettu |
-| [H-004](#h-004) | Aikarivin vahvistuskehotteessa ja "aikataulukko täysi" -ilmoituksessa ä ja Ä näkyvät korvausmerkkinä | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
-| [H-005](#h-005) | Ohjelmien ilmoitus-, valikko- ja lokitekstien ä ja ö näkyvät väärin (esim. "riitÃ¤") | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
+| [H-004](#h-004) | Aikarivin vahvistuskehotteessa ja "aikataulukko täysi" -ilmoituksessa ä ja Ä näkyvät korvausmerkkinä | korjattu | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
+| [H-005](#h-005) | Ohjelmien ilmoitus-, valikko- ja lokitekstien ä ja ö näkyvät väärin (esim. "riitÃ¤") | korjattu | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
 | [H-006](#h-006) | Yksikkötestien ajoskripti Tests/run.sh on rikki, eikä testejä ajeta automaattisesti | avoin | P5 | matala | yhden analyysin löydös, ei riippumattomasti tarkastettu |
 | [H-007](#h-007) | Toiselta asemalta tullut päivitys voi kumota samaan aikaan paikallisesti tehdyn muutoksen ja levittää vanhan tiedon muille asemille (HK) | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-008](#h-008) | Virheellinen ampumasakkosanoma voi jättää tallennuksen lukon päälle, jolloin tallennukset eivät etene | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
@@ -53,7 +53,7 @@
 | [H-036](#h-036) | Viestin asetus KATKKIER kirjoittaa taulukon ulkopuolelle, jos avaimen viimeinen merkki ei ole numero 1–9, koska numeroa ei tarkisteta | avoin | P4 | matala | luettu koodista ja riippumattomasti tarkastettu |
 | [H-037](#h-037) | TCP-yhteyden uudelleenkäynnistysmerkki kirjoitetaan yhden paikan väärään kohtaan, joten uudelleenyhteyden jälkeinen uudelleenlähetys ei käynnisty oikealle yhteydelle | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
 | [H-038](#h-038) | Ohjelman lopetus ei odota taustasäikeitä: KILP.DAT voidaan sulkea kirjoittajan alta, ja COMFILE-kysymykseen vastaus Ei hävittää lähettämättömät tiedot | avoin | P3 | keskitaso | luettu koodista; riippumaton tarkastus vahvisti osittain |
-| [H-039](#h-039) | Jos asemat on kytketty silmukaksi, vanha tieto voi saapua toista reittiä ja korvata uudemman | avoin | P3 | keskitaso | yhden analyysin löydös, ei riippumattomasti tarkastettu |
+| [H-039](#h-039) | Jos asemat on kytketty silmukaksi, vanha tieto voi saapua toista reittiä ja korvata uudemman | avoin | P3 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-040](#h-040) | Viestissä joukkueen lisäys jättää tiedostolukon päälle, ja toisen säikeen lisäys tai poisto voi jumiuttaa ohjelman | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-041](#h-041) | Suuri kilpailukokoonpano ylittää tietueen pinopuskurin: HkMaali kaatui kilpailijaa lisättäessä, kun väliaikapisteitä oli 221 | avoin | P3 | korkea | vahvistettu ajamalla toimitettua ohjelmaa |
 | [H-042](#h-042) | Viestikilpailun XML-tiedoston osuus- ja väliaikamääriä ei rajata, joten tietuepuskuri voi ylittyä | avoin | P3 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
@@ -317,8 +317,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `248adf9`, `4b48749`, `7061e62`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `7061e62`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` f75115a154a2; `riskiarvio.csv` 4a8300feedfc; `tekninen-velka.csv` e17e5d801892; `vaikutukset.csv` a3574c72597b; `korjauskokonaisuudet.csv` cd4fd797ee5e.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `9322529d`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 1f84e24e3fd3; `riskiarvio.csv` c65a8c773ba4; `tekninen-velka.csv` e17e5d801892; `vaikutukset.csv` 00b8f97f480b; `korjauskokonaisuudet.csv` cd4fd797ee5e.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -331,10 +331,15 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 
 ## H-001 – Viestin tekstitulosteen rivi nollaa 120 tavua apumuuttujan jälkeistä muistia, kun osuudelle on määritelty ampumapaikkoja
 
+
+
 > **H-001** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-13 Kiinteät puskurit muotoilussa ja tulostuksessa (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -363,6 +368,7 @@ Aineisto ei kerro näkyvistä oireista Release-ohjelmassa, koska sitä ei ole aj
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Jos ohjelma pysähtyy tulostuksessa tai viereinen muuttuja nollautuu, tulostus voi jäädä tekemättä tai olla väärä; Release-vaikutusta ei ajettu. |
@@ -383,6 +389,7 @@ Aineisto ei kerro näkyvistä oireista Release-ohjelmassa, koska sitä ei ole aj
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu, ja sama tulostus toistaisi vian. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -430,6 +437,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-13 (Kiinteät puskurit muotoilussa ja tul
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-001 |
@@ -461,10 +469,15 @@ Rekisteririvien tiiviste nyt: `1d9e0aef10dc`.
 
 ## H-002 – Vanhan muodon sarjatiedosto (KILP.SRJ) saa viestiohjelman kirjoittamaan tekstiä väärään muistipaikkaan
 
+
+
 > **H-002** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: virheellisestä tai käsin muokatusta paikallisesta tiedostosta (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-12 Paikallisten tiedostojen ja tuonnin jäsentimet (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -533,6 +546,7 @@ ei laukaise vikaa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Jos kirjoituksen kohde on varattua muistia, siellä olevat tiedot voisivat vioittua; testikehyksessä kohde oli tahallaan varattu, ja varaamattoman osoitteen vaikutusta ei ajettu. |
@@ -553,6 +567,7 @@ ei laukaise vikaa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa (tiedoston korjaus tai korvaus ja uusi käynnistys) ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -644,6 +659,7 @@ se ei estä korjausta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-002 |
@@ -676,10 +692,15 @@ Rekisteririvien tiiviste nyt: `85a899f70edf`.
 
 ## H-003 – Tekstin muotoilukäskyt ja niiden arvot eivät täsmää 16 kohdassa: väärää tekstiä tulosteisiin ja kaksi kohtaa, jotka voivat kaataa ohjelman
 
+
+
 > **H-003** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-13 Kiinteät puskurit muotoilussa ja tulostuksessa (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -713,6 +734,7 @@ Väärä teksti näkyy tulosteessa: sarjan nimi, päivämäärä tai selite voi 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Pääosin väärät tulosteen tekstit; tulosarvojen väärentymistä ei ole osoitettu. |
@@ -733,6 +755,7 @@ Väärä teksti näkyy tulosteessa: sarjan nimi, päivämäärä tai selite voi 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -777,6 +800,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-13 (Kiinteät puskurit muotoilussa ja tul
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-003 |
@@ -808,10 +832,15 @@ Rekisteririvien tiiviste nyt: `d78263fe780e`.
 
 ## H-004 – Aikarivin vahvistuskehotteessa ja "aikataulukko täysi" -ilmoituksessa ä ja Ä näkyvät korvausmerkkinä
 
-> **H-004** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
+
+
+> **H-004** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -866,6 +895,7 @@ Aineisto ei kerro, mitä kirjasin näyttää korvausmerkin tilalla.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvio: tulokset ei. Vika on ilmoitus- ja lokitekstin ä- ja Ä-merkkien korvautuminen; teksti ei vaikuta laskentaan. |
@@ -886,6 +916,7 @@ Aineisto ei kerro, mitä kirjasin näyttää korvausmerkin tilalla.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Riskiarvio: palautettavuus ei sovellu; tietoja ei menetetä. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -938,22 +969,24 @@ osoitettu. Rekisterin mukaan vika on kosmeettinen.
 - Miltä korvausmerkki näyttää ruudulla (kirjasinriippuvaista); ei ajettu.
 - Aikajonon koko ja täyttymisen todennäköisyys: aineisto ei kerro.
 
-### 13. Miten vika on tarkoitus korjata
+### 13. Miten vika korjattiin
 
-`korjaussuunnitelma.md`, kokonaisuus KK-C13-17 (aalto 4): rikkinäiset tekstit palautetaan
-alkuperäisistä. Merkistön käsittely päätetään omistajan päätöksellä OP-15; projektin sääntö kieltää
-tiedoston merkistön ja BOMin muuttamisen ilman päätöstä. Testit: merkkijonojen tavuvertailu ja
-objektivertailu (`vertaa_omf.py`, MSVC:llä `/Brepro`). Hyväksymiskriteeri: käyttöliittymän tekstit
-ovat oikein molemmilla kääntäjillä. OP-9 koskee kokonaisuuden muita osia (H-081).
+Korjattu: `Hk/HkAjat.cpp`:n ja `Juk/vajat.cpp`:n 37 riviä palautettiin revisiosta `50db2f8`
+(commit `bf05e673`, PR #127; tulee seuraavaan julkaisuun). Samassa muutoksessa kaikki
+lähdetiedostot muunnettiin UTF-8:ksi BOM-merkillä, ja CI:n työ *Source encoding* hylkää merkin
+U+FFFD. PR:n katselmoinnissa objektit verrattiin molemmilla kääntäjillä (MSVC v145, C++Builder 12
+`bcc32`): `HkAjat` ja `vajat` eroavat cp1252:na tallennetusta lähtötilanteesta vain palautetuissa
+merkeissä. Näyttöjä, joissa tekstit näkyvät, ei ajettu.
 
 ### 14. Tekniset tiedot ja lähteet
+
 
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-004 |
 | Rekisterin kuvaus | U+FFFD käyttäjälle näkyvissä teksteissä; väärin kääntäjästä riippumatta (lähteessä tavut `EF BF BD`), alkuperäiset tekstit commitissa `50db2f8` / U+FFFD in UI strings, wrong with any compiler |
 | Erä | K1 |
-| Tila | avoin |
+| Tila | korjattu (korjaus: bf05e673 (PR #127, next release): the 37 lines of Hk/HkAjat.cpp and Juk/vajat.cpp restored from revision 50db2f8. Test: object comparison in the PR #127 review (MSVC v145 and C++Builder 12 bcc32, base 88cc26a2 against 82926011): HkAjat and vajat differ from the base re-saved as cp1252 only in the restored characters; merkistot.py tarkista (CI job Source encoding) rejects U+FFFD. The screens with these texts were not run.) |
 | Vakavuus (rekisteri) | matala / low |
 | Varmuus (rekisteri) | [todennettu] (tavut / bytes) |
 | Todennus (rekisteri) | riippumaton lähdetarkastus / independent source review (C-5) |
@@ -965,13 +998,13 @@ ovat oikein molemmilla kääntäjillä. OP-9 koskee kokonaisuuden muita osia (H-
 | Juurisyy | JS-15 Kaksi kääntäjää ilman siirrettävyyskäytäntöä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
-| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (avoin) |
+| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkAjat.cpp:191`, `:234`, `:235`; `Juk/vajat.cpp:155`, `:191`, `:193`; syntyi / introduced `5a65c64`; toimitetut ohjelmat / shipped programs: `../todisteet/c5/litexe_main.out` |
 
-Rekisteririvien tiiviste nyt: `4e7970459a5c`.
+Rekisteririvien tiiviste nyt: `0ecdff1eb82d`.
 
 
 ---
@@ -980,10 +1013,15 @@ Rekisteririvien tiiviste nyt: `4e7970459a5c`.
 
 ## H-005 – Ohjelmien ilmoitus-, valikko- ja lokitekstien ä ja ö näkyvät väärin (esim. "riitÃ¤")
 
-> **H-005** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
+
+
+> **H-005** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -1038,6 +1076,7 @@ avaa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvio: tulokset ei. Vika on ilmoitus-, valikko- ja lokitekstien ä- ja ö-merkeissä, ei laskennassa. |
@@ -1058,6 +1097,7 @@ avaa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Riskiarvio: palautettavuus ei sovellu; tietoja ei menetetä. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -1116,22 +1156,23 @@ Koodisivumittaus on tehty vain koodisivulla 1252.
 - Lukeeko jokin ohjelma tai käyttäjä ViestiWinin vientitiedoston otsikkoriviä: aineisto ei kerro.
 - Mitkä tekstit ovat tavallisessa kilpailukäytössä näkyvissä; aineisto ei luokittele niitä.
 
-### 13. Miten vika on tarkoitus korjata
+### 13. Miten vika korjattiin
 
-`korjaussuunnitelma.md`, kokonaisuus KK-C13-17 (aalto 4): UTF-8-tekstien käsittely päätöksen OP-15
-mukaan. Omistajan päätösasiakirjan vaihtoehdot ovat: ei muuteta, korjataan vain rikkinäiset
-merkkijonot tavutasolla tai yhtenäistetään koko puun merkistö. Projektin muokkaussääntö kieltää
-BOMin lisäämisen ja merkistön muuttamisen ilman päätöstä. Testit: merkkijonojen tavuvertailu ja
-objektivertailu. Hyväksymiskriteeri: käyttöliittymän tekstit ovat oikein molemmilla kääntäjillä.
+Korjattu: kaikki C/C++-lähdetiedostot ovat UTF-8:aa BOM-merkillä, jonka molemmat kääntäjät
+lukevat oikein (commit `ea9fcb21`, PR #127; tulee seuraavaan julkaisuun). CI:n työ
+*Source encoding* hylkää BOMittoman UTF-8-tiedoston. PR:n katselmoinnissa objektit verrattiin
+molemmilla kääntäjillä (MSVC v145, C++Builder 12 `bcc32`): `TpLaitteet`-objektit ovat samat kuin
+cp1252:na tallennetusta lähtötilanteesta käännetyt. C++Builder 13:n objekteja ei verrattu.
 
 ### 14. Tekniset tiedot ja lähteet
+
 
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-005 |
 | Rekisterin kuvaus | UTF-8-tiedostojen (ilman BOMia) ei-ASCII-tekstit väärin **kaikissa** ohjelmissa: sekä MSVC että bcc32 lukevat tiedoston ANSI-koodisivuna (C-5 korjasi aiemman väitteen, että vain MSVC); 36 merkkijonoa, joista 34 käännetään; BOM korjaisi molemmat (Q7) / UTF-8 text without BOM wrong in all programs, both compilers; 36 literals, 34 compiled |
 | Erä | K1 |
-| Tila | avoin |
+| Tila | korjattu (korjaus: ea9fcb21 (PR #127, next release): every C/C++ source is UTF-8 with a BOM, which both compilers read correctly. Test: object comparison in the PR #127 review (MSVC v145 and C++Builder 12 bcc32, base 88cc26a2 against 82926011): the TpLaitteet objects equal those built from the base re-saved as cp1252; merkistot.py tarkista (CI job Source encoding) rejects UTF-8 without a BOM. C++Builder 13 objects not compared.) |
 | Vakavuus (rekisteri) | matala / low |
 | Varmuus (rekisteri) | [todennettu] (koeohjelmat ja tavut / probes and bytes) |
 | Todennus (rekisteri) | riippumaton lähdetarkastus / independent source review (C-5) |
@@ -1143,13 +1184,13 @@ objektivertailu. Hyväksymiskriteeri: käyttöliittymän tekstit ovat oikein mol
 | Juurisyy | JS-15 Kaksi kääntäjää ilman siirrettävyyskäytäntöä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
-| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (avoin) |
+| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | Q7 (ratkaistu) |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Tp/TpLaitteet.cpp:1548`, `:1874`, `:1892`, `:1914`, `:1948`, `:2223`, `:2523-2943`; `Juk/vajat.cpp:417`; `HkMaali.exe`, `HkKisaWin.exe`, `ViestiWin.exe` sisältävät / contain `00C3 00A4`; `../todisteet/c5/litexe_main.out` |
 
-Rekisteririvien tiiviste nyt: `8043c46f2635`.
+Rekisteririvien tiiviste nyt: `9fddd93739af`.
 
 
 ---
@@ -1158,10 +1199,15 @@ Rekisteririvien tiiviste nyt: `8043c46f2635`.
 
 ## H-006 – Yksikkötestien ajoskripti Tests/run.sh on rikki, eikä testejä ajeta automaattisesti
 
+
+
 > **H-006** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: ei toimitetussa ohjelmassa (tarkemmin luvussa 4).
 > Ohjelmat: ei_tiedossa (ei tiedossa).
 > Korjauskokonaisuus: KK-C13-18 Testaus-, CI- ja varoitusperusta (aalto 0).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -1207,6 +1253,7 @@ puuttuminen CI:stä ei näy mitenkään, ennen kuin virhe pääsee läpi.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvio: tulokset ei. Vika on kehitystyökalussa (testiskripti), ei toimitetussa ohjelmassa. |
@@ -1227,6 +1274,7 @@ puuttuminen CI:stä ei näy mitenkään, ennen kuin virhe pääsee läpi.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Riskiarvio: palautettavuus ei sovellu; vika ei ole ajossa olevassa ohjelmassa. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -1283,6 +1331,7 @@ ydintestit jokaisesta PR:stä.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-006 |
@@ -1315,10 +1364,15 @@ Rekisteririvien tiiviste nyt: `2db0a3040963`.
 
 ## H-007 – Toiselta asemalta tullut päivitys voi kumota samaan aikaan paikallisesti tehdyn muutoksen ja levittää vanhan tiedon muille asemille (HK)
 
+
+
 > **H-007** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-10 Vastaanotetun tietueen soveltaminen (HK tark_kilp) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -1365,6 +1419,7 @@ huomaamatta, jos muutosta ei tarkisteta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on suora; mekanismi (paikallinen muutos kumoutuu) osoitettiin testikehyksessä seura-kentällä, ja koko tietueen tallennus voi kumota myös tulokseen vaikuttavan kentän; päätelty, ei ajettu. |
@@ -1385,6 +1440,7 @@ huomaamatta, jos muutosta ei tarkisteta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on ei palautettavissa (ohjelman oma kyky); ainoa kirjattu keino on varmuuskopio (muistiturvallisuus.md luku 15, havainto H-071), jonka tehoa ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -1459,6 +1515,7 @@ kahden aseman loopback-testi. Omistajan päätöstä (OP) ei ole kirjattu tälle
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-007 |
@@ -1491,10 +1548,15 @@ Rekisteririvien tiiviste nyt: `59c27ff7e5aa`.
 
 ## H-008 – Virheellinen ampumasakkosanoma voi jättää tallennuksen lukon päälle, jolloin tallennukset eivät etene
 
+
+
 > **H-008** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: verkosta, kun tietty asetus on käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -1561,6 +1623,7 @@ vapauttaa lukon oikein.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Lukon jäätyä päälle ampumasakot eivät tallennu kilpailijoille, joten sakkotieto voi puuttua tuloksesta; riskiarvio: välillinen vaikutus. Ei osoitettu. |
@@ -1581,6 +1644,7 @@ vapauttaa lukon oikein.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -1676,6 +1740,7 @@ liikenne). Kokonaisuus voi osin kuulua myös KK-C13-4:ään (lukkovartija).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-008 |
@@ -1709,10 +1774,15 @@ Rekisteririvien tiiviste nyt: `a081b7d11266`.
 
 ## H-009 – HkKisaWin voi jäädä odottamaan itseään, kun työsäie pyytää käyttöliittymältä jotain kilpailijatietojen lukko hallussaan
 
+
+
 > **H-009** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-5 Lukitusjärjestys ja estävät kutsut lukon alla (writeerror_w) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -1787,6 +1857,7 @@ Aineisto ei kuvaa oireita tarkasti. Koodista seuraa:
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora: jumiutunut ohjelma ei kirjaa; polkua ei ole osoitettu. |
@@ -1807,6 +1878,7 @@ Aineisto ei kuvaa oireita tarkasti. Koodista seuraa:
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -1906,6 +1978,7 @@ lopetusta (vain kolmas PR).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-009 |
@@ -1937,10 +2010,15 @@ Rekisteririvien tiiviste nyt: `4747479fcd3a`.
 
 ## H-010 – Noin 35 kohtaa tallentaa kilpailijan tiedot ilman lukkoa, ja tallennus muuttaa rakenteita, joilla ei ole omaa lukkoa (HK)
 
+
+
 > **H-010** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-6 Tallennuksen ja jaetun tilan synkronointi (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -1995,6 +2073,7 @@ joihin vika on eritelty (luku 12). Ohjelma ei anna ilmoitusta lukitsemattomasta 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora; lukitsemattomat kutsut voivat jättää järjestys- ja laskurirakenteet ristiriitaisiksi, mutta aineisto ei kerro, mikä tulos muuttuisi; konkreettiset seuraukset on kirjattu havainnoille H-011, H-045, H-047 ja H-102. |
@@ -2015,6 +2094,7 @@ joihin vika on eritelty (luku 12). Ohjelma ei anna ilmoitusta lukitsemattomasta 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on käsin; keinoa ei ole kuvattu tarkemmin eikä kokeiltu. Varmuuskopio (muistiturvallisuus.md luku 15) on kirjattu havainnolle H-071, tehoa ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -2093,6 +2173,7 @@ kahdella asemalla. Omistajan päätöstä ei odoteta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-010 |
@@ -2124,10 +2205,15 @@ Rekisteririvien tiiviste nyt: `3dc8acfbce72`.
 
 ## H-011 – Kilpailijan emit-koodin tai numeron muutos kirjoittaa emit-tiedostoon ilman emit-lukkoa, kun lukija voi kirjoittaa samaan tiedostoon (HK)
 
+
+
 > **H-011** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-6 Tallennuksen ja jaetun tilan synkronointi (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -2172,6 +2258,7 @@ ole). Aineisto ei kerro, millä tavalla sekoittunut tietue näkyisi kilpailijan 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora; väärään kohtaan kirjoittunut emit-tietue voi jättää kilpailijan emit-tiedot väärin; päätelty koodista, ei ajettu. |
@@ -2192,6 +2279,7 @@ ole). Aineisto ei kerro, millä tavalla sekoittunut tietue näkyisi kilpailijan 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on käsin; keinoa ei ole kuvattu tarkemmin eikä kokeiltu. Varmuuskopio (muistiturvallisuus.md luku 15) on kirjattu havainnolle H-071, tehoa ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -2259,6 +2347,7 @@ odoteta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-011 |
@@ -2290,10 +2379,15 @@ Rekisteririvien tiiviste nyt: `8ac05be51efb`.
 
 ## H-012 – HkMaali: emit-tietojen siirto poissaolevaksi merkityltä kilpailijalta jättää kilpailijatietojen lukon päälle
 
+
+
 > **H-012** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-4 Lukkojen vapautus paluu- ja poikkeuspoluilla (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -2355,6 +2449,7 @@ huomaamatta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Lukon jäädessä päälle kilpailijatietoja kirjaavat säikeet voivat jäädä odottamaan (päätelty); tulosten väärentymistä ei ole osoitettu. |
@@ -2375,6 +2470,7 @@ huomaamatta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; lukko on ohjelman muistissa (päätelty), joten ohjelman sulkeminen ja käynnistys vapauttaa sen; tehoa ei ole kokeiltu. Etukäteen tehty varmuuskopio on kirjattu palautumiskeino (muistiturvallisuus.md luku 15). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -2472,6 +2568,7 @@ osia ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-012 |
@@ -2504,10 +2601,15 @@ Rekisteririvien tiiviste nyt: `306ba51d9f26`.
 
 ## H-013 – Vaiheen vaihdon pistelaskennan päivityssilmukka käsittelee vain yhtä kilpailijaa
 
+
+
 > **H-013** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-3 Vaiheen vaihdon ja käynnistyksen tila (HK) (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -2561,6 +2663,7 @@ aineisto ei kuvaa, miltä se näyttää tuloksissa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on suora: vain tietue 1 tallennetaan uudelleen, joten muiden pistelaskennasta riippuvat tiedot voivat jäädä päivittämättä; päätelty, ei ajettu. |
@@ -2581,6 +2684,7 @@ aineisto ei kuvaa, miltä se näyttää tuloksissa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinon sisältöä ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -2657,6 +2761,7 @@ huomio, koodi luettu). Päätöstä odottavaa osaa ei ole kirjattu tälle havain
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-013 |
@@ -2690,10 +2795,15 @@ Rekisteririvien tiiviste nyt: `80851ccc7521`.
 
 ## H-014 – Vaiheen vaihdon jälkeen SQL-peili lakkaa päivittymästä, eikä ohjelma ilmoita siitä
 
+
+
 > **H-014** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-1 SQL-integraatio (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -2767,6 +2877,7 @@ yksikin tietokantavirhe kirjoitussäikeessä lopettaa koko ohjelman (H-160).
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Peilin varassa oleva ulkopuolinen käyttäjä, kuten tulosnäyttö, saisi vanhentunutta tietoa; ohjelman omat tulokset (KILP.DAT) eivät muutu. Päätelty koodista, ei ajettu. |
@@ -2787,6 +2898,7 @@ yksikin tietokantavirhe kirjoitussäikeessä lopettaa koko ohjelman (H-160).
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; ohjelman uudelleenkäynnistys käynnistää säikeen uudelleen (päätelty), ja vienti (valinta 3) kirjoittaa kilpailijat uudelleen vasta uudelleenkäynnistyksen jälkeen tai kun jatkuva kirjoitus on pois päältä, koska jatkuvan kirjoituksen ollessa päällä vienti vain lisää jonoon eikä kirjoitussäie ole käynnissä (päätelty); keinoja ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -2885,6 +2997,7 @@ lopetusta ja uudelleenkäynnistystä) ja OP-7 (peilin asema). Testi: paikallinen
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-014 |
@@ -2918,10 +3031,15 @@ Rekisteririvien tiiviste nyt: `6697678288a1`.
 
 ## H-015 – Jos kilpailijatiedoston KILP.DAT kirjoitus levylle epäonnistuu, ohjelma jatkaa muistissa olevilla tiedoilla ja levylle jää vanha tieto
 
+
+
 > **H-015** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-2 Tallennusvirheiden välitys, kuittaus ja palautus (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -2997,6 +3115,7 @@ ladataan aktiivisena kilpailijana. Nämä on luettu koodista (tiedostomuodot.md)
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Uudelleenkäynnistyksen jälkeen aseman levyltä ladataan vanha tietue, joten viimeisin muutos voi puuttua; muisti ja muut asemat ovat ajan tasalla. Luettu koodista, ei ajettu. |
@@ -3017,6 +3136,7 @@ ladataan aktiivisena kilpailijana. Nämä on luettu koodista (tiedostomuodot.md)
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: käsin. Kirjatut keinot: sama tietue tallennetaan uudelleen, HK:n vienti DAT kirjoittaa tiedoston muistista, ja etukäteen otettu varmuuskopio (suositus kirjattu havainnolle H-071); keinoja ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -3117,6 +3237,7 @@ kuittausta (H-145), ei tämän havainnon korjausta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-015 |
@@ -3149,10 +3270,15 @@ Rekisteririvien tiiviste nyt: `5b35b0116175`.
 
 ## H-016 – Yhteyskatkon aikana kahdella asemalla tehdyt muutokset samaan tietoon voivat vaihtua ristiin, eikä ohjelma huomaa sitä
 
+
+
 > **H-016** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-23 Replikoinnin ja tiedostomuotojen versiointi (aalto 5).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -3221,6 +3347,7 @@ koska tietueiden määrä ei muutu.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Ristiin menneet muutokset voivat jättää kilpailijan tuloksen tai tilan eri asemilla eri arvoon; luettu koodista, ei ajettu. |
@@ -3241,6 +3368,7 @@ koska tietueiden määrä ei muutu.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Aineiston ainoa kirjattu keino eriytyneille tiedoille on KILP.DAT:n käsin kopiointi; keinoa ei ole kokeiltu, ja riskiarvion mukaan ohjelma ei palaudu itse. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -3330,6 +3458,7 @@ ja sanomien muotoa muuttaa. Omistajan päätöksissä esitetty suositus ei ole v
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-016 |
@@ -3361,10 +3490,15 @@ Rekisteririvien tiiviste nyt: `a72ff7fe4735`.
 
 ## H-017 – Emit-muutokset-ikkuna voi kirjoittaa kilpailijan vanhan tietueen takaisin ja kumota välissä tulleet muutokset
 
+
+
 > **H-017** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-14 GUI: dataa korruptoivat toiminnot (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -3444,6 +3578,7 @@ kokonaan huomaamatta, jos kukaan ei tarkista kyseistä kilpailijaa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Ikkunan avauksessa otettu vanha kopio kirjoittuu koko tietueena, joten välissä tullut tulos tai tarkastustieto voi kumoutua; riskiarvion mukaan vaikutus tuloksiin on suora. Päätelty koodista, ei ajettu. |
@@ -3464,6 +3599,7 @@ kokonaan huomaamatta, jos kukaan ei tarkista kyseistä kilpailijaa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on ei_palautettavissa (ohjelman oma kyky); etukäteen otettu varmuuskopio (muistiturvallisuus.md luku 15, kirjattu havainnolle H-071) on kirjattu palautumiskeino, jonka tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -3565,6 +3701,7 @@ päätöspyyntö OP-14 (kentän käyttötavat) koskee muita kokonaisuuden havain
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-017 |
@@ -3598,10 +3735,15 @@ Rekisteririvien tiiviste nyt: `c414b770989e`.
 
 ## H-018 – Taustasäikeet kirjoittavat suoraan ikkunoiden palkkeihin ja kenttiin, vaikka niitä saa käsitellä vain käyttöliittymän pääsäie
 
+
+
 > **H-018** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-7 VCL-käyttö työsäikeistä (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -3656,6 +3798,7 @@ virheilmoitus tai ohjelman jumiutuminen. Se, voiko vika jäädä huomaamatta, ei
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora; polkua ei ole osoitettu. |
@@ -3676,6 +3819,7 @@ virheilmoitus tai ohjelman jumiutuminen. Se, voiko vika jäädä huomaamatta, ei
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -3748,6 +3892,7 @@ Vain Windows-ohjelmat. Havaintoon ei liity omistajan päätöstä (OP).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-018 |
@@ -3779,10 +3924,15 @@ Rekisteririvien tiiviste nyt: `602526c4c8a7`.
 
 ## H-019 – Kaikki Windows-ohjelmien virheilmoitukset käyttävät samaa jaettua tekstialuetta, joten kaksi yhtä aikaa annettua ilmoitusta voi sekoittua
 
+
+
 > **H-019** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-5 Lukitusjärjestys ja estävät kutsut lukon alla (writeerror_w) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -3835,6 +3985,7 @@ koodista; ei arvioitu].
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvio: ei vaikutusta tuloksiin; jaettu alue kuljettaa vain ilmoituksen otsikon, tekstin ja vastauksen (luettu koodista, ei tarkastettu riippumattomasti). |
@@ -3855,6 +4006,7 @@ koodista; ei arvioitu].
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on itsestään: ilmoitus on ohimenevä; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -3932,6 +4084,7 @@ Havaintoa ei mainita omistajan päätöksissä. Kolmas PR odottaa kokonaisuutena
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-019 |
@@ -3964,10 +4117,15 @@ Rekisteririvien tiiviste nyt: `0fa8c103161a`.
 
 ## H-020 – Ampumasakkotiedon ilmoitus ikkunoille on kirjoitettu HkKisaWiniin kahteen kertaan, eikä aineisto kerro, kumpi toteutus on käytössä
 
+
+
 > **H-020** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: ei ratkaistavissa koodia lukemalla. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -4018,6 +4176,7 @@ ohjelmassa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvio: tulokset ei. Funktio vain lukee tietueen ja lisää rivin sakkoikkunan ruudukkoon; se ei kirjoita tietuetta. |
@@ -4038,6 +4197,7 @@ ohjelmassa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Riskiarvio: palautettavuus ei sovellu; tietoja ei menetetä, vain näyttö voi jäädä päivittämättä. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -4100,6 +4260,7 @@ koskevat kokonaisuutta. Mitään ei poisteta ilman OP-10:tä.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-020 |
@@ -4132,10 +4293,15 @@ Rekisteririvien tiiviste nyt: `509c61c7562e`.
 
 ## H-021 – Kun lähetysjono pidetään muistissa (COMFILE=EI), täysi jono pudottaa sanomia, ja jonon täyttymisestä varoittava ilmoitus voi jäädä odottamaan käyttäjää lukkojen ollessa varattuina
 
+
+
 > **H-021** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-24 Lähetysjonon asettelu (COMFILE.DAT) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -4197,6 +4363,7 @@ toisiaan (ks. sanasto: Lukkiutuminen, jumi). Tämä on päätelty, ei ajettu.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Pudotettu sanoma ei saavu vastaanottajalle, jolloin sen tulos tai tila voi puuttua tai olla vanha; luettu koodista, ei ajettu. |
@@ -4217,6 +4384,7 @@ toisiaan (ks. sanasto: Lukkiutuminen, jumi). Tämä on päätelty, ei ajettu.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu; pudotettua sanomaa ei voi lukea jonosta (päätelty). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -4292,6 +4460,7 @@ kokonaisuus muuttaa `COMFILE.DAT`:n tietuepituutta (H-025).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-021 |
@@ -4324,10 +4493,15 @@ Rekisteririvien tiiviste nyt: `b89447f5e61f`.
 
 ## H-022 – Kahden aseman samanaikaiset lisäykset voivat saada saman tietuenumeron, ja vaihetieto tallentuu väärälle kilpailijalle ilman numeron tarkistusta (HK)
 
+
+
 > **H-022** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-10 Vastaanotetun tietueen soveltaminen (HK tark_kilp) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -4377,6 +4551,7 @@ tietueelle, jonka numero on paketissa, vaikka siinä olisi eri kilpailija.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | **Vahvistettu** | Testikehyksessä toisen kilpailijan numerolla tullut VAIN_TULOST tallentui tietueelle, jonka numero oli eri, täsmälleen kuten oikealla numerolla. |
@@ -4397,6 +4572,7 @@ tietueelle, jonka numero on paketissa, vaikka siinä olisi eri kilpailija.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on ei palautettavissa (ohjelman oma kyky); ainoa kirjattu keino on varmuuskopio (muistiturvallisuus.md luku 15, havainto H-071), jonka tehoa ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -4469,6 +4645,7 @@ ristiriitainen päivitys); oletuskorjaus hylkää ja kirjaa lokiin eikä odota p
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-022 |
@@ -4500,10 +4677,15 @@ Rekisteririvien tiiviste nyt: `dcc1015a2c7c`.
 
 ## H-023 – Monivaiheisessa kilpailussa tulos voi tallentua vastaanottajan omaan vaiheeseen, ja yhteys hyväksytään, vaikka vaiheen vaihto evätään (HK)
 
+
+
 > **H-023** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-10 Vastaanotetun tietueen soveltaminen (HK tark_kilp) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -4548,6 +4730,7 @@ Yhteyden alussa vaihtopyyntö kulkee mukana lipulla.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | **Vahvistettu** | Testikehyksessä vaiheen 2 paketti tallentui vastaanottajan vaiheeseen 1 ja vaihe 2 jäi koskematta. |
@@ -4568,6 +4751,7 @@ Yhteyden alussa vaihtopyyntö kulkee mukana lipulla.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on käsin; keinoa ei ole kuvattu tarkemmin eikä kokeiltu. Varmuuskopio (muistiturvallisuus.md luku 15) on kirjattu havainnolle H-071, tehoa ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -4647,6 +4831,7 @@ lokissa. Testit: nykyinen kehystesti H-023 ja loopback-testi kahdella asemalla.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-023 |
@@ -4678,10 +4863,15 @@ Rekisteririvien tiiviste nyt: `b1989471a15a`.
 
 ## H-024 – Viestin kuuluttajatilassa verkosta tuleva tarkastustilan päivitys jättää kilpailijatietojen lukon päälle, ja ohjelma voi jumiutua
 
+
+
 > **H-024** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: verkosta, kun tietty asetus on käytössä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-4 Lukkojen vapautus paluu- ja poikkeuspoluilla (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -4739,6 +4929,7 @@ tarvitaan seuraavan kerran (ei ajettu). Voiko vika jäädä huomaamatta ennen si
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Vastaanotetun tarkastustilan päivitys jäi testissä soveltamatta (osuuden tila pysyi entisenään) ja lukko jäi päälle; tulosvaikutusta ei ole osoitettu. |
@@ -4759,6 +4950,7 @@ tarvitaan seuraavan kerran (ei ajettu). Voiko vika jäädä huomaamatta ennen si
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; lukon omistaa ohjelman oma säie, joten ohjelman sulkeminen vapauttaa sen (päätelty); tehoa ei ole kokeiltu. Varmuuskopio on kirjattu palautumiskeino (muistiturvallisuus.md luku 15). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -4853,6 +5045,7 @@ vaikuttaa vain vartijan toteutustapaan.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-024 |
@@ -4885,10 +5078,15 @@ Rekisteririvien tiiviste nyt: `d68004635633`.
 
 ## H-025 – Viestiohjelmien lähetysjonon paikka on 14 tavua liian lyhyt, joten suurimman sanomatyypin loppuosa ei tallennu jonoon ja voi lähteä väärällä sisällöllä
 
+
+
 > **H-025** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-24 Lähetysjonon asettelu (COMFILE.DAT) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -4958,6 +5156,7 @@ viestin jono on aina levyllä. Todellinen polku on levyjono.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Vastaanottaja voi hyväksyä sanoman, jonka loppuosa on muuta tietoa; mitkä kentät kuuluvat hännän alueelle, ei ole osoitettu. |
@@ -4978,6 +5177,7 @@ viestin jono on aina levyllä. Todellinen polku on levyjono.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei tiedossa | Aineisto ei kirjaa palautumiskeinoa; riskiarvion mukaan tila ei ole palautettavissa. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -5067,6 +5267,7 @@ jossa päivitys tehdään kilpailujen välissä. Se ei ole vielä päätös.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-025 |
@@ -5099,10 +5300,15 @@ Rekisteririvien tiiviste nyt: `67454ba3267a`.
 
 ## H-026 – Viestiohjelma lakkaa käsittelemästä saapuvia tietoja, kun se saa paketin, jonka lajia se ei tunne
 
+
+
 > **H-026** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: verkosta oletusasetuksin (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-1 Työasemaprotokollan vastaanoton rajatarkistukset (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -5171,6 +5377,7 @@ vastaava haara ohittaa paketin ja siirtyy eteenpäin, joten vika on vain viestis
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Pysähtynyt vastaanotto jättää muilta asemilta tulevat päivitykset soveltamatta, joten aseman tiedot voivat jäädä vanhoiksi; riskiarvio: välillinen vaikutus. Tulosvaikutusta ei ole osoitettu. |
@@ -5191,6 +5398,7 @@ vastaava haara ohittaa paketin ja siirtyy eteenpäin, joten vika on vain viestis
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -5286,6 +5494,7 @@ OP-5) koskee H-071:ää, ei tätä korjausta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-026 |
@@ -5318,10 +5527,15 @@ Rekisteririvien tiiviste nyt: `694b2b364542`.
 
 ## H-027 – TCP-asiakasyhteys ei yritä uudelleen ensimmäisen epäonnistumisen jälkeen, ja TCPXML-uudelleenyhteys voi kaataa ohjelman
 
+
+
 > **H-027** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-9 Tiedonsiirron yhteydet (soketit) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -5385,6 +5599,7 @@ ja lukee muistia osoitteesta lähellä nollaa, mikä kaataa ohjelman.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Tietojen kopiointi muille työasemille ei jatku, joten niiden tiedot voivat olla vanhentuneita; ei osoitettu. |
@@ -5405,6 +5620,7 @@ ja lukee muistia osoitteesta lähellä nollaa, mikä kaataa ohjelman.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -5483,6 +5699,7 @@ ennallaan, sekaversiot toimivat. Palautettavuus: PR kerrallaan. Omistajan päät
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-027 |
@@ -5514,10 +5731,15 @@ Rekisteririvien tiiviste nyt: `377a7d823fbd`.
 
 ## H-028 – TCP-palvelinporttiin tuleva toinen yhteys korvaa elävän yhteyden sulkematta sitä ja käynnistää toisen lukusäikeen samaan puskuriin
 
+
+
 > **H-028** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: verkosta, kun tietty asetus on käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-9 Tiedonsiirron yhteydet (soketit) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -5578,6 +5800,7 @@ sekoittuminen tai ohjelman TCP-liikenteen pysähtyminen; kumpaakaan ei ole osoit
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Sekoittunut vastaanottopuskuri voisi tuoda vääriä tietoja; ei osoitettu. |
@@ -5598,6 +5821,7 @@ sekoittuminen tai ohjelman TCP-liikenteen pysähtyminen; kumpaakaan ei ole osoit
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -5667,6 +5891,7 @@ PR kerrallaan. Omistajan päätöstä ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-028 |
@@ -5698,10 +5923,15 @@ Rekisteririvien tiiviste nyt: `671d23d77cb3`.
 
 ## H-029 – Mikä tahansa UDP-paketti voi ohjata aseman lähetykset toiseen osoitteeseen, myös silloin kun osoite on asetettu käsin
 
+
+
 > **H-029** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: verkosta oletusasetuksin (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-4 Ulkoisten yhteyksien turvallisuus (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -5750,6 +5980,7 @@ ole (T-043 ja T-022).
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Replikointi voi ohjautua väärään osoitteeseen, jolloin oikea vastapuoli ei saa päivityksiä; riskiarvio: välillinen vaikutus. Ei osoitettu. |
@@ -5770,6 +6001,7 @@ ole (T-043 ja T-022).
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi itsestään: kun oikea vertainen lähettää uudelleen, osoite palaa (päätelty); keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -5842,6 +6074,7 @@ OP-13. Rajatarkistukset (KK-C13-1) eivät riipu tästä.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-029 |
@@ -5874,10 +6107,15 @@ Rekisteririvien tiiviste nyt: `b67f8ff50f4d`.
 
 ## H-030 – Tiedonsiirron uudelleenlähetys lähettää jonosta vanhoja, jo kuitattuja tilannekuvia ja voi kumota vastaanottajan uudemmat muutokset
 
+
+
 > **H-030** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-23 Replikoinnin ja tiedostomuotojen versiointi (aalto 5).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -5942,6 +6180,7 @@ sanomat uudelleen. Tämä vika koskee siis uudelleenlähetystyökalua, ei käynn
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Vanha tilannekuva voi korvata vastaanottajan uudemman muutoksen, esimerkiksi keskeytyksen; päätelty, ei ajettu. |
@@ -5962,6 +6201,7 @@ sanomat uudelleen. Tämä vika koskee siis uudelleenlähetystyökalua, ei käynn
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Aineiston ainoa kirjattu keino eriytyneille tiedoille on KILP.DAT:n käsin kopiointi; keinoa ei ole kokeiltu, ja riskiarvion mukaan ohjelma ei palaudu itse. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -6045,6 +6285,7 @@ mukaan lukien XML-TCP-yhteyksien yleisyys).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-030 |
@@ -6076,10 +6317,15 @@ Rekisteririvien tiiviste nyt: `1332b816e8ef`.
 
 ## H-031 – HkMaalissa evätty vaiheen vaihto jättää ohjelman tilaan, jossa myöhemmät vaihdot eivät tee mitään ja taustakäsittely voi pysähtyä
 
+
+
 > **H-031** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-8 Säikeiden elinkaari, vaiheenvaihto-lippu ja hallittu lopetus (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -6143,6 +6389,7 @@ Seuraukset ovat kaksi:
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Jos emit- ja merkkikäsittely pysähtyy, kilpailijan tulos voi jäädä syntymättä tämän HkMaali-työaseman osalta; päätelty, ei ajettu. |
@@ -6163,6 +6410,7 @@ Seuraukset ovat kaksi:
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -6241,6 +6489,7 @@ mukaan H-031:n lipun palautus ei odota sitä.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-031 |
@@ -6274,10 +6523,15 @@ Rekisteririvien tiiviste nyt: `1b49d9d6d28a`.
 
 ## H-032 – UDP-yhteydellä saapuva liian pitkä paketti voi kirjoittaa vastaanottojonon muistialueen yli
 
+
+
 > **H-032** · tila: **avoin** · prioriteetti: **P1** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: verkosta oletusasetuksin (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-1 Työasemaprotokollan vastaanoton rajatarkistukset (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -6335,6 +6589,7 @@ sitä ole ajettu.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Kasalohkon ylikirjoitus voisi vioittaa muistissa olevaa tietoa; riskiarvio: välillinen vaikutus. Tulosvaikutusta ei ole osoitettu. |
@@ -6355,6 +6610,7 @@ sitä ole ajettu.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -6446,6 +6702,7 @@ Kokonaisuuden FILESEND-osa (OP-5) ei koske tätä vikaa.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-032 |
@@ -6478,10 +6735,15 @@ Rekisteririvien tiiviste nyt: `4c94e7252541`.
 
 ## H-033 – Toiselta työasemalta tullut virheellinen vaiheen numero voi kirjoittaa HK-ohjelman muistiin väärään paikkaan
 
+
+
 > **H-033** · tila: **avoin** · prioriteetti: **P1** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: verkosta oletusasetuksin (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-1 Työasemaprotokollan vastaanoton rajatarkistukset (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -6517,6 +6779,7 @@ Aineisto ei kerro, mitä käyttäjä näkee, koska ajonaikaista vaikutusta ei ol
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Muistin ylikirjoitus voisi vioittaa muistissa olevaa tietoa; riskiarvio: välillinen vaikutus. Tulosvaikutusta ei ole osoitettu. |
@@ -6537,6 +6800,7 @@ Aineisto ei kerro, mitä käyttäjä näkee, koska ajonaikaista vaikutusta ei ol
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: palautettavuus uudelleenkäynnistyksellä; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -6597,6 +6861,7 @@ Havaintoon ei liity omistajan päätöstä. Kokonaisuuden päätös OP-5 koskee 
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-033 |
@@ -6630,10 +6895,15 @@ Rekisteririvien tiiviste nyt: `fb54faf73bd2`.
 
 ## H-034 – Yhteyden palautuessa tai ohjelman käynnistyessä uudelleen sama sanoma tai emit-kortti voi tulla käsitellyksi kahdesti
 
+
+
 > **H-034** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-23 Replikoinnin ja tiedostomuotojen versiointi (aalto 5).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -6703,6 +6973,7 @@ Esto ei toimi myöskään, jos se on asetuksella pois päältä.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora: kaksoiskäsitelty emit-kortti voi päätyä emit-tiedostoon kahdesti; vaikutusta tulokseen ei ole osoitettu. |
@@ -6723,6 +6994,7 @@ Esto ei toimi myöskään, jos se on asetuksella pois päältä.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu tarkemmin eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -6795,6 +7067,7 @@ ovat samat kuin kokonaisuudella KK-C13-23 (protokollan muutos).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-034 |
@@ -6828,10 +7101,15 @@ Rekisteririvien tiiviste nyt: `40e5705272c7`.
 
 ## H-035 – Ajanottosanomat, jotka saapuvat ennen ajastimen käynnistymistä, tallentuvat väliaikaispuskuriin väärään kohtaan (polku rekisterin mukaan käytännössä kuollut)
 
+
+
 > **H-035** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: ei toimitetussa ohjelmassa (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-24 Lähetysjonon asettelu (COMFILE.DAT) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -6882,6 +7160,7 @@ sekava [päätelty]. Aineisto ei kuvaa seurausta tarkemmin.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Jos polku suoritetaan, aikapaketti luetaan väärästä kohdasta ja väärä aika voisi päätyä aikalistaan; riskiarvion mukaan vaikutus on epäsuora; päätelty, ei ajettu. |
@@ -6902,6 +7181,7 @@ sekava [päätelty]. Aineisto ei kuvaa seurausta tarkemmin.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Riskiarvion mukaan palautettavuus ei sovellu, koska polku on käytännössä kuollut (päätelty). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -6962,6 +7242,7 @@ tietuepituuden muutosta (H-025); H-035:n korjaus ei muuta tiedostomuotoa.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-035 |
@@ -6994,10 +7275,15 @@ Rekisteririvien tiiviste nyt: `6a4eef3bfeb5`.
 
 ## H-036 – Viestin asetus KATKKIER kirjoittaa taulukon ulkopuolelle, jos avaimen viimeinen merkki ei ole numero 1–9, koska numeroa ei tarkisteta
 
+
+
 > **H-036** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: virheellisestä tai käsin muokatusta paikallisesta tiedostosta (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-2 Asetusten hallinta (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -7033,6 +7319,7 @@ Ohjelma ei ilmoita avaimen virheestä. Aineisto ei kerro, mitä ylikirjoitus aih
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Kirjoitus taulukon ulkopuolelle voisi vioittaa viereistä muistia, ja väärä yhteyden numero kohdistaisi silmukan katkaisun väärälle yhteydelle. Viereinen muisti ja tulosketju ovat tuntemattomia; ei ajettu. |
@@ -7053,6 +7340,7 @@ Ohjelma ei ilmoita avaimen virheestä. Aineisto ei kerro, mitä ylikirjoitus aih
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin: avain korjataan asetustiedostoon ja ohjelma käynnistetään uudelleen [päätelty]. Luvun 15 varmuuskopiosuositus on kirjattu havainnolle H-071; sen tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -7115,6 +7403,7 @@ Päätöstä odottavat osat: ei tälle havainnolle. Kokonaisuuden sarja b (avain
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-036 |
@@ -7147,10 +7436,15 @@ Rekisteririvien tiiviste nyt: `554e5d57c4a9`.
 
 ## H-037 – TCP-yhteyden uudelleenkäynnistysmerkki kirjoitetaan yhden paikan väärään kohtaan, joten uudelleenyhteyden jälkeinen uudelleenlähetys ei käynnisty oikealle yhteydelle
 
+
+
 > **H-037** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-9 Tiedonsiirron yhteydet (soketit) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -7194,6 +7488,7 @@ lähettää uudelleen, voivat jäädä lähtemättä; sitä ei ole osoitettu.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tuloksiin ei ole vaikutusta. |
@@ -7214,6 +7509,7 @@ lähettää uudelleen, voivat jäädä lähtemättä; sitä ei ole osoitettu.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi itsestään; mekanismia ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -7270,6 +7566,7 @@ Palautettavuus: PR kerrallaan. Omistajan päätöstä ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-037 |
@@ -7301,10 +7598,15 @@ Rekisteririvien tiiviste nyt: `bc853b9d51ba`.
 
 ## H-038 – Ohjelman lopetus ei odota taustasäikeitä: KILP.DAT voidaan sulkea kirjoittajan alta, ja COMFILE-kysymykseen vastaus Ei hävittää lähettämättömät tiedot
 
+
+
 > **H-038** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-8 Säikeiden elinkaari, vaiheenvaihto-lippu ja hallittu lopetus (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -7363,6 +7665,7 @@ tiedoille tapahtuu, muuta kuin kysymyksen laskurien kautta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Muille työasemille välittymättä jääneet tiedot tai kesken jäänyt kirjoitus voisivat vaikuttaa tuloksiin; ei osoitettu. |
@@ -7383,6 +7686,7 @@ tiedoille tapahtuu, muuta kuin kysymyksen laskurien kautta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: käsin. Kilpailutiedostojen varmuuskopio erilliseen paikkaan on suositus muistiturvallisuus.md luvussa 15 (kirjattu havainnolle H-071); sen tehoa tähän ei ole arvioitu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -7457,6 +7761,7 @@ vaihdon lippua eikä tätä havaintoa.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-038 |
@@ -7489,10 +7794,15 @@ Rekisteririvien tiiviste nyt: `cdf731042100`.
 
 ## H-039 – Jos asemat on kytketty silmukaksi, vanha tieto voi saapua toista reittiä ja korvata uudemman
 
+
+
 > **H-039** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
-> Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-23 Replikoinnin ja tiedostomuotojen versiointi (aalto 5).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -7501,9 +7811,11 @@ asemat on kytketty silmukaksi (esimerkiksi kolme asemaa kolmiona), sama tieto vo
 asemalle kahta reittiä, ja koska sanomissa ei ole versiota, viimeksi saapunut voittaa. Silloin
 vanha tila voi jäädä voimaan uudemman päälle.
 
-Tämä on yhden analyysin päätelmä, jota ei ole tarkastettu riippumattomasti eikä ajettu. Mahdollinen
-(päätelty koodista): silmukkatopologiassa kilpailijan tieto voi päätyä asemille vanhaan tilaansa
-ilman ilmoitusta. Aineisto sanoo, että ketjut ja tähdet toimivat, ja riskiarvion mukaan vika
+Havainto päätettiin alun perin koodista. Mekanismi on sittemmin toistettu ajamalla HkMaalin
+Linux-käännöstä kolmella asemalla (`TPsource/V52/Tests/integration/test_loop.py`): kun silmukan
+yhteyksissä oli katkos kahden muutoksen aikana, kilpailijan emit-numeron vanhempi arvo jäi
+yhteyksien palattua kaikille asemille, myös sille, jolla uudempi muutos tehtiin. Toimitettua Windows-ohjelmaa ei ole
+ajettu, eikä havaintoa ole tarkastettu riippumattomasti. Aineisto sanoo, että ketjut ja tähdet toimivat, ja riskiarvion mukaan vika
 tarvitsee silmukan.
 
 ### 2. Mitä ohjelma yrittää tehdä
@@ -7524,10 +7836,16 @@ muutos tai sen vanhempi versio voi kiertää toista reittiä ja saapua asemalle 
 jälkeen. Asema ei voi tietää, kumpi versio on uudempi, koska sanomassa ei ole versiota,
 aikaleimaa tai alkuperää (ks. H-016). Se hyväksyy viimeksi saapuneen.
 
-Kirjoittajan päättelyyn perustuva esimerkki [päätelty]: asema A muuttaa kilpailijan tietoa kaksi
-kertaa ja lähettää molemmat muutokset. Jos asema C saa uudemman muutoksen suoraan A:lta ja sitä
-edeltävän muutoksen B:n kautta myöhemmin, C:n lopullinen tieto on vanha. Aineisto ei kuvaa tätä
-tilannetta tarkemmin.
+Ajettu esimerkki: asemat A, B ja C on kytketty kolmioksi. B:n ja C:n välinen yhteys on poikki, kun
+A muuttaa kilpailijan emit-numeron ensimmäisen kerran; B ja C saavat muutoksen A:lta, ja niiden
+kopiot toisilleen jäävät lähetysjonoon. Sitten myös A:n paketit B:lle katoavat, ja A muuttaa
+numeron toisen kerran; C saa sen A:lta. Kun yhteydet palaavat, jonoissa odottaneet kopiot
+risteävät: asemat vaihtavat arvoa edestakaisin, ja A:n jonossa olleet kopiot B:lle käynnistävät
+vielä uuden kierroksen. Lopuksi kaikki kolme asemaa näyttävät vanhempaa numeroa, myös A, eikä
+mikään ruutu kerro ongelmasta. Näin kävi jokaisessa ajossa (neljä ajoa, yksi niistä x86-emuloinnilla).
+Paketit hävitettiin vastaanottajan palomuurissa, jolloin lähettäjä ei saa virhettä, kuten
+viallisessa kaapelissa tai radioyhteydessä. (Kortin aiempi versio kuvasi ajoa, jossa paketit
+estettiin lähettäjän palomuurissa; ohjelma näkee sen lähetysvirheenä, eikä se vastaa verkkovikaa.)
 
 HK:ssa asema välittää tiedon vain, jos se eroaa aseman omasta tilasta. Aineisto on kumonnut
 väitteen, että pakotettu paketti kiertäisi HK:n renkaassa loputtomasti. Tieto ei siis kierrä
@@ -7540,7 +7858,8 @@ silmukkaa ikuisesti, mutta aineisto ei kerro, mihin tilaan se asettuu (Q21).
 - Edellytykset: asemat on yhdistetty silmukaksi (rengas tai muu silmukkatopologia), ja
   välitys on päällä. Välitys on oletuksena päällä; sen voi poistaa yhteyskohtaisella asetuksella
   (`VÄLITÄy=EI`). Lisäksi kilpailijan tietoa muutetaan useammin kuin kerran niin, että vanhempi
-  versio ehtii kiertää pidemmän reitin [päätelty].
+  versio ehtii kiertää pidemmän reitin. Ajossa tämä vaati katkoksen silmukan yhteyksissä muutosten
+  aikana: muutokset jäivät lähetysjonoihin ja lähtivät, kun yhteydet palasivat.
 - Riskiarvio kirjaa saavutettavuudeksi asetuksen tai kokoonpanon (silmukka). Aineisto ei kerro,
   käytetäänkö silmukkatopologiaa kilpailuissa.
 
@@ -7553,40 +7872,44 @@ silmukkaa ikuisesti, mutta aineisto ei kerro, mihin tilaan se asettuu (Q21).
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
-| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Vanha tila voi jäädä voimaan uudemman päälle silmukkatopologiassa; päätelty, tarkastamaton, ei ajettu. |
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Ajossa vanhempi emit-numero jäi kaikille kolmelle asemalle (Tests/integration/test_loop.py, HkMaalin Linux-käännös); sama mekanismi koskee muitakin kilpailijatietoja, ja väärä emit-numero voi liittää leimaukset väärälle kilpailijalle; tulostiedon korvautumista ei ajettu. |
 | Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan ajanotto ei pysähdy; vika koskee tietueiden välitystä. |
 | Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei tiedossa | Aineisto ei arvioi välityksen vaikutusta leimauksiin. |
-| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Mahdollinen | Uudempi muutos voi korvautua vanhalla tilalla; päätelty, ei ajettu. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | **Vahvistettu** | Ajossa uudempi emit-numero korvautui pysyvästi vanhemmalla kaikilla kolmella asemalla, myös sillä, jolla uudempi muutos tehtiin, kun silmukan yhteydet palasivat katkon jälkeen (Tests/integration/test_loop.py, HkMaalin Linux-käännös). |
 | Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei tiedossa | Aineisto ei kirjaa kaatumista tämän vian seurauksena. |
 | Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei tiedossa | Aineisto ei kirjaa lukkiutumista tämän vian seurauksena. |
 | Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Mahdollinen | Ohjelma ei ilmoita vanhan tilan voimaan jäämisestä; päätelty. |
-| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Mahdollinen | Silmukassa sama tieto kulkee eri reittejä ja asemien tiedot voivat eriytyä; päätelty; Q21 avoin. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | **Vahvistettu** | Ajossa lähetysjonoissa odottaneet kopiot risteivät yhteyksien palatessa: asemat vaihtoivat arvoa edestakaisin ja päätyivät vanhempaan (Tests/integration/test_loop.py). |
 | Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Vika koskee asemien välistä välitystä eikä laitteita. |
 | Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei tiedossa | Aineisto ei käsittele välityksen vaikutusta tulosteisiin tai julkaisuun. |
 | Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei tiedossa | Riskiarvio sanoo tietoturvasta ei, mutta perustetta ei ole kirjattu; vika koskee tietueiden välitystä asemien välillä, eikä protokollassa ole todennusta (H-029), joten aineisto ei sulje pois virheellisen sanoman vaikutusta. |
 | Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | Ei vaikutusta (perusteltu) | Vika vaatii silmukkatopologian (riskiarvion saavutettavuus: asetus); aineiston mukaan ketjut ja tähdet toimivat. |
-| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Mahdollinen | Silmukkatopologia on kokoonpano, joka poikkeaa ketjusta tai tähdestä; päätelty, ei ajettu. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | **Vahvistettu** | Ajossa vika vaati silmukkatopologian ja yhteyskatkon muutosten aikana (paketit katosivat hiljaa vastaanottajalla, kuten viallisessa kaapelissa tai radioyhteydessä) (Tests/integration/test_loop.py). |
 | Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Ei tiedossa | Ohjelma ei ilmoita vanhan tilan voimaan jäämisestä; aineisto ei kuvaa muuta oiretta. |
-| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: ketju- tai tähtitopologia silmukan sijaan; peruste on aineiston kirjaus, että ketjut ja tähdet toimivat; ei kokeiltu. |
-| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Aineiston ainoa kirjattu keino eriytyneille tiedoille on KILP.DAT:n käsin kopiointi; keinoa ei ole kokeiltu, ja riskiarvion mukaan ohjelma ei palaudu itse. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | **Vahvistettu** | VÄLITÄ=EI silmukan yhteydellä: samoilla vaiheilla kaikille jäi uudempi arvo (vastakoe test_loop_broken_with_valita_ei); ketju- tai tähtitopologia samalla perusteella, aineiston mukaan ketjut ja tähdet toimivat. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Ajossa ohjelma ei palautunut itse: vanhempi arvo jäi kaikille asemille; tiedon muuttaminen uudelleen yhdellä asemalla yhteyksien toimiessa todennäköisesti korjaa tilan (päätelty, ei kokeiltu); aineiston ainoa kirjattu keino eriytyneille tiedoille on KILP.DAT:n käsin kopiointi. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
 
+
 ### 7. Mitä kilpailun aikana voi tapahtua
 
-Kaikki seuraukset ovat mahdollisia ja päätelty (luettu koodista, ei ajettu). Jos kolme
-tulospalvelun asemaa on kytketty kolmioksi ja saman kilpailijan tietoa muutetaan nopeasti
-peräkkäin, jokin asema voi jäädä pitämään vanhempaa muutosta. Asemien tiedot poikkeavat toisistaan
-ilman ilmoitusta. Koska asema välittää vastaanottamansa tiedon eteenpäin, jos se eroaa sen omasta
-tilasta, vanha tila voi levitä myös asemille, jotka olivat jo saaneet uuden. Aineisto ei kerro,
-miten silmukka lopulta asettuu (Q21).
+Ajossa (Linux-käännös, ks. luku 1): kolmioksi kytketyillä asemilla oli katkos yhteyksissä, kun
+kilpailijan emit-numeroa muutettiin kahdesti. Kun yhteydet palasivat, asemat vaihtoivat numeroa
+edestakaisin ja jäivät kaikki vanhempaan numeroon, myös asema, jolla uudempi muutos tehtiin.
+Mikään ruutu ei kertonut ongelmasta, ja vanha numero pysyi. Leimat liitetään emit-numeron
+perusteella, joten väärä numero voi viedä leimat väärälle kilpailijalle [päätelty]. Muita
+kilpailijatietoja (esimerkiksi tuloksia) ei ole ajettu, mutta sama mekanismi koskee koko tietuetta
+[päätelty]. Muita katkosjärjestyksiä ja rengaskokoja ei ole ajettu (Q21).
 
 ### 8. Palautuminen ja uudelleenkäynnistys
 
-- **Virhetilan poistaminen:** tilaa ei voi poistaa ohjelman omalla toiminnolla; aineiston mukaan
-  ohjelma ei korjaa eriytymistä jälkikäteen.
+- **Virhetilan poistaminen:** ohjelmassa ei ole toimintoa tilan korjaamiseen, eikä tila korjautunut
+  ajossa itsestään. Tiedon muuttaminen uudelleen yhdellä asemalla yhteyksien toimiessa todennäköisesti
+  korjaa sen [päätelty, ei kokeiltu], mutta vian huomaaminen vaatii, että joku tarkistaa tiedon.
 - **Normaalin toiminnan palauttaminen:** ohjelma toimii edelleen [päätelty]. Vain tiedot ovat
   vanhoja.
 - **Tietojen palauttaminen:** aineiston mukaan ainoa korjauskeino on `KILP.DAT`:n käsin kopiointi
@@ -7598,12 +7921,13 @@ miten silmukka lopulta asettuu (Q21).
 
 ### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
 
-- **[Perusteltu, testaamaton suositus]** Käytä ketju- tai tähtitopologiaa äläkä kytke asemia
-  silmukaksi. Peruste: `tiedonsiirto.md` kirjaa, että ketjut ja tähdet toimivat ja että silmukassa
-  vanha tila voi saapua toista reittiä; riskiarvion mukaan vika tarvitsee silmukan. Tehoa ei ole
-  kokeiltu, eikä havaintoa ole tarkastettu riippumattomasti.
-- Yhteyskohtainen asetus `VÄLITÄy=EI` estää välityksen kyseiselle yhteydelle. Aineisto ei
-  suosittele sen käyttöä silmukan katkaisuun, eikä sen vaikutusta tähän vikaan ole arvioitu.
+- **[Perusteltu suositus]** Käytä ketju- tai tähtitopologiaa äläkä kytke asemia silmukaksi.
+  Peruste: `tiedonsiirto.md` kirjaa, että ketjut ja tähdet toimivat ja että silmukassa vanha tila
+  voi saapua toista reittiä; vika tarvitsee silmukan.
+- **[Kokeiltu]** Jos silmukka on tarpeen, yhteyskohtainen asetus `VÄLITÄy=EI` silmukan yhdellä
+  yhteydellä (molemmissa päissä) katkaisee välityksen. Ajossa (vastakoe
+  `test_loop_broken_with_valita_ei`) samoilla vaiheilla kaikille jäi uudempi arvo. Kokeiltu vain
+  Linux-käännöksellä ja kolmen aseman kolmiolla.
 - **[Perusteltu, testaamaton suositus]** Varmuuskopiot kilpailutiedostoista erilliseen paikkaan.
   Suositus on kirjattu havainnolle H-071 (`muistiturvallisuus.md` luku 15); sen tehoa tähän vikaan
   ei ole arvioitu.
@@ -7619,15 +7943,18 @@ viimeksi saapuneen. Juurisyy JS-5 (koko tietue, viimeisin voittaa).
 
 ### 11. Mitä on todennettu
 
-(a) Ohjelmointivirhe: yhden analyysin päätelmä, merkitty `[päätelty]`. Riippumaton tarkastus ei
-ole tehty eikä ohjelmaa ajettu.
+(a) Ohjelmointivirhe: mekanismi toistettu ajamalla HkMaalin Linux-käännöstä
+(`TPsource/V52/Tests/integration/test_loop.py`, vikatesti `test_h039_old_value_wins`). Toimitettua
+Windows-ohjelmaa ei ole ajettu, eikä riippumatonta lähdetarkastusta ole tehty.
 
-(b) Käytännön seuraus: ei osoitettu.
+(b) Käytännön seuraus: osoitettu emit-numerolle: uudempi numero korvautui pysyvästi vanhemmalla
+kaikilla kolmella asemalla. Muita kenttiä ei ole ajettu.
 
 ### 12. Mitä ei vielä tiedetä
 
 - Q21: asettuvatko ristikkäiset samanaikaiset muutokset 3–5 aseman renkaassa, ja mihin tilaan.
-- Koko mekanismi on tarkastamaton. Käytetäänkö silmukkatopologiaa kilpailuissa, ei ole tiedossa.
+- Kuinka usein kilpailussa sattuu katkos silmukan yhteyksissä juuri tietoa muutettaessa. Ajossa
+  katkosten järjestys pakotettiin. Käytetäänkö silmukkatopologiaa kilpailuissa, ei ole tiedossa.
 - Koskeeko vika viestiä. Rekisterin viitatut lähdetiedostot ovat HK:n, mutta `osaB-juurisyyt.md`
   luettelee H-039:n molemmille ohjelmaryhmille. Viestin polkua ei ole tarkistettu tässä; viestissä
   on oma silmukan katkaisu (`KATKKIERTO`), ja Q22 kysyy, kiertääkö viestin välitys muuttumatonta
@@ -7642,6 +7969,7 @@ koska versiointi muuttaisi sen merkityksen (`osaB-juurisyyt.md`).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-039 |
@@ -7649,13 +7977,13 @@ koska versiointi muuttaisi sen merkityksen (`osaB-juurisyyt.md`).
 | Erä | C-2 |
 | Tila | avoin |
 | Vakavuus (rekisteri) | keskitaso / medium |
-| Varmuus (rekisteri) | [päätelty] |
-| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Varmuus (rekisteri) | [todennettu] mekanismi / mechanism; [päätelty] kuinka usein kilpailussa / how often in a competition |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed; **mekanismi toistettu / mechanism reproduced** ajamalla HkMaalin Linux-käännöstä, ei toimitettua Windows-ohjelmaa / by running the Linux build of HkMaali, not the shipped Windows program: kolme asemaa kolmiona; B–C-yhteys poikki ja A:n paketit B:lle katoavat (hiljainen pakettihävikki vastaanottajalla), A muuttaa emit-numeron kahdesti; kun yhteydet palaavat, jonoissa odottaneet kopiot risteävät ja kaikki kolme asemaa jäävät vanhempaan arvoon, myös A, jolla uudempi muutos tehtiin (4/4 ajoa, myös x86-emuloinnilla); `VÄLITÄ=EI` B–C-yhteydellä: kaikilla uudempi arvo. Aiempi kuvaus tästä ajosta perustui estoon lähettäjän palomuurissa, joka näkyy ohjelmalle lähetysvirheenä eikä vastaa verkkovikaa / three stations in a triangle; B-C cut and A's packets to B lost (silent loss at the receiver) while A changes a card twice; when the links return the queued copies cross and all three end with the older value, A included; `VÄLITÄ=EI` on B-C: all keep the newer. An earlier description of this run used a block in the sender's firewall, which the program sees as a send error, not as a network fault |
 | Prioriteetti | P3 |
-| Riskiarvio | vakavuus keskitaso; saavutettavuus asetus; todennus ei; tulokset suora; ajanotto ei; palautettavuus ei_palautettavissa; tietoturva ei |
-| Riskiarvion peruste | In a meshed topology with default forwarding an old state can win via another route; design weakness with H-016. Not reviewed, [paatelty]; needs a loop in the topology. |
+| Riskiarvio | vakavuus keskitaso; saavutettavuus asetus; todennus koe_tai_testikehys; tulokset suora; ajanotto ei; palautettavuus ei_palautettavissa; tietoturva ei |
+| Riskiarvion peruste | In a meshed topology with default forwarding an old state can win via another route; design weakness with H-016. Not reviewed; mechanism reproduced by running the Linux build of HkMaali (Tests/integration/test_loop.py): after a link fault in a loop all three stations ended with the older of two changes, the origin included (every run); VALITA=EI on the loop link prevented it. Needs a loop and a link fault during changes. |
 | Lähde (raportti) | `../tiedonsiirto.md` |
-| Näytön laji | staattinen, lähdekoodi / static, source |
+| Näytön laji | staattinen, lähdekoodi / static, source + testiajo / test run (`TPsource/V52/Tests/integration/test_loop.py`) |
 | Juurisyy | JS-5 Koko tietue, viimeisin voittaa |
 | Ohjelmat | HkKisaWin HkMaali (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-23 Replikoinnin ja tiedostomuotojen versiointi; vaihe 4, aalto 5; haara `rakenne/kk-c13-23-versiointi` |
@@ -7664,7 +7992,7 @@ koska versiointi muuttaisi sen merkityksen (`osaB-juurisyyt.md`).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkCom32.cpp:186-189`; `Hk/HkInit.cpp:1179-1182` |
 
-Rekisteririvien tiiviste nyt: `f92bb894838f`.
+Rekisteririvien tiiviste nyt: `95bc8e24700f`.
 
 
 ---
@@ -7673,10 +8001,15 @@ Rekisteririvien tiiviste nyt: `f92bb894838f`.
 
 ## H-040 – Viestissä joukkueen lisäys jättää tiedostolukon päälle, ja toisen säikeen lisäys tai poisto voi jumiuttaa ohjelman
 
+
+
 > **H-040** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-4 Lukkojen vapautus paluu- ja poikkeuspoluilla (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -7735,6 +8068,7 @@ pysähtyy. Voiko vika jäädä huomaamatta ennen jumiutumista, ei ole tiedossa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Jumiutunut ohjelma ei kirjaa joukkueiden tietoja; polkua ei ole osoitettu. |
@@ -7755,6 +8089,7 @@ pysähtyy. Voiko vika jäädä huomaamatta ennen jumiutumista, ei ole tiedossa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; lukko on ohjelman muistissa (päätelty); tehoa ei ole kokeiltu. Varmuuskopio on kirjattu palautumiskeino (muistiturvallisuus.md luku 15). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -7850,6 +8185,7 @@ tuotantokoodissa) vaikuttaa vain vartijan toteutustapaan.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-040 |
@@ -7882,10 +8218,15 @@ Rekisteririvien tiiviste nyt: `146183318085`.
 
 ## H-041 – Suuri kilpailukokoonpano ylittää tietueen pinopuskurin: HkMaali kaatui kilpailijaa lisättäessä, kun väliaikapisteitä oli 221
 
+
+
 > **H-041** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: vahvistettu ajamalla toimitettua ohjelmaa. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-11 Tietueen kokorajat (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -7917,6 +8258,7 @@ Vahvistetussa ajossa HkMaali.exe lopetettiin äkillisesti debuggerin alla (äkil
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: välillinen vaikutus; pysähtyminen kesken lisäyksen voi jättää tiedon kirjaamatta. Ei ajettu. |
@@ -7937,6 +8279,7 @@ Vahvistetussa ajossa HkMaali.exe lopetettiin äkillisesti debuggerin alla (äkil
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -8001,6 +8344,7 @@ Päätöstä odottavat osat: vaihtoehto, jossa liian suuri kokoonpano hylätää
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-041 |
@@ -8033,10 +8377,15 @@ Rekisteririvien tiiviste nyt: `d668367e31e2`.
 
 ## H-042 – Viestikilpailun XML-tiedoston osuus- ja väliaikamääriä ei rajata, joten tietuepuskuri voi ylittyä
 
+
+
 > **H-042** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: virheellisestä tai käsin muokatusta paikallisesta tiedostosta (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-11 Tietueen kokorajat (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -8065,6 +8414,7 @@ Testikehyksessä ohjelma ei antanut virheilmoitusta rajat ylittävästä tiedost
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Ylikirjoitus voisi vioittaa sarja- tai tietuetietoja muistissa; ylivuotoa ei ajettu. |
@@ -8085,6 +8435,7 @@ Testikehyksessä ohjelma ei antanut virheilmoitusta rajat ylittävästä tiedost
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -8136,6 +8487,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-11 (Tietueen kokorajat), toinen pull requ
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-042 |
@@ -8168,10 +8520,15 @@ Rekisteririvien tiiviste nyt: `eb385f8eed62`.
 
 ## H-043 – SQL-peilin varmistustiedosto kasvaa ja sekoittuu, ja uudelleenkäynnistyksen jälkeen peiliin voi lähteä vääriä tietoja
 
+
+
 > **H-043** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-1 SQL-integraatio (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -8239,6 +8596,7 @@ Seuraukset ovat kaksi.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Peiliin voi uudelleenkäynnistyksen jälkeen jäädä puuttumaan muutoksia, joten peilin lukija saisi vajaata tietoa; ohjelman omat tulokset (KILP.DAT) eivät muutu. Luettu koodista, ei ajettu. |
@@ -8259,6 +8617,7 @@ Seuraukset ovat kaksi.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; peilin voi päätellen kirjoittaa uudelleen viennillä (valinta 3) vasta uudelleenkäynnistyksen jälkeen tai kun jatkuva kirjoitus on pois päältä, koska jatkuvan kirjoituksen ollessa päällä vienti vain lisää jonoon; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -8333,6 +8692,7 @@ odottaa OP-7 (peilin asema), joka koskee koko kokonaisuutta. Testi: paikallinen 
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-043 |
@@ -8365,10 +8725,15 @@ Rekisteririvien tiiviste nyt: `968dd971a2fb`.
 
 ## H-044 – Jos lähetysjonon levytiedoston COMFILE.DAT kirjoitus tai luku epäonnistuu, jono etenee silti: paketti jää lähettämättä tai edellinen paketti lähtee uudelleen
 
+
+
 > **H-044** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-2 Tallennusvirheiden välitys, kuittaus ja palautus (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -8433,6 +8798,7 @@ osoittava laskuri kasvaa joka tapauksessa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: suora. Vastaanottavalta asemalta voi puuttua päivitys tai sen tulos voi olla vanha, vaikka lähettäjä pitää sen lähetettynä; lähettäjän oma tulos säilyy. Luettu koodista, ei ajettu. |
@@ -8453,6 +8819,7 @@ osoittava laskuri kasvaa joka tapauksessa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei tiedossa | Riskiarvio: ei palautettavissa. Aineisto ei kirjaa keinoa toimittaa puuttuva päivitys vastaanottajalle kilpailun aikana; tietueiden täysi uudelleenlähetysreitti on jäljittämättä. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -8537,6 +8904,7 @@ KK-C9-2:n OP-13 koskee lukijan kuittausta (H-145), ei tätä havaintoa.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-044 |
@@ -8570,10 +8938,15 @@ Rekisteririvien tiiviste nyt: `a3dfff3ba298`.
 
 ## H-045 – Emit-analyysin kytkeminen päälle kesken ajon lukee emit-tiedoston uudelleen ilman emit-lukkoa (HkKisaWin)
 
+
+
 > **H-045** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-6 Tallennuksen ja jaetun tilan synkronointi (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -8618,6 +8991,7 @@ tai olla väärä (päätelty; aineisto ei kuvaa).
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora; emit-hakemisto nollataan ja luetaan uudelleen samalla, kun kortteja kirjoitetaan; päätelty, ei ajettu. |
@@ -8638,6 +9012,7 @@ tai olla väärä (päätelty; aineisto ei kuvaa).
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on käsin; keinoa ei ole kuvattu tarkemmin eikä kokeiltu. Varmuuskopio (muistiturvallisuus.md luku 15) on kirjattu havainnolle H-071, tehoa ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -8703,6 +9078,7 @@ asemalla. Omistajan päätöstä ei odoteta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-045 |
@@ -8734,10 +9110,15 @@ Rekisteririvien tiiviste nyt: `fd44b01a9d44`.
 
 ## H-046 – ViestiWinin KILP.DAT-vienti kirjoittaa tietueet väärässä muodossa, kun väliaikapisteitä on vähemmän kuin käännöksen enimmäismäärä
 
+
+
 > **H-046** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-11 Tietueen kokorajat (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -8766,6 +9147,7 @@ Ohjelma ilmoittaa onnistumisesta (”Tiedosto kirjoitettu”). Virheilmoitusta e
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: suora vaikutus. Vientitiedoston osuuksien 2 ja myöhempien tiedot ovat väärissä kohdissa (luettu koodista, ei ajettu); vika koskee vientikopiota, ei ohjelman omaa tietoa. |
@@ -8786,6 +9168,7 @@ Ohjelma ilmoittaa onnistumisesta (”Tiedosto kirjoitettu”). Virheilmoitusta e
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; ohjelman oma tiedosto säilyy, mutta virheellisen viennin korjaamista ei ole kuvattu; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -8833,6 +9216,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-11 (Tietueen kokorajat), kolmas pull requ
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-046 |
@@ -8864,10 +9248,15 @@ Rekisteririvien tiiviste nyt: `db777de52646`.
 
 ## H-047 – Sarjanumeroiden siirto, tuonti ja joukkueen lisäys kirjoittavat kilpailijatiedostoon tai sulkevat sen ilman lukkoa, kun muu säie kirjoittaa samaan tiedostoon
 
+
+
 > **H-047** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-6 Tallennuksen ja jaetun tilan synkronointi (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -8917,6 +9306,7 @@ virheilmoituksen, mutta aineisto ei kuvaa tilannetta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora; kadonnut päivitys voi koskea mitä tahansa kenttää, mutta aineisto ei kerro, mikä tulos muuttuisi; päätelty. |
@@ -8937,6 +9327,7 @@ virheilmoituksen, mutta aineisto ei kuvaa tilannetta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on käsin; keinoa ei ole kuvattu tarkemmin eikä kokeiltu. Varmuuskopio (muistiturvallisuus.md luku 15) on kirjattu havainnolle H-071, tehoa ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -9007,6 +9398,7 @@ Omistajan päätöstä ei odoteta. Rekisteri mainitsee lisäksi kokonaisuuden KK
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-047 |
@@ -9039,10 +9431,15 @@ Rekisteririvien tiiviste nyt: `f4b00b8fbcaa`.
 
 ## H-048 – Konsolin uudelleenlähetysvalikon sanomanumerovalinta lukee lähetysjonosta väärän kohdan, joten aiottujen kilpailijoiden tietoja ei lähetetä uudelleen
 
+
+
 > **H-048** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkMaali, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-24 Lähetysjonon asettelu (COMFILE.DAT) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -9103,6 +9500,7 @@ sellaisenaan [päätelty].
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Aiottujen kilpailijoiden tietoja ei lähetetä uudelleen, ja vastaanottajan tieto voi jäädä puutteelliseksi; päätelty koodista, ei ajettu. |
@@ -9123,6 +9521,7 @@ sellaisenaan [päätelty].
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -9191,6 +9590,7 @@ Päätöstä odottaa OP-4 (yhteensopivuuspolitiikka).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-048 |
@@ -9223,10 +9623,15 @@ Rekisteririvien tiiviste nyt: `e4aee3104f95`.
 
 ## H-049 – Vanhan KILP.DAT-tiedoston tuonti voi ylikirjoittaa muistia, jos tuontilomakkeen luvut eivät vastaa tiedostoa
 
+
+
 > **H-049** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: virheellisestä tai käsin muokatusta paikallisesta tiedostosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-12 Paikallisten tiedostojen ja tuonnin jäsentimet (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -9295,6 +9700,7 @@ nykyisiksi ja lisää kilpailijat kilpailun tietoihin.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Tuonnin ylikirjoitus voisi vioittaa muistia tai tuoda vääriä tietueita; ei ajettu. |
@@ -9315,6 +9721,7 @@ nykyisiksi ja lisää kilpailijat kilpailun tietoihin.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin. Luvun 15 etukäteen tehtävä varmuuskopio on kirjattu havainnolle H-071; sen tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -9398,6 +9805,7 @@ OP-14 (kentän käyttötavat); se ei estä korjausta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-049 |
@@ -9430,10 +9838,15 @@ Rekisteririvien tiiviste nyt: `043935150eb1`.
 
 ## H-050 – Lähetysjonotiedoston katselin muuttaa käynnissä olevan tiedonsiirron jonon paikan pituutta ja voi sotkea jonon tai kaataa ohjelman
 
+
+
 > **H-050** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-24 Lähetysjonon asettelu (COMFILE.DAT) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -9496,6 +9909,7 @@ Kaksi muuta virhettä:
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora: käynnissä olevan jonon paikat menevät väärin ja vastaanottajat voivat saada sekavia sanomia; päätelty, ei ajettu. |
@@ -9516,6 +9930,7 @@ Kaksi muuta virhettä:
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; ei kokeiltu; väärille paikoille kirjoitetut sanomat jäävät tiedostoon. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -9590,6 +10005,7 @@ H-048:n kanssa: katselin ei muuta globaalia arvoa. Havainto kuuluu myös kokonai
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-050 |
@@ -9623,10 +10039,15 @@ Rekisteririvien tiiviste nyt: `76c795d8ad03`.
 
 ## H-051 – Kilpailijatiedoston vienti voi kirjoittaa väliaikaistiedoston otsakkeen kilpailijatiedostoon, koska otsakepuskuri on yhteinen (HkKisaWin)
 
+
+
 > **H-051** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-6 Tallennuksen ja jaetun tilan synkronointi (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -9671,6 +10092,7 @@ käynnistettäessä ohjelma seuraavan kerran (päätelty).
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei tiedossa | Riskiarvion mukaan vaikutus tuloksiin on epäsuora; kuvattu seuraus on tiedoston otsakkeen sekoittuminen, ei tulosten muuttuminen; aineisto ei kuvaa tulosvaikutusta. |
@@ -9691,6 +10113,7 @@ käynnistettäessä ohjelma seuraavan kerran (päätelty).
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on käsin; keinoa ei ole kuvattu tarkemmin eikä kokeiltu. Varmuuskopio (muistiturvallisuus.md luku 15) on kirjattu havainnolle H-071, tehoa ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -9759,6 +10182,7 @@ asemalla. Omistajan päätöstä ei odoteta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-051 |
@@ -9790,10 +10214,15 @@ Rekisteririvien tiiviste nyt: `33a84fc28678`.
 
 ## H-052 – Asetusten luku kirjoittaa liian pitkillä arvoilla kiinteisiin puskureihin, ja puuttuvan asetustiedoston ilmoitus ylittää pinopuskurin pitkällä tiedostonimellä
 
+
+
 > **H-052** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: virheellisestä tai käsin muokatusta paikallisesta tiedostosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-2 Asetusten hallinta (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -9828,6 +10257,7 @@ Aineisto ei kerro näkyviä oireita. Ohjelma ei ilmoita ylikirjoituksesta. Jos p
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Puskurin ylikirjoitus voisi vioittaa viereisiä asetuksia, esimerkiksi seuraavan portin sarjaportin asetusta; tulosketjua ei ole osoitettu; ei ajettu. |
@@ -9848,6 +10278,7 @@ Aineisto ei kerro näkyviä oireita. Ohjelma ei ilmoita ylikirjoituksesta. Jos p
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin: asetus korjataan ja ohjelma käynnistetään uudelleen [päätelty]. Luvun 15 varmuuskopiosuositus on kirjattu havainnolle H-071; sen tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -9904,6 +10335,7 @@ Päätöstä odottavat osat: ei tälle havainnolle. Kokonaisuuden sarja b (avain
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-052 |
@@ -9936,10 +10368,15 @@ Rekisteririvien tiiviste nyt: `3cb0349eb468`.
 
 ## H-053 – Jos emit-tiedoston luku levyltä epäonnistuu, ohjelma ei huomaa sitä ja jatkaa puskurin vanhalla tai alustamattomalla sisällöllä
 
+
+
 > **H-053** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-2 Tallennusvirheiden välitys, kuittaus ja palautus (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -9999,6 +10436,7 @@ alkaa alustamattomalla sisällöllä.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Kortin käsittely voi käyttää vanhaa tai alustamatonta tietuetta, jolloin kortti voi jäädä liittämättä kilpailijaan; päätelty, ei ajettu. |
@@ -10019,6 +10457,7 @@ alkaa alustamattomalla sisällöllä.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: käsin. Uudelleenkäynnistys lukee emit-tiedoston uudelleen (päätelty); keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -10075,6 +10514,7 @@ Tälle havainnolle ei ole kirjattu erillistä korjausta eikä päätöstä odott
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-053 |
@@ -10107,10 +10547,15 @@ Rekisteririvien tiiviste nyt: `4951df50cfff`.
 
 ## H-054 – Viestin aikajonon uudelleenkirjoitus jättää täydestä jonosta viimeisen rivin pois, ja lukuvirheessä suljetaan väärä kahva
 
+
+
 > **H-054** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-2 Tallennusvirheiden välitys, kuittaus ja palautus (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -10164,6 +10609,7 @@ sulku jää huomaamatta, ellei se aiheuta jotakin toista häiriötä.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: suora. Viimeinen aikarivi voi puuttua levyltä uudelleenkäynnistyksen jälkeen; luettu koodista. |
@@ -10184,6 +10630,7 @@ sulku jää huomaamatta, ellei se aiheuta jotakin toista häiriötä.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: käsin. Rivi säilyy muistissa ja voi kirjoittua uudelleen seuraavassa uudelleenkirjoituksessa (päätelty); etukäteen otettu varmuuskopio on kirjattu havainnolle H-071. Keinoja ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -10241,6 +10688,7 @@ odottavaa osaa.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-054 |
@@ -10273,10 +10721,15 @@ Rekisteririvien tiiviste nyt: `5bad82124007`.
 
 ## H-055 – emiTag-sanoman leimapaikan numero voi kirjoittaa ohjelman pinomuistin taulukon ulkopuolelle
 
+
+
 > **H-055** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: verkosta, kun tietty asetus on käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -10330,6 +10783,7 @@ taulukon yli.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Pinon ylikirjoitus voisi vioittaa muistia ja leimatietoa; riskiarvio: välillinen vaikutus. Tulosvaikutusta ei ole osoitettu. |
@@ -10350,6 +10804,7 @@ taulukon yli.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -10434,6 +10889,7 @@ dokumentaatio ja tallennettu liikenne (Q56).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-055 |
@@ -10466,10 +10922,15 @@ Rekisteririvien tiiviste nyt: `6e3071f1c501`.
 
 ## H-056 – Viallinen sanoma ARES-, Sirit- tai emiTag-lukijalta voi jättää lukijasäikeen pyörimään ja pysäyttää kyseisen laitteen syötteen
 
+
+
 > **H-056** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: ajanotto- tai leimauslaitteen yhteydestä tai sen lähettämästä tiedosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -10523,6 +10984,7 @@ on hyvin täysi.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Lukijan syötteen pysähtyessä leimaus- ja aikatiedot eivät tule ohjelmaan, mikä voi jättää tuloksen puutteelliseksi; riskiarvio: välillinen vaikutus. Ei osoitettu. |
@@ -10543,6 +11005,7 @@ on hyvin täysi.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen, ja suositus kohta 5 sanoo samoin; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -10620,6 +11083,7 @@ Päätöstä odottaa OP-13 (laitteiden ja laitedokumentaation saatavuus): ARES-k
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-056 |
@@ -10652,10 +11116,15 @@ Rekisteririvien tiiviste nyt: `d22d74b105ff`.
 
 ## H-057 – Rikkinäinen XML-tiedosto (sulkeva tagi ilman avaavaa, tyhjä sulkeva tagi tai liian syvä sisäkkäisyys) voi kaataa ohjelman tai kirjoittaa muistin yli
 
+
+
 > **H-057** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: virheellisestä tai käsin muokatusta paikallisesta tiedostosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-12 Paikallisten tiedostojen ja tuonnin jäsentimet (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -10722,6 +11191,7 @@ tagin ristiriita, tuottavat ilmoituksen "XML-tiedoston tulkinta ei onnistu".
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Pinomuistin ylikirjoitus (2 tavua) tai jäsennyksen kaatuminen voisi estää tai vääristää luettavan sarja-, rata- tai muotoilutiedon käytön; ei ajettu. |
@@ -10742,6 +11212,7 @@ tagin ristiriita, tuottavat ilmoituksen "XML-tiedoston tulkinta ei onnistu".
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa (tiedoston korjaus ja uusi käynnistys) ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -10830,6 +11301,7 @@ se ei estä korjausta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-057 |
@@ -10862,10 +11334,15 @@ Rekisteririvien tiiviste nyt: `d214b3d1fa1e`.
 
 ## H-058 – Käsin tehty rata-tiedosto (RADAT.LST) voi ylittää ratataulukon; viestissä myös yli 50 rastin rata kirjoittaa rajan yli
 
+
+
 > **H-058** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: virheellisestä tai käsin muokatusta paikallisesta tiedostosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-12 Paikallisten tiedostojen ja tuonnin jäsentimet (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -10929,6 +11406,7 @@ enintään 40 koodia riviä kohti.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Ratataulukon ylivuoto voisi vioittaa ratatietoja tai viereistä muistia, jolloin rastien tarkistus voisi antaa väärän tuloksen; ei ajettu. |
@@ -10949,6 +11427,7 @@ enintään 40 koodia riviä kohti.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa (tiedoston korjaus ja uusi käynnistys) ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -11030,6 +11509,7 @@ Q47); se ei estä korjausta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-058 |
@@ -11062,10 +11542,15 @@ Rekisteririvien tiiviste nyt: `586451fafc72`.
 
 ## H-059 – Aikajonon vienti tekstitiedostoon ylittää rivipuskurin pitkillä nimillä ja seuroilla, ja tiedoston avauksen epäonnistuminen sulkee konsoliohjelman
 
+
+
 > **H-059** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-13 Kiinteät puskurit muotoilussa ja tulostuksessa (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -11093,6 +11578,7 @@ Aineisto ei kerro, millainen oire syntyy: MSVC:n konsoliohjelmassa pinon ylikirj
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Pysähtyminen kesken kilpailun voi jättää tallentamatta; vienti ei muuta tuloksia; ei ajettu. |
@@ -11113,6 +11599,7 @@ Aineisto ei kerro, millainen oire syntyy: MSVC:n konsoliohjelmassa pinon ylikirj
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu, ja sama aineisto toistaisi vian. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -11158,6 +11645,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-13 (Kiinteät puskurit muotoilussa ja tul
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-059 |
@@ -11189,10 +11677,15 @@ Rekisteririvien tiiviste nyt: `a88dcddb3c58`.
 
 ## H-060 – Ampumapaikan numero ampumasanomassa voi nollata ohjelman muistia taulukon ulkopuolelta
 
+
+
 > **H-060** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: verkosta oletusasetuksin (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -11247,6 +11740,7 @@ paikkanäyttö on auki, ja sen vakavuus voi olla suurempi kuin nollakirjoituksen
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Nollakirjoitus voisi osua viereiseen tietoon; riskiarvio: välillinen vaikutus. Tulosvaikutusta ei ole osoitettu. |
@@ -11267,6 +11761,7 @@ paikkanäyttö on auki, ja sen vakavuus voi olla suurempi kuin nollakirjoituksen
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kokeiltu eikä aineisto kuvaa sitä tarkemmin. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -11343,6 +11838,7 @@ ampumalaite paikan 00 [tuntematon].
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-060 |
@@ -11376,10 +11872,15 @@ Rekisteririvien tiiviste nyt: `021603c520d6`.
 
 ## H-061 – Sarja- tai TCP-yhteydellä osissa saapuva paketti voi käyttää alustamatonta pituutta, ja paketin lajia ei rajata
 
+
+
 > **H-061** · tila: **avoin** · prioriteetti: **P1** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: verkosta oletusasetuksin (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-1 Työasemaprotokollan vastaanoton rajatarkistukset (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -11435,6 +11936,7 @@ lukee taulukon ulkopuolelta ja vertaa pakettia väärään pituuteen.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: välillinen vaikutus; riippuu alustamattoman pituuden vaikutuksesta, jota ei tiedetä (Q43). |
@@ -11455,6 +11957,7 @@ lukee taulukon ulkopuolelta ja vertaa pakettia väärään pituuteen.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -11533,6 +12036,7 @@ Päätöstä ei odota mikään tämän vian osa. Kokonaisuuden FILESEND-osa (OP-
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-061 |
@@ -11565,10 +12069,15 @@ Rekisteririvien tiiviste nyt: `9174e0a3c33f`.
 
 ## H-062 – Tulostus tiedostoon, kun kirjoitinta ei saada auki, kirjoittaa listatiedostoon tekstin sijaan alustamatonta muistia
 
+
+
 > **H-062** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-13 Kiinteät puskurit muotoilussa ja tulostuksessa (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -11597,6 +12106,7 @@ Listatiedoston sisältö on roskaa tai tyhjä tarkoitetun tekstin sijaan. Ohjelm
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Listatiedostoon kirjoittuu tekstin sijasta pinomuistia, joten tulostettu lista ei sisällä tuloksia (luettu koodista, ei ajettu). |
@@ -11617,6 +12127,7 @@ Listatiedoston sisältö on roskaa tai tyhjä tarkoitetun tekstin sijaan. Ohjelm
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -11662,6 +12173,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-13 (Kiinteät puskurit muotoilussa ja tul
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-062 |
@@ -11693,10 +12205,15 @@ Rekisteririvien tiiviste nyt: `d8593618813a`.
 
 ## H-063 – Kurssihajontatuloste päättää ViestiMaali-ohjelman, kun tiedostoa HAJONNAT.LST ei ole
 
+
+
 > **H-063** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-3 Resurssien tarkistukset (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -11743,6 +12260,7 @@ mutta muistissa olevat lähettämättömät sanomat voivat kadota (Q90).
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tulosten oikeellisuus ei vaarannu; ohjelma päättyy ennen hajontatulostetta. |
@@ -11763,6 +12281,7 @@ mutta muistissa olevat lähettämättömät sanomat voivat kadota (Q90).
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: uudelleenkäynnistys. Ohjelma käynnistetään uudelleen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -11822,6 +12341,7 @@ Päätöstä odottavaa osaa ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-063 |
@@ -11853,10 +12373,15 @@ Rekisteririvien tiiviste nyt: `a2d2cbe49e03`.
 
 ## H-064 – Viestin konsoliohjelma kaatuu kortin luennassa, kun partiokilpailussa on automaattinen raportti mutta ei listakirjoitinta
 
+
+
 > **H-064** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-13 Kiinteät puskurit muotoilussa ja tulostuksessa (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -11885,6 +12410,7 @@ Ohjelma pysähtyy kortin luennassa. Aineisto ei kerro, mitä käyttäjä näkee 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Kaatuminen kortin luennassa voi jättää kortin käsittelemättä; ei ajettu. |
@@ -11905,6 +12431,7 @@ Ohjelma pysähtyy kortin luennassa. Aineisto ei kerro, mitä käyttäjä näkee 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; sama asetus toistaisi kaatumisen (päätelty), joten teho on epävarma; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -11950,6 +12477,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-13 (Kiinteät puskurit muotoilussa ja tul
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-064 |
@@ -11981,10 +12509,15 @@ Rekisteririvien tiiviste nyt: `9745d7e45f7d`.
 
 ## H-065 – Sarjayhdistelmätiedoston (SARJAYHD.LST) sana KAIKKI jättää sarjan indeksin asettamatta ja viestiohjelma kopioi tietoja väärästä paikasta
 
+
+
 > **H-065** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: virheellisestä tai käsin muokatusta paikallisesta tiedostosta (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-12 Paikallisten tiedostojen ja tuonnin jäsentimet (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -12043,6 +12576,7 @@ ilmoittaa liian monesta yhdistelmästä, mutta jatkaa lukemista.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Sarjayhdistelmän tiedot kopioituisivat roska-indeksin osoittamasta sarjasta, jolloin yhdistelmä voisi saada väärät tiedot; ei ajettu. |
@@ -12063,6 +12597,7 @@ ilmoittaa liian monesta yhdistelmästä, mutta jatkaa lukemista.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa (tiedoston korjaus ja uusi käynnistys) ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -12141,6 +12676,7 @@ H-002:n kanssa, koska molemmat ovat viestin sarjatiedostojen jäsentimiä. Pää
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-065 |
@@ -12173,10 +12709,15 @@ Rekisteririvien tiiviste nyt: `dee9a4e1d68b`.
 
 ## H-066 – Seuraluettelon haku voi epäonnistua, ja sama seura voi tallentua luetteloon kahdesti
 
+
+
 > **H-066** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-16 Johdettujen rakenteiden eheys (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -12231,6 +12772,7 @@ ilmoita virheestä. Aineisto ei kerro, voiko yliluku aiheuttaa muuta näkyvää 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei tiedossa | Riskiarvio pitää vaikutusta tuloksiin suorana (näkyvä väärä arvo), mutta aineisto osoittaa vain kaksoiskappaleen syntymisen seuraluetteloon eikä sitä, että aika, tulos tai sijoitus olisi väärä. Riskiarvion tarkistus on avoin. |
@@ -12251,6 +12793,7 @@ ilmoita virheestä. Aineisto ei kerro, voiko yliluku aiheuttaa muuta näkyvää 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on käsin, mutta aineisto ei kuvaa käsin tehtävää keinoa; kaksoiskappale pysyy luettelossa. Etukäteen otettu varmuuskopio on kirjattu havainnolle H-071 (muistiturvallisuus.md luku 15); sen tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -12330,6 +12873,7 @@ kriteeriä. Päätöstä odottavia osia ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-066 |
@@ -12361,10 +12905,15 @@ Rekisteririvien tiiviste nyt: `cd0ed7d7887d`.
 
 ## H-067 – Konsolin HP-kirjoitinasetusten valikko käyttää kolmen arvon taulukkoa neljännellä paikalla
 
+
+
 > **H-067** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkMaali, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-13 Kiinteät puskurit muotoilussa ja tulostuksessa (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -12392,6 +12941,7 @@ Aineisto ei kerro näkyvistä oireista. Valikko voi näyttää neljännen rivin 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei tiedossa | Riskiarvio: ei vaikutusta. Taulukon jälkeistä muuttujaa ei tunneta (Q46), joten perustetta ei ole; riskiarvio tarkistettava. |
@@ -12412,6 +12962,7 @@ Aineisto ei kerro näkyvistä oireista. Valikko voi näyttää neljännen rivin 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -12456,6 +13007,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-13 (Kiinteät puskurit muotoilussa ja tul
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-067 |
@@ -12487,10 +13039,15 @@ Rekisteririvien tiiviste nyt: `75438c2d597b`.
 
 ## H-068 – HkMaalin aikajonon tulostus kirjoittaa alustamattoman osoittimen osoittamaan paikkaan, kun jonon ensimmäisellä rivillä ei ole aikaa
 
+
+
 > **H-068** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-13 Kiinteät puskurit muotoilussa ja tulostuksessa (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -12519,6 +13076,7 @@ Aineisto ei kerro näkyvistä oireista. Ohjelma voi pysähtyä, jos osoite on vi
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Kirjoitus alustamattoman osoittimen kautta voisi muuttaa muistin tietoa tai pysäyttää ohjelman; ei ajettu. |
@@ -12539,6 +13097,7 @@ Aineisto ei kerro näkyvistä oireista. Ohjelma voi pysähtyä, jos osoite on vi
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -12584,6 +13143,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-13 (Kiinteät puskurit muotoilussa ja tul
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-068 |
@@ -12615,10 +13175,15 @@ Rekisteririvien tiiviste nyt: `2385ad1e5c31`.
 
 ## H-069 – ViestiWinissä kolmea arvoa ei koskaan aseteta, joten numeroinnin tapa, tuonnin lainakorttiehto ja ajanottoruudukon osuuskoodin tulkinta voivat perustua satunnaiseen arvoon
 
+
+
 > **H-069** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -12688,6 +13253,7 @@ korttinumero) havaintoon H-112.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Käsin kirjoitettu osuuskoodi voi ratketa väärän sarjan mukaan ja aika voi päätyä väärälle osuudelle; vaikutusta ei ole jäljitetty. Ei ajettu. |
@@ -12708,6 +13274,7 @@ korttinumero) havaintoon H-112.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -12793,6 +13360,7 @@ kuntosuunnistustiloja eikä tätä vikaa.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-069 |
@@ -12825,10 +13393,15 @@ Rekisteririvien tiiviste nyt: `1f25f9da5f4f`.
 
 ## H-070 – FEIG-lukijan vastauksen ilmoittama pituus voi ylittää ohjelman puskurit ja kirjoittaa muistin yli
 
+
+
 > **H-070** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: ajanotto- tai leimauslaitteen yhteydestä tai sen lähettämästä tiedosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -12880,6 +13453,7 @@ laskee lähettäjä.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Kasan ylikirjoitus tai luku puskurin ulkopuolelta voisi vioittaa muistissa olevaa tietoa; riskiarvio: välillinen vaikutus. Ei osoitettu. |
@@ -12900,6 +13474,7 @@ laskee lähettäjä.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -12972,6 +13547,7 @@ laiteliikenne.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-070 |
@@ -13004,10 +13580,15 @@ Rekisteririvien tiiviste nyt: `16821e441e5b`.
 
 ## H-071 – Verkosta tullut tiedostonsiirtosanoma voi kaataa ohjelman sekä luoda tai korvata tiedostoja ilman tarkistusta
 
+
+
 > **H-071** · tila: **avoin** · prioriteetti: **P1** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: verkosta oletusasetuksin (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-1 Työasemaprotokollan vastaanoton rajatarkistukset (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -13049,6 +13630,7 @@ Vika voi jäädä kokonaan huomaamatta, jos tiedosto korvataan tai vajaa tiedost
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Tiedostoja voi korvautua; riskiarvio: välillinen vaikutus. Tulosvaikutusta ei ole osoitettu. |
@@ -13069,6 +13651,7 @@ Vika voi jäädä kokonaan huomaamatta, jos tiedosto korvataan tai vajaa tiedost
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Ainoa kirjattu keino on varmuuskopiot erilliseen paikkaan; riskiarvio kuitenkin: ei palautettavissa. Tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -13129,6 +13712,7 @@ Päätöstä odottavat osat: OP-5 (FILESEND-tiedostonsiirron rajaus, avoin; vaih
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-071 |
@@ -13161,10 +13745,15 @@ Rekisteririvien tiiviste nyt: `a081e898a1fd`.
 
 ## H-072 – Verkosta tuleva ohjaussanoma voi kirjoittaa ohjelman muistiin taulukon ulkopuolelle ja välittää arvon muille asemille
 
+
+
 > **H-072** · tila: **avoin** · prioriteetti: **P1** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: verkosta oletusasetuksin (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-1 Työasemaprotokollan vastaanoton rajatarkistukset (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -13219,6 +13808,7 @@ numerosiirron sarjataulukkoon sitä tarkistamatta ja välittää arvon edelleen.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Henkilökilpailussa erän lähtöaika ja aktiivinen erä vaikuttavat ajanottolaitteelta tulevien aikojen laskentaan, joten virheellinen arvo voisi vääristää aikoja; riskiarvio: välillinen vaikutus. Ei osoitettu. |
@@ -13239,6 +13829,7 @@ numerosiirron sarjataulukkoon sitä tarkistamatta ja välittää arvon edelleen.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; aineisto ei kuvaa keinoa tarkemmin eikä sitä ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -13323,6 +13914,7 @@ Kokonaisuuden FILESEND-osa (OP-5) koskee H-071:ää.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-072 |
@@ -13355,10 +13947,15 @@ Rekisteririvien tiiviste nyt: `5b0c1cb03f60`.
 
 ## H-073 – Emit-välilokin rivi ylittää muistialueen, kun EMVALOKI on päällä ja saapuvassa emit-paketissa on paljon rasteja
 
+
+
 > **H-073** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: verkosta, kun tietty asetus on käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-13 Kiinteät puskurit muotoilussa ja tulostuksessa (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -13387,6 +13984,7 @@ Ohjelma voi pysähtyä saapuvan paketin käsittelyssä. Aineisto ei kerro, mitä
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Vastaanottavan työaseman pysähtyminen voisi jättää kortin käsittelyn kesken; ei ajettu. |
@@ -13407,6 +14005,7 @@ Ohjelma voi pysähtyä saapuvan paketin käsittelyssä. Aineisto ei kerro, mitä
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -13454,6 +14053,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-13 (Kiinteät puskurit muotoilussa ja tul
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-073 |
@@ -13486,10 +14086,15 @@ Rekisteririvien tiiviste nyt: `9b95949331b6`.
 
 ## H-074 – Lähdepiste- ja lähdejonotiedostot (LAHDEPISTEET, LAHDEJONOT, BOXOHJE) voivat ylittää taulukon tai jättää viestiohjelman silmukkaan
 
+
+
 > **H-074** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: virheellisestä tai käsin muokatusta paikallisesta tiedostosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-12 Paikallisten tiedostojen ja tuonnin jäsentimet (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -13567,6 +14172,7 @@ tiedoston kerran ajon aikana. ViestiLuenta ei lue näitä tiedostoja.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Taulukon ylikirjoitus tai väärä indeksi voisi vioittaa lähdepistetietoja, jolloin leimaus liitettäisiin väärään pisteeseen tai jonoon (päätelty); ei ajettu. |
@@ -13587,6 +14193,7 @@ tiedoston kerran ajon aikana. ViestiLuenta ei lue näitä tiedostoja.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa (tiedoston korjaus tai poisto ja uusi käynnistys) ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -13675,6 +14282,7 @@ se ei estä korjausta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-074 |
@@ -13707,10 +14315,15 @@ Rekisteririvien tiiviste nyt: `f6f23d0c6cd0`.
 
 ## H-075 – Viestin konsolin aikajonon tulostus lukee alustamattoman kirjasinosoittimen, kun kirjoitin on muu kuin LJETII tai GDI-kirjoitin
 
+
+
 > **H-075** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-13 Kiinteät puskurit muotoilussa ja tulostuksessa (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -13739,6 +14352,7 @@ Aineisto ei kerro. Kirjoittimelle voi mennä kirjasinvalinnan tilalla roskamerkk
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Pysähtyminen voisi jättää tulostuksen tekemättä; ei ajettu. |
@@ -13759,6 +14373,7 @@ Aineisto ei kerro. Kirjoittimelle voi mennä kirjasinvalinnan tilalla roskamerkk
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -13804,6 +14419,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-13 (Kiinteät puskurit muotoilussa ja tul
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-075 |
@@ -13835,10 +14451,15 @@ Rekisteririvien tiiviste nyt: `be6ffa46df35`.
 
 ## H-076 – Viestin osuussijoitusten laskenta ylittää varaamansa muistin XML-tulosteessa, kun joukkueilla on väliaikoja
 
+
+
 > **H-076** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-13 Kiinteät puskurit muotoilussa ja tulostuksessa (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -13866,6 +14487,7 @@ Aineisto ei kerro. Kekomuistin ylitys voi vioittaa ohjelman muuta muistia tai py
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Laskenta kirjoittaa sijoitukset tietueisiin; keon vioittuminen voisi vaikuttaa tuloksiin; ei ajettu. |
@@ -13886,6 +14508,7 @@ Aineisto ei kerro. Kekomuistin ylitys voi vioittaa ohjelman muuta muistia tai py
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -13931,6 +14554,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-13 (Kiinteät puskurit muotoilussa ja tul
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-076 |
@@ -13962,10 +14586,15 @@ Rekisteririvien tiiviste nyt: `35d51952a98c`.
 
 ## H-077 – C-Power-näyttötaulun lähetyksen loppumerkki kirjoitetaan sarjaportilla pinopuskurin ohi
 
+
+
 > **H-077** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-13 Kiinteät puskurit muotoilussa ja tulostuksessa (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -13994,6 +14623,7 @@ Aineisto ei kerro. Taulu voi saada kehyksen ilman loppumerkkiä, eikä taulun re
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus (näyttötaulu); taululle lähtevästä kehyksestä puuttuu loppumerkki (päätelty); ei ajettu. |
@@ -14014,6 +14644,7 @@ Aineisto ei kerro. Taulu voi saada kehyksen ilman loppumerkkiä, eikä taulun re
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -14059,6 +14690,7 @@ Korjaussuunnitelman kokonaisuus KK-C13-13 (Kiinteät puskurit muotoilussa ja tul
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-077 |
@@ -14091,10 +14723,15 @@ Rekisteririvien tiiviste nyt: `d1efe0961e21`.
 
 ## H-078 – Tekstitiedosto, joka alkaa UTF-16 big endian -merkillä (FE FF), päättää konsoliohjelman heti tiedoston avauksessa
 
+
+
 > **H-078** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: virheellisestä tai käsin muokatusta paikallisesta tiedostosta (tarkemmin luvussa 4).
 > Ohjelmat: HkMaali, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-12 Paikallisten tiedostojen ja tuonnin jäsentimet (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -14151,6 +14788,7 @@ Borlandin kääntäjällä käännetyt GUI-ohjelmat avasivat saman tilan koeohje
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvio: ei vaikutusta tuloksiin. Konsoliohjelma päättyy tiedoston avauksessa ennen kuin tiedoston sisältöä käytetään. |
@@ -14171,6 +14809,7 @@ Borlandin kääntäjällä käännetyt GUI-ohjelmat avasivat saman tilan koeohje
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa (tiedoston poisto tai muunto toiseen merkistöön ja uusi käynnistys) ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -14247,6 +14886,7 @@ odotuksia. Päätöstä odottaa OP-14 (kentän käyttötavat); se ei estä korja
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-078 |
@@ -14279,10 +14919,15 @@ Rekisteririvien tiiviste nyt: `0e55395ce9cf`.
 
 ## H-079 – Sakkokierroslokitiedosto (SakkoKierr.txt), joka on tallennettu UTF-16-muotoon, kaataa ohjelman, kun sakkokierrosten seurannan ikkuna avataan
 
+
+
 > **H-079** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: virheellisestä tai käsin muokatusta paikallisesta tiedostosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-12 Paikallisten tiedostojen ja tuonnin jäsentimet (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -14343,6 +14988,7 @@ paluu kaatuu, MSVC-käännöksessä pinosuoja päättää ohjelman.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvio: ei vaikutusta tuloksiin. Ylivuoto tapahtuu tiedoston uudelleenavauksessa eikä kosketa tulosten laskentaa. |
@@ -14363,6 +15009,7 @@ paluu kaatuu, MSVC-käännöksessä pinosuoja päättää ohjelman.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; sitä ei ole kokeiltu, eikä uudelleenkäynnistys poista syytä, jos tiedosto pysyy UTF-16-muotoisena. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -14441,6 +15088,7 @@ koeohjelmaa H-079:lle sovitettuna. Päätöstä odottaa OP-14 (kentän käyttöt
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-079 |
@@ -14473,10 +15121,15 @@ Rekisteririvien tiiviste nyt: `76ae1004ed55`.
 
 ## H-080 – Ikkunaohjelmissa vuoden 2038 jälkeinen päivämäärä tallentuu aikatietueeseen nollana (1.1.1970)
 
+
+
 > **H-080** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -14529,6 +15182,7 @@ tarkista päivämäärää.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: tulokset suora. Päivämäärä 0 tallentuu aikatietueeseen, ja aikajonon järjestysavain sisältää päivämäärän (luettu koodista). Alkuperäiset päivämäärän kuluttajat kumottiin, joten vaikutusta tuloksiin ei ole osoitettu; ristiriita riskiarvion kanssa jää avoimeksi. |
@@ -14549,6 +15203,7 @@ tarkista päivämäärää.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: palautettavuus käsin. Aineisto ei kuvaa keinoa tarkemmin; päivämäärän uudelleensyöttö kelvollisena on päätelty, ei kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -14618,6 +15273,7 @@ kokonaisuutta; aineisto ei kytke niitä H-080:een.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-080 |
@@ -14636,7 +15292,7 @@ kokonaisuutta; aineisto ei kytke niitä H-080:een.
 | Ohjelmat | HkKisaWin ViestiWin (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Tp/TpApu.cpp:98-123`; `cbHk/UnitAjanotto.cpp:523`, `:627`; `Hk/HkAjat.cpp:494-496`; `Juk/vajat.cpp:471` |
@@ -14650,10 +15306,15 @@ Rekisteririvien tiiviste nyt: `c9d837bcf498`.
 
 ## H-081 – Kuntosuunnistustilassa HkKisaWin vaihtaa luetun kortin koodin seuraavaan vapaaseen, HkMaali ei
 
+
+
 > **H-081** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -14703,6 +15364,7 @@ huomaamatta, jos kortteja luetaan vain yhdellä ohjelmalla.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei tiedossa | Riskiarvio: tulokset ei. Aineisto ei osoita, ettei koodin vaihto (em.badge, badge[1], laina[1]) vaikuta myöhempään kortin ja kilpailijan yhdistämiseen; riskiarvion ei-arvo tarkistetaan (seuranta.md KE-taulukko). |
@@ -14723,6 +15385,7 @@ huomaamatta, jos kortteja luetaan vain yhdellä ohjelmalla.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Riskiarvio: palautettavuus ei sovellu; asia on omistajan päätös. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -14783,6 +15446,7 @@ OP-9 (1) odotetaan päätöstä ennen kuin korjaustapa voidaan valita.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-081 |
@@ -14801,7 +15465,7 @@ OP-9 (1) odotetaan päätöstä ennen kuin korjaustapa voidaan valita.
 | Ohjelmat | HkKisaWin HkMaali (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | Q60 (omistajan_paatos) |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkIV.cpp:1663-1673`; `Hk/HkInit.cpp:796-803`; `RADStudio10/HkKisaWin.cbproj:181` |
@@ -14815,10 +15479,15 @@ Rekisteririvien tiiviste nyt: `3b66865c1bf4`.
 
 ## H-082 – ViestiWinin sakkokierroslomakkeessa tyhjä tai liian suuri osuusnumero kirjoittaa joukkueen tietueeseen tai sen ohi, ja virheellinen tietue tallennetaan ja lähetetään
 
+
+
 > **H-082** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -14879,6 +15548,7 @@ Vioittunut tietue tallennetaan heti ja lähetetään muille työasemille tiedons
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Sakkokierros voi kirjautua väärään paikkaan tai väärälle osuudelle kumoamisessa, ja tietue tallennetaan; luettu koodista, ei ajettu. |
@@ -14899,6 +15569,7 @@ Vioittunut tietue tallennetaan heti ja lähetetään muille työasemille tiedons
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -14980,6 +15651,7 @@ kuntosuunnistustiloja (sarja c).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-082 |
@@ -15012,10 +15684,15 @@ Rekisteririvien tiiviste nyt: `86fe3430ccd8`.
 
 ## H-083 – Maalikellolomakkeessa liian suuri laitenumero tai liian pitkä IP-osoite kirjoittaa ohjelman omien asetustaulukoiden yli
 
+
+
 > **H-083** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -15074,6 +15751,7 @@ Aineisto ei kuvaa, mitä käyttäjä ensimmäisenä näkee. Koodista seuraa:
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Ylikirjoitettavien globaalien joukossa on aikaero ja ajan tunniste, joten vaikutus tuloksiin on epäsuora; riskiarvio: epäsuora; vaikutusta ei ole jäljitetty. Ei ajettu. |
@@ -15094,6 +15772,7 @@ Aineisto ei kuvaa, mitä käyttäjä ensimmäisenä näkee. Koodista seuraa:
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -15169,6 +15848,7 @@ kuntosuunnistustiloja (sarja c).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-083 |
@@ -15201,10 +15881,15 @@ Rekisteririvien tiiviste nyt: `3f3e7a98d36d`.
 
 ## H-084 – Näyttötaulujen asetuslomakkeissa osuus- ja rivinumeroita ei rajata, joten liian suuri tai tyhjä numero osuu lomakkeen taulukoiden ulkopuolelle
 
+
+
 > **H-084** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -15255,6 +15940,7 @@ Aineisto ei kerro, mitkä kohdista lukevat ja mitkä kirjoittavat taulukon ulkop
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Vaikutus tuloksiin on riskiarvion mukaan epäsuora; väärä indeksi voi vääristää näyttötaulun asetuksia. Vaikutusta ei ole jäljitetty, ei ajettu. |
@@ -15275,6 +15961,7 @@ Aineisto ei kerro, mitkä kohdista lukevat ja mitkä kirjoittavat taulukon ulkop
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -15347,6 +16034,7 @@ kuntosuunnistustiloja (sarja c).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-084 |
@@ -15379,10 +16067,15 @@ Rekisteririvien tiiviste nyt: `987c16c04ae5`.
 
 ## H-085 – HkKisaWinin sarjojen jakaminen voi kirjoittaa muistiin taulukon alun edelle laskennallisesta luvusta, ja yli 20 kohdesarjaa ylivuotaa ohjelman taulukot
 
+
+
 > **H-085** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -15442,6 +16135,7 @@ Kolme erillistä kohtaa:
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Jakotavassa P alustamaton sarjanumero voi siirtää kilpailijoita väärään sarjaan; riskiarvio: epäsuora. Ei ajettu. |
@@ -15462,6 +16156,7 @@ Kolme erillistä kohtaa:
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -15540,6 +16235,7 @@ Omistajan päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kunto
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-085 |
@@ -15572,10 +16268,15 @@ Rekisteririvien tiiviste nyt: `2eeb27720fd8`.
 
 ## H-086 – Sakkokierrosten seurannan ikkunan avaus tyhjentää lokitiedoston SakkoKierr.txt, ja aiemmat merkinnät katoavat tiedostosta
 
+
+
 > **H-086** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-12 Paikallisten tiedostojen ja tuonnin jäsentimet (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -15631,6 +16332,7 @@ silloin, kun ohjelma kirjoittaa koko luettelon uudelleen: kun käyttäjä peruut
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvio: ei vaikutusta tuloksiin; loki on erillinen tekstitiedosto. |
@@ -15651,6 +16353,7 @@ silloin, kun ohjelma kirjoittaa koko luettelon uudelleen: kun käyttäjä peruut
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio sanoo, ettei ohjelma palauta lokia. Etukäteen otettu kopio tiedostosta olisi palautuskeino (luvun 15 varmuuskopiosuositus on kirjattu havainnolle H-071; tehoa ei ole arvioitu). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -15723,6 +16426,7 @@ odottaa OP-14 (kentän käyttötavat); se ei estä korjausta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-086 |
@@ -15755,10 +16459,15 @@ Rekisteririvien tiiviste nyt: `123f93b6b593`.
 
 ## H-087 – ViestiWin: emit-tietojen HTML-tulostus tiedostoon jättää tulostuslukot päälle, ja ohjelma jäätyy seuraavan emit-tiedon saapuessa
 
+
+
 > **H-087** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-4 Lukkojen vapautus paluu- ja poikkeuspoluilla (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -15819,6 +16528,7 @@ emit-tieto saapuu. Voiko vika jäädä huomaamatta siihen asti, ei ole tiedossa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Saapuvien emit-tietueiden käsittely ja pääsäie pysähtyvät tulostuksen jälkeen (luettu koodista); tulosten väärentymistä ei ole osoitettu. |
@@ -15839,6 +16549,7 @@ emit-tieto saapuu. Voiko vika jäädä huomaamatta siihen asti, ei ole tiedossa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; lukot ovat ohjelman muistissa (päätelty); tehoa ei ole kokeiltu. Varmuuskopio on kirjattu palautumiskeino (muistiturvallisuus.md luku 15). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -15933,6 +16644,7 @@ toteutustapaan.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-087 |
@@ -15965,10 +16677,15 @@ Rekisteririvien tiiviste nyt: `190ca2f0bc4f`.
 
 ## H-088 – Hylkäysraportin tulostus: tulostimen avausvirhe jättää tulostuslukon päälle (HkKisaWin ja ViestiWin)
 
+
+
 > **H-088** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-4 Lukkojen vapautus paluu- ja poikkeuspoluilla (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -16026,6 +16743,7 @@ odottamaan, eikä toisen polun oireita. Voiko vika jäädä huomaamatta, ei ole 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus; polkua ei ole osoitettu. |
@@ -16046,6 +16764,7 @@ odottamaan, eikä toisen polun oireita. Voiko vika jäädä huomaamatta, ei ole 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; lukko on ohjelman muistissa (päätelty); tehoa ei ole kokeiltu. Varmuuskopio on kirjattu palautumiskeino (muistiturvallisuus.md luku 15). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -16135,6 +16854,7 @@ vaikuttaa vain vartijan toteutustapaan.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-088 |
@@ -16167,10 +16887,15 @@ Rekisteririvien tiiviste nyt: `21229b46b500`.
 
 ## H-089 – HkMaali: ESC sivutetun luettelon kehotteessa vapauttaa kilpailijatietojen lukon kerran liikaa, ja lukon suoja voi mennä hetkeksi rikki
 
+
+
 > **H-089** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-4 Lukkojen vapautus paluu- ja poikkeuspoluilla (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -16223,6 +16948,7 @@ Aineisto ei kerro, voiko käyttäjä huomata lukon suojan menetyksen tai sen seu
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Poissulun menettäminen voi päästää toisen säikeen muuttamaan tietoa samaan aikaan; seurausta ei ole osoitettu. |
@@ -16243,6 +16969,7 @@ Aineisto ei kerro, voiko käyttäjä huomata lukon suojan menetyksen tai sen seu
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on käsin; aineisto ei kuvaa, mitä käsin tehdään. Kokeessa seuraava lukon otto toimi ylimääräisen vapautuksen jälkeenkin. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -16328,6 +17055,7 @@ vaikuttaa vain vartijan toteutustapaan.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-089 |
@@ -16360,10 +17088,15 @@ Rekisteririvien tiiviste nyt: `e584770bd0ef`.
 
 ## H-090 – HK: kellosanoman käsittely jättää aikajonon lukon päälle asetuksella TUNNJONO, ja käsin kirjattavat ajat ja vaiheen vaihto estyvät
 
+
+
 > **H-090** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: ajanotto- tai leimauslaitteen yhteydestä tai sen lähettämästä tiedosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-4 Lukkojen vapautus paluu- ja poikkeuspoluilla (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -16433,6 +17166,7 @@ ajanottosyötteen etenemistä sopii oireeseen (luku 9).
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Aikajonon lukon jäädessä päälle käsin kirjattavat ajat ja verkosta tulevat aikapaketit estyvät (luettu koodista); tulosten väärentymistä ei ole osoitettu. |
@@ -16453,6 +17187,7 @@ ajanottosyötteen etenemistä sopii oireeseen (luku 9).
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; lukon omistaja on ohjelman säie, joten ohjelman sulkeminen vapauttaa sen (päätelty); tehoa ei ole kokeiltu. Varmuuskopio on kirjattu palautumiskeino (muistiturvallisuus.md luku 15). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -16555,6 +17290,7 @@ tuotantokoodissa) vaikuttaa vain vartijan toteutustapaan.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-090 |
@@ -16587,10 +17323,15 @@ Rekisteririvien tiiviste nyt: `4b050f52b712`.
 
 ## H-091 – Jos HkKisaWinissä on päällä jatkuva sivutuloste, tallennus ja tulostus voivat jäädä odottamaan toisiaan
 
+
+
 > **H-091** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-5 Lukitusjärjestys ja estävät kutsut lukon alla (writeerror_w) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -16651,6 +17392,7 @@ Kaatumista ei seuraa. Jumiutuminen on näkyvä; aineisto ei kuvaa hiljaista seur
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora: jumiutunut ohjelma ei kirjaa; polkua ei ole osoitettu. |
@@ -16671,6 +17413,7 @@ Kaatumista ei seuraa. Jumiutuminen on näkyvä; aineisto ei kuvaa hiljaista seur
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -16760,6 +17503,7 @@ muutos todennetaan GUI-ajolla ennen julkaisua. Havaintoon ei liity omistajan pä
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-091 |
@@ -16791,10 +17535,15 @@ Rekisteririvien tiiviste nyt: `7da48dba8082`.
 
 ## H-092 – Emit-tiedon tallennus ja väliaikaraportin tulostus voivat jäädä odottamaan toisiaan, kun raportit tulostetaan automaattisesti
 
+
+
 > **H-092** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-5 Lukitusjärjestys ja estävät kutsut lukon alla (writeerror_w) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -16852,6 +17601,7 @@ seurausta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora: jumiutunut ohjelma ei kirjaa; polkua ei ole osoitettu. |
@@ -16872,6 +17622,7 @@ seurausta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -16951,6 +17702,7 @@ kohtaan; GUI-ajo tehdään ennen julkaisua. Havaintoon ei liity omistajan päät
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-092 |
@@ -16982,10 +17734,15 @@ Rekisteririvien tiiviste nyt: `42f4e25c0ddc`.
 
 ## H-093 – Kun lokiyhteys katkeaa, HK-ohjelma voi kaatua tai jumiutua lokia kirjoittaessaan
 
+
+
 > **H-093** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-5 Lukitusjärjestys ja estävät kutsut lukon alla (writeerror_w) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -17060,6 +17817,7 @@ voivat odottaa lukkoa, jota ei vapauteta. Se, voiko vika jäädä huomaamatta, e
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora: kaatuva tai jumiutuva ohjelma ei kirjaa; tarkkaa polkua ei ole osoitettu. |
@@ -17080,6 +17838,7 @@ voivat odottaa lukkoa, jota ei vapauteta. Se, voiko vika jäädä huomaamatta, e
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; tehoa ei ole kokeiltu eikä kerrota, toimiiko ohjelma poikki olevan lokiyhteyden kanssa. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -17206,6 +17965,7 @@ kohtaan ja että muutos todennetaan GUI-ajolla ennen julkaisua. Rakenteellinen o
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-093 |
@@ -17237,10 +17997,15 @@ Rekisteririvien tiiviste nyt: `2e2fcc6c4c31`.
 
 ## H-094 – Vaiheen vaihdon aikana lukijalta tullut merkki jää käsittelemättä, ja merkkijono voidaan vapauttaa kirjoituksen alta
 
+
+
 > **H-094** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-8 Säikeiden elinkaari, vaiheenvaihto-lippu ja hallittu lopetus (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -17301,6 +18066,7 @@ seuraus voisi olla virheellinen toiminta tai kaatuminen; aineisto ei kuvaa sitä
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: suora vaikutus. Käsittelemättä jäänyt merkki voi jättää kilpailijan lukeman tai tuloksen syntymättä; tulokseen asti ei ole osoitettu. |
@@ -17321,6 +18087,7 @@ seuraus voisi olla virheellinen toiminta tai kaatuminen; aineisto ei kuvaa sitä
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei tiedossa | Riskiarvio: ei palautettavissa. Aineisto ei kirjaa keinoa menetetyn merkin palauttamiseksi. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -17401,6 +18168,7 @@ tehdään yhtenä sarjana.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-094 |
@@ -17434,10 +18202,15 @@ Rekisteririvien tiiviste nyt: `00390f4523c4`.
 
 ## H-095 – Lopetuksessa ajanottojonot poistetaan, vaikka vastaanottosäie voi vielä käyttää niitä
 
+
+
 > **H-095** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-8 Säikeiden elinkaari, vaiheenvaihto-lippu ja hallittu lopetus (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -17486,6 +18259,7 @@ ohjelman äkillisenä katoamisena [päätelty]. Käyttäjä voisi pitää sitä 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Kaatuminen lopetuksessa voisi jättää viimeisiä kirjoituksia tekemättä; ei osoitettu. |
@@ -17506,6 +18280,7 @@ ohjelman äkillisenä katoamisena [päätelty]. Käyttäjä voisi pitää sitä 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: käsin. Kilpailutiedostojen varmuuskopio erilliseen paikkaan on suositus muistiturvallisuus.md luvussa 15 (kirjattu havainnolle H-071); sen tehoa tähän ei ole arvioitu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -17569,6 +18344,7 @@ omistajan päätöstä.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-095 |
@@ -17601,10 +18377,15 @@ Rekisteririvien tiiviste nyt: `cd6d78f2a5a5`.
 
 ## H-096 – TCP-portin sulkemisen aikana kuuntelusäie pyörii ja käyttää yhteyden tietoja ilman lukkoa
 
+
+
 > **H-096** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-9 Tiedonsiirron yhteydet (soketit) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -17655,6 +18436,7 @@ ohjelman kaatuminen lopetuksessa; sitä ei ole osoitettu.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus; polkua ei ole osoitettu. |
@@ -17675,6 +18457,7 @@ ohjelman kaatuminen lopetuksessa; sitä ei ole osoitettu.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -17735,6 +18518,7 @@ ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-096 |
@@ -17767,10 +18551,15 @@ Rekisteririvien tiiviste nyt: `e5cab7a42311`.
 
 ## H-097 – HkKisaWinissa vaiheen vaihdon jälkeen jatkuva SQL-emit-haku, tulosten vieritys ja avointen haku jäävät pois käytöstä
 
+
+
 > **H-097** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-8 Säikeiden elinkaari, vaiheenvaihto-lippu ja hallittu lopetus (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -17817,6 +18606,7 @@ Vertaus: työvuoro lopetetaan tauon ajaksi, eikä kukaan kutsu työntekijöitä 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. SQL-lähteen emit-lukemat jäävät hakematta, joten kilpailijan emit-tulos voi puuttua; ei ajettu. |
@@ -17837,6 +18627,7 @@ Vertaus: työvuoro lopetetaan tauon ajaksi, eikä kukaan kutsu työntekijöitä 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -17904,6 +18695,7 @@ tauko, jos omistajalla ei ole syytä muuhun.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-097 |
@@ -17936,10 +18728,15 @@ Rekisteririvien tiiviste nyt: `2236e700bd51`.
 
 ## H-098 – MTR-lukijan toinen tiedostoon-luenta samassa istunnossa pysähtyy, koska päivityssäie päättyy väärässä kohdassa
 
+
+
 > **H-098** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-8 Säikeiden elinkaari, vaiheenvaihto-lippu ja hallittu lopetus (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -17988,6 +18785,7 @@ kerralla luenta ei etene, eikä aineisto kuvaa siitä näkyvää ilmoitusta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei tiedossa | Riskiarvio: tuloksiin ei vaikutusta. Toinen tiedostoon-luenta jäisi tekemättä (päätelty), joten lukemattomat kortit voisivat välillisesti jäädä pois tuloksista; aineisto ei arvioi tätä. Riskiarvion ei-arvo tarkistetaan (seuranta.md KE-taulukko). |
@@ -18008,6 +18806,7 @@ kerralla luenta ei etene, eikä aineisto kuvaa siitä näkyvää ilmoitusta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Aineiston mukaan luenta pysähtyy, kunnes lomake suljetaan; riskiarvio kirjaa uudelleenkäynnistyksen. Tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -18064,6 +18863,7 @@ omistajan päätöstä.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-098 |
@@ -18096,8 +18896,13 @@ Rekisteririvien tiiviste nyt: `5873d65870f1`.
 
 ## H-099 – Epäilty: HK:n käynnistys jättäisi saapuvien sanomien lukon varatuksi (kumottu)
 
+
+
 > **H-099** · tila: **kumottu** · vakavuus: kumottu
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -18146,6 +18951,7 @@ kuin tämä kumottu epäily.
 
 ### 6. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-099 |
@@ -18173,10 +18979,15 @@ Rekisteririvien tiiviste nyt: `a0817f66a2b2`.
 
 ## H-100 – SQL-peilin jono päivittyy usealta säikeeltä ilman lukkoa, ja kirjoittajia voi käynnistyä kaksi
 
+
+
 > **H-100** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-1 SQL-integraatio (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -18235,6 +19046,7 @@ Jonolla on pää, johon kilpailijoita lisätään, ja häntä, josta niitä otet
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Peilistä voi puuttua kilpailijan päivitys, joten peilin lukija saisi vajaata tietoa; ohjelman omat tulokset (KILP.DAT) eivät muutu. Luettu koodista, ei ajettu. |
@@ -18255,6 +19067,7 @@ Jonolla on pää, johon kilpailijoita lisätään, ja häntä, josta niitä otet
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; peilin voi päätellen kirjoittaa uudelleen viennillä (valinta 3) vasta uudelleenkäynnistyksen jälkeen tai kun jatkuva kirjoitus on pois päältä, koska jatkuvan kirjoituksen ollessa päällä vienti vain lisää jonoon; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -18332,6 +19145,7 @@ kokonaisuudelle: palvelimen katko tai virheellinen lause ei lopeta ohjelmaa eik�
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-100 |
@@ -18364,10 +19178,15 @@ Rekisteririvien tiiviste nyt: `aab119dcfa79`.
 
 ## H-101 – Sanomien testilähetyksen voi käynnistää toistamiseen, myös toiselta työasemalta, eikä käynnistystä estetä
 
+
+
 > **H-101** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: verkosta oletusasetuksin (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-7 VCL-käyttö työsäikeistä (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -18429,6 +19248,7 @@ kaksoiskappaleita.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora; polkua ei ole osoitettu. |
@@ -18449,6 +19269,7 @@ kaksoiskappaleita.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -18524,6 +19345,7 @@ omistajan päätöstä (OP).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-101 |
@@ -18556,10 +19378,15 @@ Rekisteririvien tiiviste nyt: `bb13d35869a4`.
 
 ## H-102 – Vaiheen vaihto tyhjentää numerohakemiston samalla, kun toinen työ hakee siitä kilpailijaa
 
+
+
 > **H-102** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-3 Vaiheen vaihdon ja käynnistyksen tila (HK) (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -18617,6 +19444,7 @@ vai kaatuminen) aineisto ei kerro.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on suora: haku tyhjennyksen aikana voi antaa väärän tai puuttuvan kilpailijan ajanottoon; päätelty, ei ajettu. |
@@ -18637,6 +19465,7 @@ vai kaatuminen) aineisto ei kerro.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; hakemisto täytetään vaiheen vaihdon lopussa uudelleen (päätelty); keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -18714,6 +19543,7 @@ päättää OP-6 (avoin).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-102 |
@@ -18746,10 +19576,15 @@ Rekisteririvien tiiviste nyt: `34a5aef046b1`.
 
 ## H-103 – ViestiWinin emit-tietojen uudelleenanalyysi ja saapuvan emit-kortin käsittely voivat jäädä odottamaan toisiaan
 
+
+
 > **H-103** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-5 Lukitusjärjestys ja estävät kutsut lukon alla (writeerror_w) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -18807,6 +19642,7 @@ emit-liikenne ei etene. Jumiutuminen on näkyvä; aineisto ei kuvaa hiljaista se
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora: jumiutunut ohjelma ei kirjaa; polkua ei ole osoitettu. |
@@ -18827,6 +19663,7 @@ emit-liikenne ei etene. Jumiutuminen on näkyvä; aineisto ei kuvaa hiljaista se
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -18906,6 +19743,7 @@ julkaisua. Havaintoon ei liity omistajan päätöstä (OP).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-103 |
@@ -18937,10 +19775,15 @@ Rekisteririvien tiiviste nyt: `b024091c436a`.
 
 ## H-104 – Virhetilanteessa tai ESC-painalluksella asetettu lopetusmerkki estää ohjelman varsinaisen lopetuksen
 
+
+
 > **H-104** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-8 Säikeiden elinkaari, vaiheenvaihto-lippu ja hallittu lopetus (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -18998,6 +19841,7 @@ pitää työnsä jo tehtynä.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. HkMaali jatkaa epäjohdonmukaisella indeksillä; päätelty, ei ajettu. |
@@ -19018,6 +19862,7 @@ pitää työnsä jo tehtynä.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu tarkemmin eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -19081,6 +19926,7 @@ lopetus ei käytä vapautettuja rakenteita (ASan). Havaintoon ei liity omistajan
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-104 |
@@ -19113,10 +19959,15 @@ Rekisteririvien tiiviste nyt: `3106fd0882d1`.
 
 ## H-105 – Vaiheen vaihdon jälkeen emit-kortit voivat kirjoittua suljettuun tai väärään tiedostoon
 
+
+
 > **H-105** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-3 Vaiheen vaihdon ja käynnistyksen tila (HK) (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -19173,6 +20024,7 @@ ilmoitusta [päätelty]; vika voi jäädä huomaamatta, kunnes tiedoston sisält
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on suora: kortti ei päädy oikean vaiheen emit-tiedostoon, joten emit-tulos tai leimantarkastus voi puuttua tai olla väärä; päätelty, ei ajettu. |
@@ -19193,6 +20045,7 @@ ilmoitusta [päätelty]; vika voi jäädä huomaamatta, kunnes tiedoston sisält
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu tarkemmin eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -19266,6 +20119,7 @@ tälle havainnolle erillistä OP-kohtaa; vaiheen vaihdon käyttötavasta päätt
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-105 |
@@ -19299,10 +20153,15 @@ Rekisteririvien tiiviste nyt: `f3c4858a6abd`.
 
 ## H-106 – ViestiWinin automaattitulostuksen tilanäytön kenttiä päivitetään suoraan taustasäikeistä
 
+
+
 > **H-106** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-7 VCL-käyttö työsäikeistä (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -19346,6 +20205,7 @@ virheilmoitus tai ohjelman jumiutuminen. Se, voiko vika jäädä huomaamatta, ei
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora; polkua ei ole osoitettu. |
@@ -19366,6 +20226,7 @@ virheilmoitus tai ohjelman jumiutuminen. Se, voiko vika jäädä huomaamatta, ei
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -19428,6 +20289,7 @@ PR:ksi (ensimmäinen PR on H-107). Testi: GUI-testi. Havaintoon ei liity omistaj
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-106 |
@@ -19459,10 +20321,15 @@ Rekisteririvien tiiviste nyt: `70ebc652b3a2`.
 
 ## H-107 – HkKisaWin voi kaatua ensimmäisestä kortinluvusta, jos tarvittavaa lomaketta ei ole avattu (asetus RASTIVATULOSTE tai valmistelutila)
 
+
+
 > **H-107** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: keskitaso-korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-7 VCL-käyttö työsäikeistä (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -19513,6 +20380,7 @@ Oire on näkyvä; aineisto ei kuvaa hiljaista seurausta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora; polkua ei ole osoitettu. |
@@ -19533,6 +20401,7 @@ Oire on näkyvä; aineisto ei kuvaa hiljaista seurausta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; vika toistuu, kunnes lomake avataan; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -19607,6 +20476,7 @@ rakenteellista käyttöliittymäsiirron uudistusta (T-033). Havaintoon ei liity 
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-107 |
@@ -19638,10 +20508,16 @@ Rekisteririvien tiiviste nyt: `661aca9b220d`.
 
 ## H-108 – Kahden Sirit-lukijan lukusäikeet voivat saada saman lukijanumeron, jolloin toinen lukija jää lukematta
 
+
+
 > **H-108** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-2 Laiteyhteyksien hallinta (aalto 1).
+
+
+
+
 
 ### 1. Lyhyesti
 
@@ -19675,6 +20551,7 @@ Aineisto ei kuvaa vian näkyvää oiretta eikä kirjaa ilmoitusta, joka kertoisi
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan epäsuora: toisen Sirit-lukijan leimaukset voivat puuttua ohjelmasta; päätelty koodista, ei ajettu. |
@@ -19695,6 +20572,8 @@ Aineisto ei kuvaa vian näkyvää oiretta eikä kirjaa ilmoitusta, joka kertoisi
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -19741,6 +20620,7 @@ Päätöstä odottava: OP-13 (laitteet ja ulkoiset palvelut): mitä laitteita on
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-108 |
@@ -19773,10 +20653,15 @@ Rekisteririvien tiiviste nyt: `874c8fa81d55`.
 
 ## H-109 – "Poista kilpailija" ilman valittua kilpailijaa voi vioittaa tietueiden listan ja sekoittaa myöhemmin lisättyjä kilpailijoita
 
+
+
 > **H-109** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-14 GUI: dataa korruptoivat toiminnot (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -19856,6 +20741,7 @@ Aineisto ei kuvaa, mitä käyttäjä ensimmäisenä näkee. Koodista seuraa:
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Kaksoispoiston jälkeen kaksi lisättyä kilpailijaa saa saman tietueen, jolloin tiedot voivat sekoittua. Ei ajettu. |
@@ -19876,6 +20762,7 @@ Aineisto ei kuvaa, mitä käyttäjä ensimmäisenä näkee. Koodista seuraa:
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -19999,6 +20886,7 @@ ja H-140 (KK-C13-16).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-109 |
@@ -20031,10 +20919,15 @@ Rekisteririvien tiiviste nyt: `8d3bdb04d92e`.
 
 ## H-110 – ViestiWin: Lähtöajat-painike jättää kilpailijatietojen lukon päälle, ja vastaanotto- ja lukijasäikeet pysähtyvät ohjelman loppuun asti
 
+
+
 > **H-110** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-4 Lukkojen vapautus paluu- ja poikkeuspoluilla (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -20086,6 +20979,7 @@ tiedossa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Vastaanotto- ja lukijasäikeet pysähtyvät, joten tulokset eivät päivity (päätelty); väärää tulosta ei ole osoitettu. |
@@ -20106,6 +21000,7 @@ tiedossa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; lukko on ohjelman muistissa (päätelty); tehoa ei ole kokeiltu. Varmuuskopio on kirjattu palautumiskeino (muistiturvallisuus.md luku 15). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -20195,6 +21090,7 @@ tuotantokoodissa) vaikuttaa vain vartijan toteutustapaan.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-110 |
@@ -20227,10 +21123,15 @@ Rekisteririvien tiiviste nyt: `10b9b3dc7a1a`.
 
 ## H-111 – Ajanoton "Tallenna muutos" muuttaa lähtö- tai automaattipisteen rivin maaliriviksi ja voi kirjoittaa lähtökellon ajan kilpailijan maaliajaksi
 
+
+
 > **H-111** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-14 GUI: dataa korruptoivat toiminnot (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -20295,6 +21196,7 @@ tarkistetaan.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | HK:ssa L-rivin tallennus tyhjentää kilpailijan lähtöajan ja kirjoittaa lähtökellon ajan maaliajaksi; tarkastaja vahvisti osittain. Ei ajettu. |
@@ -20315,6 +21217,7 @@ tarkistetaan.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. Etukäteen otettu varmuuskopio (luku 15, kirjattu havainnolle H-071) on kirjattu palautumiskeino; sen tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -20400,6 +21303,7 @@ vastinhaarasta (T-034).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-111 |
@@ -20431,10 +21335,15 @@ Rekisteririvien tiiviste nyt: `cb2068515dde`.
 
 ## H-112 – ViestiWinin "Vaihda kilpailijoiden leimaukset ristiin" voi korvata joukkueen kortin numeron roskatiedolla, jos joukkueen numero tai osuus puuttuu
 
+
+
 > **H-112** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-14 GUI: dataa korruptoivat toiminnot (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -20508,6 +21417,7 @@ Koodissa on kolme erillistä puutetta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Lähdejoukkueen osuuden kortin numero korvautuu muistin roskalla, jolloin joukkueen emit-tulos voi puuttua tai kohdistua väärin; riskiarvion mukaan vaikutus tuloksiin on suora. Päätelty, ei ajettu. |
@@ -20528,6 +21438,7 @@ Koodissa on kolme erillistä puutetta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. Etukäteen otettu varmuuskopio (luku 15, kirjattu havainnolle H-071) on kirjattu palautumiskeino; sen tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -20620,6 +21531,7 @@ ole mainittuna omistajan päätöksissä (OP).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-112 |
@@ -20652,10 +21564,15 @@ Rekisteririvien tiiviste nyt: `74468d1278ab`.
 
 ## H-113 – Muokattavien valikoiden "Ei valittu" ja kirjoitettu teksti sekä siirtyneet osuusnimiöt kohdistavat toiminnon väärään osuuteen tai väärään paikkaan muistissa
 
+
+
 > **H-113** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-14 GUI: dataa korruptoivat toiminnot (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -20736,6 +21653,7 @@ Kohdat:
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Osuusvalikon nimiöt ovat siirtyneet kahdella, joten osuuskohtainen lähtöaikatoiminto kohdistuu väärään osuuteen kaikille valittujen sarjojen joukkueille; riskiarvion mukaan vaikutus tuloksiin on suora. Päätelty, ei ajettu. |
@@ -20756,6 +21674,7 @@ Kohdat:
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. Etukäteen otettu varmuuskopio (luku 15, kirjattu havainnolle H-071) on kirjattu palautumiskeino; sen tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -20849,6 +21768,7 @@ ole H-113:lle erillistä korjausperiaatetta. Jokainen korjaus tarkistetaan myös
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-113 |
@@ -20881,10 +21801,15 @@ Rekisteririvien tiiviste nyt: `5b4d8cae3eaf`.
 
 ## H-114 – Sarjavalikkoon kirjoitettu teksti siirtää joukkueen hiljaa sarjaan 0 (ViestiWin) tai sotkee muistia (HkKisaWin)
 
+
+
 > **H-114** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-14 GUI: dataa korruptoivat toiminnot (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -20949,6 +21874,7 @@ Jos teksti ei vastaa mitään kohtaa, valikon valintanumero on -1. Ohjelma käyt
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | ViestiWinissä joukkue siirtyy hiljaa sarjaan 0, jolloin sen tulos ja sijoitus lasketaan väärässä sarjassa; riskiarvion mukaan vaikutus tuloksiin on suora. Päätelty, ei ajettu. |
@@ -20969,6 +21895,7 @@ Jos teksti ei vastaa mitään kohtaa, valikon valintanumero on -1. Ohjelma käyt
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. Etukäteen otettu varmuuskopio (luku 15, kirjattu havainnolle H-071) on kirjattu palautumiskeino; sen tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -21054,6 +21981,7 @@ H-114 ei ole mainittuna omistajan päätöksissä (OP).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-114 |
@@ -21086,10 +22014,15 @@ Rekisteririvien tiiviste nyt: `634d42fe1052`.
 
 ## H-115 – HkKisaWin: kilpailijalomakkeen selaus voi jättää kilpailijatietojen lukon päälle monipäiväisessä kilpailussa
 
+
+
 > **H-115** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-4 Lukkojen vapautus paluu- ja poikkeuspoluilla (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -21145,6 +22078,7 @@ huomaamatta, ei ole tiedossa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus; polkua ei ole osoitettu. |
@@ -21165,6 +22099,7 @@ huomaamatta, ei ole tiedossa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; lukko on ohjelman muistissa (päätelty); tehoa ei ole kokeiltu. Varmuuskopio on kirjattu palautumiskeino (muistiturvallisuus.md luku 15). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -21250,6 +22185,7 @@ vaikuttaa vain vartijan toteutustapaan.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-115 |
@@ -21283,10 +22219,15 @@ Rekisteririvien tiiviste nyt: `81dda43b125b`.
 
 ## H-116 – Valinta- tai virheikkunan sulkeminen X-painikkeella tulkitaan painikkeeksi 2: emit-lomakkeissa tuhoava valinta, virheikkunassa ohjelman lopetus
 
+
+
 > **H-116** · tila: **korjattu** · prioriteetti: **P2** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-14 GUI: dataa korruptoivat toiminnot (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -21368,6 +22309,7 @@ Näin käy seuraavissa ikkunoissa:
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | X tulkitaan tuhoavaksi valinnaksi (siirto, muutosten hylkäys, kortin uudelleenkäyttö, numero tallennetaan ilman tulosta), jolloin kilpailijan tulos tai tiedot voivat jäädä väärin; riskiarvion mukaan vaikutus suora. Päätelty, ei ajettu. |
@@ -21388,6 +22330,7 @@ Näin käy seuraavissa ikkunoissa:
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. Etukäteen otettu varmuuskopio (luku 15, kirjattu havainnolle H-071) on kirjattu palautumiskeino; sen tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -21496,6 +22439,7 @@ ei ajettu; ne käyttävät samaa ikkunaa.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-116 |
@@ -21529,10 +22473,15 @@ Rekisteririvien tiiviste nyt: `871238aec830`.
 
 ## H-117 – HkKisaWinin ajanotossa sarjan rajan ylittävä piste tyhjentää kilpailijan vanhan tuloksen eikä tallenna uutta
 
+
+
 > **H-117** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-14 GUI: dataa korruptoivat toiminnot (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -21594,6 +22543,7 @@ väliaika tarkistetaan, esimerkiksi tulosluettelosta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Sarjan rajan ylittävä piste tyhjentää kilpailijan vanhan pisteen tuloksen eikä tallenna uutta; riskiarvion mukaan vaikutus tuloksiin on suora. Päätelty, ei ajettu. |
@@ -21614,6 +22564,7 @@ väliaika tarkistetaan, esimerkiksi tulosluettelosta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. Etukäteen otettu varmuuskopio (luku 15, kirjattu havainnolle H-071) on kirjattu palautumiskeino; sen tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -21689,6 +22640,7 @@ vastinhaarasta (T-034).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-117 |
@@ -21721,10 +22673,15 @@ Rekisteririvien tiiviste nyt: `972877d54eda`.
 
 ## H-118 – ViestiWinin "Numeroiden muuttaminen" valmisteluvaiheessa etsii seuraavaa joukkuetta joukkueen numerosta, joten osa joukkueista ohitetaan tai siirretään kahdesti
 
+
+
 > **H-118** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -21777,6 +22734,7 @@ kaksi joukkuetta voi saada saman numeron ilman ilmoitusta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Väärin numeroidut joukkueet voivat johtaa siihen, että leimaukset ja ajat kohdistuvat väärälle joukkueelle; päätelty, ei ajettu. |
@@ -21797,6 +22755,7 @@ kaksi joukkuetta voi saada saman numeron ilman ilmoitusta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -21866,6 +22825,7 @@ päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistus
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-118 |
@@ -21898,10 +22858,15 @@ Rekisteririvien tiiviste nyt: `641aee8b6937`.
 
 ## H-119 – HkKisaWinin emit-lomakkeessa väärin kirjoitettu numero kopioi paikanpitäjän tiedot olemassa olevalle kilpailijalle ilman kysymystä
 
+
+
 > **H-119** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -21955,6 +22920,7 @@ tallentuvat kilpailijalle (ks. sanasto: Tietue).
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Väärin kirjoitettu numero ylikirjoittaa toisen kilpailijan tilan, tuloksen ja lähtöajan; merkitsevä lähtötietokonetilassa. Ei ajettu. |
@@ -21975,6 +22941,7 @@ tallentuvat kilpailijalle (ks. sanasto: Tietue).
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -22043,6 +23010,7 @@ GUI-testejä.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-119 |
@@ -22074,10 +23042,15 @@ Rekisteririvien tiiviste nyt: `7f2cfc4fb7e4`.
 
 ## H-120 – HkKisaWinissä kortin paikanpitäjätietue jää omistamaan kortin, kun numero kirjoitetaan käsin, ja oikea kilpailija tallentuu ilman korttia
 
+
+
 > **H-120** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -22134,6 +23107,7 @@ vapautetaan.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Kortin seuraava luenta osuu paikanpitäjään eikä oikealle kilpailijalle, joten tulos voi kirjautua väärin; päätelty, vaatii ajon. |
@@ -22154,6 +23128,7 @@ vapautetaan.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -22224,6 +23199,7 @@ GUI-testejä.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-120 |
@@ -22255,10 +23231,15 @@ Rekisteririvien tiiviste nyt: `6342a48cb543`.
 
 ## H-121 – ViestiWinin ajanotossa Ctrl+Enter ei pakota aikarivin uudelleenlähetystä muille työasemille ja ohittaa ensimmäisen yhteyden
 
+
+
 > **H-121** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-14 GUI: dataa korruptoivat toiminnot (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -22309,6 +23290,7 @@ että rivi puuttuu.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on epäsuora: aikarivi, jota ei saada pakotettuna muille työasemille, voi jättää niiden tiedon puutteelliseksi. Päätelty, ei ajettu. |
@@ -22329,6 +23311,7 @@ että rivi puuttuu.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi itsestään; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -22399,6 +23382,7 @@ vastinhaarasta (T-034). H-121 ei ole mainittuna omistajan päätöksissä (OP).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-121 |
@@ -22431,10 +23415,15 @@ Rekisteririvien tiiviste nyt: `abab2daaa14e`.
 
 ## H-122 – ViestiWinin rankiin perustuva numerointi jättää yli 1000 joukkueen sarjan loput joukkueet numeroimatta ilman ilmoitusta
 
+
+
 > **H-122** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -22474,6 +23463,7 @@ luettelon lopun sarjan loppumiseksi ja siirtyy seuraavaan sarjaan. Ilmoitusta ei
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Yli 1000 joukkueen sarjassa viimeiset joukkueet jäävät ilman numeroa, joten niiden ajat ja leimaukset eivät kohdistu; päätelty, ei ajettu. |
@@ -22494,6 +23484,7 @@ luettelon lopun sarjan loppumiseksi ja siirtyy seuraavaan sarjaan. Ilmoitusta ei
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -22560,6 +23551,7 @@ päätöstä tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistus
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-122 |
@@ -22592,10 +23584,15 @@ Rekisteririvien tiiviste nyt: `f848b1c52caf`.
 
 ## H-123 – ViestiWinin numerointi voi keskeytyä kesken jättäen osan joukkueista numeroiduiksi, ja ohjelma ilmoittaa silti toiminnon onnistuneen
 
+
+
 > **H-123** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -22643,6 +23640,7 @@ yksi kerrallaan ja tallentaa ne.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Osittain numeroitu sarja voi johtaa siihen, että leimaukset ja ajat kohdistuvat väärälle joukkueelle; päätelty, ei ajettu. |
@@ -22663,6 +23661,7 @@ yksi kerrallaan ja tallentaa ne.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -22730,6 +23729,7 @@ tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistustiloja (sarja
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-123 |
@@ -22762,10 +23762,15 @@ Rekisteririvien tiiviste nyt: `435af52b8fab`.
 
 ## H-124 – HkKisaWinin numeroiden siirto ja sprinttilisä eivät tarkista numeroiden rajoja tai päällekkäisyyttä eivätkä pyydä vahvistusta
 
+
+
 > **H-124** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -22816,6 +23821,7 @@ numeroiden tarkistus, tälle toiminnolle ei.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Päällekkäiset tai alueen ulkopuoliset numerot voivat johtaa siihen, että ajat kohdistuvat väärälle kilpailijalle; päätelty, ei ajettu. |
@@ -22836,6 +23842,7 @@ numeroiden tarkistus, tälle toiminnolle ei.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -22901,6 +23908,7 @@ tämä havainto ei odota; kokonaisuuden OP-9 koskee kuntosuunnistustiloja (sarja
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-124 |
@@ -22933,10 +23941,15 @@ Rekisteririvien tiiviste nyt: `dc4bafdfabd8`.
 
 ## H-125 – HkKisaWin: lähtöaikojen asetus jakaa nollalla, jos sarjan lähtöryhmän koko on nolla, ja jättää kilpailijatietojen lukon päälle
 
+
+
 > **H-125** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-4 Lukkojen vapautus paluu- ja poikkeuspoluilla (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -22988,6 +24001,7 @@ Voiko vika jäädä huomaamatta, ei ole tiedossa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Silmukka tallentaa tietueet yksi kerrallaan, joten poikkeuksen sattuessa osa lähtöajoista on jo asetettu ja loput jäävät asettamatta (päätelty koodista); ei ajettu. |
@@ -23008,6 +24022,7 @@ Voiko vika jäädä huomaamatta, ei ole tiedossa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; lukko on ohjelman muistissa (päätelty); tehoa ei ole kokeiltu. Varmuuskopio on kirjattu palautumiskeino (muistiturvallisuus.md luku 15). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -23096,6 +24111,7 @@ vaikuttaa vain vartijan toteutustapaan.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-125 |
@@ -23128,10 +24144,15 @@ Rekisteririvien tiiviste nyt: `a8a1e41316ab`.
 
 ## H-126 – ViestiWinin viisi pientä logiikkavikaa: väärä osuuden tulkinta uusintatallennuksessa, alustamaton ilmoitusteksti, kuluva muistiolinja, viallinen merkkitarkistus ja rajaamaton osuuden jäsennys (kokoomarivi)
 
+
+
 > **H-126** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -23203,6 +24224,7 @@ Vahvistettu: ei mitään seurausta. Mahdollinen: jokaisen kohdan kuvaama seuraus
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Uusintatallennus voi kirjata ajan väärälle osuudelle ja automaattinen kohdistus voi kuluttaa muistion numeron kirjaamatta; riskiarvio: epäsuora. Ei ajettu. |
@@ -23223,6 +24245,7 @@ Vahvistettu: ei mitään seurausta. Mahdollinen: jokaisen kohdan kuvaama seuraus
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -23304,6 +24327,7 @@ kuntosuunnistustiloja (sarja c).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-126 |
@@ -23336,10 +24360,15 @@ Rekisteririvien tiiviste nyt: `9ac865a42928`.
 
 ## H-127 – HkKisaWinin ja ViestiWinin pienet logiikkavikoja: "Ei badgea" ilman vakanttia, hidas sarjan selaus, väärin päin annetut argumentit tuloksen tyhjennyksessä ja muita (kokoomarivi)
 
+
+
 > **H-127** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -23425,6 +24454,7 @@ Vahvistettu: ei mitään seurausta. Mahdollinen: jokaisen kohdan kuvaama seuraus
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Kohdassa N-22 maaliaikaa ei tyhjennetä myöhemmässä vaiheessa ja kohdassa N-24 aika kirjataan ilman vahvistusta; riskiarvio nostaisi tason, jos N-22 varmistuu. Ei ajettu. |
@@ -23445,6 +24475,7 @@ Vahvistettu: ei mitään seurausta. Mahdollinen: jokaisen kohdan kuvaama seuraus
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; keinoa ei ole kuvattu eikä kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -23530,6 +24561,7 @@ GUI-testejä. Kohta 3 liittyy kuntosuunnistustiloihin; sarja c odottaa päätös
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-127 |
@@ -23562,10 +24594,15 @@ Rekisteririvien tiiviste nyt: `3ce563927a19`.
 
 ## H-128 – Poistettu tai uudelleennumeroitu kilpailija voi jäädä ilman ilmoitusta pois numerojärjestyksessä tehtävistä listoista ja viennistä
 
+
+
 > **H-128** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: keskitaso-korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-3 Vaiheen vaihdon ja käynnistyksen tila (HK) (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -23620,6 +24657,7 @@ huomata vain tulosteesta tai viennistä, jos tarkistaa kilpailijamäärän [pä�
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on suora: numerojärjestyksessä etenevät sakko- ja pistelistat sekä meri3-pisteet jättävät kilpailijoita pois; läpikäynnin pysähtyminen toistettu eristetyssä kokeessa, listojen tulos luettu koodista. |
@@ -23640,6 +24678,7 @@ huomata vain tulosteesta tai viennistä, jos tarkistaa kilpailijamäärän [pä�
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Raportin mukaan korjautuu uudelleenkäynnistyksellä tai arvonnan hakemiston uudelleenrakennuksella; riskiarvion palautettavuus on uudelleenkäynnistys; ei kokeiltu tämän vian osalta. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -23715,6 +24754,7 @@ Päätöstä odottavaa OP-kohtaa ei ole kirjattu.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-128 |
@@ -23748,10 +24788,15 @@ Rekisteririvien tiiviste nyt: `bbb9d4b5769b`.
 
 ## H-129 – Vaiheen vaihto suurella kilpailulla voi vioittaa HK-ohjelman muistia
 
+
+
 > **H-129** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-3 Vaiheen vaihdon ja käynnistyksen tila (HK) (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -23822,6 +24867,7 @@ vioittuminen voi siis jäädä huomaamatta, mutta sen seurauksia ei ole selvitet
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora: muistivaurio tai kaatuminen vaiheen vaihdossa; ylivuotoa ei ajettu. |
@@ -23842,6 +24888,7 @@ vioittuminen voi siis jäädä huomaamatta, mutta sen seurauksia ei ole selvitet
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys: hakemisto rakennetaan käynnistyksessä uudelleen; ei kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -23969,6 +25016,7 @@ ehdotus on, että kekoylivuoto ja siihen liittyvät korjataan joka tapauksessa.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-129 |
@@ -24000,10 +25048,15 @@ Rekisteririvien tiiviste nyt: `5cbe6df65d00`.
 
 ## H-130 – Viestissä sarjaa vaihdettaessa joukkuemäärät jäävät vääriksi uudelleenkäynnistykseen asti
 
+
+
 > **H-130** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
 > Korjauskokonaisuus: KK-C13-16 Johdettujen rakenteiden eheys (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -24060,6 +25113,7 @@ huomaamatta, jos lukuja ei verrata joukkueiden todelliseen määrään.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on välillinen: joukkuemäärät tulosteiden otsikoissa ja avoimien laskennassa ovat väärin; tulosluettelon muistialueen ylitys on vain osittain tarkastettu. Ei ajettu. |
@@ -24080,6 +25134,7 @@ huomaamatta, jos lukuja ei verrata joukkueiden todelliseen määrään.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys: luvut rakennetaan käynnistyksessä uudelleen; jo tapahtunutta muistivauriota ei voi korjata muuten. Ei kokeiltu. Varmuuskopio on kirjattu havainnolle H-071 (muistiturvallisuus.md luku 15); tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -24168,6 +25223,7 @@ Korjaus voidaan palauttaa PR kerrallaan. Päätöstä odottavia osia ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-130 |
@@ -24199,10 +25255,15 @@ Rekisteririvien tiiviste nyt: `46264bbe3039`.
 
 ## H-131 – Vaiheen vaihdon jälkeen avattu aikajono voi tallentaa ajat edellisen vaiheen tiedostoon
 
+
+
 > **H-131** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-3 Vaiheen vaihdon ja käynnistyksen tila (HK) (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -24255,6 +25316,7 @@ vaiheen aikoja luetaan tiedostosta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on suora: vaiheen n+1 ajat tallentuvat vaiheen n tiedostoon ja sekoittuvat sen aikoihin; päätelty, ei ajettu. |
@@ -24275,6 +25337,7 @@ vaiheen aikoja luetaan tiedostosta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; nimipohja asetetaan käynnistyksessä, joten uudelleenkäynnistys korjaa pohjan (päätelty); jo väärään tiedostoon kirjoitettujen aikojen siirtoa ei kuvata eikä ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -24338,6 +25401,7 @@ tuettu käyttötapa ja nimeäminen, avoin).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-131 |
@@ -24370,10 +25434,15 @@ Rekisteririvien tiiviste nyt: `28d845d62687`.
 
 ## H-132 – Yksivaiheisessa kilpailussa ohjelma poistaa ajanottotiedoston nimestä yhden merkin, myös käyttäjän antamasta nimestä
 
+
+
 > **H-132** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: riippumattoman tarkastajan oma löytö. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-3 Vaiheen vaihdon ja käynnistyksen tila (HK) (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -24421,6 +25490,7 @@ kirjoittuvat johdonmukaisesti samaan tiedostoon, joten ne eivät häviä [päät
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on epäsuora: ajat tallentuvat odottamattomaan tiedostoon, joten jälkikäteinen luku käyttäjän määrittämästä nimestä voi puuttua tai olla vanha; päätelty, ajo puuttuu. |
@@ -24441,6 +25511,7 @@ kirjoittuvat johdonmukaisesti samaan tiedostoon, joten ne eivät häviä [päät
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; ajat ovat johdonmukaisesti odottamattomalla nimellä olevassa tiedostossa (päätelty); siirtomenettelyä ei kuvata eikä ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -24503,6 +25574,7 @@ nimeäminen, avoin); oletuskorjausta ei tehdä ennen päätöstä.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-132 |
@@ -24534,10 +25606,15 @@ Rekisteririvien tiiviste nyt: `2feb9300a8f8`.
 
 ## H-133 – HK-ohjelman käynnistysta ei voi ajaa turvallisesti uudelleen samassa ohjelmassa
 
+
+
 > **H-133** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-3 Vaiheen vaihdon ja käynnistyksen tila (HK) (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -24600,6 +25677,7 @@ käynnistyksen virheilmoitus näkyy, mutta aineisto ei kuvaa ilmoitusta uusintay
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on epäsuora: laskurit voivat kaksinkertaistua ja ohjelma voi avata tyhjän aikahistoriatiedoston; päätelty, ei ajettu. |
@@ -24620,6 +25698,7 @@ käynnistyksen virheilmoitus näkyy, mutta aineisto ei kuvaa ilmoitusta uusintay
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; ohjelman sulkeminen ja uusi käynnistys nollaa tilan (päätelty); ei kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -24692,6 +25771,7 @@ Jos uudelleenkäynnistys on ohjeena, `aloitus`in uudelleenajettavuus voi jääd�
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-133 |
@@ -24723,10 +25803,15 @@ Rekisteririvien tiiviste nyt: `c6543b8df92b`.
 
 ## H-134 – Jos uuden vaiheen rata-XML puuttuu tai on virheellinen, vaiheen vaihto poistaa emit-tarkastuksen käytöstä tai käyttää vapautettua ratamuistia
 
+
+
 > **H-134** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-3 Vaiheen vaihdon ja käynnistyksen tila (HK) (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -24787,6 +25872,7 @@ tiedossa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on epäsuora: emit-tarkastus puuttuu vaiheen ajan, joten leimantarkastus voi puuttua; päätelty. |
@@ -24807,6 +25893,7 @@ tiedossa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; emit-tarkastus palaa uudelleenkäynnistyksessä (päätelty koodista); ei kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -24886,6 +25973,7 @@ Päätöstä odottavaa OP-kohtaa ei ole kirjattu tälle havainnolle erikseen.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-134 |
@@ -24919,10 +26007,15 @@ Rekisteririvien tiiviste nyt: `dcfc8d661b29`.
 
 ## H-135 – Kilpailijan numeron tai tilan muutos voi jättää leimakoodin väärälle numerolle (HK)
 
+
+
 > **H-135** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-16 Johdettujen rakenteiden eheys (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -24986,6 +26079,7 @@ ei lueta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on suora: kortin luku voi yhdistyä vanhaan numeroon, jota ei enää ole tai joka on annettu uudelleen. Mekanismi N-C6 vahvistettu lähdetarkastuksessa; seuraus päätelty, ei ajettu. |
@@ -25006,6 +26100,7 @@ ei lueta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on käsin; raportti kirjaa uudelleenkäynnistyksen palautumiskeinona. Ei kokeiltu; aineisto ei kerro, korjaako käynnistys emit-tietueen vanhaksi jääneen numeron. Riskiarvio ja raportti eroavat palautumistavan nimessä. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -25092,6 +26187,7 @@ osia ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-135 |
@@ -25123,10 +26219,15 @@ Rekisteririvien tiiviste nyt: `61763cdceba0`.
 
 ## H-136 – Lukijan kortti-aikataulu on kahden säikeen yhteinen eikä lukittu, joten kortin aika voi mennä väärin ja siirtää maali- ja väliaikoja
 
+
+
 > **H-136** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-6 Tallennuksen ja jaetun tilan synkronointi (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -25179,6 +26280,7 @@ hukkuu, käytetään lukuhetken aikaa, ja ero näkyy vasta, kun aikaa verrataan 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Rekisterin mukaan menetetty tai repeytynyt rivi antaa väärän em.time:n, joka siirtää maali- ja väliaikoja; riskiarvion mukaan vaikutus on suora; päätelty, ei ajettu. |
@@ -25199,6 +26301,7 @@ hukkuu, käytetään lukuhetken aikaa, ja ero näkyy vasta, kun aikaa verrataan 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on ei palautettavissa (ohjelman oma kyky); ainoa kirjattu keino on varmuuskopio (muistiturvallisuus.md luku 15, havainto H-071), jonka tehoa ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -25274,6 +26377,7 @@ Omistajan päätöstä ei odoteta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-136 |
@@ -25306,10 +26410,15 @@ Rekisteririvien tiiviste nyt: `8b1d71932202`.
 
 ## H-137 – Toiselta asemalta välitetty käsitelty kortti voi saada seuraavan paikallisen kortin jäämään pois automaattikäsittelystä
 
+
+
 > **H-137** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-6 Tallennuksen ja jaetun tilan synkronointi (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -25357,6 +26466,7 @@ ei tarkista, että jokaisen luetun kortin tulos on kirjattu (päätelty).
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora; yksi paikallinen kortti jää pois automaattikäsittelystä, joten sen tulos puuttuu kunnes kortti käsitellään käsin; päätelty. |
@@ -25377,6 +26487,7 @@ ei tarkista, että jokaisen luetun kortin tulos on kirjattu (päätelty).
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Rekisterin ja riskiarvion mukaan kortti jää emit-tiedostoon ja on käsin käsiteltävissä; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -25445,6 +26556,7 @@ Omistajan päätöstä ei odoteta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-137 |
@@ -25476,10 +26588,16 @@ Rekisteririvien tiiviste nyt: `b46861ccb76e`.
 
 ## H-138 – Yhden TCP-lukijan epäonnistuneet yhteysyritykset pidentävät muiden TCP-lukijoiden yhteydenavauksen odotusta jopa neljällä minuutilla
 
+
+
 > **H-138** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-2 Laiteyhteyksien hallinta (aalto 1).
+
+
+
+
 
 ### 1. Lyhyesti
 
@@ -25512,6 +26630,7 @@ Koodi antaa jokaisesta epäonnistuneesta avauksesta ilmoituksen "Laitteen N TCP-
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tulokset eivät vaikuta; vika viivästää vain yhteyden avausta, ei sanomien sisältöä. |
@@ -25532,6 +26651,7 @@ Koodi antaa jokaisesta epäonnistuneesta avauksesta ilmoituksen "Laitteen N TCP-
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi itsestään (odotus päättyy ja yritys toistuu); keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -25577,6 +26697,7 @@ Päätöstä odottava: OP-13 (laitteet ja ulkoiset palvelut): mitä laitteita on
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-138 |
@@ -25609,10 +26730,15 @@ Rekisteririvien tiiviste nyt: `af54b2520b09`.
 
 ## H-139 – HK:n vakanttilaskuri ja yhteissummat voivat jäädä vääriksi (arvonta, sarjaluettelot, yhteenvedot)
 
+
+
 > **H-139** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-16 Johdettujen rakenteiden eheys (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -25676,6 +26802,7 @@ ei ilmoita virheestä. Käyttäjä huomaa vian vain, jos vertaa lukuja todellise
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on välillinen: luettelosuodattimet voivat pudottaa sarjan, arvonnan kilpailijamäärä voi mennä väärin; tallennettuja tuloksia ei muuteta. Päätelty koodista, ei ajettu. |
@@ -25696,6 +26823,7 @@ ei ilmoita virheestä. Käyttäjä huomaa vian vain, jos vertaa lukuja todellise
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on käsin; raportti kirjaa uudelleenkäynnistyksen palautumiskeinona. Ei kokeiltu; jo tehtyä arvontaa tai tulostetta ei korjata uudelleenkäynnistyksellä. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -25788,6 +26916,7 @@ tila P, vahvistetaan ennen korjausta (OP-9, avoin).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-139 |
@@ -25820,10 +26949,15 @@ Rekisteririvien tiiviste nyt: `c6c1370cef58`.
 
 ## H-140 – Poistetun kilpailijan emit-linkki voi periytyä uudelle kilpailijalle, joka näyttää jo luetulta
 
+
+
 > **H-140** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
 > Korjauskokonaisuus: KK-C13-16 Johdettujen rakenteiden eheys (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -25871,6 +27005,7 @@ virheestä. Vika voi jäädä huomaamatta, kunnes kilpailijan kortti käsitellä
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on suora: uusi kilpailija näyttää jo lukeneen emit-kortin. Päätelty koodista, paikan uudelleenkäyttö tarkastamatta; ei ajettu. |
@@ -25891,6 +27026,7 @@ virheestä. Vika voi jäädä huomaamatta, kunnes kilpailijan kortti käsitellä
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on käsin; raportti kirjaa uudelleenkäynnistyksen palautumiskeinona (lueemitfile linkittää uudelleen). Ei kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -25964,6 +27100,7 @@ rakenteet vastaavat uudelleenrakennettuja. Päätöstä odottavia osia ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-140 |
@@ -25996,10 +27133,15 @@ Rekisteririvien tiiviste nyt: `14e79ab4b83b`.
 
 ## H-141 – Vaiheen vaihto säilyttää edellisen vaiheen erälähdön ja kaksoiskorttien eston laskurin
 
+
+
 > **H-141** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-3 Vaiheen vaihdon ja käynnistyksen tila (HK) (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -26070,6 +27212,7 @@ lähtöaikoina; aineisto ei kuvaa tarkemmin.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on epäsuora: vanha erälähdön alkuaika voi vaikuttaa uuden vaiheen lähtöaikoihin ja kaksoiskorttien esto voi lakata; päätelty. |
@@ -26090,6 +27233,7 @@ lähtöaikoina; aineisto ei kuvaa tarkemmin.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; uudelleenkäynnistys nollaa laskurin ja aloittaa tyhjällä taululla (luettu koodista, ei kokeiltu); ennen käynnistystä luettuja kortteja esto ei tunne. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -26162,6 +27306,7 @@ päättää OP-6 (avoin).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-141 |
@@ -26194,10 +27339,15 @@ Rekisteririvien tiiviste nyt: `89bb2aed4e9c`.
 
 ## H-142 – Nimihakemisto, sijoitusketjut ja laskurit voivat jäädä vääriksi sarjan tai numeron muutoksen jälkeen (kokoomarivi)
 
+
+
 > **H-142** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
 > Korjauskokonaisuus: KK-C13-16 Johdettujen rakenteiden eheys (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -26281,6 +27431,7 @@ todelliseen kilpailijajoukkoon.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on välillinen: väliaikasijoituksista voi puuttua kilpailija tai listalla voi olla siirtynyt joukkue. Kokoomarivi, luettu koodista, ei tarkastettu eikä ajettu. |
@@ -26301,6 +27452,7 @@ todelliseen kilpailijajoukkoon.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on käsin; raportti kirjaa uudelleenkäynnistyksen palautumiskeinona. Ei kokeiltu; jo tulostettu luettelo jää väärin sisältäväksi. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -26397,6 +27549,7 @@ vahvistetaan ennen korjausta (omistajan päätös OP-9, avoin).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-142 |
@@ -26428,10 +27581,15 @@ Rekisteririvien tiiviste nyt: `25e419bf2406`.
 
 ## H-143 – Vaiheen vaihdon ja käynnistyksen pienet tilavirheet (kokoomarivi): kahdeksan kohtaa, joissa vanha vaihe tai asetus jää voimaan
 
+
+
 > **H-143** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-3 Vaiheen vaihdon ja käynnistyksen tila (HK) (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -26515,6 +27673,7 @@ seuraus (väärä arvo vai kaatuminen) ei ole tiedossa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on epäsuora: vaiheen 2 ennakoitu aika, lähtöpisteet ja korostukset voivat perustua edellisen vaiheen tietoihin; päätelty. |
@@ -26535,6 +27694,7 @@ seuraus (väärä arvo vai kaatuminen) ei ole tiedossa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; muistin tila rakennetaan käynnistyksessä uudelleen (päätelty); ei kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -26625,6 +27785,7 @@ OP-6 (avoin).
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-143 |
@@ -26657,10 +27818,15 @@ Rekisteririvien tiiviste nyt: `39972ceb5e26`.
 
 ## H-144 – Kokoomarivi: säikeiden pienet viat (yhteiset paluupuskurit, GAZ-näytön päällekkäinen käynnistys ja yhteinen virheikkunan vaihtorakenne)
 
+
+
 > **H-144** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-6 Tallennuksen ja jaetun tilan synkronointi (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -26729,6 +27895,7 @@ Kaikki voivat jäädä huomaamatta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora; yksi väärä sakkomerkkijono voi päätyä tulostetulle riville (N-D4); päätelty, ei ajettu, ei riippumattomasti tarkastettu. |
@@ -26749,6 +27916,7 @@ Kaikki voivat jäädä huomaamatta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on itsestään: puskuri kirjoitetaan uudelleen seuraavalla kutsulla; N-D4:n väärä merkkijono MySQL-peilissä pysyy seuraavaan päivitykseen; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -26817,6 +27985,7 @@ rasitustesti kahdella asemalla. Omistajan päätöstä ei odoteta.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-144 |
@@ -26848,10 +28017,15 @@ Rekisteririvien tiiviste nyt: `be63d1a11d8d`.
 
 ## H-145 – Jos emit-tiedoston kirjoitus epäonnistuu, luettu kortti kuitataan lukijalle mutta jää tallentumatta
 
+
+
 > **H-145** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
 > Korjauskokonaisuus: KK-C9-2 Tallennusvirheiden välitys, kuittaus ja palautus (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -26916,6 +28090,7 @@ tapauksessa, joten kortti ei jää odottamaan uutta lähetystä.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Kortti ei päädy kilpailijalle, joten emit-tulos tai leimantarkastus voi puuttua tai olla väärä kunnes tieto syötetään käsin; päätelty, ei ajettu. |
@@ -26936,6 +28111,7 @@ tapauksessa, joten kortti ei jää odottamaan uutta lähetystä.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin (käsin syöttö tai uudelleenkäynnistys ja uusi luku); keinoja ei ole kokeiltu. Kokeessa osoitettu palautuminen vaati oletuksesta poikkeavan asetuksen. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -27058,6 +28234,7 @@ oletuskorjauksena ennen laitetestiä.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-145 |
@@ -27090,10 +28267,15 @@ Rekisteririvien tiiviste nyt: `0ce26044f618`.
 
 ## H-146 – Jos aikajonon (AJAT) rivin kirjoitus levylle epäonnistuu, rivi merkitään silti kirjoitetuksi ja levylle jää tyhjä aukko
 
+
+
 > **H-146** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-2 Tallennusvirheiden välitys, kuittaus ja palautus (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -27149,6 +28331,7 @@ jäävät kirjoittamatta; viestissä se vain ohittaa kyseisen jonon.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: suora. Epäonnistuneen rivin aika puuttuu levyltä uudelleenkäynnistyksen jälkeen, ja jos AJAT-riviä käytetään tulosten uudelleenrakentamiseen, tulos voi puuttua (Q94); päätelty. |
@@ -27169,6 +28352,7 @@ jäävät kirjoittamatta; viestissä se vain ohittaa kyseisen jonon.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: käsin. Aukko korjautuu, jos aiempaa riviä muutetaan tai vaihe vaihtuu ja tiedosto kirjoitetaan muistista; etukäteen otettu varmuuskopio on kirjattu havainnolle H-071. Keinoja ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -27239,6 +28423,7 @@ ole kirjattu tälle havainnolle.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-146 |
@@ -27271,10 +28456,15 @@ Rekisteririvien tiiviste nyt: `ce4dbf077314`.
 
 ## H-147 – Tulos- ja automaattitiedoston kirjoitusvirhettä ei huomata, ja julkaistava tiedosto tyhjennetään ennen kirjoitusta, joten se voi jäädä tyhjäksi tai vajaaksi ilman ilmoitusta
 
+
+
 > **H-147** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-2 Tallennusvirheiden välitys, kuittaus ja palautus (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -27346,6 +28536,7 @@ Komento `autokomento` ajetaan myös silloin, kun kirjoitus on epäonnistunut huo
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Julkaistu tulostiedosto voi olla tyhjä, vajaa tai vanha; ohjelman oma tulosdata (muisti, KILP.DAT) ei muutu. |
@@ -27366,6 +28557,7 @@ Komento `autokomento` ajetaan myös silloin, kun kirjoitus on epäonnistunut huo
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: käsin. Seuraava onnistunut automaattitulostuskierros kirjoittaa tiedoston uudelleen, paitsi vain muuttuneiden sarjojen tilassa; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -27437,6 +28629,7 @@ muutos (atominen kirjoitus) on yhteensopivuusmuutos kokonaisuudessa.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-147 |
@@ -27469,10 +28662,15 @@ Rekisteririvien tiiviste nyt: `e6606dcc7a7b`.
 
 ## H-148 – Viestissä uuden joukkueen lisäys voi levyn täyttyessä jättää joukkueen pois muistista ja tehdä KILP.DAT:sta käyttökelvottoman istunnon ajaksi
 
+
+
 > **H-148** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-2 Tallennusvirheiden välitys, kuittaus ja palautus (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -27532,6 +28730,7 @@ HK:n vastaava lisäys ei sulje ja avaa tiedostoa; se kuuluu H-015:n piiriin, ei 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: suora. Uusi joukkue voi puuttua muistista ja siten listoilta ja tuloksista; päätelty, ei ajettu. |
@@ -27552,6 +28751,7 @@ HK:n vastaava lisäys ei sulje ja avaa tiedostoa; se kuuluu H-015:n piiriin, ei 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: käsin. Uudelleenkäynnistys antaa toimivan kahvan ja joukkue syötetään uudelleen (päätelty); otsakeristiriita voi estää käynnistyksen; etukäteen otettu varmuuskopio on kirjattu havainnolle H-071. Keinoja ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -27618,6 +28818,7 @@ Päätöstä odottavaa osaa ei ole kirjattu tälle havainnolle.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-148 |
@@ -27651,10 +28852,15 @@ Rekisteririvien tiiviste nyt: `49f1072576d3`.
 
 ## H-149 – Viestiohjelman automaattinen HTML-tuloste kaataa konsoliohjelman jo ensimmäisellä kierroksella, kun automaattitulostus on päällä
 
+
+
 > **H-149** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-1 PRFILE-osoittimien elinkaari ja autofile-polku (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -27721,6 +28927,7 @@ vapautettu muistipaikka ehditty antaa muuhun käyttöön.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Automaattinen HTML-julkaisu ei valmistu ja ohjelma päättyy; KILP.DAT ei korruptoidu, mutta julkaistut tulokset vanhenevat. Testikehys, ei toimitettua ohjelmaa. |
@@ -27741,6 +28948,7 @@ vapautettu muistipaikka ehditty antaa muuhun käyttöön.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; vika toistuu joka käynnistyksessä, kun automaattitiedosto on päällä. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -27818,6 +29026,7 @@ päätöksiä ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-149 |
@@ -27850,10 +29059,15 @@ Rekisteririvien tiiviste nyt: `9691cf4eddd2`.
 
 ## H-150 – HK:n automaattinen XML-vienti vuotaa tiedostovirran joka kierroksella, ja virtojen loppuessa C-kirjaston tiedostoavaukset epäonnistuvat
 
+
+
 > **H-150** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-1 PRFILE-osoittimien elinkaari ja autofile-polku (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -27899,7 +29113,9 @@ Win32-kutsulla (`dbboxm`), joten sen kirjoitus ei kuulu virtarajan piiriin [luet
   tiedostoja avaavat toiminnot (viennit, lokit) epäonnistuvat ilmoituksella [päätelty].
 - Vika voi jäädä huomaamatta virtojen loppumiseen asti.
 
+
 ### 6. Vaikutukset kilpailuun
+
 
 | Kysymys | Arvio | Peruste |
 |---|---|---|
@@ -27921,6 +29137,7 @@ Win32-kutsulla (`dbboxm`), joten sen kirjoitus ei kuulu virtarajan piiriin [luet
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; vuoto alkaa alusta, tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -27983,6 +29200,7 @@ HkKisaWinin GUI-testi (Q95). Omistajan päätöksiä ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-150 |
@@ -28015,10 +29233,15 @@ Rekisteririvien tiiviste nyt: `2de49139f1d9`.
 
 ## H-151 – HK:n tiedostonsiirtosäie sulkee tulostekanavan jättäen osoitteen, ja seuraava automaattitulostus käyttää suljettua kanavaa
 
+
+
 > **H-151** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-1 PRFILE-osoittimien elinkaari ja autofile-polku (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -28064,6 +29287,7 @@ tarkistus palauttaa jatkossa hiljaa 1, joten automaattitulostus lakkaa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Automaattitulostus voi lakata tai ohjelma päättyä, jolloin julkaistut tulokset vanhenevat; päätelty, Release-seurausta ei ole mitattu. |
@@ -28084,6 +29308,7 @@ tarkistus palauttaa jatkossa hiljaa 1, joten automaattitulostus lakkaa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; vika uusiutuu ensimmäisen TCP-lähetyksen jälkeen; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -28141,6 +29366,7 @@ Testit: C-9:n koeohjelmat. Omistajan päätöksiä ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-151 |
@@ -28172,10 +29398,15 @@ Rekisteririvien tiiviste nyt: `81fbb5609400`.
 
 ## H-152 – Tuloskirjoittimen vaihto valikosta jättää automaattitulostuksen käyttämään suljettua tulostekanavaa
 
+
+
 > **H-152** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-1 PRFILE-osoittimien elinkaari ja autofile-polku (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -28219,6 +29450,7 @@ automaattitulostus kopioi vanhan osoitteen ja tulostaa vapautetun muistin kautta
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Automaattitulostus voi epäonnistua tai päättyä, joten tulosteet voivat puuttua; päätelty, ei toistettu. |
@@ -28239,6 +29471,7 @@ automaattitulostus kopioi vanhan osoitteen ja tulostaa vapautetun muistin kautta
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -28295,6 +29528,7 @@ päivitetään. Testit: ViestiWinin ja HkKisaWinin GUI-testi. Omistajan päätö
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-152 |
@@ -28326,10 +29560,15 @@ Rekisteririvien tiiviste nyt: `8437f5fe1d4e`.
 
 ## H-153 – Jos virheilmoituksen antanut työsäie pitää lukkoa, ilmoituksen valinta "Poistu ohjelmasta" jättää ohjelman jumiin eikä sulje sitä
 
+
+
 > **H-153** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-5 Lukitusjärjestys ja estävät kutsut lukon alla (writeerror_w) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -28389,6 +29628,7 @@ kilpailijatietojen lukon alla.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus tuloksiin on epäsuora; polkua ei ole osoitettu. |
@@ -28409,6 +29649,7 @@ kilpailijatietojen lukon alla.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion palautettavuus on uudelleenkäynnistys; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -28498,6 +29739,7 @@ ehdotuksen mukaan oletuskorjaus tehdään päätöstä odottamatta: ei lopetusta
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-153 |
@@ -28530,10 +29772,15 @@ Rekisteririvien tiiviste nyt: `a656131ca1f0`.
 
 ## H-154 – Yksi tulostinvirhe lopettaa myöhemmät tulostukset hiljaa, eikä mikään avaa tulostinta uudelleen
 
+
+
 > **H-154** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-1 PRFILE-osoittimien elinkaari ja autofile-polku (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -28577,6 +29824,7 @@ tarkastajan mukaan anneta ilmoitusta; ilmoitus on vain sivun tai asiakirjan aloi
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tulosten oikeellisuus ei vaarannu; vika koskee vain tulostusta, ei laskentaa. |
@@ -28597,6 +29845,7 @@ tarkastajan mukaan anneta ilmoitusta; ilmoitus on vain sivun tai asiakirjan aloi
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; uudelleenkäynnistys avaa tulostimen (päätelty), valikon Tuloskirjoitin laukaisee H-152:n; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -28657,6 +29906,7 @@ päätöksiä ei ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-154 |
@@ -28688,10 +29938,15 @@ Rekisteririvien tiiviste nyt: `758fd76f74ae`.
 
 ## H-155 – Tiedonsiirron pistokkeita (soketteja) jää sulkematta virhe- ja katkaisutilanteissa
 
+
+
 > **H-155** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-9 Tiedonsiirron yhteydet (soketit) (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -28751,6 +30006,7 @@ oiretta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei tiedossa | Riskiarvio sanoo, ettei tuloksiin ole vaikutusta; pistokkeiden loppuessa lähtevät TCP-yhteydet epäonnistuvat (tiedonsiirtorivi), mikä voi välillisesti vanhentaa muille asemille tai julkaisuun menevät tulokset; aineisto ei ratkaise. |
@@ -28771,6 +30027,7 @@ oiretta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; prosessin päättyessä pistokkeet vapautuvat (päätelty); tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -28836,6 +30093,7 @@ ole.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-155 |
@@ -28868,10 +30126,15 @@ Rekisteririvien tiiviste nyt: `c39adce5a2c1`.
 
 ## H-156 – Pysyvän tiedon kirjoituksen pienet virhepolut: osa kirjoitusvirheistä jää huomaamatta tai ohjelma ilmoittaa onnistumisesta epäonnistuneen kirjoituksen jälkeen
 
+
+
 > **H-156** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-2 Tallennusvirheiden välitys, kuittaus ja palautus (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -28942,6 +30205,7 @@ Kohta 6 näkyy vain, jos vienti ei tuota odotettua tiedostoa; viesti sanoo kuite
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Väärä vaihe uudelleenkäynnistyksessä (vaihevalinta.cfg) ja puuttuvat viimeiset rivit voivat vaikuttaa tuloksiin välillisesti; päätelty, ei ajettu. |
@@ -28962,6 +30226,7 @@ Kohta 6 näkyy vain, jos vienti ei tuota odotettua tiedostoa; viesti sanoo kuite
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: käsin. Emit-kortti voidaan syöttää käsin ja vaihe asettaa uudelleen (päätelty); etukäteen otettu varmuuskopio on kirjattu havainnolle H-071. Keinoja ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -29033,6 +30298,7 @@ H-071:n korjaukseen. Päätöstä odottavaa osaa ei ole kirjattu tälle havainno
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-156 |
@@ -29065,10 +30331,15 @@ Rekisteririvien tiiviste nyt: `0dc0ec4d4075`.
 
 ## H-157 – Pieniä vikoja virhepoluilla ja lopetuksessa (kokoomarivi): muistin ja kahvojen vuotoja, virheellisiä ilmoituksia ja yksi väärin toimiva toisto-tarkistus
 
+
+
 > **H-157** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
 > Korjauskokonaisuus: KK-C13-8 Säikeiden elinkaari, vaiheenvaihto-lippu ja hallittu lopetus (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -29152,6 +30423,7 @@ jakoa ei ole kirjattu.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora vaikutus. Kohta samatleimat (H-168) tulkitsee saman kortin uudelleenluvun uusinnaksi; muiden kohtien tulosvaikutusta ei ole osoitettu. |
@@ -29172,6 +30444,7 @@ jakoa ei ole kirjattu.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: käsin. N-D3: katkennut tulostiedosto kirjoitetaan uudelleen käynnistyksen jälkeen; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -29244,6 +30517,7 @@ vaihdon lippua.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-157 |
@@ -29276,10 +30550,15 @@ Rekisteririvien tiiviste nyt: `b2ff39f7a15c`.
 
 ## H-158 – Viestin automaattinen XML-julkaisu (asetus XML=) ei kirjoita tuloksia tiedostoon, ja tulostekanavan osoitin jää vapautettuun muistiin
 
+
+
 > **H-158** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: riippumattoman tarkastajan oma löytö. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-1 Viestin XML-julkaisutiedostot (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -29316,6 +30595,7 @@ Vika voi jäädä kokonaan huomaamatta, jos tiedoston sisältöä ei katsota.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tuloksiin ei ole vaikutusta; vika koskee julkaisutiedostoa, jonka kautta laskennan tulokset eivät kulje. |
@@ -29336,6 +30616,7 @@ Vika voi jäädä kokonaan huomaamatta, jos tiedoston sisältöä ei katsota.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin: XML=-rivin poistaminen asetuksista ja uudelleenkäynnistys lopettaisi tyhjän tiedoston kirjoituksen [päätelty], mutta XML-julkaisu ei palaudu. Tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -29388,6 +30669,7 @@ Päätöstä odottava osa: OP-9, kohta 5.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-158 |
@@ -29420,10 +30702,15 @@ Rekisteririvien tiiviste nyt: `01d23b9c63a0`.
 
 ## H-159 – Sirit- tai Zebra-RFID-lukijan uudelleenyhteys lopettaa lukijan luennan, kunnes ohjelma käynnistetään uudelleen
 
+
+
 > **H-159** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: ajanotto- tai leimauslaitteen yhteydestä tai sen lähettämästä tiedosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-2 Laiteyhteyksien hallinta (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -29487,6 +30774,7 @@ tarkastus, koodista).
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan epäsuora: RFID-leimaukset eivät tule ohjelmaan uudelleenyhteyden jälkeen ja tulokset voivat jäädä puutteellisiksi; ei ajettu. |
@@ -29507,6 +30795,7 @@ tarkastus, koodista).
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion mukaan palautus tapahtuu ohjelman uudelleenkäynnistyksellä; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -29613,6 +30902,7 @@ testaukseen. H-159:llä ei ole omaa OP-kohtaa.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-159 |
@@ -29645,10 +30935,15 @@ Rekisteririvien tiiviste nyt: `87d5c90b6fff`.
 
 ## H-160 – Yksikin tietokantavirhe SQL-peilin kirjoituksessa lopettaa koko ohjelman
 
+
+
 > **H-160** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-1 SQL-integraatio (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -29709,6 +31004,7 @@ Peilin valinnainen virhe lopettaa siis pakollisen tulospalvelun.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Ohjelman päättyessä tämän työaseman tulosten laskenta ja julkaisu pysähtyvät, ja tiedostopuskureihin jäänyt tieto voi jäädä kirjoittamatta; KILP.DAT:iin jo tallennetut tiedot säilyvät päätellen. Luettu koodista, ei ajettu. |
@@ -29729,6 +31025,7 @@ Peilin valinnainen virhe lopettaa siis pakollisen tulospalvelun.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; tehoa ei ole kokeiltu, ja vika uusiutuu, jos laukaisija on edelleen olemassa. Vienti (valinta 3) ei kirjoita peiliin, kun jatkuva kirjoitus on päällä ja kirjoitussäie on päättynyt, vaan vasta uudelleenkäynnistyksen jälkeen tai kun jatkuva kirjoitus on pois päältä (päätelty). |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -29820,6 +31117,7 @@ suositus on hyväksyä periaate ja korjata H-160, H-162 ja H-163 joka tapauksess
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-160 |
@@ -29851,10 +31149,15 @@ Rekisteririvien tiiviste nyt: `63de978a900d`.
 
 ## H-161 – SQL-peilin päivityslauseet ovat osin virheellisiä, ja nimen heittomerkki rikkoo lauseen
 
+
+
 > **H-161** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-1 SQL-integraatio (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -29922,6 +31225,7 @@ jotka ohjelma rakentaa tekstinä liittämällä kentät lauseeseen.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Peilin rivit voivat jäädä vanhoiksi tai saada väärän kentän arvon, joten peilin varassa oleva lukija (esimerkiksi tulosnäyttö) saisi väärää tietoa; ohjelman omat tulokset (KILP.DAT) eivät muutu. Luettu koodista, ei ajettu. |
@@ -29942,6 +31246,7 @@ jotka ohjelma rakentaa tekstinä liittämällä kentät lauseeseen.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; ohjelman uudelleenkäynnistys palauttaa ohjelman, mutta peilin korjaus vientitoiminnolla käyttää samoja lauseita; keinoja ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -30026,6 +31331,7 @@ on toissijainen. Testi: paikallinen MySQL.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-161 |
@@ -30058,10 +31364,15 @@ Rekisteririvien tiiviste nyt: `61de31e23f01`.
 
 ## H-162 – SQL-vienti voi virheeseen pysähtyessään jättää tallennuslukon päälle, jolloin tietoja vastaanottavat säikeet jäävät odottamaan
 
+
+
 > **H-162** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: riippumattoman tarkastajan oma löytö. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-1 SQL-integraatio (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -30127,6 +31438,7 @@ ohjelma näyttää toimivan, vaikka osa sen työstä on pysähtynyt.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: epäsuora. Jos verkosta saapuvien tietojen tallennus pysähtyy, tämän työaseman tulokset voivat jäädä vajaiksi; luettu koodista, ei ajettu. |
@@ -30147,6 +31459,7 @@ ohjelma näyttää toimivan, vaikka osa sen työstä on pysähtynyt.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; tehoa ei ole kokeiltu, eikä aineisto kerro pysähtyneiden säikeiden tietojen palauttamisesta. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -30219,6 +31532,7 @@ päätösten suositus on korjata H-160, H-162 ja H-163 joka tapauksessa. Testi: 
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-162 |
@@ -30250,10 +31564,15 @@ Rekisteririvien tiiviste nyt: `87fe4376c645`.
 
 ## H-163 – Jos SQL-yhteys epäonnistuu käynnistyksessä, loput käynnistyksen vaiheet jäävät tekemättä
 
+
+
 > **H-163** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-1 SQL-integraatio (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -30314,6 +31633,7 @@ upotetun selaimen yhteensopivuustilan.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei tiedossa | Riskiarvio: ei. Emit-tietojen jälkikäsittelysäikeen käynnistymättä jääminen voisi jättää emit-tulokset käsittelemättä; aineisto ei kerro, mitä säie tekee, joten ristiriita riskiarvion kanssa jää avoimeksi. |
@@ -30334,6 +31654,7 @@ upotetun selaimen yhteensopivuustilan.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; vika uusiutuu joka käynnistyksessä, kunnes yhteyden syy on korjattu tai SQLSTART poistettu; tehoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -30413,6 +31734,7 @@ omistajan päätösten suositus on korjata H-160, H-162 ja H-163 joka tapauksess
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-163 |
@@ -30444,10 +31766,16 @@ Rekisteririvien tiiviste nyt: `c5d2ae8692b2`.
 
 ## H-164 – Sarjaporttiin kytketty lukija, joka katoaa kesken ajon, jää hiljaa lukematta, eikä ohjelma avaa porttia uudelleen eikä ilmoita siitä
 
+
+
 > **H-164** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: ajanotto- tai leimauslaitteen yhteydestä tai sen lähettämästä tiedosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-2 Laiteyhteyksien hallinta (aalto 1).
+
+
+
+
 
 ### 1. Lyhyesti
 
@@ -30481,6 +31809,7 @@ Vertaus: postilaatikon luukku on edelleen paikallaan, mutta posti ei enää tule
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan epäsuora: katoavan laitteen ajat ja leimaukset voivat puuttua; päätelty koodista, ei ajettu. |
@@ -30501,6 +31830,7 @@ Vertaus: postilaatikon luukku on edelleen paikallaan, mutta posti ei enää tule
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvion mukaan palautus tapahtuu uudelleenkäynnistyksellä ja Emit-kortit voi lukea uudelleen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -30548,6 +31878,7 @@ Päätöstä odottava: OP-13 (laitteet ja ulkoiset palvelut): mitä laitteita on
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-164 |
@@ -30580,10 +31911,16 @@ Rekisteririvien tiiviste nyt: `fda26a39a4cc`.
 
 ## H-165 – Julkaisupaketista puuttuvat MySQL-ominaisuuden tiedostot ja ohjetiedostot, vaikka käyttöohje lupaa ne toimitukseen
 
+
+
 > **H-165** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-3 Jakelu ja ulkoiset riippuvuudet (aalto 3).
+
+
+
+
 
 ### 1. Lyhyesti
 
@@ -30615,6 +31952,7 @@ SQL-yhteyden avaus epäonnistuu tai ohjelma ei löydä ajuria. Aineisto ei kuvaa
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei tiedossa | Suoraan tuloksiin ei ole vaikutusta (MySQL on valinnainen peili, KILP.DAT ensisijainen), mutta välillistä vaikutusta H-163:n kautta (SQLSTART-virhe ohittaa osan alustuksesta) ei ole ratkaistu; riskiarvio sanoo tuloksista ei ilman omaa perustetta välilliselle ketjulle (seuranta.md KE-taulukko). |
@@ -30635,6 +31973,7 @@ SQL-yhteyden avaus epäonnistuu tai ohjelma ei löydä ajuria. Aineisto ei kuvaa
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Riskiarvion mukaan palautettavuus ei sovellu: puute on paketissa eikä ohjelman tila vioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -30681,6 +32020,7 @@ Päätöstä odottavat: OP-7 (MySQL-peilin asema ja jakelu, kohta 4: jaetaanko `
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-165 |
@@ -30713,10 +32053,16 @@ Rekisteririvien tiiviste nyt: `b11110150ee5`.
 
 ## H-166 – emiTag-väliaikojen nouto verkosta voi liittää kaksi sanomaa yhdeksi riviksi, pysähtyä lyhyeen riviin tai jäsentää virhesivun tietona
 
+
+
 > **H-166** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-2 Laiteyhteyksien hallinta (aalto 1).
+
+
+
+
 
 ### 1. Lyhyesti
 
@@ -30758,6 +32104,7 @@ Vertaus: postinjakaja, joka vie jokaisen kirjekuoren perille katsomatta, onko se
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan suora: kahden sanoman liitos voi antaa väärän väliajan; palvelimen rivimuoto tuntematon, ei ajettu. |
@@ -30778,6 +32125,7 @@ Vertaus: postinjakaja, joka vie jokaisen kirjekuoren perille katsomatta, onko se
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; uudelleenhaku on kirjattu mutta kokeilematta. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -30828,6 +32176,7 @@ Päätöstä odottava: OP-13 (laitteet ja ulkoiset palvelut), kohta 3: emiTag-pa
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-166 |
@@ -30860,10 +32209,16 @@ Rekisteririvien tiiviste nyt: `c31a77daaf90`.
 
 ## H-167 – Windows-ohjelman sulkeminen voi jäädä odottamaan emiTag-noutoa, kun nouto epäonnistuu sulkemishetkellä
 
+
+
 > **H-167** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-2 Laiteyhteyksien hallinta (aalto 1).
+
+
+
+
 
 ### 1. Lyhyesti
 
@@ -30894,6 +32249,7 @@ Ohjelman ikkuna ei sulkeudu, vaikka käyttäjä on pyytänyt sulkemista. Virheik
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tulokset eivät vaikuta; tiedostot on suljettu ennen odotusta. |
@@ -30914,6 +32270,7 @@ Ohjelman ikkuna ei sulkeudu, vaikka käyttäjä on pyytänyt sulkemista. Virheik
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei tiedossa | Riskiarvio kirjaa ei sovellu, koska tiedostot on jo suljettu; keinoa jumista pääsemiseksi aineisto ei kirjaa. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -30959,6 +32316,7 @@ Päätöstä odottava: OP-13 (laitteet ja ulkoiset palvelut). H-167:llä ei ole 
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-167 |
@@ -30992,10 +32350,16 @@ Rekisteririvien tiiviste nyt: `a2988c3d26dd`.
 
 ## H-168 – Emit-kortin toinen luenta samalla lukijalla samoin rastikoodein hylätään hiljaa kaksoiskappaleena ja kuitataan lukijalle
 
+
+
 > **H-168** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-2 Laiteyhteyksien hallinta (aalto 1).
+
+
+
+
 
 ### 1. Lyhyesti
 
@@ -31028,6 +32392,7 @@ Käsikirja-aineiston mukaan käyttäjä ei näe mitään: kortti vain ei ilmesty
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan suora: aidon toisen luennan tulos jää tallentamatta; päätelty koodista, ei ajettu. |
@@ -31048,6 +32413,7 @@ Käsikirja-aineiston mukaan käyttäjä ei näe mitään: kortti vain ei ilmesty
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; käsikirja-aineisto mainitsee toisen kortin välissä tai käsin syötön; ei kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -31094,6 +32460,7 @@ Päätöstä odottava: OP-13 (laitteet ja ulkoiset palvelut), kohta 2: lukijan k
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-168 |
@@ -31126,10 +32493,15 @@ Rekisteririvien tiiviste nyt: `08bd2ad24ce4`.
 
 ## H-169 – SQL-tuonti voi korvata ohjelman omia kilpailijatietoja poistetuilla tai vajailla tiedoilla
 
+
+
 > **H-169** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-1 SQL-integraatio (aalto 2).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -31192,6 +32564,7 @@ Tuonti käy läpi tietuenumerot 1:stä 9 998:aan, kunnes se on lukenut kaikki pe
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvio: suora. Tuonti korvaa ohjelman omat kilpailijatietueet poistetuilla tai vajailla tietueilla, jolloin ajat, tulokset ja muut peilaamattomat tiedot voivat kadota; luettu koodista, ei ajettu. |
@@ -31212,6 +32585,7 @@ Tuonti käy läpi tietuenumerot 1:stä 9 998:aan, kunnes se on lukenut kaikki pe
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; tiedot saa takaisin vain ulkoisesta kopiosta (operaattorin varmuuskopio, toinen työasema tai alkuperäinen tuontitiedosto); keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -31285,6 +32659,7 @@ kuuluu tehdä tietueille, joita kannassa ei ole); lisäksi OP-7 kohta 1 (tuetaan
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-169 |
@@ -31316,10 +32691,16 @@ Rekisteririvien tiiviste nyt: `d18048095afb`.
 
 ## H-170 – Kokoomarivi: laitteiden, HTTP:n, selaimen ja SQL-sarakkeiden pienet viat (15 erillistä kohtaa)
 
+
+
 > **H-170** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: ajanotto- tai leimauslaitteen yhteydestä tai sen lähettämästä tiedosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-2 Laiteyhteyksien hallinta (aalto 1).
+
+
+
+
 
 ### 1. Lyhyesti
 
@@ -31363,6 +32744,7 @@ Kohdittain: kohta 8: tulostaulu ei näytä mitään. Kohta 6: suoritinkuorma ja 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan epäsuora: emiTag-leiman väärä päivälaskuri ja hyväksytyt vioittuneet kehykset voivat vaikuttaa aikoihin; päätelty, ei ajettu. |
@@ -31383,6 +32765,7 @@ Kohdittain: kohta 8: tulostaulu ei näytä mitään. Kohta 6: suoritinkuorma ja 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi uudelleenkäynnistyksen; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -31432,6 +32815,7 @@ Päätöstä odottava: OP-13 (laitteet ja ulkoiset palvelut). H-170:llä ei ole 
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-170 |
@@ -31465,10 +32849,15 @@ Rekisteririvien tiiviste nyt: `c428ea0a2502`.
 
 ## H-171 – ViestiWin kirjoittaa joka kilpailun avauksessa 158 tavua asetustiedoston nimen puskurin ohi viereiseen muistiin
 
+
+
 > **H-171** · tila: **avoin** · prioriteetti: **P2** · tekninen vakavuus: korkea
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-2 Asetusten hallinta (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -31505,6 +32894,7 @@ Vika voi jäädä kokonaan huomaamatta, jos ylikirjoitettavilla alueilla ei ole 
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei tiedossa | Riskiarvio: välillinen vaikutus, mutta aineisto ei kerro tulosketjua (Q107). |
@@ -31525,6 +32915,7 @@ Vika voi jäädä kokonaan huomaamatta, jos ylikirjoitettavilla alueilla ei ole 
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio: palautettavuus uudelleenkäynnistyksellä; tehoa ei ole kokeiltu ja ylikirjoitus toistuu joka avauksessa. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -31581,6 +32972,7 @@ Päätöstä odottavat osat: ei tälle havainnolle. Kokonaisuuden sarja b (avain
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-171 |
@@ -31613,10 +33005,15 @@ Rekisteririvien tiiviste nyt: `c80f1176790a`.
 
 ## H-172 – Viestin konsoliohjelman tulostusvalikon X)ML-valinta kirjoittaa tiedoston ilman XML-kehystä, joten tiedosto on lähes tyhjä
 
+
+
 > **H-172** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: käyttäjän toimenpiteestä (tarkemmin luvussa 4).
 > Ohjelmat: ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-1 Viestin XML-julkaisutiedostot (aalto 3).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -31651,6 +33048,7 @@ Vika voi jäädä kokonaan huomaamatta, jos tiedoston sisältöä ei katsota.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan tuloksiin ei ole vaikutusta; vika koskee valikosta kirjoitettavaa XML-tiedostoa, ei laskennan tuloksia. |
@@ -31671,6 +33069,7 @@ Vika voi jäädä kokonaan huomaamatta, jos tiedoston sisältöä ei katsota.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Riskiarvion mukaan palautettavuus ei sovellu: vika ei jätä ohjelmaan tilaa, jota pitäisi palauttaa; valikon uusi ajo tuottaa saman vajaan tiedoston. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -31721,6 +33120,7 @@ Päätöstä odottava osa: OP-9, kohta 5.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-172 |
@@ -31752,10 +33152,15 @@ Rekisteririvien tiiviste nyt: `8753abaee09e`.
 
 ## H-173 – Asetuseditorit tallentavat avaimia, joita ohjelma ei tunne, ja aikalähteen asetus AIKA_COM katoaa tallennettaessa editorilla
 
+
+
 > **H-173** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-2 Asetusten hallinta (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -31789,6 +33194,7 @@ Käynnistyksessä ohjelma ilmoittaa "Tuntematon parametri" ja avaimen nimen. GUI
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei tiedossa | Riskiarvio: ei vaikutusta tuloksiin. ViestiWinin editorin kirjoittamat AIKAERO1= ja AIKAERO2= jäävät kuitenkin viestin lukijalta huomiotta, ja aikaero vaikuttaa lukijan aikaleimoihin; aineisto ei ratkaise kysymystä. Riskiarvio tarkistettava. |
@@ -31809,6 +33215,7 @@ Käynnistyksessä ohjelma ilmoittaa "Tuntematon parametri" ja avaimen nimen. GUI
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin: rivin nimi korjataan tiedostoon käsin [päätelty]. Luvun 15 varmuuskopiosuositus on kirjattu havainnolle H-071; sen tehoa tähän vikaan ei ole arvioitu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -31861,6 +33268,7 @@ Päätöstä odottava osa: OP-11 (kohta 2: kumpi kirjoitusasu on oikea). Kokonai
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-173 |
@@ -31893,10 +33301,15 @@ Rekisteririvien tiiviste nyt: `f89e5db759c3`.
 
 ## H-174 – Virheellinen sarja-XML korvautuu hiljaa vanhalla sarjatiedostolla
 
+
+
 > **H-174** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: virheellisestä tai käsin muokatusta paikallisesta tiedostosta (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-3 Vaiheen vaihdon ja käynnistyksen tila (HK) (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -31954,6 +33367,7 @@ jää huomaamatta tai suljetaan, vika voi jäädä kokonaan huomaamatta [pääte
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Riskiarvion mukaan vaikutus on suora: sarjatiedot ovat vanhat; päätelty, ei ajettu. |
@@ -31974,6 +33388,7 @@ jää huomaamatta tai suljetaan, vika voi jäädä kokonaan huomaamatta [pääte
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin; korjattu XML luetaan uudelleen vaiheen vaihdossa tai käynnistyksessä (päätelty); ei kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -32041,6 +33456,7 @@ kirjattu tälle havainnolle.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-174 |
@@ -32074,10 +33490,15 @@ Rekisteririvien tiiviste nyt: `0247a2d9b21e`.
 
 ## H-175 – Emit-lomakkeen valikon rastit eivät aina vastaa sitä, mitä ohjelma oikeasti tekee: "Vaadi kaksoisluenta" ja "Vahvista aina" voivat näyttää väärää tilaa
 
+
+
 > **H-175** · tila: **avoin** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -32136,6 +33557,7 @@ oikein; ero koskee vain kahta edellä mainittua valintaa.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan vika ei vaikuta tuloksiin; valikon rasti ja muuttuja ovat eri tilassa, mutta aineisto ei kuvaa tulosten vääristymistä. |
@@ -32156,6 +33578,7 @@ oikein; ero koskee vain kahta edellä mainittua valintaa.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi itsestään; keinoa ei ole kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -32224,6 +33647,7 @@ GUI-testejä.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-175 |
@@ -32256,10 +33680,15 @@ Rekisteririvien tiiviste nyt: `f1e1240d154e`.
 
 ## H-176 – Kymmenen pientä asetusten ja valitsinten vikaa: osa asetuksista jää huomiotta, tulkitaan väärin tai ei toimi (kokoomarivi)
 
+
+
 > **H-176** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista; riippumaton tarkastus vahvisti osittain. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-2 Asetusten hallinta (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -32305,6 +33734,7 @@ Koska kohdat ovat toisistaan riippumattomia, jokainen voi ilmetä erikseen.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei tiedossa | Riskiarvio sanoo, ettei tuloksiin ole vaikutusta; kortti kuvaa asetusavaimia, jotka voivat jäädä oletusarvoon tai tulla tulkituiksi väärin, eikä aineisto ratkaise välillistä vaikutusta tuloksiin. |
@@ -32325,6 +33755,7 @@ Koska kohdat ovat toisistaan riippumattomia, jokainen voi ilmetä erikseen.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Riskiarvio kirjaa palautettavuudeksi käsin: asetukset korjataan tiedostoon [päätelty]. Osassa kohdista (RFID-avain ViestiLuennassa, TDC, S3, S4, PISTEETn=) korjaus ei auta, koska toiminto on koodissa estetty. Ei kokeiltu. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -32389,6 +33820,7 @@ Päätöstä odottavat osat: OP-11 (kohta 3, `UDPVIIVEET=`) ja kysymys Q111 (koh
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-176 |
@@ -32422,10 +33854,15 @@ Rekisteririvien tiiviste nyt: `17cbac36fe9f`.
 
 ## H-177 – HkMaalin konsolin seuratulosnäkymä (noin 325 riviä koodia) on käännetty pois eikä edes kääntyisi takaisin päälle kytkettynä
 
+
+
 > **H-177** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: ei toimitetussa ohjelmassa (tarkemmin luvussa 4).
 > Ohjelmat: HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -32475,6 +33912,7 @@ HkMaalin aiempiin versioihin.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvio: tulokset ei. Poiskäännetty seuratulosnäkymä ei ole toimitetussa ohjelmassa, joten se ei laske eikä näytä mitään. |
@@ -32495,6 +33933,7 @@ HkMaalin aiempiin versioihin.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Riskiarvio: palautettavuus ei sovellu; tietoja ei menetetä. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -32552,6 +33991,7 @@ tarkoitettua. Aineisto ei sisällä korjausta, joka palauttaisi toiminnon.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-177 |
@@ -32584,10 +34024,15 @@ Rekisteririvien tiiviste nyt: `29ed3d1b12b8`.
 
 ## H-178 – Henkilötietokantaan lisättiin vakantteja (tyhjiä paikkoja), kun "Lisää kilpailijat tietokantaan" ajettiin
 
+
+
 > **H-178** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -32625,6 +34070,7 @@ Vika voi jäädä huomaamatta, jos tietokantaa ei selata.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan vika ei vaikuta tuloksiin: vakantit päätyvät henkilötietokantaan (Henkilot.csv), eivät tulosluetteloon. |
@@ -32645,6 +34091,7 @@ Vika voi jäädä huomaamatta, jos tietokantaa ei selata.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Korjattu f049ff9:ssä; jo tietokantaan päässeet rivit on poistettava käsin. Etukäteen otettu varmuuskopio on palautuskeino. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -32695,6 +34142,7 @@ Commit `f049ff9` (issue #121). Jo tietokantaan päässeet rivit poistetaan käsi
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-178 |
@@ -32727,10 +34175,15 @@ Rekisteririvien tiiviste nyt: `43eb87bd75e4`.
 
 ## H-179 – Henkilötietokanta-ikkunan sarakevalinnat eivät tallennu: esimerkiksi Yhdistys-sarake katoaa joka käynnistyksellä
 
+
+
 > **H-179** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -32760,6 +34213,7 @@ Ottamasi sarake puuttuu seuraavalla käynnistyksellä, ja valinta on tehtävä u
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Vika koskee vain ikkunan asetusten säilymistä; riskiarvion mukaan ei vaikutusta tuloksiin. |
@@ -32780,6 +34234,7 @@ Ottamasi sarake puuttuu seuraavalla käynnistyksellä, ja valinta on tehtävä u
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Ei sovellu | Tietoa ei menetetä; valinnat tehdään uudelleen tai käytetään korjattua versiota. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -32826,6 +34281,7 @@ Korjattu: uusi `tkantaIkkParamClass` ja osio `Ikkuna Laji="Henkilotietokanta"` i
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-179 |
@@ -32858,10 +34314,15 @@ Rekisteririvien tiiviste nyt: `05e90cfbc850`.
 
 ## H-180 – Tyhjässä henkilötietokantaluettelossa nuolinäppäin tai kaksoisnapsautus antoi virheilmoituksen
 
+
+
 > **H-180** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-15 GUI: syöterajat ja pienet logiikkaviat (aalto 4).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -32890,6 +34351,7 @@ Ruudulle tulee virheilmoitus "Access violation ... Read of address 00000004".
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Ei vaikutusta (perusteltu) | Vika on henkilötietokannan selausikkunassa; se ei muuta kilpailijatietoja eikä tuloksia. |
@@ -32910,6 +34372,7 @@ Ruudulle tulee virheilmoitus "Access violation ... Read of address 00000004".
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: sulje ilmoitus OK-painikkeella. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -32954,6 +34417,7 @@ lomakkeelle. Commit `f899080`.
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-180 |
@@ -32986,10 +34450,16 @@ Rekisteririvien tiiviste nyt: `402315c98da1`.
 
 ## H-181 – SportIdent-kortin leima tasan kello 00:00:00 luettiin väärin
 
+
+
+
 > **H-181** · tila: **korjattu** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin, HkMaali, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -33025,6 +34495,7 @@ väliaikoja ei katsota.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Väliajan tai maalin aika voi olla väärin, jos leima osuu sekuntiin 00:00:00; yksikkötestissä väärä aika toistettiin, tulostetta ei ajettu. |
@@ -33045,6 +34516,7 @@ väliaikoja ei katsota.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: lue kortti uudelleen korjatulla ohjelmalla. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -33094,6 +34566,7 @@ kohdalla poistettiin, ja SI5:n 12 tunnin säännöstä poistettiin sama ehto. Co
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-181 |
@@ -33126,10 +34599,16 @@ Rekisteririvien tiiviste nyt: `5c14c9370e98`.
 
 ## H-182 – Puolenyön jälkeinen leima näkyi 12 tuntia väärin SportIdent EXT -kortilla
 
+
+
+
 > **H-182** · tila: **korjattu** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin, HkMaali, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -33166,6 +34645,7 @@ lokiin. Vika voi jäädä huomaamatta, jos kortin aikoja ei vertaa mihinkään.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | **Vahvistettu** | HkKisaWin näytti oikealla kortilla maaliajan 12:02:11 oikean 00:02:11 sijasta. |
@@ -33186,6 +34666,7 @@ lokiin. Vika voi jäädä huomaamatta, jos kortin aikoja ei vertaa mihinkään.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: lue kortti uudelleen korjatulla ohjelmalla. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -33234,6 +34715,7 @@ Korjattu: 12 tuntia lisätään vain, jos se saa ajan vähintään edellisen lei
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-182 |
@@ -33266,10 +34748,16 @@ Rekisteririvien tiiviste nyt: `9932bec6913c`.
 
 ## H-183 – SportIdent-väliajat tulivat sekunnin liian suurina HkKisaWinissä ja HkMaalissa
 
+
+
+
 > **H-183** · tila: **korjattu** · prioriteetti: **P4** · tekninen vakavuus: matala-keskitaso
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-2 Laitesyötteen jäsentimien rajat ja silmukat (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -33302,6 +34790,7 @@ ero on pieni; se huomattiin vertaamalla IOF XML -vientiä kortin leima-aikoihin.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | **Vahvistettu** | Kuudella oikealla kortilla IOF XML -viennin väliajat olivat 1 s liian suuria ennen korjausta. |
@@ -33322,6 +34811,7 @@ ero on pieni; se huomattiin vertaamalla IOF XML -vientiä kortin leima-aikoihin.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: lue kortti uudelleen korjatulla ohjelmalla. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -33369,6 +34859,7 @@ Korjattu: uusi `siEnnakko` lisää lukijariviltä kadonneet kymmenykset takaisin
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-183 |
@@ -33401,10 +34892,16 @@ Rekisteririvien tiiviste nyt: `793ed3a0f853`.
 
 ## H-184 – Enimmäiskokoinen rata voi sekoittaa leimantarkastuksen muistia tai kaataa ohjelman
 
+
+
+
 > **H-184** · tila: **korjattu** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
 > Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, ViestiWin, HkMaali, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-11 Tietueen kokorajat (aalto 1).
+
+
+
 
 ### 1. Lyhyesti
 
@@ -33434,6 +34931,7 @@ näkyvää kaatumista. Vika voi siksi jäädä kokonaan huomaamatta.
 
 ### 6. Vaikutukset kilpailuun
 
+
 | Kysymys | Arvio | Peruste |
 |---|---|---|
 | Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Päätelty: taulukon ohi kirjoittaminen voi muuttaa viereistä pinomuuttujaa ja tarkastuksen tulosta; toimitetuissa ohjelmissa vaikutusta ei havaittu. |
@@ -33454,6 +34952,7 @@ näkyvää kaatumista. Vika voi siksi jäädä kokonaan huomaamatta.
 | Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Perusteltu, testaamaton suositus: päivitä ohjelma ja tarkista leimat uudelleen. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
+
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
@@ -33496,6 +34995,7 @@ Korjattu: `oikeat[]`-taulukkoon lisättiin yksi paikka molemmissa `tarkista`-fun
 
 ### 14. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | H-184 |
@@ -33528,9 +35028,14 @@ Rekisteririvien tiiviste nyt: `b2759f6bf207`.
 
 ## T-001 – Ydinkoodi ottaa mukaan käyttöliittymän otsikkotiedostot
 
+
+
 > **T-001** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-21 Ytimen ja käyttöliittymän erottaminen, globaali tila (aalto 6).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -33582,6 +35087,7 @@ suunnitelma ei oleta mitään teknologiavaihtoa, eikä vaiheiden 1–4 työ edel
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-001 |
@@ -33609,9 +35115,14 @@ Rekisteririvien tiiviste nyt: `086ba5acc47b`.
 
 ## T-002 – Ohjelman osat riippuvat toisistaan kehänä, joten niitä ei voi kääntää erikseen
 
+
+
 > **T-002** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-21 Ytimen ja käyttöliittymän erottaminen, globaali tila (aalto 6).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -33670,6 +35181,7 @@ kokonaisuuksista KK-C13-18 (testit CI:ssä), KK-C13-5 ja KK-C13-8. Päätöstä 
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-002 |
@@ -33697,9 +35209,14 @@ Rekisteririvien tiiviste nyt: `5f7c2593d028`.
 
 ## T-003 – Noin 850 jaettua globaalia muuttujaa on kaikkien ohjelman osien käytettävissä
 
+
+
 > **T-003** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-21 Ytimen ja käyttöliittymän erottaminen, globaali tila (aalto 6).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -33766,6 +35283,7 @@ Juurisyyraportin mukaan muutos ei saa heikentää kuumien polkujen nopeutta (`ta
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-003 |
@@ -33793,9 +35311,14 @@ Rekisteririvien tiiviste nyt: `94f4a804907c`.
 
 ## T-004 – Kaksi nimien järjestysavaimia tekevää tiedostoa sisältää kahta merkistöä
 
+
+
 > **T-004** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -33849,6 +35372,7 @@ toimenpidettä. Kokonaisuuden testit ovat objektivertailu ja merkkijonojen tavuv
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-004 |
@@ -33861,7 +35385,7 @@ toimenpidettä. Kokonaisuuden testit ovat objektivertailu ja merkkijonojen tavuv
 | Juurisyy | JS-15 Kaksi kääntäjää ilman siirrettävyyskäytäntöä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
-| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (avoin) |
+| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
@@ -33876,9 +35400,15 @@ Rekisteririvien tiiviste nyt: `e990f8c02888`.
 
 ## T-005 – Ohjelmiin on linkitetty Indy- ja ODBC-kirjastoja, joita koodi ei käytä
 
+
+
 > **T-005** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-3 Jakelu ja ulkoiset riippuvuudet (aalto 3).
+
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -33911,6 +35441,7 @@ Aineiston mukaan ODBC-kirjastot voi poistaa turvallisesti staattisen näytön pe
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-005 |
@@ -33938,9 +35469,15 @@ Rekisteririvien tiiviste nyt: `1e3c9726af26`.
 
 ## T-006 – ViestiLuennan kaksi käännöskokoonpanoa linkittää kirjastoja `vc10`-hakemistosta, jota ei ole
 
+
+
 > **T-006** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-3 Jakelu ja ulkoiset riippuvuudet (aalto 3).
+
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -33971,6 +35508,7 @@ Aineisto ei kirjaa perusteltua hyötyä erikseen. Jos kokoonpanot poistetaan tai
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-006 |
@@ -33998,9 +35536,14 @@ Rekisteririvien tiiviste nyt: `ea6ed6e64d71`.
 
 ## T-007 – 32 tiedostoa on lähdekoodihakemistossa, mutta ne eivät kuulu mihinkään ohjelmaan
 
+
+
 > **T-007** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: ei_tiedossa (ei tiedossa).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34054,6 +35597,7 @@ odottaa myös, ovatko orvot tiedostot käytössä muualla (Q10, Q11).
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-007 |
@@ -34081,9 +35625,14 @@ Rekisteririvien tiiviste nyt: `7db77548913d`.
 
 ## T-008 – Konsoli- ja GUI-ohjelmat käännetään eri ominaisuusvalitsimilla, eikä mikään valvo erojen ajautumista
 
+
+
 > **T-008** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34141,6 +35690,7 @@ tarkoituksellisuutta.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-008 |
@@ -34168,9 +35718,14 @@ Rekisteririvien tiiviste nyt: `b5ce4d4a3cec`.
 
 ## T-009 – Mäkihyppymuunnelman muuttuja on ilmoitettu luokan ulkopuolella lohkossa, joka ei ole mukana käännöksessä
 
+
+
 > **T-009** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34209,6 +35764,7 @@ poistetaan vain omistajan nimenomaisella luvalla. Mitään ei poisteta ilman pä
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-009 |
@@ -34236,9 +35792,14 @@ Rekisteririvien tiiviste nyt: `9937df5ad978`.
 
 ## T-010 – Projektin ohjetiedosto CLAUDE.md sisälsi vanhentuneita tietoja (korjattu)
 
+
+
 > **T-010** · tila: **korjattu** · vakavuus: matala
 > Ohjelmat: ei_tiedossa (ei tiedossa).
 > Korjauskokonaisuus: ULKOPUOLELLA Ei korjauskokonaisuutta: T-010 on korjattu (CLAUDE.md, c273b9f); H-099 on kumottu eikä ole jäsen (aalto 0).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34290,6 +35851,7 @@ dokumentaatiokorjaus; testiä ei ole. Commitin mukaan päivitettiin seuraavat:
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-010 |
@@ -34316,9 +35878,14 @@ Rekisteririvien tiiviste nyt: `92bdb34fe332`.
 
 ## T-011 – Tiedonsiirtokoodista on vanha kopio, joka ei kuulu mihinkään ohjelmaan
 
+
+
 > **T-011** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: ei_tiedossa (ei tiedossa).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34361,6 +35928,7 @@ objektivertailulla, vaikka tiedosto ei ole projektissa.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-011 |
@@ -34388,9 +35956,14 @@ Rekisteririvien tiiviste nyt: `d0073d9d9f1a`.
 
 ## T-012 – Kuollut tuontikoodi (SIIMPORT) on mukana tiedonsiirron lähteessä, eikä se linkittyisi päälle kytkettynä
 
+
+
 > **T-012** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34433,6 +36006,7 @@ kerrallaan omana commitinaan ja objektivertailulla todennettuna.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-012 |
@@ -34460,9 +36034,14 @@ Rekisteririvien tiiviste nyt: `0321c2ba1efc`.
 
 ## T-013 – HK:n tulosten yleislähetys (broadcasttulos) on koodissa, mutta sen käynnistävä asetus on kommentoitu pois
 
+
+
 > **T-013** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34504,6 +36083,7 @@ commitinaan ja objektivertailulla todennettuna.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-013 |
@@ -34531,9 +36111,14 @@ Rekisteririvien tiiviste nyt: `5fdd3252c63b`.
 
 ## T-014 – Tilaseurannan oletusportti on koodissa 14770 ja käyttöohjeessa 14900
 
+
+
 > **T-014** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-2 Asetusten hallinta (aalto 1).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34564,6 +36149,7 @@ Korjaussuunnitelman kokonaisuus KK-C12-2 (Asetusten hallinta). Kumpi on oikein, 
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-014 |
@@ -34591,9 +36177,14 @@ Rekisteririvien tiiviste nyt: `ceab9060d880`.
 
 ## T-015 – Viestin nimen ja seuran lyhennyssilmukat eivät koskaan lyhennä mitään, koska ehto ei voi toteutua
 
+
+
 > **T-015** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34635,6 +36226,7 @@ toimivan, se on käyttäytymisen muutos, jota ei ole erikseen suunniteltu tähä
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-015 |
@@ -34662,9 +36254,14 @@ Rekisteririvien tiiviste nyt: `3a05ca832ecd`.
 
 ## T-016 – Ikkunaohjelmien kääntäjän pakkaus- ja merkkityyppiasetus jää päälle kaikkeen sen jälkeen luettuun
 
+
+
 > **T-016** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34716,6 +36313,7 @@ T-016:lle; OP-15 ja OP-9 koskevat kokonaisuutta.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-016 |
@@ -34729,7 +36327,7 @@ T-016:lle; OP-15 ja OP-9 koskevat kokonaisuutta.
 | Ohjelmat | HkKisaWin ViestiWin (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `include/tputil.h:27-29`; `tputilv2/AIKATOSH.cpp:20`; `RADStudio10/HkKisaWin.cbproj` |
@@ -34743,9 +36341,14 @@ Rekisteririvien tiiviste nyt: `aa9950d45985`.
 
 ## T-017 – ViestiLuennan projektin neljällä kokoonpanolla on samat koot, vaikka kokoonpanojen nimet lupaavat muuta
 
+
+
 > **T-017** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-2 Asetusten hallinta (aalto 1).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34776,6 +36379,7 @@ Korjaussuunnitelman kokonaisuus KK-C12-2 (Asetusten hallinta), samassa yhteydess
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-017 |
@@ -34803,9 +36407,14 @@ Rekisteririvien tiiviste nyt: `3faa89a04742`.
 
 ## T-018 – Tietokantakirjaston indeksikerros on kuollutta koodia, ja sen funktion nimi on määritelty neljässä tiedostossa
 
+
+
 > **T-018** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34850,6 +36459,7 @@ kaikki toimitettavat kokoonpanot on käännettävä.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-018 |
@@ -34877,9 +36487,14 @@ Rekisteririvien tiiviste nyt: `1a57f5aebf2a`.
 
 ## T-019 – Tiedostoissa ei ole tunnistetta, versiota eikä tarkistussummaa, eikä niiden tarkistamiseen tai korjaamiseen ole työkalua
 
+
+
 > **T-019** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-23 Replikoinnin ja tiedostomuotojen versiointi (aalto 5).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -34975,6 +36590,7 @@ päätös.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-019 |
@@ -35001,9 +36617,14 @@ Rekisteririvien tiiviste nyt: `0bb215e830be`.
 
 ## T-020 – Muistinvarauksen ja tiedoston avauksen tulosta ei tarkisteta, ja avaamatta jäänyt tiedosto suljetaan, mikä voi päättää MSVC-konsoliohjelman
 
+
+
 > **T-020** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-3 Resurssien tarkistukset (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -35061,6 +36682,7 @@ kehystesti puuttuvalla tiedostolla. Päätöstä odottavaa osaa ei ole.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-020 |
@@ -35087,9 +36709,14 @@ Rekisteririvien tiiviste nyt: `a11735bdd4ac`.
 
 ## T-021 – Kääntäjän varoitukset on säädetty matalalle, eikä ikkunaohjelmien muotoilumerkkijonoja tarkisteta
 
+
+
 > **T-021** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-18 Testaus-, CI- ja varoitusperusta (aalto 0).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -35149,6 +36776,7 @@ korjauskokonaisuudet riippuvat KK-C13-18:n sarjasta a.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-021 |
@@ -35176,9 +36804,14 @@ Rekisteririvien tiiviste nyt: `c730e99cae8b`.
 
 ## T-022 – Ulkoisen syötteen tarkistus puuttuu yhteisenä käytäntönä: jokainen lukija tarkistaa pituudet ja indeksit itse tai jättää tarkistamatta
 
+
+
 > **T-022** · tila: **avoin** · vakavuus: korkea
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
 > Korjauskokonaisuus: KK-C13-19 Yhteiset turvalliset apukerrokset (syötteen validointi, rajatut kopiot) (aalto 5).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -35272,6 +36905,7 @@ aineisto ei kirjaa.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-022 |
@@ -35299,9 +36933,14 @@ Rekisteririvien tiiviste nyt: `65c9d2ddd87e`.
 
 ## T-023 – Sama tyyppi käännetään ikkunaohjelmissa eri yksiköissä eri kokoisena ja eri kohtiin sijoitettuna
 
+
+
 > **T-023** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -35364,6 +37003,7 @@ odottavia osia ei ole kirjattu T-023:lle; OP-15 ja OP-9 koskevat kokonaisuutta.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-023 |
@@ -35377,7 +37017,7 @@ odottavia osia ei ole kirjattu T-023:lle; OP-15 ja OP-9 koskevat kokonaisuutta.
 | Ohjelmat | HkKisaWin ViestiWin (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | Q62 (ratkaistu) |
 | Liittyvät havainnot | T-016 |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `include/tputil.h:27-29`; `cbHk/UnitEmitMuutokset.h:103`; `cbTp/UnitNappain.h:54`; `Hk/HkEnnTav.cpp`; `Hk/HkInit.cpp:141-211`; `Juk/VInit.cpp:116-423`; `tputilv2/upcasesc.cpp:28-32` |
@@ -35391,9 +37031,14 @@ Rekisteririvien tiiviste nyt: `0a8be7c7e67e`.
 
 ## T-024 – Viestin lukijakanavien enimmäismäärä on konsoliohjelmissa 8 ja ViestiWinissä 32, joten sama asetustiedosto tulkitaan eri tavoin
 
+
+
 > **T-024** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-2 Asetusten hallinta (aalto 1).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -35427,6 +37072,7 @@ Korjaussuunnitelman kokonaisuus KK-C12-2 (Asetusten hallinta). Konsolin ja Viest
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-024 |
@@ -35454,9 +37100,14 @@ Rekisteririvien tiiviste nyt: `af8e3a5fa9d6`.
 
 ## T-025 – HK:n konsoli- ja ikkunaohjelma kirjoittavat eri versiotunnisteen (521 ja 520)
 
+
+
 > **T-025** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -35510,6 +37161,7 @@ kokonaisuutta, eivät erikseen T-025:tä.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-025 |
@@ -35523,7 +37175,7 @@ kokonaisuutta, eivät erikseen T-025:tä.
 | Ohjelmat | HkKisaWin HkMaali (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | OP-18 Korjausjulkaisujen käytäntö (avoin) |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | Q57 (ratkaistu) |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Tp/TpApu.cpp:66-69`; `Hk/BuildNo.h:17`; `Hk/HkIV.cpp:4026`, `:4116`; `cbHk/WinHk.cpp:198`; `Hk/HkSrj.cpp:111-114` |
@@ -35537,9 +37189,14 @@ Rekisteririvien tiiviste nyt: `7b8a50953e2a`.
 
 ## T-026 – Kaksi kääntäjää käsittelee samat C-kirjaston funktiot eri tavoin: osa teksti- ja lukumuunnoksista toimii GUI-ohjelmissa eri tavalla kuin konsoliohjelmissa
 
+
+
 > **T-026** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-19 Yhteiset turvalliset apukerrokset (syötteen validointi, rajatut kopiot) (aalto 5).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -35629,6 +37286,7 @@ aineisto ei kirjaa.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-026 |
@@ -35656,9 +37314,14 @@ Rekisteririvien tiiviste nyt: `e0aa772693c2`.
 
 ## T-027 – Ohjelmien tekstien merkistö riippuu käännöskoneen koodisivusta
 
+
+
 > **T-027** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -35710,6 +37373,7 @@ lisäämisen ilman päätöstä. Kokonaisuuden testit: merkkijonojen tavuvertail
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-027 |
@@ -35722,7 +37386,7 @@ lisäämisen ilman päätöstä. Kokonaisuuden testit: merkkijonojen tavuvertail
 | Juurisyy | JS-15 Kaksi kääntäjää ilman siirrettävyyskäytäntöä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
-| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (avoin) |
+| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
@@ -35737,9 +37401,14 @@ Rekisteririvien tiiviste nyt: `1743ce5ab702`.
 
 ## T-028 – Kirjoitusvirhe valitsimen nimessä saa HkMaalin näyttämään ikkunaohjelman ohjeen, joka viittaa konsolilta puuttuvaan lomakkeeseen
 
+
+
 > **T-028** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -35791,6 +37460,7 @@ muiden kuin poistojen tapaisesta "objektit pysyvät samoina" -ehdosta [päätelt
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-028 |
@@ -35818,9 +37488,14 @@ Rekisteririvien tiiviste nyt: `4a598490b4d6`.
 
 ## T-029 – Viestin emit-HTML-tulosteessa on sekava muotoilukutsu, jonka tulos ylikirjoitetaan ennen käyttöä
 
+
+
 > **T-029** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -35863,6 +37538,7 @@ kohtaan [päätelty].
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-029 |
@@ -35890,9 +37566,14 @@ Rekisteririvien tiiviste nyt: `bcff83c330d3`.
 
 ## T-030 – Säikeitä ei hallita: ei odotusta, ei kahvojen käyttöä ja lopetus lippujen ja kiinteiden odotusten varassa
 
+
+
 > **T-030** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
 > Korjauskokonaisuus: KK-C13-8 Säikeiden elinkaari, vaiheenvaihto-lippu ja hallittu lopetus (aalto 2).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -35962,6 +37643,7 @@ Työmäärä on suuri (L) ja muutosriski korkea. Haara: `korjaus/kk-c13-8-saikei
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-030 |
@@ -35989,9 +37671,14 @@ Rekisteririvien tiiviste nyt: `99bc88291ded`.
 
 ## T-031 – Kaikki verkkoyhteydet jakavat yhden lukon, jonka alla ohjelma odottaa hitaita verkkokutsuja
 
+
+
 > **T-031** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-5 Lukitusjärjestys ja estävät kutsut lukon alla (writeerror_w) (aalto 2).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -36046,6 +37733,7 @@ voi siirtää lukkiutumisen toiseen kohtaan. Päätöstä odottavia omistajan p�
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-031 |
@@ -36072,9 +37760,14 @@ Rekisteririvien tiiviste nyt: `d80e45b4709e`.
 
 ## T-032 – Ohjelma odottaa käyttäjän vastausta, tietokantaa tai ulkoista komentoa lukko hallussaan
 
+
+
 > **T-032** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-5 Lukitusjärjestys ja estävät kutsut lukon alla (writeerror_w) (aalto 2).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -36137,6 +37830,7 @@ lukitusjärjestyksen muutos voi siirtää lukkiutumisen toiseen kohtaan. Päät�
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-032 |
@@ -36163,9 +37857,14 @@ Rekisteririvien tiiviste nyt: `3a8b46c52570`.
 
 ## T-033 – Työsäikeet voivat pyytää käyttöliittymältä vain odottaen vastausta, eivätkä käsittelijät suojaudu vaiheen vaihdolta
 
+
+
 > **T-033** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-7 VCL-käyttö työsäikeistä (aalto 2).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -36225,6 +37924,7 @@ vaiheen vaihdon modaalien ikkunoiden korjausta. Päätöstä odottavia omistajan
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-033 |
@@ -36251,9 +37951,14 @@ Rekisteririvien tiiviste nyt: `d58adec5cc31`.
 
 ## T-034 – HK- ja viestilomakkeet ovat kopioimalla erkaantuneet, ja korjaus voi jäädä toiselle puolelle
 
+
+
 > **T-034** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-22 HK- ja viestihaarojen lähentäminen (aalto 6).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -36323,6 +38028,7 @@ vaiheen 4 vertailun jälkeen.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-034 |
@@ -36349,9 +38055,14 @@ Rekisteririvien tiiviste nyt: `c29fc4ec57d1`.
 
 ## T-035 – Viestiohjelmien joukkuetietueella ei ole alustusta, joten paikalliset tietueet ovat alustamatonta muistia ja virheellinen luku jättää roskaa
 
+
+
 > **T-035** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-14 GUI: dataa korruptoivat toiminnot (aalto 2).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -36411,6 +38122,7 @@ tietueen alustamiseksi. Päätöstä odottavia osia (OP) ei ole kirjattu.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-035 |
@@ -36438,9 +38150,14 @@ Rekisteririvien tiiviste nyt: `970e7536b5e5`.
 
 ## T-036 – Lomakkeiden käsittelijät eivät vapauta kilpailijatietojen lukkoa, jos niiden suoritus keskeytyy virheeseen
 
+
+
 > **T-036** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-4 Lukkojen vapautus paluu- ja poikkeuspoluilla (aalto 1).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -36516,6 +38233,7 @@ apuvälinettä korjaus on aina vain yhden paikan korjaus. Muuta hyötyä aineist
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-036 |
@@ -36543,9 +38261,14 @@ Rekisteririvien tiiviste nyt: `352a70ebf9f4`.
 
 ## T-037 – Muokattavia pudotusvalikoita käytetään valintalistoina, ja niiden valintanumeroa käytetään taulukon paikkana tarkistamatta
 
+
+
 > **T-037** · tila: **avoin** · vakavuus: matala-keskitaso
 > Ohjelmat: HkKisaWin, ViestiWin (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-14 GUI: dataa korruptoivat toiminnot (aalto 2).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -36599,6 +38322,7 @@ tarkistetaanko arvo vai lukitaanko valikko.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-037 |
@@ -36626,9 +38350,14 @@ Rekisteririvien tiiviste nyt: `6c03b374e19f`.
 
 ## T-038 – Vaiheen vaihto nollaa tilaa tapauskohtaisesti, ei yhdestä paikasta (HK)
 
+
+
 > **T-038** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-20 Vaihetilan ja johdettujen rakenteiden keskitetty hallinta (aalto 5).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -36701,6 +38430,7 @@ Päätöstä odottaa OP-6 (vaiheen vaihdon tuettu käyttötapa ja nimeäminen, a
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-038 |
@@ -36728,9 +38458,14 @@ Rekisteririvien tiiviste nyt: `ad98e0833df2`.
 
 ## T-039 – Johdetut hakemistot ja laskurit ylläpidetään käsin pareittain ilman tarkistusta
 
+
+
 > **T-039** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-20 Vaihetilan ja johdettujen rakenteiden keskitetty hallinta (aalto 5).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -36809,6 +38544,7 @@ ja nimeäminen, avoin).
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-039 |
@@ -36836,9 +38572,14 @@ Rekisteririvien tiiviste nyt: `2cbf1a0d06f0`.
 
 ## T-040 – Virheet kerrotaan käyttäjälle ikkunoina työsäikeistä eikä palauteta kutsujalle, joten kutsuja ei tiedä tallennuksen epäonnistuneen
 
+
+
 > **T-040** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-2 Tallennusvirheiden välitys, kuittaus ja palautus (aalto 3).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -36909,6 +38650,7 @@ joka tehdään vasta laitetestin jälkeen.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-040 |
@@ -36936,9 +38678,14 @@ Rekisteririvien tiiviste nyt: `2eef6246fcf5`.
 
 ## T-041 – Tiedostoja ei kirjoiteta kokonaisina tai kestävästi: julkaistavat tiedostot tyhjennetään paikallaan, eikä tallennusta pakoteta levylle
 
+
+
 > **T-041** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C9-2 Tallennusvirheiden välitys, kuittaus ja palautus (aalto 3).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -37003,6 +38750,7 @@ lukijan kuittausta.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-041 |
@@ -37030,9 +38778,14 @@ Rekisteririvien tiiviste nyt: `873e64794002`.
 
 ## T-042 – Tulostus- ja tiedostokanavan sulkeva funktio ei voi nollata kutsujan osoitinta, joten suljettuun kanavaan jää viittauksia
 
+
+
 > **T-042** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
 > Korjauskokonaisuus: KK-C9-1 PRFILE-osoittimien elinkaari ja autofile-polku (aalto 1).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -37107,6 +38860,7 @@ aineisto ei kirjaa.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-042 |
@@ -37133,9 +38887,14 @@ Rekisteririvien tiiviste nyt: `94eebd5faf50`.
 
 ## T-043 – Ohjelman verkko- ja tietokantayhteydet ovat suojaamattomia: ei todennusta, ei salausta, tunnukset selväkielisinä
 
+
+
 > **T-043** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-4 Ulkoisten yhteyksien turvallisuus (aalto 2).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -37212,6 +38971,7 @@ tästä.
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-043 |
@@ -37239,9 +38999,15 @@ Rekisteririvien tiiviste nyt: `5105dc425856`.
 
 ## T-044 – Julkaisupakettia ja käännöstä ei todenneta, ja projekteissa on vanhentuneita paketti- ja polkulistoja
 
+
+
 > **T-044** · tila: **avoin** · vakavuus: matala-keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-3 Jakelu ja ulkoiset riippuvuudet (aalto 3).
+
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -37280,6 +39046,7 @@ Aineiston mukaan paketin käynnistystesti puhtaalla koneella paljastaisi puuttuv
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-044 |
@@ -37307,9 +39074,14 @@ Rekisteririvien tiiviste nyt: `f2cb53c1f229`.
 
 ## T-045 – Ominaisuusvalitsimia määritellään myös projektitiedostojen ulkopuolella, joten valitsimen poisto projektista ei poista riippuvuutta
 
+
+
 > **T-045** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -37360,6 +39132,7 @@ toimitettavissa kokoonpanoissa. Hyväksymiskriteeri: yhdenkään kokoonpanon obj
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-045 |
@@ -37387,9 +39160,15 @@ Rekisteririvien tiiviste nyt: `649b5093475c`.
 
 ## T-046 – Ohjelmat nojaavat vanhentuviin Windows- ja kehitystyökalun osiin, jotka tekevät päivittämisestä riskialtista
 
+
+
 > **T-046** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-3 Jakelu ja ulkoiset riippuvuudet (aalto 3).
+
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -37429,6 +39208,7 @@ Aineisto ei kirjaa hyötyä erikseen. Vaihtoehtojen selvitys (uusi selain `TEdge
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-046 |
@@ -37456,9 +39236,15 @@ Rekisteririvien tiiviste nyt: `b04549505ed9`.
 
 ## T-047 – Repositoriossa on kolmannen osapuolen lähdekoodia, jonka alkuperä ja käyttöehdot ovat epäselvät
 
+
+
 > **T-047** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
 > Korjauskokonaisuus: KK-C10-3 Jakelu ja ulkoiset riippuvuudet (aalto 3).
+
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -37492,6 +39278,7 @@ Asia on erotettu kokonaisuudesta KK-C10-3 omistajan päätökseksi OM-C10-1. Pä
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-047 |
@@ -37519,9 +39306,15 @@ Rekisteririvien tiiviste nyt: `32f3302cb707`.
 
 ## T-048 – Ohjelma ei valvo, onko lukija tai muu laite yhä elossa, joten katkennut yhteys voi näyttää toimivalta
 
+
+
 > **T-048** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C10-2 Laiteyhteyksien hallinta (aalto 1).
+
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -37560,6 +39353,7 @@ Aineiston mukaan tavoite on, että lukija toipuu katkoksesta tai ilmoittaa siit�
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-048 |
@@ -37587,9 +39381,15 @@ Rekisteririvien tiiviste nyt: `d386c362e9db`.
 
 ## T-049 – Repositoriossa on kuollutta riippuvuuskoodia, jota mikään tuote ei käännä
 
+
+
 > **T-049** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (yläraja: ohjelmat, joihin viitatut lähdetiedostot käännetään).
 > Korjauskokonaisuus: KK-C10-3 Jakelu ja ulkoiset riippuvuudet (aalto 3).
+
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -37629,6 +39429,7 @@ Aineisto ei kirjaa erillistä hyötyä. Aiemman suunnitelman mukaan poisto piene
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-049 |
@@ -37656,9 +39457,14 @@ Rekisteririvien tiiviste nyt: `ba11d18b87d9`.
 
 ## T-050 – Valitsinten hygienia: 107 koskaan määrittelemätöntä makroa ja noin 7 400 riviä kuolleissa haaroissa
 
+
+
 > **T-050** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -37733,6 +39539,7 @@ luvalla. Päätös OP-9 koskee seuratulosten ja `ORAVA`-koodin tarkoituksellisuu
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-050 |
@@ -37760,9 +39567,14 @@ Rekisteririvien tiiviste nyt: `17a426174ec7`.
 
 ## T-051 – Ohjelmien kokoonpanot ja asetusten lukijat ovat ajautuneet erilleen, eikä mikään valvo eroja
 
+
+
 > **T-051** · tila: **avoin** · vakavuus: keskitaso
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-2 Asetusten hallinta (aalto 1).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -37804,6 +39616,7 @@ Korjaussuunnitelman kokonaisuus KK-C12-2 (Asetusten hallinta), sarja b: editorie
 
 ### 7. Tekniset tiedot ja lähteet
 
+
 | Kenttä | Arvo |
 |---|---|
 | Tunnus | T-051 |
@@ -37831,9 +39644,14 @@ Rekisteririvien tiiviste nyt: `ac8aab2a0f68`.
 
 ## T-052 – ViestiLuenta on supistettu käännös ilman RFID-tukea ja muita ominaisuuksia, eikä rajausta ole dokumentoitu
 
+
+
 > **T-052** · tila: **avoin** · vakavuus: matala
 > Ohjelmat: ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C12-3 Valitsinhygienia ja kuollut koodi (aalto 4).
+
+
+
 
 ### 1. Mistä on kyse
 
@@ -37882,6 +39700,7 @@ mitään: kysymys vaatii omistajan tai käyttäjien tietoa.
   puuttuvaa ominaisuutta; ohjelmaa ei ole ajettu.
 
 ### 7. Tekniset tiedot ja lähteet
+
 
 | Kenttä | Arvo |
 |---|---|

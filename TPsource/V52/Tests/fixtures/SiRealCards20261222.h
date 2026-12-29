@@ -1,4 +1,4 @@
-// Real cards read with SI Config 2026-12-22 09:18 (the log of the SI Config reader), with
+﻿// Real cards read with SI Config 2026-12-22 09:18 (the log of the SI Config reader), with
 // errors on the course: check station code 2, start station none, controls 31 (not on the course),
 // 33, 32, 100 (the finish station in control mode, code 100); the course H21E has the controls
 // 32, 33 and 100. No start punch and no finish field on these cards. The raw bytes are the
