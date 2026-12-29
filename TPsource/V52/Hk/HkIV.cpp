@@ -3886,9 +3886,10 @@ void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
 	INT32 badge, tm;
 	long msday;
 	int kno, piste, d;
+	bool talletettu = false, eilahtoa = false;
 	kilptietue kilp;
 	ratatp *rt;
-	char msg[120];
+	char msg[160];
 	wchar_t wmsg[150], st[16];
 
 	if (!strcmp(pu->type, "Check") || !strcmp(pu->type, "Clear"))
@@ -3943,16 +3944,17 @@ void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
 			}
 		return;
 		}
+	{
 	SiTallLukko tallLukko;
 	kilp.GETREC(d);
 
 	if (!strcmp(pu->type, "Start")) {
 		kilp.tall_lajat_pv(tm, k_pv);
+		piste = -1;
+		talletettu = true;
 		}
 	else if (!strcmp(pu->type, "Finish")) {
-		if (!siSaaTallentaa(kilp.maali(0), tm, kno, badge, 0))
-			return;
-		kilp.set_tulos(0, tm);
+		piste = 0;
 		}
 	else {
 		// "Control" and "Unknown" both land here. Per SportIdent's own docs,
@@ -3983,20 +3985,51 @@ void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
 				}
 			return;
 			}
-		if (piste == SI_PUNCH_START)
+		if (piste == SI_PUNCH_START) {
 			kilp.tall_lajat_pv(tm, k_pv);
-		else {
-			if (!siSaaTallentaa(kilp.maali(piste), tm, kno, badge, piste))
-				return;
-			kilp.set_tulos(piste, tm);
+			piste = -1;
+			talletettu = true;
 			}
 		}
+	// Finish or split. A result is stored relative to the start time, so without
+	// one it would be lost (as in tall_etulos).
+	if (piste >= 0) {
+		if (kilp.TLahto() == TMAALI0)
+			eilahtoa = true;
+		else if (siSaaTallentaa(kilp.maali(piste), tm, kno, badge, piste)) {
+			kilp.set_tulos(piste, tm);
+			talletettu = true;
+			}
+		}
+	if (talletettu)
+		kilp.tallenna(d, 0, 0, 0, 0);
+	}
+	// Every recognised punch also goes to the timing queue, as in tall_etulos (after
+	// the tall lock is released), so that a punch that was not stored is not lost.
+	int jono = aika_jono[0][1];
+	bool jonossa = false;
+	if (aikajono[jono]) {
+		aikatp itm;
+		memset(&itm, 0, sizeof(itm));
+		itm.t = tm * AIKAJAK;
+		itm.date = tm_date(itm.t);
+		itm.jono = (UINT8) jono;
+		itm.badge = badge;
+		itm.kno = kno;
+		itm.piste = piste;
+		jonossa = tall_rivi(jono, &itm, NULL, NULL, 0, 0, 0, false) == 0;
+		}
 	if (loki) {
-		sprintf(msg, "SIGPRS: tallennettu kno=%d badge=%ld type=%s code=%d tm=%ld",
-			kno, (long) badge, pu->type, pu->code, (long) tm);
+		if (talletettu)
+			sprintf(msg, "SIGPRS: tallennettu kno=%d badge=%ld type=%s code=%d tm=%ld",
+				kno, (long) badge, pu->type, pu->code, (long) tm);
+		else
+			sprintf(msg, "SIGPRS: ei tulokseen kno=%d badge=%ld type=%s code=%d tm=%ld%s%s",
+				kno, (long) badge, pu->type, pu->code, (long) tm,
+				eilahtoa ? " - lahtoaika puuttuu" : "",
+				jonossa ? " (aikajonossa)" : "");
 		kirjloki(msg);
 		}
-	kilp.tallenna(d, 0, 0, 0, 0);
 }
 
 // Start of the current day (local time) in milliseconds from the epoch -
@@ -4029,21 +4062,32 @@ static long siTanaanPvm(void)
 // Fetches and processes new punches from the Center REST API. Runs in
 // its own thread (_beginthread) so that a slow/laggy http call doesn't
 // block the tausta() loop - same principle as vahaku() for EMITHTTP.
+static int siHaeSivu(void *page, char *buf, int buflen, int *haettu,
+	int *katkaistu, int *tila)
+{
+	return httphaku(siParam.sihost, 443, (wchar_t *) page, 1,
+		buf, buflen, haettu, katkaistu, tila);
+}
+
 static void siVahaku(LPVOID lpCn)
 {
-	static char httpbuf[200000];
+	// Grows when a response does not fit (siHaeKasvavaan)
+	static char *httpbuf = NULL;
+	static int httpkoko = 200000;
 	static int alustettu = 0;
 	static bool virheIlmoitettu = false;
 	static wchar_t avain[300];
 	wchar_t page[800], msg[600], snippet[451], rivi[400];
-	SIPunchTp punches[1000];
+	SIPunchTp *punches = NULL;
 	int er, n, i, slen, katkaistu = 0, tila = 0;
 	long maxId;
 	__int64 maxTime;
 	FILE *tilaf;
 
-	siParam.buf = httpbuf;
-	siParam.buflen = sizeof(httpbuf);
+	if (!httpbuf && (httpbuf = (char *) malloc(httpkoko)) == NULL) {
+		siInHaku = 0;
+		return;
+		}
 	// First poll of this run: continue from the cursor saved today with the
 	// same settings. The key is made before SITIME gets its default.
 	if (!alustettu) {
@@ -4073,8 +4117,10 @@ static void siVahaku(LPVOID lpCn)
 	// after= and afterId= are not meant to be combined in one request.
 	siPunchPolku(page, sizeof(page)/sizeof(page[0]), siParam.sigprs, siParam.siuser,
 		siParam.afterId, siParam.sitime);	// SICenterJson.cpp, unit tested
-	er = httphaku(siParam.sihost, 443, page, 1,
-		siParam.buf, siParam.buflen, &siParam.haettu, &katkaistu, &tila);
+	er = siHaeKasvavaan(siHaeSivu, page, &httpbuf, &httpkoko, 16*1024*1024,
+		&siParam.haettu, &katkaistu, &tila);
+	siParam.buf = httpbuf;
+	siParam.buflen = httpkoko;
 	msg[0] = 0;
 	if (er != 0)
 		swprintf(msg, L"SIGPRS: virhe %d leimojen haussa", er);
@@ -4087,7 +4133,10 @@ static void siVahaku(LPVOID lpCn)
 			siParam.buflen);
 	else if (siParam.haettu > 0 && siParam.haettu < siParam.buflen) {
 		siParam.buf[siParam.haettu] = 0;
-		n = parseSIPunches(siParam.buf, punches, sizeof(punches)/sizeof(punches[0]));
+		// room for every punch of the response (a punch object is over 40 bytes)
+		int maxn = siParam.haettu/40 + 1;
+		punches = (SIPunchTp *) malloc(maxn * sizeof(*punches));
+		n = punches ? parseSIPunches(siParam.buf, punches, maxn) : 0;
 		if (n < 0) {
 			// dump the full raw response to a file so it can be inspected
 			// without any truncation - the on-screen message only shows a
@@ -4144,6 +4193,7 @@ static void siVahaku(LPVOID lpCn)
 			writeerror_w(L"SIGPRS: leimojen haku toimii taas", 4000, true);
 			break;
 		}
+	free(punches);
 	siInHaku = 0;
 }
 

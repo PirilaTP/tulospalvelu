@@ -56,6 +56,17 @@ int parseSIPunches(const char *json, SIPunchTp *out, int maxout);
 
 // Searches for the code in rastikoodi[0..rastiluku-1]. Returns the
 // 0-based index of the found element, or -1 if the code is not found.
+// One fetch of the Center API into buf. Return value and outputs as httphaku.
+typedef int (*SIHakuFn)(void *ctx, char *buf, int buflen, int *haettu,
+	int *katkaistu, int *tila);
+
+// Fetches into *buf (malloc, *koko bytes). While the response does not fit, the
+// buffer is doubled, at most to maxkoko, and the same request is made again: the
+// cursor cannot advance from a truncated response. *buf and *koko keep the new
+// size for the next poll. Returns the value of the last hae call.
+int siHaeKasvavaan(SIHakuFn hae, void *ctx, char **buf, int *koko, int maxkoko,
+	int *haettu, int *katkaistu, int *tila);
+
 int koodi2piste(const int *rastikoodi, int rastiluku, int koodi);
 
 // Sentinel return values for siResolvePunch(), distinct from any valid

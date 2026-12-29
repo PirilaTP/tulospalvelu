@@ -307,6 +307,29 @@ int parseSIPunches(const char *json, SIPunchTp *out, int maxout)
 	return (n < maxout) ? n : maxout;
 }
 
+int siHaeKasvavaan(SIHakuFn hae, void *ctx, char **buf, int *koko, int maxkoko,
+	int *haettu, int *katkaistu, int *tila)
+{
+	for (;;) {
+		int er, uusi;
+		char *p;
+
+		*haettu = 0;
+		*katkaistu = 0;
+		*tila = 0;
+		er = hae(ctx, *buf, *koko, haettu, katkaistu, tila);
+		if (er != 0 || *tila != 200 || !*katkaistu || *koko >= maxkoko)
+			return er;
+		uusi = *koko > maxkoko/2 ? maxkoko : *koko*2;
+		p = (char *) malloc(uusi);
+		if (!p)
+			return er;
+		free(*buf);
+		*buf = p;
+		*koko = uusi;
+		}
+}
+
 int koodi2piste(const int *rastikoodi, int rastiluku, int koodi)
 {
 	int i;

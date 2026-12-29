@@ -713,11 +713,9 @@
     {
       "id": "PR45-8",
       "program": "TpCoreHk",
-      "test_case": "PR45-8 an online finish punch without a start time is not reported as stored",
-      "kind": "defect",
-      "finding": "PR45-8",
-      "mechanism": "sigprs-finish-lost-logged-stored",
-      "expected": "Correct: the punch is kept (timing queue or stored time) and the log does not claim more. Defect: no finish time is stored but the log says SIGPRS: tallennettu.",
+      "test_case": "PR45-8 an online finish punch without a start time is queued",
+      "kind": "control",
+      "expected": "PASS: no finish time is stored, the punch is in the timing queue and the log does not say that it was stored",
       "timeout": 30
     },
     {

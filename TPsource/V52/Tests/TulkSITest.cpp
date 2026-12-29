@@ -37,6 +37,8 @@
 #include <TpDef.h>
 #include "sitypes.h"
 #include "SITulkinta.h"
+#include <stdlib.h>
+#include "SICenterJson.h"
 #include "doctest.h"
 #include "fixtures/SiRealCards20261220.h"
 #include "fixtures/SiRealCards20261222.h"
@@ -2491,9 +2493,8 @@ TEST_CASE("siEmitLeimat: finish time is kept when the unit clocks differ a littl
 	CHECK(cc[2] == 240); CHECK(ct[2] == 380);
 }
 
-// Item 7 of the same review, NOT fixed yet: should_fail keeps the suite green while the
-// defect exists and turns it red when it is fixed, so that the decorator is removed.
-TEST_CASE("Open defect PR45-7: SI5 finish time of a run that crosses 12:00" * doctest::should_fail())
+// Item 7 of the same review.
+TEST_CASE("SI5: finish time of a run that crosses 12:00")
 {
 	SI5tp tp;
 	SIResultTp result;
@@ -2512,4 +2513,72 @@ TEST_CASE("Open defect PR45-7: SI5 finish time of a run that crosses 12:00" * do
 	tulkSI((char *) &tp, &result, siTics(12, 15, 0), 5, sizeof(tp), 0);
 
 	CHECK(result.finish == 12*3600L + 10*60);
+}
+
+TEST_CASE("SI5: check, start and first punch across 12:00")
+{
+	SI5tp tp;
+	SIResultTp result;
+
+	memset(&tp, 0, sizeof(tp));
+	tp.CT[0] = (char) (43080 >> 8); tp.CT[1] = (char) 43080;    // check 11:58
+	tp.ST[0] = 0; tp.ST[1] = 60;                                // start 12:01
+	tp.FT[0] = tp.FT[1] = (char) 0xEE;
+	tp.row[0].c[0].cc = 31;
+	tp.row[0].c[0].ct[0] = (char) (300 >> 8); tp.row[0].c[0].ct[1] = (char) 300;  // 12:05
+	tulkSI((char *) &tp, &result, siTics(12, 15, 0), 5, sizeof(tp), 0);
+
+	CHECK(result.check == 43080L);
+	CHECK(result.start == 43260L);
+	CHECK(result.ct[1] == 43500L);
+	CHECK(result.finish == TMAALI0);
+}
+
+// Item 9 of the same review: a response larger than the buffer (siHaeKasvavaan).
+struct SiHakuKoe {
+	int pituus, er, tila, kutsut;
+};
+
+static int siHakuKoeFn(void *ctx, char *buf, int buflen, int *haettu, int *katkaistu, int *tila)
+{
+	SiHakuKoe *k = (SiHakuKoe *) ctx;
+
+	k->kutsut++;
+	*tila = k->tila;
+	*katkaistu = k->pituus >= buflen;
+	*haettu = *katkaistu ? buflen - 1 : k->pituus;
+	memset(buf, 'x', *haettu);
+	return k->er;
+}
+
+TEST_CASE("siHaeKasvavaan: the buffer grows until the response fits")
+{
+	SiHakuKoe k = {900, 0, 200, 0};
+	int koko = 100, haettu, katkaistu, tila;
+	char *buf = (char *) malloc(koko);
+
+	CHECK(siHaeKasvavaan(siHakuKoeFn, &k, &buf, &koko, 10000, &haettu, &katkaistu, &tila) == 0);
+	CHECK(katkaistu == 0);
+	CHECK(haettu == 900);
+	CHECK(koko == 1600);
+	CHECK(k.kutsut == 5);
+	free(buf);
+}
+
+TEST_CASE("siHaeKasvavaan: stops at the largest size, and does not grow after an error")
+{
+	SiHakuKoe k = {900, 0, 200, 0};
+	int koko = 100, haettu, katkaistu, tila;
+	char *buf = (char *) malloc(koko);
+
+	siHaeKasvavaan(siHakuKoeFn, &k, &buf, &koko, 500, &haettu, &katkaistu, &tila);
+	CHECK(katkaistu == 1);
+	CHECK(koko == 500);
+	CHECK(k.kutsut == 4);
+
+	k.tila = 500;
+	k.kutsut = 0;
+	siHaeKasvavaan(siHakuKoeFn, &k, &buf, &koko, 10000, &haettu, &katkaistu, &tila);
+	CHECK(k.kutsut == 1);
+	free(buf);
 }

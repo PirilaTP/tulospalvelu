@@ -2878,21 +2878,32 @@ static long siTanaanPvm(void)
 // Fetches and processes new punches from the Center REST API. Runs in
 // its own thread (_beginthread) so that a slow/laggy http call doesn't
 // block the tausta() loop - same principle as vahaku() for EMITHTTP.
+static int siHaeSivu(void *page, char *buf, int buflen, int *haettu,
+	int *katkaistu, int *tila)
+{
+	return httphaku(siParam.sihost, 443, (wchar_t *) page, 1,
+		buf, buflen, haettu, katkaistu, tila);
+}
+
 static void siVahaku(LPVOID lpCn)
 {
-	static char httpbuf[200000];
+	// Grows when a response does not fit (siHaeKasvavaan)
+	static char *httpbuf = NULL;
+	static int httpkoko = 200000;
 	static int alustettu = 0;
 	static bool virheIlmoitettu = false;
 	static wchar_t avain[300];
 	wchar_t page[800], msg[600], snippet[451], rivi[400];
-	SIPunchTp punches[1000];
+	SIPunchTp *punches = NULL;
 	int er, n, i, slen, katkaistu = 0, tila = 0;
 	long maxId;
 	__int64 maxTime;
 	FILE *tilaf;
 
-	siParam.buf = httpbuf;
-	siParam.buflen = sizeof(httpbuf);
+	if (!httpbuf && (httpbuf = (char *) malloc(httpkoko)) == NULL) {
+		siInHaku = 0;
+		return;
+		}
 	// First poll of this run: continue from the cursor saved today with the
 	// same settings. The key is made before SITIME gets its default.
 	if (!alustettu) {
@@ -2922,8 +2933,10 @@ static void siVahaku(LPVOID lpCn)
 	// after= and afterId= are not meant to be combined in one request.
 	siPunchPolku(page, sizeof(page)/sizeof(page[0]), siParam.sigprs, siParam.siuser,
 		siParam.afterId, siParam.sitime);	// SICenterJson.cpp, unit tested
-	er = httphaku(siParam.sihost, 443, page, 1,
-		siParam.buf, siParam.buflen, &siParam.haettu, &katkaistu, &tila);
+	er = siHaeKasvavaan(siHaeSivu, page, &httpbuf, &httpkoko, 16*1024*1024,
+		&siParam.haettu, &katkaistu, &tila);
+	siParam.buf = httpbuf;
+	siParam.buflen = httpkoko;
 	msg[0] = 0;
 	if (er != 0)
 		swprintf(msg, L"SIGPRS: virhe %d leimojen haussa", er);
@@ -2936,7 +2949,10 @@ static void siVahaku(LPVOID lpCn)
 			siParam.buflen);
 	else if (siParam.haettu > 0 && siParam.haettu < siParam.buflen) {
 		siParam.buf[siParam.haettu] = 0;
-		n = parseSIPunches(siParam.buf, punches, sizeof(punches)/sizeof(punches[0]));
+		// room for every punch of the response (a punch object is over 40 bytes)
+		int maxn = siParam.haettu/40 + 1;
+		punches = (SIPunchTp *) malloc(maxn * sizeof(*punches));
+		n = punches ? parseSIPunches(siParam.buf, punches, maxn) : 0;
 		if (n < 0) {
 			// dump the full raw response to a file so it can be inspected
 			// without any truncation - the on-screen message only shows a
@@ -2993,6 +3009,7 @@ static void siVahaku(LPVOID lpCn)
 			writeerror_w(L"SIGPRS: leimojen haku toimii taas", 4000, true);
 			break;
 		}
+	free(punches);
 	siInHaku = 0;
 }
 

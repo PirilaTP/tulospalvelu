@@ -147,6 +147,27 @@ static void tulkExtLeimat(const unsigned char *b, SIResultTp *result, int start,
 // would be confused with the 61166 sentinel.
 #define SI5_KELLOERO 3600L
 
+// SI5 has only a 12 h clock. The time raw of the next event of the card, placed
+// relative to the previous one *prev (-1 = none yet): up to SI5_KELLOERO earlier
+// (the units are not exactly in time), otherwise later, in the next 12 h period
+// if needed. Returns the time of day and updates *prev. 61166 = 0xEEEE (no time)
+// is returned as it is.
+static long siSI5Seuraava(long *prev, long raw)
+	{
+	long t = raw;
+
+	if (raw == 61166L)
+		return raw;
+	if (*prev >= 0) {
+		long d = ((raw - *prev) % 43200L + 43200L) % 43200L;
+		if (d >= 43200L - SI5_KELLOERO)
+			d -= 43200L;
+		t = *prev + d;
+		}
+	*prev = t < 0 ? t + 86400L : t;
+	return *prev % 86400L;
+	}
+
 static void tulkSI5Puolipaiva(SIResultTp *result, int t0)
 	{
 	long luku, ref = -1, d0, d1;
@@ -222,31 +243,22 @@ int tulkSI(char *buf, SIResultTp *result, INT32 SIt, int SItype, int buflen, int
 			result->start = 256L * ub(tp5->ST[0]) + ub(tp5->ST[1]);
 			result->check = 256L * ub(tp5->CT[0]) + ub(tp5->CT[1]);
 			result->finish = 256L * ub(tp5->FT[0]) + ub(tp5->FT[1]);
-			// SI5 has only a 12 h clock. A punch is placed relative to the previous one:
-			// up to SI5_KELLOERO earlier (the units are not exactly in time), otherwise
-			// later, in the next 12 h period if needed.
-			long prev;
-			// 61166 = 0xEEEE (ST[0]=ST[1]=0xEE): the SI5 counterpart of the empty
-			// record of the EXT protocol ("no start").
-			prev = result->start != 61166L ? result->start : -1;
+			// The events of the card in their order: check, start, punches, finish
+			// (siSI5Seuraava).
+			long prev = -1;
+			result->check = siSI5Seuraava(&prev, result->check);
+			result->start = siSI5Seuraava(&prev, result->start);
 			for (r = 0; r < 6; r++) {
 				result->cc[31+r] = tp5->row[r].ccx;
 				for (i = 0; i < 5; i++) {
-					long pt;
 					if (ub(tp5->row[r].c[i].cc) == 0)
 						continue;
 					result->cc[1+i+5*r] = tp5->row[r].c[i].cc;
-					pt = 256L*ub(tp5->row[r].c[i].ct[0]) + ub(tp5->row[r].c[i].ct[1]);
-					if (prev >= 0) {
-						long d = ((pt - prev) % 43200L + 43200L) % 43200L;
-						if (d >= 43200L - SI5_KELLOERO)
-							d -= 43200L;
-						pt = prev + d;
-						}
-					prev = pt < 0 ? pt + 86400L : pt;
-					result->ct[1+i+5*r] = prev % 86400L;
+					result->ct[1+i+5*r] = siSI5Seuraava(&prev,
+						256L*ub(tp5->row[r].c[i].ct[0]) + ub(tp5->row[r].c[i].ct[1]));
 					}
 				}
+			result->finish = siSI5Seuraava(&prev, result->finish);
 			tulkSI5Puolipaiva(result, t0);
 			break;
 			}
