@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -46,7 +46,7 @@ int kirjVainRadatXml(wchar_t *filename, IOFCourseData *CseData);
 /*typedef struct {
    wchar_t tunnus[11];
    int rastiluku;
-   int ennakko;     // nollaus ennakko sek ennen l‰htˆ‰, -32767: vaihtelee
+   int ennakko;     // nollaus ennakko sek ennen l√§ht√∂√§, -32767: vaihtelee
    int maalilaji;
    int rastikoodi[MAXNRASTI];
    } ratatp;
@@ -147,8 +147,8 @@ void kirj_error(wchar_t *msg, int viive, int errorfl)
    if (errorfl >= ohita) {
 	  writeerror_w(msg, viive);
 	  if (errorfl < 2 && ++count >= 6) {
-		 vast = select3(3, L"N‰yt‰ jatkossa seuraavat ilmoitukset", L"Ilmoitukset",
-			L"Varoitukset ja virheet", L"Pelk‰t virheet", L"Ei kumpiakaan", FormRadat);
+		 vast = select3(3, L"N√§yt√§ jatkossa seuraavat ilmoitukset", L"Ilmoitukset",
+			L"Varoitukset ja virheet", L"Pelk√§t virheet", L"Ei kumpiakaan", FormRadat);
 		 switch (vast) {
 			case 1:
 			   ohita = 0;
@@ -576,11 +576,11 @@ int TFormRadat::importradat(void)
 				  }
 			   }
 			if (p - p1 > 1) {
-			   swprintf(msg, L"Radan nimest‰ poistettu v‰lilyˆntej‰, uusi nimi %s");
+			   swprintf(msg, L"Radan nimest√§ poistettu v√§lily√∂ntej√§, uusi nimi %s");
 			   Application->MessageBoxW(msg, L"", MB_OK);
 			   }
 			if (wcslen(snimi[inimi]) > 10) {
-			   swprintf(msg, L"Radan nimi %s liian pitk‰, uusi nimi %10.10s", snimi[inimi], snimi[inimi]);
+			   swprintf(msg, L"Radan nimi %s liian pitk√§, uusi nimi %10.10s", snimi[inimi], snimi[inimi]);
 			   snimi[inimi][10] = 0;
 			   Application->MessageBoxW(msg, L"", MB_OK);
 			   }
@@ -990,7 +990,7 @@ void TFormRadat::tulostapiikit(tulostusparamtp *tulprm)
    wchar_t ch = L'G';
 
    if (!nrasti) {
-	  Application->MessageBoxW(L"Rastien Emit-koodim‰‰rittelyt (tiedosto LEIMAT.LST) puuttuvat."
+	  Application->MessageBoxW(L"Rastien Emit-koodim√§√§rittelyt (tiedosto LEIMAT.LST) puuttuvat."
 		 L"Emit-koodien oletetaan olevan samat kuin rastitunnukset.", L"Varoitus", MB_OK);
 	  }
    if (ch == L'G') {
@@ -1058,7 +1058,7 @@ void TFormRadat::tulostaleimasinkoodit(tulostusparamtp *tulprm)
 	wchar_t buf[200];
 
 	initpage(tulprm, L"C");
-   putfld(tulprm, L"EMITKOODIEN KƒYTT÷", 0, 60, 0, 0);
+   putfld(tulprm, L"EMITKOODIEN K√ÑYTT√ñ", 0, 60, 0, 0);
    endline(tulprm, 1);
    putfld(tulprm, L"Emitkoodi  Rastitunnukset", 0, 60, 0, 0);
    endline(tulprm, 0);
@@ -1089,7 +1089,7 @@ void TFormRadat::tulostaleimasinkoodit(tulostusparamtp *tulprm)
 	  if (!mahtuusivulle(n, 2, tulprm)) {
 			endpage(tulprm);
 			initpage(tulprm, L"C");
-			putfld(tulprm, L"EMITKOODIEN KƒYTT÷", 0, 60, 0, 0);
+			putfld(tulprm, L"EMITKOODIEN K√ÑYTT√ñ", 0, 60, 0, 0);
 			endline(tulprm, 1);
 			putfld(tulprm, L"Emitkoodi  Rastitunnukset", 0, 60, 0, 0);
 			endline(tulprm, 0);
@@ -1142,15 +1142,15 @@ void TFormRadat::prtrata(tulostusparamtp *tulprm, int srj, int *n)
 	  if (r > 9999) {
 		 switch (partiokoodit[pkdi++]) {
 			case 10000 :
-			   putfld(tulprm, L"Pakollisessa j‰rjestyksess‰ juostavia", 0, 80, 0, 0);
+			   putfld(tulprm, L"Pakollisessa j√§rjestyksess√§ juostavia", 0, 80, 0, 0);
 			   endline(tulprm, 0);
 			   break;
 			case 10001 :
-			   putfld(tulprm, L"Pakollisia, mutta vapaassa j‰rjestyksess‰ juostavia", 0, 80, 0, 0);
+			   putfld(tulprm, L"Pakollisia, mutta vapaassa j√§rjestyksess√§ juostavia", 0, 80, 0, 0);
 			   endline(tulprm, 0);
 			   break;
 			case 10002 :
-			   putfld(tulprm, L"Vapaassa j‰rjestyksess‰ juostavia, partiokisassa valinnaisia", 0, 80, 0, 0);
+			   putfld(tulprm, L"Vapaassa j√§rjestyksess√§ juostavia, partiokisassa valinnaisia", 0, 80, 0, 0);
 			   endline(tulprm, 0);
 			   break;
 			}
@@ -1226,7 +1226,7 @@ int TFormRadat::tarkrata_re(int k, int varoita)
 				else if (koodit[r].koodi == 0) {
 					varoita = 1;
 					koodit[r].koodi = rata_re[k].rastikoodi[i];
-					swprintf(msg, L"VAROITUS: Leimasintietoihin lis‰tty rastille %d koodi %d", koodit[r].rasti, koodit[r].koodi);
+					swprintf(msg, L"VAROITUS: Leimasintietoihin lis√§tty rastille %d koodi %d", koodit[r].rasti, koodit[r].koodi);
 					FormRadat->Memo1->Lines->Add(msg);
 					}
 				rr = r+1;
@@ -1236,7 +1236,7 @@ int TFormRadat::tarkrata_re(int k, int varoita)
 			varoita = 1;
 			koodit[nrasti].rasti = rata_re[k].rastikoodi[i];
 			koodit[nrasti].koodi = rata_re[k].rastikoodi[i];
-			swprintf(msg, L"VAROITUS: Leimasintietoihin lis‰tty rastille %d koodi %d", koodit[nrasti].rasti, koodit[nrasti].koodi);
+			swprintf(msg, L"VAROITUS: Leimasintietoihin lis√§tty rastille %d koodi %d", koodit[nrasti].rasti, koodit[nrasti].koodi);
 			FormRadat->Memo1->Lines->Add(msg);
 			nrasti++;
 			sortkoodit();
@@ -1361,9 +1361,9 @@ void TFormRadat::nayta_rata(int r)
 		trata = rata_re[kRata];
 		TallRata(&trata, true);
 		if (kRata != r && trata.rastiluku > 0 && memcmp(&trata, rata_re+kRata, sizeof(trata))) {
-			vast = select3(3, L"K‰sitelt‰v‰ rata muuttunut, valitse menettely",
-				L"Muutoksia", L"S‰ilyt‰ muutokset muistiin", L"Hylk‰‰ muutokset",
-				L"Palaa k‰sitelt‰v‰‰n rataan", this);
+			vast = select3(3, L"K√§sitelt√§v√§ rata muuttunut, valitse menettely",
+				L"Muutoksia", L"S√§ilyt√§ muutokset muistiin", L"Hylk√§√§ muutokset",
+				L"Palaa k√§sitelt√§v√§√§n rataan", this);
 			switch(vast) {
 				case 1:
 					rata_re[kRata] = trata;
@@ -1605,7 +1605,7 @@ void __fastcall TFormRadat::BtnTallRataClick(TObject *Sender)
 		}
 	else {
 		if (nrata_re > MAXRATA) {
-			Application->MessageBoxW(L"Ratojen maksimim‰‰r‰ t‰ynn‰", L"Este", MB_OK);
+			Application->MessageBoxW(L"Ratojen maksimim√§√§r√§ t√§ynn√§", L"Este", MB_OK);
 			return;
 			}
 		krata = nrata_re;
@@ -1895,7 +1895,7 @@ tulostusparamtp tulprm;
 		if ((tulprm.lstf = openprfile(KirjoitinVal->Items->Strings[KirjoitinVal->ItemIndex].c_str(),
 			1, TRUE, FALSE, 0, FALSE))
 			== NULL) {
-			Application->MessageBoxW(L"Kirjoittimen k‰yttˆ ei onnistu", L"Virhe", MB_OK);
+			Application->MessageBoxW(L"Kirjoittimen k√§ytt√∂ ei onnistu", L"Virhe", MB_OK);
 			return;
 			}
 		if (tulprm.lstf && tulprm.lstf->prno == 2)
@@ -1922,8 +1922,8 @@ tulostusparamtp tulprm;
 
 void __fastcall TFormRadat::BtnOtaKayttoonClick(TObject *Sender)
 {
-	if (Application->MessageBoxW(L"Tiedot tallennetaan tiedostoon ja sitten luetaan samannimisest‰ tiedostosta kuin tulospalvelua k‰ynnistett‰ess‰. "
-		L"Virheelliset tiedot voivat aiheuttaa h‰iriˆit‰.",
+	if (Application->MessageBoxW(L"Tiedot tallennetaan tiedostoon ja sitten luetaan samannimisest√§ tiedostosta kuin tulospalvelua k√§ynnistett√§ess√§. "
+		L"Virheelliset tiedot voivat aiheuttaa h√§iri√∂it√§.",
 		L"Vahvista tietojen vaihto", MB_YESNO) == IDYES) {
 		kirjXmlTiedot(false, false);
 		lueRatatiedotUudelleen();
@@ -2051,7 +2051,7 @@ void __fastcall TFormRadat::BtnLueXmlClick(TObject *Sender)
 {
 	int vast = IDNO;
 	if (xmlLuettu) {
-		vast = Application->MessageBoxW(L"S‰ilytet‰‰nkˆ aimmat tiedot t‰ydent‰en ja p‰ivitt‰en niit‰?",
+		vast = Application->MessageBoxW(L"S√§ilytet√§√§nk√∂ aimmat tiedot t√§ydent√§en ja p√§ivitt√§en niit√§?",
 			L"Valitse", MB_YESNOCANCEL);
 		if (vast == IDCANCEL)
 			return;
@@ -2093,9 +2093,9 @@ void TFormRadat::Lue_Radat_Xml(wchar_t *ratafname, int lisaa)
 				}
 			}
 		if (vast == 0) {
-			vast = select3(3, L"Ratatietoihin sis‰ltyy ratojen kohdentamisia sarjoille. Valitse menettely",
-				L"Kohdennus sarjoille", L"S‰ilyt‰ ratojen nimet ja kytke sarjoihin",
-				L"K‰yt‰ jokaiselle sarjalle omaa rataa", L"J‰t‰ kohdennukset huomioimatta", this);
+			vast = select3(3, L"Ratatietoihin sis√§ltyy ratojen kohdentamisia sarjoille. Valitse menettely",
+				L"Kohdennus sarjoille", L"S√§ilyt√§ ratojen nimet ja kytke sarjoihin",
+				L"K√§yt√§ jokaiselle sarjalle omaa rataa", L"J√§t√§ kohdennukset huomioimatta", this);
 			}
 		if (vast == 1) {
 			if (ToimintaTila == 0) {
@@ -2329,9 +2329,9 @@ int TFormRadat::kirjXmlTiedot(bool kysy, bool talldialog)
 		return(0);
 	TallRata(&trata, true);
 	if (trata.rastiluku > 0 && memcmp(&trata, rata_re+kRata, sizeof(trata))) {
-		int vast = select3(3, L"K‰sitelt‰v‰ rata muuttunut, valitse menettely",
-			L"Muutoksia", L"Tallenna muutokset", L"Hylk‰‰ muutokset",
-			L"Palaa k‰sitelt‰v‰‰n rataan tallentamatta ratoja", this);
+		int vast = select3(3, L"K√§sitelt√§v√§ rata muuttunut, valitse menettely",
+			L"Muutoksia", L"Tallenna muutokset", L"Hylk√§√§ muutokset",
+			L"Palaa k√§sitelt√§v√§√§n rataan tallentamatta ratoja", this);
 		switch(vast) {
 			case 1:
 				rata_re[kRata] = trata;
@@ -2347,7 +2347,7 @@ int TFormRadat::kirjXmlTiedot(bool kysy, bool talldialog)
 	memcpy(tkoodit, koodit, sizeof(koodit));
 	BtnTallKooditClick(this);
 	if (memcmp(tkoodit, koodit, sizeof(koodit))) {
-		if (Application->MessageBoxW(L"Leimasinkoodeissa muistiin tallentamattomia muutoksia, sis‰llytet‰‰kˆ tallennukseen?",
+		if (Application->MessageBoxW(L"Leimasinkoodeissa muistiin tallentamattomia muutoksia, sis√§llytet√§√§k√∂ tallennukseen?",
 			L"Tallennus", MB_YESNO) == IDNO) {
 			memcpy(koodit, tkoodit, sizeof(koodit));
 			rataMuutoksia = tmpRataMuutoksia;
@@ -2369,7 +2369,7 @@ int TFormRadat::kirjXmlTiedot(bool kysy, bool talldialog)
 	if (kysy) {
 		int vast;
 		vast = select3(3, L"Tiedoissa muutoksia, joita ei ole tallennettu tiedostoon. Tallennetaanko nyt?",
-			L"Tallennetaanko", L"Tallenna", L"Palaa ratojen k‰sittelyyn", L"Hylk‰‰ muutokset", this);
+			L"Tallennetaanko", L"Tallenna", L"Palaa ratojen k√§sittelyyn", L"Hylk√§√§ muutokset", this);
 		if (vast > 1)
 			return(vast-1);
 		}
@@ -2402,11 +2402,11 @@ int TFormRadat::kirjXmlTiedot(bool kysy, bool talldialog)
 		}
 	rataMuutoksia = false;
 	if (ToimintaTila == 2 && comfl && maxyhteys && memnullcmp((char *)lah_tiedostot, sizeof(lah_tiedostot))) {
-		if (Application->MessageBoxW(L"L‰hetet‰‰nkˆ tiedosto verkon muille tietokoneille?",
-			L"L‰hetys", MB_YESNO) == IDYES) {
+		if (Application->MessageBoxW(L"L√§hetet√§√§nk√∂ tiedosto verkon muille tietokoneille?",
+			L"L√§hetys", MB_YESNO) == IDYES) {
 			if (lah_tiedosto(rataxmlname, 0, 2))
-				Application->MessageBoxW(L"Tiedoston l‰hett‰minen ei onnistunut. Tiedoston on sijaittava tyˆkansiossa tai sen alihakemistossa",
-					L"Ei l‰hetetty", MB_OK);
+				Application->MessageBoxW(L"Tiedoston l√§hett√§minen ei onnistunut. Tiedoston on sijaittava ty√∂kansiossa tai sen alihakemistossa",
+					L"Ei l√§hetetty", MB_OK);
 			}
 		}
 	return(0);
@@ -2489,9 +2489,9 @@ void __fastcall TFormRadat::KirjoitavanhaRADATLST1Click(TObject *Sender)
 		return;
 	TallRata(&trata, true);
 	if (trata.rastiluku > 0 && memcmp(&trata, rata_re+kRata, sizeof(trata))) {
-		int vast = select3(3, L"K‰sitelt‰v‰ rata muuttunut, valitse menettely",
-			L"Muutoksia", L"Tallenna muutokset", L"Hylk‰‰ muutokset",
-			L"Palaa k‰sitelt‰v‰‰n rataan tallentamatta ratoja", this);
+		int vast = select3(3, L"K√§sitelt√§v√§ rata muuttunut, valitse menettely",
+			L"Muutoksia", L"Tallenna muutokset", L"Hylk√§√§ muutokset",
+			L"Palaa k√§sitelt√§v√§√§n rataan tallentamatta ratoja", this);
 		switch(vast) {
 			case 1:
 				rata_re[kRata] = trata;
@@ -2520,7 +2520,7 @@ void __fastcall TFormRadat::KirjoitavanhaLEIMATLST1Click(TObject *Sender)
 	memcpy(tkoodit, koodit, sizeof(koodit));
 	BtnTallKooditClick(Sender);
 	if (memcmp(tkoodit, koodit, sizeof(koodit))) {
-		if (Application->MessageBoxW(L"Koodeissa muistiin tallentamattomia muutoksia, sis‰llytet‰‰kˆ tallennukseen?",
+		if (Application->MessageBoxW(L"Koodeissa muistiin tallentamattomia muutoksia, sis√§llytet√§√§k√∂ tallennukseen?",
 			L"Tallennus", MB_YESNO) == IDNO)
 			memcpy(koodit, tkoodit, sizeof(koodit));
 		}
@@ -2537,9 +2537,9 @@ void __fastcall TFormRadat::Kopioiradannollausennakkokaikkiinratoihin1Click(TObj
 		return;
 	TallRata(&trata, true);
 	if (trata.rastiluku > 0 && memcmp(&trata, rata_re+kRata, sizeof(trata))) {
-		int vast = select3(2, L"K‰sitelt‰v‰ rata muuttunut, valitse menettely",
+		int vast = select3(2, L"K√§sitelt√§v√§ rata muuttunut, valitse menettely",
 			L"Muutoksia", L"Tallenna muutokset ja kopioi ennakko kaikkiin",
-			L"Palaa k‰sitelt‰v‰‰n rataan kopioimatta ennakkoa", L"", this);
+			L"Palaa k√§sitelt√§v√§√§n rataan kopioimatta ennakkoa", L"", this);
 		switch(vast) {
 			case 1:
 				rata_re[kRata] = trata;
@@ -2577,9 +2577,9 @@ void __fastcall TFormRadat::Kopioiradanmaalivalinnatkaikkiinratoihin1Click(TObje
 		return;
 	TallRata(&trata, true);
 	if (trata.rastiluku > 0 && memcmp(&trata, rata_re+kRata, sizeof(trata))) {
-		int vast = select3(2, L"K‰sitelt‰v‰ rata muuttunut, valitse menettely",
+		int vast = select3(2, L"K√§sitelt√§v√§ rata muuttunut, valitse menettely",
 			L"Muutoksia", L"Tallenna muutokset ja kopioi valinnat kaikkiin",
-			L"Palaa k‰sitelt‰v‰‰n rataan kopioimatta valintoja", L"", this);
+			L"Palaa k√§sitelt√§v√§√§n rataan kopioimatta valintoja", L"", this);
 		switch(vast) {
 			case 1:
 				rata_re[kRata] = trata;
@@ -2618,9 +2618,9 @@ void __fastcall TFormRadat::Liskaikkiinratoihinmaalinrastikoodi1Click(TObject *S
 		return;
 	TallRata(&trata, true);
 	if (trata.rastiluku > 0 && memcmp(&trata, rata_re+kRata, sizeof(trata))) {
-		int vast = select3(2, L"K‰sitelt‰v‰ rata muuttunut, valitse menettely",
-			L"Muutoksia", L"Tallenna muutokset ja lis‰‰ rastikoodi",
-			L"Palaa k‰sitelt‰v‰‰n rataan lis‰‰m‰tt‰ rastikoodia", L"", this);
+		int vast = select3(2, L"K√§sitelt√§v√§ rata muuttunut, valitse menettely",
+			L"Muutoksia", L"Tallenna muutokset ja lis√§√§ rastikoodi",
+			L"Palaa k√§sitelt√§v√§√§n rataan lis√§√§m√§tt√§ rastikoodia", L"", this);
 		switch(vast) {
 			case 1:
 				rata_re[kRata] = trata;
@@ -2630,7 +2630,7 @@ void __fastcall TFormRadat::Liskaikkiinratoihinmaalinrastikoodi1Click(TObject *S
 				return;
 			}
 		}
-	inputint_prompt(&lisa, L"T‰ss‰ annetaan koodi, kun maalirastilla on leimasin. Anna maalirastin koodi, (arvoa 0 ei lis‰t‰)", &ch, this);
+	inputint_prompt(&lisa, L"T√§ss√§ annetaan koodi, kun maalirastilla on leimasin. Anna maalirastin koodi, (arvoa 0 ei lis√§t√§)", &ch, this);
 	if (ch == ESC || lisa <= 0)
 		return;
 	for (r = 0; r < sizeof(rastikoord)/sizeof(rastikoord[0]); r++)
@@ -2744,7 +2744,7 @@ void __fastcall TFormRadat::BitBtn5Click(TObject *Sender)
 
 void __fastcall TFormRadat::BitBtn6Click(TObject *Sender)
 {
-	Application->HelpKeyword(L"Ratam‰‰ritysten tarkastaminen");
+	Application->HelpKeyword(L"Ratam√§√§ritysten tarkastaminen");
 }
 //---------------------------------------------------------------------------
 
@@ -2762,9 +2762,9 @@ void __fastcall TFormRadat::RGUNimiClick(TObject *Sender)
 		TallRata(&trata, true);
 		if (trata.rastiluku > 0 && memcmp(&trata.rastiluku, &rata_re[kRata].rastiluku,
 			sizeof(trata)-sizeof(trata.tunnus))) {
-			int vast = select3(2, L"K‰sitelt‰v‰ rata muuttunut, valitse menettely",
-				L"Muutoksia", L"Tallenna muutokset aimpaan rataan ennen uuden lis‰yst‰",
-				L"J‰t‰ aiempi rata ennalleen ja k‰yt‰ muutoksia vain uudessa", L"", this);
+			int vast = select3(2, L"K√§sitelt√§v√§ rata muuttunut, valitse menettely",
+				L"Muutoksia", L"Tallenna muutokset aimpaan rataan ennen uuden lis√§yst√§",
+				L"J√§t√§ aiempi rata ennalleen ja k√§yt√§ muutoksia vain uudessa", L"", this);
 			switch(vast) {
 				case 1:
 					memcpy(&rata_re[kRata].rastiluku, &trata.rastiluku,
@@ -2853,14 +2853,14 @@ void __fastcall TFormRadat::FormCreate(TObject *Sender)
 	TabSheetSarjat->Visible = false;
 	SGSarjat->Enabled = false;
 	Label22->Visible = false;
-	Label21->Caption = L"Kaavake k‰ytˆss‰ vain henkilˆkohtaisissa kilpailuissa";
+	Label21->Caption = L"Kaavake k√§yt√∂ss√§ vain henkil√∂kohtaisissa kilpailuissa";
 #endif
 	TabSheetRadat->Visible = true;
 	PageControl1->ActivePageIndex = 0;
 	SGRata->RowCount = 2;
-	SGRata->Cells[0][0] = L"J‰rj.";
+	SGRata->Cells[0][0] = L"J√§rj.";
 	SGRata->Cells[1][0] = L"Koodi";
-	SGRata->Cells[2][0] = L"L‰hdˆst‰ (m)";
+	SGRata->Cells[2][0] = L"L√§hd√∂st√§ (m)";
 	SGRata->Cells[0][1] = L"";
 	SGRata->Cells[1][1] = L"";
 	SGRata->Cells[2][1] = L"";
@@ -2964,7 +2964,7 @@ int __fastcall TFormRadat::TallKoord(rastikoordtp *koord)
 			break;
 		}
 	if (err_row) {
-		Application->MessageBoxW((L"Virheellinen koordinaatti rivill‰ "+UnicodeString(err_row)).c_str(),
+		Application->MessageBoxW((L"Virheellinen koordinaatti rivill√§ "+UnicodeString(err_row)).c_str(),
 			L"Este", MB_OK);
 		return(1);
 		}
@@ -3009,7 +3009,7 @@ int __fastcall TFormRadat::TallKoord(rastikoordtp *koord)
 			}
 		}
 	if (err_row) {
-		Application->MessageBoxW(L"Virheellinen koordinaatti kartan m‰‰rityksiss‰",
+		Application->MessageBoxW(L"Virheellinen koordinaatti kartan m√§√§rityksiss√§",
 			L"Este", MB_OK);
 		return(1);
 		}
@@ -3237,9 +3237,9 @@ void __fastcall TFormRadat::MerkLahtokoodiClick(TObject *Sender)
 		return;
 	TallRata(&trata, true);
 	if (trata.rastiluku > 0 && memcmp(&trata, rata_re+kRata, sizeof(trata))) {
-		int vast = select3(2, L"K‰sitelt‰v‰ rata muuttunut, valitse menettely",
-			L"Muutoksia", L"Tallenna muutokset ja lis‰‰ rastikoodi",
-			L"Palaa k‰sitelt‰v‰‰n rataan lis‰‰m‰tt‰ rastikoodia", L"", this);
+		int vast = select3(2, L"K√§sitelt√§v√§ rata muuttunut, valitse menettely",
+			L"Muutoksia", L"Tallenna muutokset ja lis√§√§ rastikoodi",
+			L"Palaa k√§sitelt√§v√§√§n rataan lis√§√§m√§tt√§ rastikoodia", L"", this);
 		switch(vast) {
 			case 1:
 				rata_re[kRata] = trata;
@@ -3249,7 +3249,7 @@ void __fastcall TFormRadat::MerkLahtokoodiClick(TObject *Sender)
 				return;
 			}
 		}
-	inputstr_prompt(koodi, sizeof(rata_re[0].lahto)/2-1, L"T‰ss‰ annettavaa koodia k‰ytet‰‰n vain karttatoiminnoissa.", &ch, this);
+	inputstr_prompt(koodi, sizeof(rata_re[0].lahto)/2-1, L"T√§ss√§ annettavaa koodia k√§ytet√§√§n vain karttatoiminnoissa.", &ch, this);
 	if (ch == ESC)
 		return;
 	for	(int i = 0; i < nrata_re; i++) {
@@ -3269,9 +3269,9 @@ void __fastcall TFormRadat::MerkMaalikoodiClick(TObject *Sender)
 		return;
 	TallRata(&trata, true);
 	if (trata.rastiluku > 0 && memcmp(&trata, rata_re+kRata, sizeof(trata))) {
-		int vast = select3(2, L"K‰sitelt‰v‰ rata muuttunut, valitse menettely",
-			L"Muutoksia", L"Tallenna muutokset ja lis‰‰ rastikoodi",
-			L"Palaa k‰sitelt‰v‰‰n rataan lis‰‰m‰tt‰ rastikoodia", L"", this);
+		int vast = select3(2, L"K√§sitelt√§v√§ rata muuttunut, valitse menettely",
+			L"Muutoksia", L"Tallenna muutokset ja lis√§√§ rastikoodi",
+			L"Palaa k√§sitelt√§v√§√§n rataan lis√§√§m√§tt√§ rastikoodia", L"", this);
 		switch(vast) {
 			case 1:
 				rata_re[kRata] = trata;
@@ -3281,7 +3281,7 @@ void __fastcall TFormRadat::MerkMaalikoodiClick(TObject *Sender)
 				return;
 			}
 		}
-	inputstr_prompt(koodi, sizeof(rata_re[0].maali)/2-1, L"T‰ss‰ annettavaa koodia k‰ytet‰‰n vain karttatoiminnoissa. "
+	inputstr_prompt(koodi, sizeof(rata_re[0].maali)/2-1, L"T√§ss√§ annettavaa koodia k√§ytet√§√§n vain karttatoiminnoissa. "
 		L"Koodi tarvitaan, vain kun maalissa ei ole leimasinta", &ch, this);
 	if (ch == ESC)
 		return;
@@ -3319,13 +3319,13 @@ void __fastcall TFormRadat::Laskerastivlienmatkatkoordinaateista1Click(TObject *
 
 	scale = _wtoi(EdtScale->Text.c_str());
 	if (scale < 100) {
-		Application->MessageBoxW(L"Kartan mittakaavaa ei ole m‰‰ritelty tai sen arvo on alle 100", L"Este", MB_OK);
+		Application->MessageBoxW(L"Kartan mittakaavaa ei ole m√§√§ritelty tai sen arvo on alle 100", L"Este", MB_OK);
 		return;
 		}
-	inputint_prompt(&alkulisa, L"Anna kaikkien ratojen ensimm‰isen rastiv‰lin mahdollinen lis‰matka", &ch, this);
+	inputint_prompt(&alkulisa, L"Anna kaikkien ratojen ensimm√§isen rastiv√§lin mahdollinen lis√§matka", &ch, this);
 	if (ch == ESC)
 		return;
-	inputint_prompt(&loppulisa, L"Anna kaikkien ratojen loppuviitoituksen mahdollinen lis‰matka", &ch, this);
+	inputint_prompt(&loppulisa, L"Anna kaikkien ratojen loppuviitoituksen mahdollinen lis√§matka", &ch, this);
 	if (ch == ESC)
 		return;
 	for	(int i = 0; i < nrata_re; i++) {

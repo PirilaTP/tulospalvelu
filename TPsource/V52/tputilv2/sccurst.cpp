@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		sccurst -- Returns the cursor position and size from
 *			    current display page

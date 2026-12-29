@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -42,7 +42,7 @@ __fastcall TFormVaPisteet::TFormVaPisteet(TComponent* Owner)
 void __fastcall TFormVaPisteet::editKaava(int srj, int pv, int va)
 {
 	if (VAGrid->Options.Contains(goEditing)) {
-		if (Application->MessageBox(L"Tallennetaanko mahdolliset tähänastiset muutokset?", L"Tallenna",
+		if (Application->MessageBox(L"Tallennetaanko mahdolliset tÃ¤hÃ¤nastiset muutokset?", L"Tallenna",
 			MB_YESNO) == IDYES) {
 			tallennaTiedot();
 			}
@@ -69,7 +69,7 @@ void __fastcall TFormVaPisteet::naytaTiedot(void)
 	ipv = CBPaiva->ItemIndex;
 	if (CBPaiva->Items->Count < kilpparam.n_pv_akt) {
 		for (int i = CBPaiva->Items->Count; i < kilpparam.n_pv_akt; i++) {
-			CBPaiva->Items->Add(UnicodeString(i+1)+UnicodeString(L". päivä"));
+			CBPaiva->Items->Add(UnicodeString(i+1)+UnicodeString(L". pÃ¤ivÃ¤"));
 			}
 		}
 	while (CBPaiva->Items->Count > kilpparam.n_pv_akt)
@@ -305,7 +305,7 @@ void __fastcall TFormVaPisteet::Kopioi1Click(TObject *Sender)
 			}
 		}
 	if (onkaava)
-		Application->MessageBoxW(L"Kaavojen kopiointi sarjasta toisiin tehdään kaavan määrittelykaavakkeella", L"Varoitus", MB_OK);
+		Application->MessageBoxW(L"Kaavojen kopiointi sarjasta toisiin tehdÃ¤Ã¤n kaavan mÃ¤Ã¤rittelykaavakkeella", L"Varoitus", MB_OK);
 	VAGrid->Refresh();
 }
 //---------------------------------------------------------------------------

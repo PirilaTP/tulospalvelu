@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -137,8 +137,8 @@
 	wchar_t tarstr[14][13] = {
 						L"",
 						L"Keskeytt.",
-						L"Hylätty",
-						L"Ei läht.",
+						L"HylÃ¤tty",
+						L"Ei lÃ¤ht.",
 						L"Tasoitus =",
 						L"Sakko =",
 						L"Korj.",
@@ -206,7 +206,7 @@
 	bool ProsEmitOn = false;
 	INT emitLisaKilpno = 0;	// Kilpailija, jonka toista korttia odotetaan
 	INT32 emitLisaAika = 0;	// Odotuksen alkamisaika (time)
-	INT emitLisaValmis = 0;	// 1: toisen kortin luenta käsitelty (kysymystä ei esitetä uudelleen)
+	INT emitLisaValmis = 0;	// 1: toisen kortin luenta kÃ¤sitelty (kysymystÃ¤ ei esitetÃ¤ uudelleen)
 	INT emitRapKilpno = 0;	// Kilpailija, jonka raportin tulostus odottaa toista korttia
 	INT emitLisaRekisteroi = 0;	// 1: tuntematon toinen kortti liitetaan kilpailijalle
 //#if defined(MERI5)
@@ -576,7 +576,7 @@
 	int maalileimasin;
 	ratatp *rata;
 	INT  nrata;
-	//  kaikki_ajat[0]=  0: ei emit-ajanottoa, 1: sekä leimat että ajanotto, 2: vain ajanotto
+	//  kaikki_ajat[0]=  0: ei emit-ajanottoa, 1: sekÃ¤ leimat ettÃ¤ ajanotto, 2: vain ajanotto
 	//  kaikki_ajat[r_no+1]= 0: laitteelta r_no+1 ei ajanottoa, >=1: laite r_no+1 ottaa aikoja
 	int  kaikki_ajat[NREGNLY+1];
 	int  vaadiaika, esitark, esiluenta, vainpiste[NREGNLY+1], luesuoraan;

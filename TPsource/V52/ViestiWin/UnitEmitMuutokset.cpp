@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -73,7 +73,7 @@ void __fastcall TFormEmitMuutokset::BtnTallennaClick(TObject *Sender)
 		return;
 		}
 	if (joTiedot) {
-		if (Application->MessageBoxW(L"Tallentaminen valitulle kilpailijalle johtaa aeimmin kirjattujen tietojen menettämiseen."
+		if (Application->MessageBoxW(L"Tallentaminen valitulle kilpailijalle johtaa aeimmin kirjattujen tietojen menettÃ¤miseen."
 			L" Haluatko aivan varmasti tallentaa?", L"Varoitus", MB_YESNO) != IDYES) {
 			return;
 			}
@@ -96,8 +96,8 @@ void __fastcall TFormEmitMuutokset::naytaMemoOhje(bool nayta)
 {
 	if (nayta) {
 		MemoOhje->Lines->Clear();
-		MemoOhje->Lines->Text = L"Tällä kaavakkeella annetaan kilpailijan numero, kun kortti "
-			L"on viallinen tai väärä. Näytetty numero on vaihdettava.";
+		MemoOhje->Lines->Text = L"TÃ¤llÃ¤ kaavakkeella annetaan kilpailijan numero, kun kortti "
+			L"on viallinen tai vÃ¤Ã¤rÃ¤. NÃ¤ytetty numero on vaihdettava.";
 		MemoOhje->Color = clYellow;
 		}
 	else {
@@ -114,7 +114,7 @@ void __fastcall TFormEmitMuutokset::EdtKilpnoExit(TObject *Sender)
 	EdtKilpno->Text = kno;
 	DKilp = getpos(kno);
 	if (kno > 0 && DKilp <= 0) {
-		Application->MessageBoxW(L"Kilpailunumero ei käytössä", L"", MB_OK);
+		Application->MessageBoxW(L"Kilpailunumero ei kÃ¤ytÃ¶ssÃ¤", L"", MB_OK);
 		return;
 		}
 	Nayta(DKilp, CBOsuus->ItemIndex-1);
@@ -157,13 +157,13 @@ void __fastcall TFormEmitMuutokset::Nayta(int d, int osuus)
 			else {
 				MemoOhje->Lines->Clear();
 				MemoOhje->Lines->Text = L"Kilpailijalle jo luettu Emit-tiedot. Yhteys aiempiin "
-					L"tietoihin menetetään tallennettaessa.";
+					L"tietoihin menetetÃ¤Ã¤n tallennettaessa.";
 				MemoOhje->Color = clFuchsia;
 				}
 			}
 		else {
 			MemoOhje->Lines->Clear();
-			MemoOhje->Lines->Text = L"Ei esteitä tietojen valitulle kilpailijalle tallentamiselle.";
+			MemoOhje->Lines->Text = L"Ei esteitÃ¤ tietojen valitulle kilpailijalle tallentamiselle.";
 			MemoOhje->Color = clWindow;
 			}
 		}
@@ -299,7 +299,7 @@ void __fastcall TFormEmitMuutokset::BtnVaihdaClick(TObject *Sender)
 {
 int d;
 
-	if (Application->MessageBoxW(L"Tietojen vaihto toteutetaan ilman lisävahvistusta. Jatka", L"Vahvista", MB_YESNO) == IDYES) {
+	if (Application->MessageBoxW(L"Tietojen vaihto toteutetaan ilman lisÃ¤vahvistusta. Jatka", L"Vahvista", MB_YESNO) == IDYES) {
 		d = getpos(_wtoi(EdtKilpno->Text.c_str()));
 		FormEmit->TallennaVaihto(d, CBOsuus->ItemIndex-1);
 		}

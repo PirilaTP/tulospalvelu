@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -47,9 +47,9 @@
 #define RINNTUNNUS  5
 
 // Leimantarkastuksen pohjana on taulukko kuvio, johon on tallennettu
-// luettelo kaikista hyv‰ksytt‰vist‰ rastitunnus-leimasinkoodi -yhdistelmist‰
-// Luettelo on aina j‰rjestettyn‰ rastitunnusten mukaiseen j‰rjestykseen.
-// Koodin arvo 1 tarkoittaa, ett‰ kaikki leimaukset hyv‰ksyt‰‰n.
+// luettelo kaikista hyv√§ksytt√§vist√§ rastitunnus-leimasinkoodi -yhdistelmist√§
+// Luettelo on aina j√§rjestettyn√§ rastitunnusten mukaiseen j√§rjestykseen.
+// Koodin arvo 1 tarkoittaa, ett√§ kaikki leimaukset hyv√§ksyt√§√§n.
 
 typedef struct {
    INT32 tm;
@@ -78,8 +78,8 @@ INT haebdg(INT32 badge, int *toinen)
    {
 	int ibdg = -1;
 
-	// bsrchint palauttaa sijainnin kertovan negatiivisen arvon, ellei tarkkaa osumaa lˆydy
-	// haebdg palauttaa t‰m‰n arvon ellei *toinen == -1, jolloin tarkkaa osumaa haetaan kummastakin 
+	// bsrchint palauttaa sijainnin kertovan negatiivisen arvon, ellei tarkkaa osumaa l√∂ydy
+	// haebdg palauttaa t√§m√§n arvon ellei *toinen == -1, jolloin tarkkaa osumaa haetaan kummastakin 
 	// jonosta ja palautettava arvo on >= 0 tai -1.
 
 	if (toinen == NULL || *toinen <= 0) {
@@ -168,7 +168,7 @@ INT rembadge(INT kno, INT os, int toinen, INT d)
          if (i < 0 || i >= nbadge[toinen]) {
 /*
             if (loki && emitloki) {
-               sprintf(msg, "Ekoodia %ld ei indeksiss‰\n", kilp.badge[0]);
+               sprintf(msg, "Ekoodia %ld ei indeksiss√§\n", kilp.badge[0]);
                sendline(msg, lokifile);
                }
 */
@@ -320,7 +320,7 @@ INT leimat(void)
 	  }
 
    if (emitfl <= 0) {
-      writeerror("Leimantarkastustoimintoa ei ole k‰ynnistetty", 0);
+      writeerror("Leimantarkastustoimintoa ei ole k√§ynnistetty", 0);
       return(0);
       }
    if (ajat_on) status_on = 0;
@@ -343,17 +343,17 @@ INT leimat(void)
          ch = 'A';
          if (alkut) {
             ch = ' ';
-            selectopt("J)atka testi‰, A)loita testaus alusta", "JA", &ch);
+            selectopt("J)atka testi√§, A)loita testaus alusta", "JA", &ch);
             }
          if (ch == 'A') {
             ch = ' ';
-            selectopt("A)loita heti ensimm‰isest‰ kilpailijasta, V)alitse aloitushetki", "AV", &ch);
+            selectopt("A)loita heti ensimm√§isest√§ kilpailijasta, V)alitse aloitushetki", "AV", &ch);
             if (ch == 'A') {
                ch = ' ';
-               selectopt("T)iedoston EMITREK.LST mukaiset ajat, V)akiov‰liset ajat", "TV", &ch);
+               selectopt("T)iedoston EMITREK.LST mukaiset ajat, V)akiov√§liset ajat", "TV", &ch);
                if (ch == 'V') {
                   clrln(ySize-3);
-                  vidspmsg(ySize-3, 0, 7, 0, "Anna aikav‰li sekunnin kymmenyksin‰");
+                  vidspmsg(ySize-3, 0, 7, 0, "Anna aikav√§li sekunnin kymmenyksin√§");
                   INPUTINT(&aikaaskel, 5, 37, ySize-3, "\r", &ch);
                   }
                else
@@ -365,7 +365,7 @@ INT leimat(void)
                selectopt("T)iedoston EMITREK.LST mukainen aloitus, M)uu aloitusaika", "TM", &ch);
                if (ch == 'M') {
                   clrln(ySize-3);
-                  vidspmsg(ySize-3, 0, 7, 0, "Anna ensimm‰isen kilpailijan lukemisaika");
+                  vidspmsg(ySize-3, 0, 7, 0, "Anna ensimm√§isen kilpailijan lukemisaika");
                   alkut = T_TIME(biostime(0,0));
                   INPUTAIKA(&alkut, t0, 8, 43, ySize-3, "\r", &ch);
                   }
@@ -380,7 +380,7 @@ INT leimat(void)
          clrtxt(r1,0,60);
          clrln(ySize-3);
          if (luentatesti != 2) {
-            vidspmsg(ySize-3,0,7,0, "Odottaa Emit-koodia - Esc: keskeyt‰ odotus");
+            vidspmsg(ySize-3,0,7,0, "Odottaa Emit-koodia - Esc: keskeyt√§ odotus");
             for (;;) {
                ch = readkbd(&ch, 0, spoolfl);
                if (ch == ESC) {
@@ -431,7 +431,7 @@ INT leimat(void)
             }
          if (luentatesti == 2) {
             badge = bdg;
-            vidspmsg(ySize-3,0,7,0, "Esc : Keskeyt‰ testi");
+            vidspmsg(ySize-3,0,7,0, "Esc : Keskeyt√§ testi");
             for (;;) {
                ch = readkbd(&ch, 0, spoolfl);
                if (ch == ESC) {
@@ -522,7 +522,7 @@ INT leimat(void)
 		              }
                   else {
 						naytatulos(0);
-						sprintf(msg, "Virheellinen merkkijono viivakoodista tai n‰pp‰imilt‰: %s", line);
+						sprintf(msg, "Virheellinen merkkijono viivakoodista tai n√§pp√§imilt√§: %s", line);
 						writeerror(msg, 0);
 						}
 					}
@@ -552,13 +552,13 @@ INT leimat(void)
 					  }
                else {
 						naytatulos(0);
-						sprintf(msg, "Virheellinen merkkijono viivakoodista tai n‰pp‰imilt‰: %s", line);
+						sprintf(msg, "Virheellinen merkkijono viivakoodista tai n√§pp√§imilt√§: %s", line);
 						writeerror(msg, 0);
 						}
                    }
                if (os < 1 || os > kilpparam.osuusluku || (d = getpos(kno)) <= 0) {
 						asetavalo(2);
-                  vidspmsg(r2, 27, 0, 7, "Joukkue tai osuus v‰‰r‰ -lue uudelleen");
+                  vidspmsg(r2, 27, 0, 7, "Joukkue tai osuus v√§√§r√§ -lue uudelleen");
                   continue;
                   }
                clrtxt(r2, 23, 65);
@@ -567,7 +567,7 @@ INT leimat(void)
                os--;
                GETREC(&kilp, d);
                if (os >= Sarjat[kilp.sarja].osuusluku) {
-                  vidspmsg(r2, 27, 0, 7, "Osuus v‰‰r‰ -lue uudelleen");
+                  vidspmsg(r2, 27, 0, 7, "Osuus v√§√§r√§ -lue uudelleen");
 				  asetavalo(2);
                   continue;
                   }
@@ -585,7 +585,7 @@ INT leimat(void)
 				if (toupper(kilp.ostiet[os].seuranta) == 'G') {
 					viwrrect(r5+kilpparam.osuusluku,0,r5+kilpparam.osuusluku+2,64,
 						"                                                                 "
-						"      KILPAILIJA OSALLISENA GPS-SEURANTAAN - HAE LƒHETIN         "
+						"      KILPAILIJA OSALLISENA GPS-SEURANTAAN - HAE L√ÑHETIN         "
 						"                                                                 ", 0, 3, 0);
 					}
 /*
@@ -606,7 +606,7 @@ INT leimat(void)
 				  asetavalo(2);
 				  if (aukkovaroitus) {
 	                  erbeep();
-		              selectopt("Edellisell‰ osuudella ei korttia. K)irjaa, E)i kirjata, L)opeta varoitus",
+		              selectopt("Edellisell√§ osuudella ei korttia. K)irjaa, E)i kirjata, L)opeta varoitus",
 			             "KEL", &ch);
 					  if (ch == 'L') {
 						 aukkovaroitus = 0;
@@ -620,7 +620,7 @@ INT leimat(void)
                   ch = 'E';
 				  asetavalo(2);
                   erbeep();
-                  selectopt("Osuudella jo tulos tai muu suoritusmerkint‰. Kirjataanko silti (K/E)",
+                  selectopt("Osuudella jo tulos tai muu suoritusmerkint√§. Kirjataanko silti (K/E)",
                      "KE", &ch);
                   if (ch == 'E')
                      continue;
@@ -633,18 +633,18 @@ INT leimat(void)
                   if (!salli_emit_ensin) {
                      uusi_emit = 0;
                      sprintf(line, "Lue uusi kortti tai P)oimi edellinen luettu:"
-                        " %ld, Esc: keskeyt‰", ed_emit);
+                        " %ld, Esc: keskeyt√§", ed_emit);
                      vidspmsg(r1,0,0,7,line);
                      }
                   }
                else {
                   ed_emit = 0;
-                  vidspmsg(r1,0,0,7,"Lue Emit-kortti, K)orjaa tieto n‰pp‰imistˆlt‰, Esc: keskeyt‰");
+                  vidspmsg(r1,0,0,7,"Lue Emit-kortti, K)orjaa tieto n√§pp√§imist√∂lt√§, Esc: keskeyt√§");
                   }
                clrln(ySize-3);
                if (!salli_emit_ensin || !ed_emit) {
 				  asetavalo(3);
-                  vidspmsg(ySize-3,0,7,0, "Odottaa Emit-koodia - Esc: keskeyt‰ odotus");
+                  vidspmsg(ySize-3,0,7,0, "Odottaa Emit-koodia - Esc: keskeyt√§ odotus");
                   for (;;) {
                      ch = toupper(readkbd(&ch, 0, spoolfl));
                      if (ch == 'K')
@@ -697,7 +697,7 @@ INT leimat(void)
 								"                                                                 "
 								"                                                                 "
 								"       SAMA KORTTI JO KIRJATTU KILPAILIJALLE. EI MUUTETTAVAA     "
-								"       PAINA ESC JA SIIRRY SEURAAVAN KILPAILIJAN KƒSITTELYYN     "
+								"       PAINA ESC JA SIIRRY SEURAAVAN KILPAILIJAN K√ÑSITTELYYN     "
 								"                                                                 ", 0, 3, 0);
 							i = 0;
 							readkbd(&ch, TRUE,  spoolfl);
@@ -719,7 +719,7 @@ INT leimat(void)
 							}
 						}
 					if (vd > 0) {
-						sprintf(line, "          Kortti k‰ytˆss‰ joukkueen %d osuudella %s                ", kno1, osuuskoodi(vkilp.sarja, vos, 0, 0));
+						sprintf(line, "          Kortti k√§yt√∂ss√§ joukkueen %d osuudella %s                ", kno1, osuuskoodi(vkilp.sarja, vos, 0, 0));
 						viwrrect(r5+kilpparam.osuusluku,0,r5+kilpparam.osuusluku+4,64,
 							"                                                                 "
 							"                                                                 "
@@ -732,7 +732,7 @@ INT leimat(void)
 						}
 					}
                if (!esta_uusikaytto && kno1 && kno1 != kno) {
-                  sprintf(line, "Emit-kortti jo k‰ytˆss‰ joukkueella %d.", kno1);
+                  sprintf(line, "Emit-kortti jo k√§yt√∂ss√§ joukkueella %d.", kno1);
                   kbflush();
                   writeerror(line, 0);
                   ch = 'E';
@@ -761,7 +761,7 @@ INT leimat(void)
                if (ch != 'E')
                   kilp.ostiet[os].badge[0] = badge;
                if (ch == 'H')
-                  selectopt("H)yv‰ksy tiedot,  Esc: peruuta ja lue seuraava viivakoodi", "H\x1b", &ch);
+                  selectopt("H)yv√§ksy tiedot,  Esc: peruuta ja lue seuraava viivakoodi", "H\x1b", &ch);
                if (ch == 'H' || ch == 'K') {
 //                  addbadge(badge, kno, d, 0);
                   tallenna(&kilp, d, 0, 0, 0, &entkilp);

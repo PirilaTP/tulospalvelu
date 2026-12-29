@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -83,26 +83,26 @@ void buflah(int cn, combufrec *obuf);
 
 int alkut = ALKUT;
 HANDLE hComm[MAX_PORTTI];
-int ackreq[MAX_LAHPORTTI];              /* != 0 Ilmaisee, ett‰ yhteys toimii */
-int yhtfl[MAX_LAHPORTTI];              /* != 0 Ilmaisee, ett‰ yhteys toimii */
-int keyclose[MAX_LAHPORTTI];                   /* K‰ytt‰j‰ sulkenut portin */
+int ackreq[MAX_LAHPORTTI];              /* != 0 Ilmaisee, ett√§ yhteys toimii */
+int yhtfl[MAX_LAHPORTTI];              /* != 0 Ilmaisee, ett√§ yhteys toimii */
+int keyclose[MAX_LAHPORTTI];                   /* K√§ytt√§j√§ sulkenut portin */
 int autoclose;               /* Ohjelma sulkenut vastaanoton */
 int  initid[MAX_LAHPORTTI];                    /* inpakid initialisoimatta */
-extern int intv[];                      /* Tiedonsiirron odotusv‰li     */
-//int intv[2];                      /* Tiedonsiirron odotusv‰li     */
+extern int intv[];                      /* Tiedonsiirron odotusv√§li     */
+//int intv[2];                      /* Tiedonsiirron odotusv√§li     */
 combufrec *inbuf;      /* Saapuvien jono */
-combufrec *outbuf[MAX_LAHPORTTI];     /* L‰htevien jono */
+combufrec *outbuf[MAX_LAHPORTTI];     /* L√§htevien jono */
 int combufsize;
 char *combuf[MAX_LAHPORTTI];          /* IO-portin puskuri */
-int  lahfl[MAX_LAHPORTTI];            /* L‰hetys k‰ynniss‰ */
+int  lahfl[MAX_LAHPORTTI];            /* L√§hetys k√§ynniss√§ */
 int  vkesken[MAX_LAHPORTTI];              /* Vastaanotto kesken */
-int  chcomkesto[MAX_LAHPORTTI];           /* Yhden merkin l‰hett‰miskesko */
-int  hyvkesken[MAX_LAHPORTTI];            /* Hyv‰ksynt‰ kesken */
-char outpakid[MAX_LAHPORTTI];    /* seuraava l‰hetett‰v‰ id */
+int  chcomkesto[MAX_LAHPORTTI];           /* Yhden merkin l√§hett√§miskesko */
+int  hyvkesken[MAX_LAHPORTTI];            /* Hyv√§ksynt√§ kesken */
+char outpakid[MAX_LAHPORTTI];    /* seuraava l√§hetett√§v√§ id */
 int vastcom0[MAX_LAHPORTTI];
 int lahcomserver[MAX_LAHPORTTI];
 int in_tark_kello[MAX_LAHPORTTI];
-int class_len[N_CLASS];     // L‰hetett‰v‰n tiedon pituus mukaanlukien
+int class_len[N_CLASS];     // L√§hetett√§v√§n tiedon pituus mukaanlukien
                                    // checksum ja itse tieto
 extern int timerfl, tbase, trate;
 extern INT vpiste[];
@@ -265,11 +265,11 @@ void laheta_yl(int srj, int kielto)
 		 while (ch != ESC && v == cjens[cn]) {
 			clrln(ySize-3);
 #ifndef LANGSV_K
-			vidspmsg(ySize-3,0,7,0,"Odottaa tiedonsiirron etenemist‰.  'Esc' "
-			   "lopettaa yhteisl‰htˆaikojen siirron");
+			vidspmsg(ySize-3,0,7,0,"Odottaa tiedonsiirron etenemist√§.  'Esc' "
+			   "lopettaa yhteisl√§ht√∂aikojen siirron");
 #else // LANGSV_K
-			vidspmsg(ySize-3,0,7,0,"Odottaa tiedonsiirron etenemist‰.  'Esc' "
-			   "lopettaa yhteisl‰htˆaikojen siirron");
+			vidspmsg(ySize-3,0,7,0,"Odottaa tiedonsiirron etenemist√§.  'Esc' "
+			   "lopettaa yhteisl√§ht√∂aikojen siirron");
 #endif // LANGSV_K
 			ch = readkbd(&ch2, FALSE, spoolfl);
 			Sleep(20);
@@ -340,12 +340,12 @@ static void tark_ylahto(int cn)
 
 //  viestin laheta()
 //
-// luokka == 1,   tietoja ei l‰hetet‰ koneelle, jolle
-//                l‰het‰‰n aikataulukko; muuten vain aika
-// luokka == 2,   l‰het‰‰n aika
-// luokka & 4,    l‰het‰‰n osuustietoja, lis‰koodia kerrottuna 16:lla
-// luokka == 8,   l‰het‰‰n muut osuustiedot
-//                paitsi, jos maalil‰hetysrajoitus
+// luokka == 1,   tietoja ei l√§hetet√§ koneelle, jolle
+//                l√§het√§√§n aikataulukko; muuten vain aika
+// luokka == 2,   l√§het√§√§n aika
+// luokka & 4,    l√§het√§√§n osuustietoja, lis√§koodia kerrottuna 16:lla
+// luokka == 8,   l√§het√§√§n muut osuustiedot
+//                paitsi, jos maalil√§hetysrajoitus
 //
 
 void laheta(int dkilp, int entno, int os, int piste, int comtarfl, int kielto,
@@ -437,12 +437,12 @@ static void tark_aika(int cn)
 
    if (!com_ajat[cn]) {
       writeerror("Vastaanotettu MAALI-ohjelman ajanottotieto."
-		 " LISƒƒ PARAMETRI LƒHAIKA", 0);
+		 " LIS√Ñ√Ñ PARAMETRI L√ÑHAIKA", 0);
 	  return;
       }
 
-   // Jos ajanottoa ei ole viel‰ k‰ynnistetty, sijoitetaan saapuva tieto
-   // puskuriin initbuf odottamaan myˆhemp‰‰ k‰sittely‰ ja poistutaan
+   // Jos ajanottoa ei ole viel√§ k√§ynnistetty, sijoitetaan saapuva tieto
+   // puskuriin initbuf odottamaan my√∂hemp√§√§ k√§sittely√§ ja poistutaan
    if (!timerfl) {
 	  if (initbufptr[cn] < MAXINITAJAT) {
          memcpy((char *) initbuf[cn][initbufptr[cn]++],
@@ -452,13 +452,13 @@ static void tark_aika(int cn)
       return;
       }
 
-   // Jos t‰h‰n tullaan, on ajanotto k‰ynnistetty ja uusinta sanomaa ei ole
+   // Jos t√§h√§n tullaan, on ajanotto k√§ynnistetty ja uusinta sanomaa ei ole
    // pantu puskuriin initbuf
 
    do {
-      // ensin katsotaan onko puskurissa tietoja, jotka pit‰‰ k‰sitell‰ ensin
-      // jos on, k‰yd‰‰n t‰t‰ looppia l‰pi, kunnes aiemmat on k‰sitelty ja
-      // sitten k‰sitell‰‰n se sanoma, jonka johdosta t‰h‰n aliohjelmaan tultiin
+      // ensin katsotaan onko puskurissa tietoja, jotka pit√§√§ k√§sitell√§ ensin
+      // jos on, k√§yd√§√§n t√§t√§ looppia l√§pi, kunnes aiemmat on k√§sitelty ja
+      // sitten k√§sitell√§√§n se sanoma, jonka johdosta t√§h√§n aliohjelmaan tultiin
 
       if (!initca[cn]) {
          if (i == initbufptr[cn]) initca[cn] = 1;
@@ -486,8 +486,8 @@ static void tark_aika(int cn)
 
 	  tall_rivi(ino, &ia, &da, 0, 0, (com_ajat[cn] != 3)*(cn+1), !katkkierto[cn] && ibuf->d.a.pakota);
 
-	  //  Viestiohjelmassa tallennetaan uusi osuusaika myˆs kilpailija-
-	  //  tietoihin t‰m‰n sanoman perusteella.
+	  //  Viestiohjelmassa tallennetaan uusi osuusaika my√∂s kilpailija-
+	  //  tietoihin t√§m√§n sanoman perusteella.
 
 	  if (!da.kno && ia.kno >= minkilpno && ia.kno <= maxkilpno &&
 			ia.piste < kilpparam.valuku+1 &&
@@ -591,14 +591,14 @@ static void tark_kilp(int cn)
    if (er > 0) {
 #ifndef LANGSV_K
 	  writeerror(
-		 "Tiedostot eri koneilla eiv‰t ole yht‰pit‰vi‰",0);
+		 "Tiedostot eri koneilla eiv√§t ole yht√§pit√§vi√§",0);
 	  writeerror("Poistu ohjelmasta, kopioi KILP.DAT"
-		 "l‰hett‰v‰lt‰ t‰lle koneelle",0);
+		 "l√§hett√§v√§lt√§ t√§lle koneelle",0);
 #else // LANGSV_K
 	  writeerror(
 		 "Okonsistent data mellan datorer",0);
 	  writeerror("Avsluta program, kopiera KILP.DAT"
-		 "frÜn den s‰ndande dator till denna dator",0);
+		 "fr\x86n den s√§ndande dator till denna dator",0);
 #endif // LANGSV_K
 	  }
    }
@@ -665,14 +665,14 @@ static void tark_osuus(int cn)
    if (er) {
 #ifndef LANGSV_K
 	  writeerror(
-		 "Tiedostot eri koneilla eiv‰t ole yht‰pit‰vi‰",0);
+		 "Tiedostot eri koneilla eiv√§t ole yht√§pit√§vi√§",0);
 	  writeerror("Poistu ohjelmasta, kopioi KILP.DAT"
-		 "l‰hett‰v‰lt‰ t‰lle koneelle",0);
+		 "l√§hett√§v√§lt√§ t√§lle koneelle",0);
 #else // LANGSV_K
 	  writeerror(
 		 "Okonsistent data mellan datorer",0);
 	  writeerror("Avsluta program, kopiera KILP.DAT"
-		 "frÜn den s‰ndande dator till denna dator",0);
+		 "fr\x86n den s√§ndande dator till denna dator",0);
 #endif // LANGSV_K
 	  }
    }
@@ -707,14 +707,14 @@ static void tark_trk(int cn)
    if (er) {
 #ifndef LANGSV_K
 	  writeerror(
-		 "Tiedostot eri koneilla eiv‰t ole yht‰pit‰vi‰",0);
+		 "Tiedostot eri koneilla eiv√§t ole yht√§pit√§vi√§",0);
 	  writeerror("Poistu ohjelmasta, kopioi KILP.DAT"
-		 "l‰hett‰v‰lt‰ t‰lle koneelle",0);
+		 "l√§hett√§v√§lt√§ t√§lle koneelle",0);
 #else // LANGSV_K
 	  writeerror(
 		 "Okonsistent data mellan datorer",0);
 	  writeerror("Avsluta program, kopiera KILP.DAT"
-		 "frÜn den s‰ndande dator till denna dator",0);
+		 "fr\x86n den s√§ndande dator till denna dator",0);
 #endif // LANGSV_K
 	  }
    }
@@ -745,14 +745,14 @@ static void tark_tls(int cn)
    if (er) {
 #ifndef LANGSV_K
 	  writeerror(
-		 "Tiedostot eri koneilla eiv‰t ole yht‰pit‰vi‰",0);
+		 "Tiedostot eri koneilla eiv√§t ole yht√§pit√§vi√§",0);
 	  writeerror("Poistu ohjelmasta, kopioi KILP.DAT"
-		 "l‰hett‰v‰lt‰ t‰lle koneelle",0);
+		 "l√§hett√§v√§lt√§ t√§lle koneelle",0);
 #else // LANGSV_K
 	  writeerror(
 		 "Okonsistent data mellan datorer",0);
 	  writeerror("Avsluta program, kopiera KILP.DAT"
-		 "frÜn den s‰ndande dator till denna dator",0);
+		 "fr\x86n den s√§ndande dator till denna dator",0);
 #endif // LANGSV_K
 	  }
    }
@@ -859,7 +859,7 @@ bool tark_alku(const combufrec * const cbuf, int cn)
 		return(false);
 	if (cbuf->d.alku.vaihe != 0) {
 		if (var[cn] == 0) {
-			swprintf(ln, L"Henkilˆkohtainsen kilpailun ohjelma pyyt‰‰ yhteytt‰", cn+1);
+			swprintf(ln, L"Henkil√∂kohtainsen kilpailun ohjelma pyyt√§√§ yhteytt√§", cn+1);
 			writeerror_w(ln, 0);
 			}
 		var[cn]++;
@@ -867,7 +867,7 @@ bool tark_alku(const combufrec * const cbuf, int cn)
 		}
 	if (cbuf->d.alku.nrec != datf2.numrec) {
 		if (var[cn] == 0) {
-			swprintf(ln, L"Yhteyspyyntˆ koneelta, jonka KILP.DAT eri pituinen, yhteys %d", cn + 1);
+			swprintf(ln, L"Yhteyspyynt√∂ koneelta, jonka KILP.DAT eri pituinen, yhteys %d", cn + 1);
 			writeerror_w(ln, 0);
 			}
 		var[cn]++;
@@ -939,7 +939,7 @@ void tarkcom(LPVOID lpCn)
 					 writeerror("Vastaanotettu MAALI-ohjelman ajanottotieto."
 						" Korjaa konfigurointi", 0);
 #else // LANGSV_K
-					 writeerror("Programmet MAALI har s‰nt tidtagningsdata."
+					 writeerror("Programmet MAALI har s√§nt tidtagningsdata."
 						" Korrigera konfiguration", 0);
 #endif // LANGSV_K
 #endif
@@ -969,7 +969,7 @@ void tarkcom(LPVOID lpCn)
 					 tark_tiedosto(cn);
 					 break;
                   default :
-                     writeerror("Tuntematon sanomalaji, ohjelmat eiv‰t sovi yhteen", 1000);
+                     writeerror("Tuntematon sanomalaji, ohjelmat eiv√§t sovi yhteen", 1000);
                      lisa = 0;
                      break;
 				  }
@@ -1411,7 +1411,7 @@ void uusintaTCP(int cn)
 
    selectopt("K)aikki sarjat, V)alitse sarjat, S)anomanumerot", "VKS", &cs);
    if (cs != 'S') {
-	  selectopt("T)ulokset, V)‰liajat, M)olemmat, H)yl+kesk+avoimet, K)aikki", "TVMHK", &cp);
+	  selectopt("T)ulokset, V)√§liajat, M)olemmat, H)yl+kesk+avoimet, K)aikki", "TVMHK", &cp);
 	  selectopt("K)oko kilpailu, V)alittava aikavali, Esc: peruuta", "KV\x1b", &ch);
 	  if (ch == 'V') {
 		 clrln(ySize-3);
@@ -1471,7 +1471,7 @@ void emitva_uusinta(int cn, int tietue)
 	if (tietue < 0 && cn >= 0) {
 		while (1) {
 			ch = ' ';
-			selectopt("L‰het‰ K)aikki tai valitse S)arja, O)suus, M)olemmat, Esc: lopeta", "KSOM\x1b", &ch);
+			selectopt("L√§het√§ K)aikki tai valitse S)arja, O)suus, M)olemmat, Esc: lopeta", "KSOM\x1b", &ch);
 			if (ch == ESC)
 				break;
 			if (ch == 'S' || ch == 'M') {

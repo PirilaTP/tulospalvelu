@@ -17,10 +17,13 @@ handbook and a portal in `doc/`.
 
 ## Hard rules
 
-1. **Encodings.** Source files mix cp1252, UTF-8 and ASCII, and the two compilers read UTF-8
-   differently. Never change a file's encoding, BOM or line endings. Read
-   `doc/arkkitehtuuri/merkistot.md` before editing any source file.
-2. **Language.** New code comments in English, ASCII only. Do not translate or rewrite Pekka
+1. **Encodings.** Every C/C++ source file is UTF-8 with a BOM (`EF BB BF`); both compilers read
+   UTF-8 correctly only with the BOM. Never remove the BOM, never change a file's encoding or
+   line endings, and create new source files as UTF-8 with a BOM. CI enforces this; run
+   `python -I doc/arkkitehtuuri/tyokalut/merkistot.py tarkista` before committing. Read
+   `doc/arkkitehtuuri/merkistot.md` before editing any source file (narrow literals, escape
+   sequences, the three cp1252 exceptions).
+2. **Language.** New code comments in English. Do not translate or rewrite Pekka
    Pirilä's original comments. Architecture documents in `doc/arkkitehtuuri/` are bilingual in
    the same file (Finnish paragraph first, English after). User manuals in `docs-site/docs/` are
    Finnish.
@@ -103,7 +106,7 @@ For a change to `TPsource/`:
    claims only findings it actually fixes; the register rows must be updated in the same PR
    (`tila` = `korjattu`, `korjaus` = commit, version, test).
 3. Use the regression test plan (`regressiotestaussuunnitelma.md`) and the fix package's `testit`.
-4. Check encoding, BOM and line endings of every changed source file (`merkistot.md`).
+4. Check that CI job *Source encoding* passed and that line endings are unchanged (`merkistot.md`).
 5. Report findings with file and line; do not post to GitHub without a human's approval.
 
 ## Agent definitions

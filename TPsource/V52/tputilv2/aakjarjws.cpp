@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -40,28 +40,28 @@ wchar_t *aakjarjwstr(wchar_t *knimi)
 		if (*knimi != L'-') {
 			if (*knimi > 127) {
 				switch (*knimi) {
-					case L'É' :
-					case L'È' :
-					case L'Ê' :
-					case L'Ë' :
-					case L'é' :
-					case L'è' :
+					case L'Ã‰' :
+					case L'Ãˆ' :
+					case L'ÃŠ' :
+					case L'Ã‹' :
+					case L'Ã©' :
+					case L'Ã¨' :
 						*p = 'E';
 						break;
-					case L'Ü' :
-					case L'ü' :
+					case L'Ãœ' :
+					case L'Ã¼' :
 						*p = 'Y';
 						break;
-					case L'Å' :
-					case L'å' :
+					case L'Ã…' :
+					case L'Ã¥' :
 						*p = 91;
 						break;
-					case L'Ä' :
-					case L'ä' :
+					case L'Ã„' :
+					case L'Ã¤' :
 						*p = 92;
 						break;
-					case L'Ö' :
-					case L'ö' :
+					case L'Ã–' :
+					case L'Ã¶' :
 						*p = 93;
 						break;
 					default  :

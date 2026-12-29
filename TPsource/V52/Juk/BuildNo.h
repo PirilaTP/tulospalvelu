@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -20,40 +20,40 @@
 #ifdef KEHITYSLISTA
 
 Leimasin sammumassa poistuvaksi.
-automattisesti määräytyneet lähtöajat värikoodattuina?
-lähtöaikojen muuttamisen ohjeet
+automattisesti mÃ¤Ã¤rÃ¤ytyneet lÃ¤htÃ¶ajat vÃ¤rikoodattuina?
+lÃ¤htÃ¶aikojen muuttamisen ohjeet
 hajontakoodin siirron ohjeet
-kenttien leveydet näytöllä
-Yhteislähtöön osallistuneet.
-Mahdollisuus käsitellä koodittomia ei-lähteneinä
-Väliaikapisteiden näyttötasot
-uusintaTCP / muuttujan luokka käyttö
+kenttien leveydet nÃ¤ytÃ¶llÃ¤
+YhteislÃ¤htÃ¶Ã¶n osallistuneet.
+Mahdollisuus kÃ¤sitellÃ¤ koodittomia ei-lÃ¤hteneinÃ¤
+VÃ¤liaikapisteiden nÃ¤yttÃ¶tasot
+uusintaTCP / muuttujan luokka kÃ¤yttÃ¶
 kierrokset
 vuorokaudet
-sarjojen lähtöajat lähtöluettelon otsikoihin
+sarjojen lÃ¤htÃ¶ajat lÃ¤htÃ¶luettelon otsikoihin
 
 Tehdyt muutokset
 
 2015-07-06:  VTulostus, Muotoilut: Mahdollisuus valita sarakeleveydet absoluuttisina
-2015-07-06:  VTulostus: Sarakeleveydet käyttöön myös hajontakohtaisille tuloksille
+2015-07-06:  VTulostus: Sarakeleveydet kÃ¤yttÃ¶Ã¶n myÃ¶s hajontakohtaisille tuloksille
 2015-07-05:  VTulostus: Korjattu (poistettu) marginaalin vaikutus html-taulukoihin
 2015-06-17:  UnitJjVaihdot: Isojen alkukirjainten helppo toteutus
-2015-06-10:  Fontin vaihto aktivoidaan muotoilun lukemisen jälkeen
-2015-06-06:  Hylkäysraportti kahteen kohteeseen
-2015-06-06:  Tauluissa voidaan näyttää myös kaksi saraketta
+2015-06-10:  Fontin vaihto aktivoidaan muotoilun lukemisen jÃ¤lkeen
+2015-06-06:  HylkÃ¤ysraportti kahteen kohteeseen
+2015-06-06:  Tauluissa voidaan nÃ¤yttÃ¤Ã¤ myÃ¶s kaksi saraketta
 2015-06-05:  Taulujen ohjaus korjattu
-2015-05-26:  Täsmennyksiä tiedostulostuksen merkistövalintaan
-2015-06-25:  Otettu käyttöön funktio StrToDouble selvittämään desimaalimerkin ongelmat
-2015-06-24:  UnitAjanotto: Pieniä parannuksia käyttöliittymään
-2015-06-24:  UnitJoukkueet: Suuren sarakemäärän käsittely korjattu
-2015-06-09:  TapUnit2: Valintoja toimimaan, hienosäätöä ulkonäköön.
-2015-05-03:	 TulostusUnit2, VTulostus, VMuotoilu - html-määritykset, hajontakohtaiset tulokset ja väliajat
-2015-04-20/034: UnitHylkRap - Toimitsija ja rata hylkäysraporttiin
-2015-04-19:  TulostusUnit2 - Automaattisen tulostuksen käynnistäminen vaatii valintojen tekemisen
+2015-05-26:  TÃ¤smennyksiÃ¤ tiedostulostuksen merkistÃ¶valintaan
+2015-06-25:  Otettu kÃ¤yttÃ¶Ã¶n funktio StrToDouble selvittÃ¤mÃ¤Ã¤n desimaalimerkin ongelmat
+2015-06-24:  UnitAjanotto: PieniÃ¤ parannuksia kÃ¤yttÃ¶liittymÃ¤Ã¤n
+2015-06-24:  UnitJoukkueet: Suuren sarakemÃ¤Ã¤rÃ¤n kÃ¤sittely korjattu
+2015-06-09:  TapUnit2: Valintoja toimimaan, hienosÃ¤Ã¤tÃ¶Ã¤ ulkonÃ¤kÃ¶Ã¶n.
+2015-05-03:	 TulostusUnit2, VTulostus, VMuotoilu - html-mÃ¤Ã¤ritykset, hajontakohtaiset tulokset ja vÃ¤liajat
+2015-04-20/034: UnitHylkRap - Toimitsija ja rata hylkÃ¤ysraporttiin
+2015-04-19:  TulostusUnit2 - Automaattisen tulostuksen kÃ¤ynnistÃ¤minen vaatii valintojen tekemisen
 2015-04-19:  UnitHylkRap - Pieni korjaus xml-tiedoston tulkintaan
 2015-04-17:  cbTpApu, UnitIlmoitus - Varoitussanoma toimimaan ongelmattomasti
-2015-04-17:  UnitEmit - poistettu jäljellä olleet suorat viittaukset taulukkoon emitjarr
-2015-04-17:  VEmit - lukijaleiman puuttumisvirheen hallinta lisätty
+2015-04-17:  UnitEmit - poistettu jÃ¤ljellÃ¤ olleet suorat viittaukset taulukkoon emitjarr
+2015-04-17:  VEmit - lukijaleiman puuttumisvirheen hallinta lisÃ¤tty
 2015-04-14:  "Leimasin sammumassa" poistuvaksi.
 
 #endif

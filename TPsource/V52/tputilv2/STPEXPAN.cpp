@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		STPEXPAN -- Replace tab characters with blanks.
 *

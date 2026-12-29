@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -203,8 +203,8 @@ void __fastcall TFormLahestyjat::FormResize(TObject *Sender)
 //---------------------------------------------------------------------------
 void __fastcall TFormLahestyjat::FormShow(TObject *Sender)
 {
-	Cells[0][0].text = L"Ed. pisteest‰";
-	Cells[0][1].text = L"J‰rj.";
+	Cells[0][0].text = L"Ed. pisteest√§";
+	Cells[0][1].text = L"J√§rj.";
 	Cells[0][2].text = L"KilpNo";
 	Cells[0][3].text = L"Joukkue";
 	Cells[0][4].text = L"Nimi";

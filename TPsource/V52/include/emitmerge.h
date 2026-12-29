@@ -1,4 +1,4 @@
-// emitmerge.h - emit-kortin leimataulukon yhdistaminen (toinen kortti)
+﻿// emitmerge.h - emit-kortin leimataulukon yhdistaminen (toinen kortti)
 //
 // Puhtaat, muusta ohjelmasta riippumattomat apufunktiot, joita kayttavat seka
 // henkilokilpailu (Hk) etta viesti (Juk). Erillaan, jotta ne voi testata

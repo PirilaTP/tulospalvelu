@@ -67,9 +67,11 @@ There are no automated tests for the GUI or the database layers. Pure helper log
 
 Detailed, bilingual (Finnish/English) architecture docs are in `doc/arkkitehtuuri/`;
 start from its `README.md`. Before editing source files read
-`doc/arkkitehtuuri/merkistot.md`: files mix cp1252, UTF-8 and ASCII, and the two
-compilers read UTF-8 differently. Do not change a file's encoding, BOM or line
-endings; write new comments in English using ASCII only.
+`doc/arkkitehtuuri/merkistot.md`: every C/C++ source file is UTF-8 with a BOM, which
+is the only form of UTF-8 both compilers read correctly. Do not remove the BOM or
+change a file's encoding or line endings; create new source files as UTF-8 with a
+BOM; write new comments in English. CI checks this; run
+`python -I doc/arkkitehtuuri/tyokalut/merkistot.py tarkista` before committing.
 
 ## Architecture
 

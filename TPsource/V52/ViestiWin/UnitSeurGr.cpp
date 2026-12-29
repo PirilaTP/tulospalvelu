@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -321,7 +321,7 @@ void __fastcall TSeurantaForm::DrawTaul(int (*taul)[TAULDIM][2], int nrivi)
 		y = 50;
 	pBitmap->Canvas->Font->Size = 10;
    pBitmap->Canvas->Font->Color = clBlack;
-   pBitmap->Canvas->TextOutW(xVas+10, yAla-20, AnsiString("Viivaväli ")+ AnsiString(y/10)+ AnsiString(" s"));
+   pBitmap->Canvas->TextOutW(xVas+10, yAla-20, AnsiString("ViivavÃ¤li ")+ AnsiString(y/10)+ AnsiString(" s"));
    pBitmap->Canvas->Pen->Color = clLtGray;
    for (int i = -20; ; i++) {
 	  int yy = taul[0][0][1]-taul[0][0][0] + i*y;
@@ -444,7 +444,7 @@ void __fastcall TSeurantaForm::DrawTaul(int (*taul)[TAULDIM][2], int nrivi)
 	  y = 50;
    Canvas->Font->Size = 10;
    Canvas->Font->Color = clBlack;
-   Canvas->TextOutA(xVas+10, yAla-20, AnsiString("Viivaväli ")+ AnsiString(y/10)+ AnsiString(" s"));
+   Canvas->TextOutA(xVas+10, yAla-20, AnsiString("ViivavÃ¤li ")+ AnsiString(y/10)+ AnsiString(" s"));
    Canvas->Pen->Color = clLtGray;
    for (int i = -20; ; i++) {
 	  int yy = taul[0][0][1]-taul[0][0][0] + i*y;

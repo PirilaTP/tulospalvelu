@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -22,41 +22,41 @@ char *scanconv(char *line0)
       switch (*line) {
          case '\x5b':
          case '\xc4':
-            *line = 'é';
+            *line = '\x8E';
             break;
          case '\x5c':
          case '\xd6':
-            *line = 'ô';
+            *line = '\x99';
             break;
          case '\x5d':
          case '\xc5':
-            *line = 'è';
+            *line = '\x8F';
             break;
          case '\x5e':
          case '\xdc':
-            *line = 'ö';
+            *line = '\x9A';
             break;
          case '\xc9':
-            *line = 'ê';
+            *line = '\x90';
             break;
          case '\x7b':
          case '\xe4':
-            *line = 'Ñ';
+            *line = '\x84';
             break;
          case '\x7c':
          case '\xf6':
-            *line = 'î';
+            *line = '\x94';
             break;
          case '\x7d':
          case '\xe5':
-            *line = 'Ü';
+            *line = '\x86';
             break;
          case '\x7e':
          case '\xfc':
-            *line = 'Å';
+            *line = '\x81';
             break;
          case '\xe9':
-            *line = 'Ç';
+            *line = '\x82';
             break;
          }
       }

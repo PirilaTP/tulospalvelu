@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		STPXLATE -- Translate a string.
 *

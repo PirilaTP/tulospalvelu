@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -26,7 +26,7 @@ void khtostr(char kh, char *str)
 			strcpy(str, "Hyl.");
 		break;
 		case 'E' :
-			strcpy(str, "Ei lÑht.");
+			strcpy(str, "Ei l\x84ht.");
 		break;
 		case 'P' :
 			strcpy(str, "Poissa");
@@ -49,7 +49,7 @@ void khtowstr(wchar_t kh, wchar_t *str)
 			wcscpy(str, L"Hyl.");
 		break;
 		case L'E' :
-			wcscpy(str, L"Ei l‰ht.");
+			wcscpy(str, L"Ei l√§ht.");
 		break;
 		case L'P' :
 			wcscpy(str, L"Poissa");
@@ -84,7 +84,7 @@ void tark_selite(wchar_t kh, wchar_t *str)
 			wcscpy(str, L"Virhe");
 		break;
 		case L'E' :
-			wcscpy(str, L"Eil‰ht.");
+			wcscpy(str, L"Eil√§ht.");
 		break;
 		case L'B' :
 			wcscpy(str, L"Havaittu");
@@ -102,7 +102,7 @@ void tark_selite(wchar_t kh, wchar_t *str)
 			wcscpy(str, L"Poissa");
 		break;
 		default  :
-			wcscpy(str, L"L‰sn‰");
+			wcscpy(str, L"L√§sn√§");
 		break;
 		}
 	}

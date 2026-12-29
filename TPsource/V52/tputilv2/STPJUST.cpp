@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		STPJUST -- Justify a string within a field.
 *

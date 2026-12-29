@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		scbox -- Draw a box on the current display page
 *			 using character graphics

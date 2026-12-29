@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -34,7 +34,7 @@ __fastcall TFormOhjtiedot::TFormOhjtiedot(TComponent* Owner)
 	Memo1->Clear();
 	Memo1->Lines->Add(L"Osuuksien maksimiluku: "+UnicodeString(MAXOSUUSLUKU));
 	Memo1->Lines->Add(L"Rinnakkaisten juoksijoiden maksimiluku: "+UnicodeString(MAXNOSUUS));
-	Memo1->Lines->Add(L"Väliaikojen maksimiluku: "+UnicodeString(VAIKALUKU));
+	Memo1->Lines->Add(L"VÃ¤liaikojen maksimiluku: "+UnicodeString(VAIKALUKU));
 	Memo1->Lines->Add(L"Suurin sallittu kilpailijanumero: "+UnicodeString(MAXKILPNO));
 	Memo1->Lines->Add(L"Sarjojen maksimiluku: "+UnicodeString(MAXSARJALUKU));
 	Memo1->Lines->Add(L"Sarjayhdistelmien maksimiluku: "+UnicodeString(MAXYHD));
@@ -46,10 +46,10 @@ __fastcall TFormOhjtiedot::TFormOhjtiedot(TComponent* Owner)
 	Memo1->Lines->Add(L"Yhden radan variaatioiden maksimiluku: "+UnicodeString(MAXVARIATION));
 	Memo1->Lines->Add(L"Rastipisteide maksimiluku: "+UnicodeString(MAXNPISTE));
 	Memo1->Lines->Add(L"Ratatunnuksen pituus: "+UnicodeString(HAJONTA));
-	Memo1->Lines->Add(L"Seuranimikentän pituus: "+UnicodeString(LSEURA));
-	Memo1->Lines->Add(L"Nimikentän pituus: "+UnicodeString(OSNIMIL));
+	Memo1->Lines->Add(L"SeuranimikentÃ¤n pituus: "+UnicodeString(LSEURA));
+	Memo1->Lines->Add(L"NimikentÃ¤n pituus: "+UnicodeString(OSNIMIL));
 	Memo1->Lines->Add(L"Sarjakoodin pituus: "+UnicodeString(LSARJA));
-	Memo1->Lines->Add(L"Pitkän sarjanimen pituus: "+UnicodeString(LPSARJA));
+	Memo1->Lines->Add(L"PitkÃ¤n sarjanimen pituus: "+UnicodeString(LPSARJA));
 	Memo1->Lines->Add(L"Sakkopisteiden maksimiluku: "+UnicodeString(LSAKOT-1));
 }
 //---------------------------------------------------------------------------

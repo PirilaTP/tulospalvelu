@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -49,18 +49,18 @@ static char ISOtoOEM[256] =
 
 /*
 	switch (ch) {
-		case 196 : ch = 'é'; break;
-		case 214 : ch = 'ô'; break;
-		case 197 : ch = 'è'; break;
-		case 220 : ch = 'ö'; break;
-		case 201 : ch = 'ê'; break;
-		case 228 : ch = 'Ñ'; break;
-		case 246 : ch = 'î'; break;
-		case 229 : ch = 'Ü'; break;
-		case 252 : ch = 'Å'; break;
-		case 233 : ch = 'Ç'; break;
-		case 176	: ch = '≈'; break;
-		case 247 : ch = 'ƒ'; break;
+		case 196 : ch = '√Ñ'; break;
+		case 214 : ch = '√ñ'; break;
+		case 197 : ch = '√Ö'; break;
+		case 220 : ch = '√ú'; break;
+		case 201 : ch = '√â'; break;
+		case 228 : ch = '√§'; break;
+		case 246 : ch = '√∂'; break;
+		case 229 : ch = '√•'; break;
+		case 252 : ch = '√º'; break;
+		case 233 : ch = '√©'; break;
+		case 176	: ch = '√Ö'; break;
+		case 247 : ch = '√Ñ'; break;
 		}
 	return(ch);
 */

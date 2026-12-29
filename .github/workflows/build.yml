@@ -8,6 +8,21 @@ on:
   workflow_dispatch:
 
 jobs:
+  encoding:
+    name: Source encoding
+    # Every C/C++ source file must be UTF-8 with a BOM: both compilers read a file
+    # without a BOM as the ANSI code page. See doc/arkkitehtuuri/merkistot.md.
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the encoding tool
+        run: python3 -I -m unittest discover -s doc/arkkitehtuuri/tyokalut -p "test_merkistot.py"
+
+      - name: Check that all C/C++ sources are UTF-8 with BOM
+        run: python3 -I doc/arkkitehtuuri/tyokalut/merkistot.py tarkista .
+
   console:
     name: Console programs (MSVC)
     runs-on: windows-latest

@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -159,7 +159,7 @@ int httphaku(wchar_t *host, int port, wchar_t *page, int secure, char *buf, int 
 
 //  = -6: Istunnon avaaminen ei onnistunut
 // bResult = -5: Yhteyden avaaminen ei onnistunut
-// bResult = -4: Pyynnˆn l‰hett‰minen ei onnistunut
+// bResult = -4: Pyynn√∂n l√§hett√§minen ei onnistunut
 // bResult = -3: Muisti loppui
 // bResult = -2: Virhe tietoa luettaessa
-// bResult = -1: Virhe tiedon saatavuutta kysytt‰ess‰
+// bResult = -1: Virhe tiedon saatavuutta kysytt√§ess√§

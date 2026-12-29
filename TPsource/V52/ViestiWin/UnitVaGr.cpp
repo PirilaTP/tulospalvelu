@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -289,7 +289,7 @@ void __fastcall TFormVaGr::DrawTaul(int (*taul)[MAXEMITVA+1][2], int nrivi)
    pBitmap->Canvas->Font->Color = clBlack;
    pBitmap->Canvas->TextOutW(xVas+10*Screen->PixelsPerInch/96,
 		yAla-20*Screen->PixelsPerInch/96,
-		AnsiString("Viivav�li ")+ AnsiString(y)+ AnsiString(" s"));
+		AnsiString("Viivaväli ")+ AnsiString(y)+ AnsiString(" s"));
    pBitmap->Canvas->Pen->Color = clLtGray;
    for (int i = -20; ; i++) {
 	  int yy = taul[0][0][1] + i*y;

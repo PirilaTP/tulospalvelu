@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -35,18 +35,18 @@ ColTp GridCols0[] = {
 	{L"AlkuNo", 55, 0, 1, 0, true},
 	{L"Osuusluku", 55, 0, 1, 0, true},
 	{L"Henk.lkm", 55, 0, 1, 0, true},
-	{L"L‰htˆaika", 60, 0, 1, 0, true},
+	{L"L√§ht√∂aika", 60, 0, 1, 0, true},
 	{L"Sakollinen", 60, 0, 1, 0, false},
-	{L"L‰htˆpaikka", 40, 0, 1, 0, false},
+	{L"L√§ht√∂paikka", 40, 0, 1, 0, false},
 	{L"Maali", 40, 0, 1, 0, false},
-	{L"Osuusl‰htˆ", 60, 0, MAXOSUUSLUKU, 0, false},
-	{L"L‰htˆv‰li", 45, 0, MAXOSUUSLUKU, 0, false},
+	{L"Osuusl√§ht√∂", 60, 0, MAXOSUUSLUKU, 0, false},
+	{L"L√§ht√∂v√§li", 45, 0, MAXOSUUSLUKU, 0, false},
 	{L"Amp.paikat", 60, 0, MAXOSUUSLUKU, 0, false},
 	{L"Sakkoyks.", 60, 0, MAXOSUUSLUKU, 0, false},
 	{L"Maksu", 60, 0, 1, 0, true},
 	{L"Maksu-ale", 60, 0, 1, 0, false},
 	{L"Matka", 60, 0, MAXOSUUSLUKU, 0, true},
-	{L"Pitk‰ nimi", 180, 0, 1, 0, true},
+	{L"Pitk√§ nimi", 180, 0, 1, 0, true},
 	{L"Lukum", 40, 0, 1, 0, false}
 };
 
@@ -58,18 +58,18 @@ ColTp GridColsArv[] = {
 	{L"AlkuNo", 55, 0, 1, 0, true},
 	{L"Osuusluku", 55, 0, 1, 0, true},
 	{L"Henk.lkm", 55, 0, 1, 0, true},
-	{L"L‰htˆaika", 60, 0, 1, 0, true},
+	{L"L√§ht√∂aika", 60, 0, 1, 0, true},
 	{L"Sakollinen", 60, 0, 1, 0, false},
-	{L"L‰htˆpaikka", 40, 0, 1, 0, false},
+	{L"L√§ht√∂paikka", 40, 0, 1, 0, false},
 	{L"Maali", 40, 0, 1, 0, false},
-	{L"Osuusl‰htˆ", 60, 0, MAXOSUUSLUKU, 0, false},
-	{L"L‰htˆv‰li", 45, 0, MAXOSUUSLUKU, 0, false},
+	{L"Osuusl√§ht√∂", 60, 0, MAXOSUUSLUKU, 0, false},
+	{L"L√§ht√∂v√§li", 45, 0, MAXOSUUSLUKU, 0, false},
 	{L"Amp.paikat", 60, 0, MAXOSUUSLUKU, 0, false},
 	{L"Sakkoyks.", 60, 0, MAXOSUUSLUKU, 0, false},
 	{L"Maksu", 60, 0, 1, 0, true},
 	{L"Maksu-ale", 60, 0, 1, 0, false},
 	{L"Matka", 60, 0, MAXOSUUSLUKU, 0, true},
-	{L"Pitk‰ nimi", 180, 0, 1, 0, true},
+	{L"Pitk√§ nimi", 180, 0, 1, 0, true},
 	{L"Lukum", 40, 0, 1, 0, false}
 };
 
@@ -410,7 +410,7 @@ void __fastcall TFormSarjatiedot::TallennaSarjat(void)
 						if (kilpparam.maxnosuus == 1) {
 							Sarjat[srj].ntosuus = SG1->Cells[col][ir].ToInt();
 							if (Sarjat[srj].ntosuus > kilpparam.n_os_akt) {
-								Application->MessageBoxW((UnicodeString(L"Kilpailun osuusluvuksi on m‰‰ritelty ")+
+								Application->MessageBoxW((UnicodeString(L"Kilpailun osuusluvuksi on m√§√§ritelty ")+
 									UnicodeString(kilpparam.n_os_akt)).c_str(), L"Rajoitus", MB_OK);
 								Sarjat[srj].ntosuus = kilpparam.n_os_akt;
 								}
@@ -776,18 +776,18 @@ void __fastcall TFormSarjatiedot::Pitknimi1Click(TObject *Sender)
 
 FLD2 exp_srj_kentat[18] = {
 	{L"Nimi", FLDID_SRJID, 1, 1, 2},
-	{L"Pitk‰nimi", FLDID_PNIMI, 1, 1, 3},
+	{L"Pitk√§nimi", FLDID_PNIMI, 1, 1, 3},
 	{L"OsLkm", FLDID_OSLKM, 1, 1, 4},
 	{L"AlkuNo", FLDID_ALKUNO, 1, 1, 5},
-	{L"L‰htˆaika", FLDID_TLAHTO, 1, 1, 6},
-	{L"L‰htˆNo", FLDID_LAHTONO, 1, 1, 7},
+	{L"L√§ht√∂aika", FLDID_TLAHTO, 1, 1, 6},
+	{L"L√§ht√∂No", FLDID_LAHTONO, 1, 1, 7},
 	{L"MaaliNo", FLDID_MAALINO, 1, 1, 8},
 	{L"Sakkolj", FLDID_SAKKOLJ, 1, 1, 9},
 	{L"Maksu", FLDID_MAKSU, 1, 1, 10},
 	{L"MaksuAl", FLDID_MAKSUAL, 1, 1, 11},
 	{L"Matka", FLDID_MATKA, 1, 1, 12},
 	{L"VaLkm", FLDID_VALKM, 1, 1, 13},
-	{L"YhtL‰htˆ", FLDID_YLAHTO, 1, 1, 14},
+	{L"YhtL√§ht√∂", FLDID_YLAHTO, 1, 1, 14},
 	{L"YlKynnys", FLDID_YLKYNNYS, 1, 1, 15},
 	{L"Sakkoja", FLDID_SAKKOJA, 1, 1, 16},
 	{L"SakYks", FLDID_SAKKOYKS, 1, 1, 17},
@@ -1173,7 +1173,7 @@ void __fastcall TFormSarjatiedot::Kiinteitsarakkeita11Click(TObject *Sender)
 		if (FC > SG1->ColCount)
 			FC = SG1->ColCount;
 		SG1->FixedCols = FC;
-		Kiinteitsarakkeita11->Caption = L"Kiinteit‰ sarakkeita "+UnicodeString(FC);
+		Kiinteitsarakkeita11->Caption = L"Kiinteit√§ sarakkeita "+UnicodeString(FC);
 		}
 }
 //---------------------------------------------------------------------------

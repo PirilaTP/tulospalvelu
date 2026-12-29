@@ -1,4 +1,4 @@
-// emitanalyysi.h - leimaustarkastuksen rastikohtainen analyysi
+﻿// emitanalyysi.h - leimaustarkastuksen rastikohtainen analyysi
 //
 // Puhdas, muusta ohjelmasta riippumaton algoritmi, jota kayttaa henkilokilpailun
 // leimausraportti (HkEmit.cpp: emit_analyysi). Erillaan, jotta sen voi testata
