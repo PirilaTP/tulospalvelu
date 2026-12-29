@@ -373,6 +373,20 @@ TEST_CASE("SI finish field HK: row 240 is the finish control and the finish time
 	CHECK(e_maaliaika(&em, &kilp, 0) == siMaali());
 }
 
+TEST_CASE("SI second card HK: a second-card record keeps the SportIdent rules")
+{
+	emittp em;
+	kilptietue kilp;
+	INT idx = 0;
+
+	setupSiRata(4, 1);
+	siCard579671(&em, 1, 0);
+	em.package |= EMIT_TOINEN_TIETUE;   // stored as the second card (issue #95)
+	CHECK(ON_SPORTIDENT_EM(&em));
+	CHECK(tarkista(&em, &idx, 1, 0) == 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == siMaali());
+}
+
 TEST_CASE("SI finish field HK: no finish field leaves the finish control missing")
 {
 	emittp em;

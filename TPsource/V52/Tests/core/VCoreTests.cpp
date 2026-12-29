@@ -311,6 +311,19 @@ TEST_CASE("SI finish field relay: row 240 is the finish control and the finish t
 	CHECK(e_maaliaika(&em, &kilp, 0) == siMaali());
 }
 
+TEST_CASE("SI second card relay: a second-card record keeps the SportIdent rules")
+{
+	emittp em;
+	kilptietue kilp;
+
+	setupSiRata(4, 1, &kilp);
+	siCard579671(&em, 1, 0);
+	em.package |= EMIT_TOINEN_TIETUE;   // stored as the second card (issue #95)
+	CHECK(ON_SPORTIDENT_EM(&em));
+	CHECK(tarkista(&em, &kilp, 0, 0, 0) == 0);
+	CHECK(e_maaliaika(&em, &kilp, 0) == siMaali());
+}
+
 TEST_CASE("SI finish field relay: no finish field leaves the finish control missing")
 {
 	emittp em;

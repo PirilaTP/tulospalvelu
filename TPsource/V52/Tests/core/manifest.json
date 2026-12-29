@@ -583,6 +583,22 @@
       ]
     },
     {
+      "id": "si-second-card-hk",
+      "program": "TpCoreHk",
+      "test_case": "SI second card HK: a second-card record keeps the SportIdent rules",
+      "kind": "control",
+      "expected": "PASS: with the EMIT_TOINEN_TIETUE bit set, tarkista and e_maaliaika still treat the record as a SportIdent card",
+      "timeout": 30
+    },
+    {
+      "id": "si-second-card-relay",
+      "program": "TpCoreJuk",
+      "test_case": "SI second card relay: a second-card record keeps the SportIdent rules",
+      "kind": "control",
+      "expected": "PASS: with the EMIT_TOINEN_TIETUE bit set, tarkista and e_maaliaika still treat the record as a SportIdent card",
+      "timeout": 30
+    },
+    {
       "id": "si-finish-field-hk-a",
       "program": "TpCoreHk",
       "test_case": "SI finish field HK: row 240 is the finish control and the finish time",

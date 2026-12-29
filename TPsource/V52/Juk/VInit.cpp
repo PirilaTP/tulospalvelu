@@ -1997,7 +1997,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 		 // SIHOST=host: SportIdent Center REST API hostname (default
 		 // center-origin.sportident.com, set at startup).
 		 if( !wmemcmp(fldn, L"SIHOST=",7)) {
-			wcsncpy(siParam.sihost, fldn+7, sizeof(siParam.sihost)/2-1);
+			wcsncpy(siParam.sihost, fldn+7, sizeof(siParam.sihost)/sizeof(siParam.sihost[0])-1);
 			continue;
 			}
 		 // SIGPRS=modem or SIGPRSn=modem: SportIdent Center REST API's
@@ -2010,14 +2010,14 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			while (*p >= L'0' && *p <= L'9')
 				p++;
 			if (*p == L'=')
-				wcsncpy(siParam.sigprs, p+1, sizeof(siParam.sigprs)/2-1);
+				wcsncpy(siParam.sigprs, p+1, sizeof(siParam.sigprs)/sizeof(siParam.sigprs[0])-1);
 			continue;
 			}
 		 // SIUSER=name: the Center REST API "user" parameter. It can be used with SIGPRS or alone.
 		 // Taken from the original field (fld), not the upper-cased copy, because the value is
 		 // sent to the server as written.
 		 if( !wmemcmpU(fldn, L"SIUSER=",7)) {
-			wcsncpy(siParam.siuser, fld[ncl]+7, sizeof(siParam.siuser)/2-1);
+			wcsncpy(siParam.siuser, fld[ncl]+7, sizeof(siParam.siuser)/sizeof(siParam.siuser[0])-1);
 			for (p = siParam.siuser; *p && *p != L' '; p++) ;
 			*p = 0;
 			continue;
