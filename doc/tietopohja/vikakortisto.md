@@ -313,8 +313,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `2c16c53`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 15b106269360; `riskiarvio.csv` 2003636d0c5b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` b594550adb0b; `korjauskokonaisuudet.csv` 8d6b4ac23ff2.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `a5f36e46`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 15b106269360; `riskiarvio.csv` 2003636d0c5b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 3040ad87398e; `korjauskokonaisuudet.csv` 8d6b4ac23ff2.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -7676,7 +7676,7 @@ koska versiointi muuttaisi sen merkityksen (`osaB-juurisyyt.md`).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkCom32.cpp:186-189`; `Hk/HkInit.cpp:1179-1182` |
 
-Rekisteririvien tiiviste nyt: `b1d104f49802`.
+Rekisteririvien tiiviste nyt: `95bc8e24700f`.
 
 
 ---
