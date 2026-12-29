@@ -33,6 +33,19 @@ extern long t_time_l(long tics, int t0);
 // (the 0xEE sentinel, the bytes of badge/time) are always read through this.
 static inline long ub(char c) { return (unsigned char) c; }
 
+// An unused punch record is EE EE EE EE {PTD, CN, time_H, time_L}. CN alone does
+// not tell it apart: 238 (0xEE) is a valid control code. A punch time is below
+// 43200, so it is never 0xEEEE.
+static inline bool siTyhja(const unsigned char *p)
+	{
+	return p[1] == 0xEE && p[2] == 0xEE && p[3] == 0xEE;
+	}
+
+static inline bool siTyhja(const SI6P &p)
+	{
+	return ub(p.CN) == 0xEE && ub(p.PT[0]) == 0xEE && ub(p.PT[1]) == 0xEE;
+	}
+
 // ===========================================================================
 // Generations of SportIdent cards and interpretation protocols.
 //
@@ -61,15 +74,12 @@ static inline long ub(char c) { return (unsigned char) c; }
 // Common to all types:
 //  - A "punch" = one control visit. CN (control number, control code)
 //    identifies the control; the time of the punch is stored as seconds from midnight.
-//  - SI stores the time only with the accuracy of a 12 h period (it does not tell AM/PM
-//    apart directly), so every punch time is compared with the previous one: if it is
-//    smaller, the time has "wrapped" into the next 12 h period and 43200 s (=12 h)
-//    is added to it. In the EXT protocol this is ready in bit 0 of the PTD byte
-//    (the "half-day" flag); in the legacy protocol (SI5/SI6) it is inferred
-//    only from the time of the previous punch/start (see also the comment of case 5
-//    on 61166, the SI5 counterpart of the same "no value" idea).
-//  - In the byte buffers of the EXT protocol CN=0xEE means "not in use"
-//    (an empty record or the record that ends the list).
+//  - SI stores the time only with the accuracy of a 12 h period. Cards of the EXT
+//    protocol and SI6 tell AM/PM in bit 0 of the PTD byte (the "half-day" flag),
+//    which is used as it is. SI5 has no such bit: the half-day is inferred from the
+//    previous punch/start and the read moment (case 5, tulkSI5Puolipaiva).
+//  - In the byte buffers of the EXT protocol and SI6 an unused punch record is
+//    EE EE EE EE (siTyhja). CN=0xEE alone is control code 238.
 // ===========================================================================
 
 // Interpretation of the header block of the EXT protocol: SIID (badge), check, finish and
@@ -91,18 +101,18 @@ static inline long ub(char c) { return (unsigned char) c; }
 static void tulkExtOtsikko(const unsigned char *b, SIResultTp *result)
 	{
 	result->badge  = b[25]*65536L + b[26]*256L + b[27];
-	result->check  = (b[9]  == 0xEE) ? TMAALI0 :
+	result->check  = siTyhja(b+8) ? TMAALI0 :
 		256L*b[10] + b[11] + (b[8]  & 1) * 43200L;
-	result->finish = (b[17] == 0xEE) ? TMAALI0 :
+	result->finish = siTyhja(b+16) ? TMAALI0 :
 		256L*b[18] + b[19] + (b[16] & 1) * 43200L;
-	result->start  = (b[13] == 0xEE) ? TMAALI0 :
+	result->start  = siTyhja(b+12) ? TMAALI0 :
 		256L*b[14] + b[15] + (b[12] & 1) * 43200L;
 	}
 
 // Interpretation of the split punch list of the EXT protocol: records {PTD, CN, time_H,
 // time_L, ...} starting at byte start, record size step bytes (SI9/SI10-11/
 // SI8/pCard/SI6-EXT: 4; tCard: 8 - the extra bytes are skipped), up to byte
-// bound. CN=0xEE ends the list. The same loop for all card types of the EXT
+// bound. An empty record ends the list. The same loop for all card types of the EXT
 // protocol (SItype 7-12) - only start/step/bound differ between the callers.
 static void tulkExtLeimat(const unsigned char *b, SIResultTp *result, int start, int step, int bound)
 	{
@@ -111,25 +121,13 @@ static void tulkExtLeimat(const unsigned char *b, SIResultTp *result, int start,
 	for (i = start; i + 3 < bound; i += step) {
 		unsigned char cn = b[i+1];
 		long pt;
-		if (cn == 0xEE) break;
+		if (siTyhja(b+i)) break;
 		pt = 256L*b[i+2] + b[i+3] + (b[i] & 1) * 43200L;
 		r++;
 		if (r < 66) {
 			result->cc[r] = cn;
-			// PTD bit 0 (in pt above) already tells AM/PM. Add 12 h only if that
-			// makes the time reach the previous one: a time that is still before
-			// it after +12 h has crossed midnight (e.g. 23:55 -> 00:02), and the
-			// time of day modulo 24 h is correct as it is.
-			// (Time 0 = 00:00:00 is a real time: a missing start is TMAALI0, and a
-			// previous punch exists whenever r > 1.)
-			if (r == 1) {
-				if (pt < result->start && pt + 43200L >= result->start)
-					pt += 43200L;
-				}
-			else {
-				if (pt < result->ct[r-1] && pt + 43200L >= result->ct[r-1])
-					pt += 43200L;
-				}
+			// PTD bit 0 (in pt above) tells AM/PM. A time smaller than the previous
+			// one is a punch after midnight or a unit whose clock is behind.
 			result->ct[r] = pt;
 			}
 		}
@@ -205,7 +203,7 @@ int tulkSI(char *buf, SIResultTp *result, INT32 SIt, int SItype, int buflen, int
 	memset(result, 0, sizeof(*result));
 	result->lukija = t_time_l(SIt, t0);
 	switch (SItype) {
-		case 5:
+		case 5: {
 			// SI5 (legacy protocol): the card contents as an SI5tp struct (see
 			// sitypes.h) - not at fixed byte offsets as in the EXT protocol.
 			// Badge (CN) is 2 bytes (0-65535); CNS > 1 continues the series
@@ -224,28 +222,34 @@ int tulkSI(char *buf, SIResultTp *result, INT32 SIt, int SItype, int buflen, int
 			result->start = 256L * ub(tp5->ST[0]) + ub(tp5->ST[1]);
 			result->check = 256L * ub(tp5->CT[0]) + ub(tp5->CT[1]);
 			result->finish = 256L * ub(tp5->FT[0]) + ub(tp5->FT[1]);
+			// SI5 has only a 12 h clock. A punch is placed relative to the previous one:
+			// up to SI5_KELLOERO earlier (the units are not exactly in time), otherwise
+			// later, in the next 12 h period if needed.
+			long prev;
+			// 61166 = 0xEEEE (ST[0]=ST[1]=0xEE): the SI5 counterpart of the empty
+			// record of the EXT protocol ("no start").
+			prev = result->start != 61166L ? result->start : -1;
 			for (r = 0; r < 6; r++) {
 				result->cc[31+r] = tp5->row[r].ccx;
 				for (i = 0; i < 5; i++) {
+					long pt;
 					if (ub(tp5->row[r].c[i].cc) == 0)
 						continue;
 					result->cc[1+i+5*r] = tp5->row[r].c[i].cc;
-					result->ct[1+i+5*r] =
-						256L*ub(tp5->row[r].c[i].ct[0]) + ub(tp5->row[r].c[i].ct[1]);
-					if (r+i == 0) {
-						// 61166 = 0xEEEE (ST[0]=ST[1]=0xEE): the SI5 counterpart of
-						// the 0xEE sentinel of the EXT protocol ("no start").
-						if (result->start != 61166L && result->ct[1] < result->start)
-							result->ct[1] += 43200L;
+					pt = 256L*ub(tp5->row[r].c[i].ct[0]) + ub(tp5->row[r].c[i].ct[1]);
+					if (prev >= 0) {
+						long d = ((pt - prev) % 43200L + 43200L) % 43200L;
+						if (d >= 43200L - SI5_KELLOERO)
+							d -= 43200L;
+						pt = prev + d;
 						}
-					else {
-						if (result->ct[1+i+5*r] < result->ct[i+5*r])
-							result->ct[1+i+5*r] += 43200L;
-						}
+					prev = pt < 0 ? pt + 86400L : pt;
+					result->ct[1+i+5*r] = prev % 86400L;
 					}
 				}
 			tulkSI5Puolipaiva(result, t0);
 			break;
+			}
 		case 6: {
 			// SI6 (legacy protocol): the card contents as an SI6tp struct.
 			// Badge (CN) is 4 bytes (big-endian) - a wider value range than the
@@ -267,7 +271,7 @@ int tulkSI(char *buf, SIResultTp *result, INT32 SIt, int SItype, int buflen, int
 					(tp6->chk.PTD & 1) * 43200L;
 			// No check punch (0xEEEE) -> the clear punch (clr) in its place,
 			// as with EXT cards (see tulkExtOtsikko).
-			if (result->check == 61166L && ub(tp6->clr.CN) != 0xEE)
+			if (result->check == 61166L && !siTyhja(tp6->clr))
 				result->check =
 						256L*ub(tp6->clr.PT[0]) + ub(tp6->clr.PT[1]) +
 						(tp6->clr.PTD & 1) * 43200L;
@@ -281,13 +285,13 @@ int tulkSI(char *buf, SIResultTp *result, INT32 SIt, int SItype, int buflen, int
 			// a card with <=32 punches had its real punches overwritten by
 			// pblk[1]'s unused/0xEE slots). Fixed to concatenate: pblk[0] ->
 			// cc[1..32], pblk[1] -> cc[33..64], stopping at the first
-			// CN=0xEE (unused slot), same convention as the EXT-protocol
+			// unused slot (siTyhja), same convention as the EXT-protocol
 			// cards below.
 			cnt = 0;
 			for (r = 0; r < 2; r++) {
 				for (i = 0; i < 32; i++) {
 					unsigned char cn = (unsigned char) tp6->pblk[r].punch[i].CN;
-					if (cn == 0xEE)
+					if (siTyhja(tp6->pblk[r].punch[i]))
 						break;
 					cnt++;
 					if (cnt < 66) {
@@ -368,13 +372,13 @@ int tulkSI(char *buf, SIResultTp *result, INT32 SIt, int SItype, int buflen, int
 			// (case 7), terminated by CN=0xEE.
 			unsigned char *b = (unsigned char *) buf;
 			result->badge  = b[10]*16777216L + b[11]*65536L + b[12]*256L + b[13];
-			result->finish = (b[21] == 0xEE) ? TMAALI0 :
+			result->finish = siTyhja(b+20) ? TMAALI0 :
 				256L*b[22] + b[23] + (b[20] & 1) * 43200L;
-			result->start  = (b[25] == 0xEE) ? TMAALI0 :
+			result->start  = siTyhja(b+24) ? TMAALI0 :
 				256L*b[26] + b[27] + (b[24] & 1) * 43200L;
-			result->check  = (b[29] == 0xEE) ? TMAALI0 :
+			result->check  = siTyhja(b+28) ? TMAALI0 :
 				256L*b[30] + b[31] + (b[28] & 1) * 43200L;
-			if (result->check == TMAALI0 && b[33] != 0xEE)
+			if (result->check == TMAALI0 && !siTyhja(b+32))
 				result->check = 256L*b[34] + b[35] + (b[32] & 1) * 43200L;
 			tulkExtLeimat(b, result, 256, 4, buflen);
 			break;
@@ -534,6 +538,9 @@ int siAutosendAlku(const unsigned char *pre, int prelen, unsigned char *buf, int
 // ===========================================================================
 // Result of tulkSI as punches of emittp (see SITulkinta.h and tall_emit).
 
+// Largest accepted clock difference around the finish field, seconds.
+#define SI_MAALIVARA 300L
+
 void siEmitLeimat(const SIResultTp *r, int t0, unsigned char *ctrlcode,
 	UINT16 *ctrltime, int maxn, long *lukuaika)
 	{
@@ -563,7 +570,13 @@ void siEmitLeimat(const SIResultTp *r, int t0, unsigned char *ctrlcode,
 		if (start == TMAALI0 && (r->cc[i] || r->ct[i]))
 			start = r->ct[i];
 		if ((r->cc[i] || r->ct[i]) && start != TMAALI0)
-			ctrltime[i] = (UINT16) ((r->ct[i] - start + 86400L) % 86400L);
+			{
+			long rel = (r->ct[i] - start + 86400L) % 86400L;
+
+			// A punch just before the zero moment (unit clocks differ) would wrap to
+			// almost 24 h, which ctrltime cannot hold.
+			ctrltime[i] = (UINT16) (rel > 86400L - SI5_KELLOERO ? 0 : rel);
+			}
 		}
 	for (i = maxn; i > 1; i--)
 		if (ctrlcode[i-1])
@@ -571,12 +584,13 @@ void siEmitLeimat(const SIResultTp *r, int t0, unsigned char *ctrlcode,
 	if (i < maxn-1 && i > 1) {
 		// The finish field of the card is not cleared by the check: an old finish time of an
 		// uncleared card is left out. A valid finish is not before the last punch and not
-		// after the read moment (the reader row).
+		// after the read moment (the reader row), with SI_MAALIVARA for the difference
+		// between the clocks of the units and the PC.
 		if (finish != TMAALI0 && start != TMAALI0) {
 			long fin = (finish - start + 86400L) % 86400L;
 
-			if (fin > 0 && fin >= (long) ctrltime[i-1] &&
-				fin <= (lukija_abs - start + 86400L) % 86400L) {
+			if (fin > 0 && fin + SI_MAALIVARA >= (long) ctrltime[i-1] &&
+				fin <= (lukija_abs - start + 86400L) % 86400L + SI_MAALIVARA) {
 				ctrlcode[i] = 240;
 				ctrltime[i] = (UINT16) fin;
 				i++;

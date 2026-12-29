@@ -3881,7 +3881,7 @@ static bool siSaaTallentaa(INT32 ed, INT32 tm, int kno, INT32 badge, int piste)
 // ignored; "Control" and "Unknown" are both treated as possible split
 // times, since some Center API punches arrive with type "Unknown"
 // even though they are actually ordinary control punches.
-static void siParsePunch(SIPunchTp *pu)
+void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
 {
 	INT32 badge, tm;
 	long msday;

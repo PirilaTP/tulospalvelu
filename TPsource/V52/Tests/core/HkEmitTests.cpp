@@ -278,3 +278,54 @@ TEST_CASE("PR120-8 an expired wait ends without another card")
 	CHECK(emitRapKilpno == 0);
 	CHECK(!emit_odotus_vanhentunut());
 }
+
+#if defined(SPORTIDENT)
+#include <stdio.h>
+#include <string.h>
+#include <string>
+#include "SICenterJson.h"
+
+void siParsePunch(SIPunchTp *pu);            // Hk/HkIV.cpp
+
+// Review of PR #45, item 8 (not fixed): an online finish punch of a competitor with no
+// start time is not stored, but the log says that it was.
+TEST_CASE("PR45-8 an online finish punch without a start time is not reported as stored")
+{
+	kaksiKorttiaFixture();
+	kilptietue kilp;
+	kilp.GETREC(1);
+	REQUIRE(kilp.TLahto() == TMAALI0);
+	vaajat = 0;
+	ilmtunt = 0;
+	wchar_t lokinimi[] = L"sigprs.log";
+	loki = 1;
+	lokitulparam.lstf = openprfile(lokinimi, -1, FALSE, 1, 0, 0);
+	REQUIRE(lokitulparam.lstf != NULL);
+
+	SIPunchTp pu;
+	memset(&pu, 0, sizeof(pu));
+	pu.id = 1;
+	sprintf(pu.card, "%d", BADGE1);
+	strcpy(pu.type, "Finish");
+	pu.time = 12*3600*1000LL;
+	siParsePunch(&pu);
+
+	closeprfile(lokitulparam.lstf);
+	lokitulparam.lstf = NULL;
+	loki = 0;
+	std::string log;
+	FILE *f = fopen("sigprs.log", "rb");
+	REQUIRE(f != NULL);
+	for (int c; (c = fgetc(f)) != EOF; )
+		if (c != 0)
+			log += (char) c;
+	fclose(f);
+	REQUIRE(log.find("SIGPRS") != std::string::npos);
+
+	kilp.GETREC(1);
+	bool stored = kilp.maali(0) != TMAALI0 && kilp.maali(0) != 0;
+	bool claimed = log.find("SIGPRS: tallennettu") != std::string::npos;
+	tp::reportResult("PR45-8", "sigprs-finish-lost-logged-stored", !stored && claimed,
+		tp::fmt("maali(0)=%ld claimed_stored=%d", (long) kilp.maali(0), (int) claimed));
+}
+#endif

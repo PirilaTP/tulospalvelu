@@ -99,12 +99,12 @@ TEST_CASE("SI5: ensimmainen rastileima (row[0].c[0]) puretaan ja verrataan start
 	SIResultTp result;
 
 	memset(&tp, 0, sizeof(tp));
-	tp.ST[0] = 0; tp.ST[1] = 100;             // start = 100 s (not 61166)
+	tp.ST[0] = (char) (18000 >> 8); tp.ST[1] = (char) 18000;  // start 5 h (not 61166)
 	tp.row[0].c[0].cc = 31;
-	tp.row[0].c[0].ct[0] = 0; tp.row[0].c[0].ct[1] = 50;  // 50 s < start=100
+	tp.row[0].c[0].ct[0] = 0; tp.row[0].c[0].ct[1] = 50;  // 50 s, hours before the start
 	tulkSI((char *) &tp, &result, siTics(12, 30, 0), 5, sizeof(tp), 0);  // read at 12.30
 
-	// 50 < 100 (start) and start != 61166 -> +43200 wrap
+	// hours before the start -> the next 12 h period
 	CHECK((int) (unsigned char) result.cc[1] == 31);
 	CHECK(result.ct[1] == 50L + 43200L);
 }
@@ -237,12 +237,12 @@ TEST_CASE("SI5: myohemmat leimat kaannetaan +12h jos pienempia kuin edellinen")
 
 	memset(&tp, 0, sizeof(tp));
 	tp.row[0].c[0].cc = 31;
-	tp.row[0].c[0].ct[0] = 0; tp.row[0].c[0].ct[1] = 120;  // ct[1] = 120
+	tp.row[0].c[0].ct[0] = (char) (18000 >> 8); tp.row[0].c[0].ct[1] = (char) 18000;
 	tp.row[0].c[1].cc = 32;
-	tp.row[0].c[1].ct[0] = 0; tp.row[0].c[1].ct[1] = 100;  // ct[2] = 100 < ct[1]
+	tp.row[0].c[1].ct[0] = 0; tp.row[0].c[1].ct[1] = 100;  // ct[2] = 100, hours before ct[1]
 	tulkSI((char *) &tp, &result, siTics(12, 30, 0), 5, sizeof(tp), 0);  // read at 12.30
 
-	CHECK(result.ct[1] == 120L);
+	CHECK(result.ct[1] == 18000L);
 	CHECK(result.ct[2] == 100L + 43200L);
 }
 
@@ -316,10 +316,10 @@ TEST_CASE("SI6: pblk[0] ja pblk[1] jatkuvat perakkain, ei ylikirjoita")
 	memset(&tp, 0, sizeof(tp));
 	tp.pblk[0].punch[0].CN = 31;
 	tp.pblk[0].punch[0].PT[0] = 0; tp.pblk[0].punch[0].PT[1] = 10;
-	tp.pblk[0].punch[1].CN = (char) 0xEE;   // only 1 punch in pblk[0]
+	memset(&tp.pblk[0].punch[1], 0xEE, sizeof(tp.pblk[0].punch[1]));   // only 1 punch in pblk[0]
 	tp.pblk[1].punch[0].CN = 32;
 	tp.pblk[1].punch[0].PT[0] = 0; tp.pblk[1].punch[0].PT[1] = 20;
-	tp.pblk[1].punch[1].CN = (char) 0xEE;   // only 1 punch in pblk[1]
+	memset(&tp.pblk[1].punch[1], 0xEE, sizeof(tp.pblk[1].punch[1]));   // only 1 punch in pblk[1]
 	tulkSI((char *) &tp, &result, 0, 6, sizeof(tp), 0);
 
 	CHECK((int) (unsigned char) result.cc[1] == 31);
@@ -445,17 +445,18 @@ TEST_CASE("SI9: valiaikaleimat luetaan tavusta 56 alkaen, CN=EE paattaa listan")
 	CHECK(result.ct[2] == 12*3600L+30);
 }
 
-TEST_CASE("SI9: rastiajan kaannos +12h kun aika on pienempi kuin edellinen")
+TEST_CASE("SI9: a punch after midnight keeps the half-day of its PTD bit")
 {
 	unsigned char buf[256];
 	SIResultTp result;
 
 	buildBlock(buf, 256, 1009090UL);
-	setPunch(buf, 12, 0, 200, 23*3600);      // start at 23:00:00 (on the previous day)
-	setPunch(buf, 56, 0, 31, 1*3600);        // 1st control at 01:00:00 -> must wrap +12h
+	setPunch(buf, 12, 1, 200, 11*3600);      // start at 23:00:00
+	setPunch(buf, 56, 0, 31, 1*3600);        // 1st control at 01:00:00 the next day
 	tulkSI((char *) buf, &result, 0, 7, 256, 0);
 
-	CHECK(result.ct[1] == 1*3600L + 43200L);
+	CHECK(result.start == 23*3600L);
+	CHECK(result.ct[1] == 1*3600L);
 }
 
 // Documents an existing edge case: cc[]/ct[] has size 66 (indexes
@@ -1369,7 +1370,7 @@ TEST_CASE("siEmitLeimat: vanha maaliaika tyhjentamattomalta kortilta jatetaan po
 	r.start = 36000;
 	r.cc[1] = 31; r.ct[1] = 36100;
 	r.cc[2] = 32; r.ct[2] = 36200;
-	r.finish = 36600;
+	r.finish = 37000;
 	r.lukija = lukijaT(36500);
 	siEmitLeimat(&r, 0, cc, ct, 50, &lukuaika);
 	CHECK(cc[3] == 250);
@@ -2360,4 +2361,155 @@ TEST_CASE("siEmitLeimat real cards 20261222C: at most 47 punches are kept before
 		for (i = row+1; i < 50; i++)
 			CHECK((int) cc[i] == 0);
 		}
+}
+
+// ---------------------------------------------------------------------------
+// Review of PR #45, items 4-6.
+// ---------------------------------------------------------------------------
+
+TEST_CASE("Control code 238 does not end the punch list (EXT card)")
+{
+	unsigned char buf[256];
+	SIResultTp result;
+
+	buildBlock(buf, 256, 1009090UL);
+	setPunch(buf, 8,  0, 238, 9*3600);          // check, start and finish from unit 238
+	setPunch(buf, 12, 0, 238, 10*3600);
+	setPunch(buf, 16, 0, 238, 11*3600);
+	setPunch(buf, 56, 0, 31,  10*3600 + 60);
+	setPunch(buf, 60, 0, 238, 10*3600 + 120);
+	setPunch(buf, 64, 0, 32,  10*3600 + 180);
+	tulkSI((char *) buf, &result, 0, 7, 256, 0);
+
+	CHECK(result.check == 9*3600L);
+	CHECK(result.start == 10*3600L);
+	CHECK(result.finish == 11*3600L);
+	CHECK((int) (unsigned char) result.cc[2] == 238);
+	CHECK((int) (unsigned char) result.cc[3] == 32);
+	CHECK(result.cc[4] == 0);
+}
+
+TEST_CASE("Control code 238 does not end the punch list (SI6)")
+{
+	SI6tp tp;
+	SIResultTp result;
+
+	memset(&tp, 0, sizeof(tp));
+	memset(tp.pblk, 0xEE, sizeof(tp.pblk));     // every record empty
+	tp.pblk[0].punch[0].PTD = 0; tp.pblk[0].punch[0].CN = (char) 238;
+	tp.pblk[0].punch[0].PT[0] = 0; tp.pblk[0].punch[0].PT[1] = 10;
+	tp.pblk[0].punch[1].PTD = 0; tp.pblk[0].punch[1].CN = 32;
+	tp.pblk[0].punch[1].PT[0] = 0; tp.pblk[0].punch[1].PT[1] = 20;
+	tulkSI((char *) &tp, &result, 0, 6, sizeof(tp), 0);
+
+	CHECK((int) (unsigned char) result.cc[1] == 238);
+	CHECK((int) (unsigned char) result.cc[2] == 32);
+	CHECK(result.cc[3] == 0);
+}
+
+TEST_CASE("EXT card: a punch slightly earlier than the previous one keeps its PTD half-day")
+{
+	unsigned char buf[256];
+	SIResultTp result;
+
+	buildBlock(buf, 256, 1009090UL);
+	setPunch(buf, 12, 0, 200, 10*3600);
+	setPunch(buf, 56, 0, 31, 9*3600 + 3599);    // start unit 1 s ahead
+	setPunch(buf, 60, 0, 32, 10*3600 + 50);
+	setPunch(buf, 64, 0, 33, 10*3600 + 30);     // unit of this control is behind
+	setPunch(buf, 68, 0, 34, 10*3600 + 90);
+	tulkSI((char *) buf, &result, 0, 7, 256, 0);
+
+	CHECK(result.ct[1] == 9*3600L + 3599);
+	CHECK(result.ct[3] == 10*3600L + 30);
+	CHECK(result.ct[4] == 10*3600L + 90);
+}
+
+TEST_CASE("SI5: a step back of seconds is a clock difference, not a new half-day")
+{
+	SI5tp tp;
+	SIResultTp result;
+	static const unsigned t[4] = { 36050, 36030, 36090, 60 };  // last one: 12:01
+	int i;
+
+	memset(&tp, 0, sizeof(tp));
+	tp.ST[0] = (char) (36051 >> 8); tp.ST[1] = (char) 36051;
+	for (i = 0; i < 4; i++) {
+		tp.row[0].c[i].cc = (char) (31 + i);
+		tp.row[0].c[i].ct[0] = (char) (t[i] >> 8);
+		tp.row[0].c[i].ct[1] = (char) t[i];
+		}
+	tulkSI((char *) &tp, &result, siTics(12, 10, 0), 5, sizeof(tp), 0);
+
+	CHECK(result.ct[1] == 36050L);
+	CHECK(result.ct[2] == 36030L);
+	CHECK(result.ct[3] == 36090L);
+	CHECK(result.ct[4] == 43260L);
+}
+
+TEST_CASE("siEmitLeimat: a punch a few seconds before the start gets time 0")
+{
+	SIResultTp r;
+	unsigned char cc[50];
+	UINT16 ct[50];
+	long lukuaika;
+
+	tyhjaTulos(&r);
+	r.start = 36000;
+	r.cc[1] = 31; r.ct[1] = 35990;
+	r.cc[2] = 32; r.ct[2] = 36200;
+	r.lukija = lukijaT(36500);
+	siEmitLeimat(&r, 0, cc, ct, 50, &lukuaika);
+	CHECK(cc[1] == 31); CHECK(ct[1] == 0);
+	CHECK(ct[2] == 200);
+}
+
+TEST_CASE("siEmitLeimat: finish time is kept when the unit clocks differ a little")
+{
+	SIResultTp r;
+	unsigned char cc[50];
+	UINT16 ct[50];
+	long lukuaika;
+
+	// finish unit 30 s ahead of the PC, card read 15 s after the finish punch
+	tyhjaTulos(&r);
+	r.start = 36000;
+	r.cc[1] = 31; r.ct[1] = 36100;
+	r.finish = 36430;
+	r.lukija = lukijaT(36415);
+	siEmitLeimat(&r, 0, cc, ct, 50, &lukuaika);
+	CHECK(cc[2] == 240); CHECK(ct[2] == 430);
+	CHECK(cc[3] == 250); CHECK(ct[3] == 415);
+
+	// finish unit 30 s behind the last control
+	tyhjaTulos(&r);
+	r.start = 36000;
+	r.cc[1] = 31; r.ct[1] = 36400;
+	r.finish = 36380;
+	r.lukija = lukijaT(36500);
+	siEmitLeimat(&r, 0, cc, ct, 50, &lukuaika);
+	CHECK(cc[2] == 240); CHECK(ct[2] == 380);
+}
+
+// Item 7 of the same review, NOT fixed yet: should_fail keeps the suite green while the
+// defect exists and turns it red when it is fixed, so that the decorator is removed.
+TEST_CASE("Open defect PR45-7: SI5 finish time of a run that crosses 12:00" * doctest::should_fail())
+{
+	SI5tp tp;
+	SIResultTp result;
+	static const unsigned t[2] = { 11*3600 + 50*60, 5*60 };     // 11:50 and 12:05
+	int i;
+
+	memset(&tp, 0, sizeof(tp));
+	tp.ST[0] = (char) (41400 >> 8); tp.ST[1] = (char) 41400;    // start 11:30
+	tp.FT[0] = (char) (600 >> 8); tp.FT[1] = (char) 600;        // finish 12:10
+	tp.CT[0] = tp.CT[1] = (char) 0xEE;
+	for (i = 0; i < 2; i++) {
+		tp.row[0].c[i].cc = (char) (31 + i);
+		tp.row[0].c[i].ct[0] = (char) (t[i] >> 8);
+		tp.row[0].c[i].ct[1] = (char) t[i];
+		}
+	tulkSI((char *) &tp, &result, siTics(12, 15, 0), 5, sizeof(tp), 0);
+
+	CHECK(result.finish == 12*3600L + 10*60);
 }
