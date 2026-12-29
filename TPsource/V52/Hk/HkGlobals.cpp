@@ -51,22 +51,7 @@
 #else
 	bool hav_virheet = false;
 #endif
-	struct {
-		wchar_t afname[202];
-		int autokomentolaji;
-		wchar_t autokomento[202];
-		bool vainMuutt;
-		int afvali;
-		bool af_kaikki;
-		bool af_flag;
-		wchar_t af_xmlva;
-		wchar_t aflstnm[202];
-		wchar_t sanafname[202];
-		wchar_t sanafchars;
-		int kopiofl;
-		wchar_t wtitlea[202];
-		wchar_t wheadera[202];
-		} autofileparam;
+	autofileparamtp autofileparam;
 	wchar_t WorkingDir[200];
 	int nakviive = 1000;
 	int ohitavirheet;

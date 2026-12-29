@@ -23,6 +23,34 @@ jobs:
       - name: Check that all C/C++ sources are UTF-8 with BOM
         run: python3 -I doc/arkkitehtuuri/tyokalut/merkistot.py tarkista .
 
+  posix:
+    name: Console programs (${{ matrix.name }})
+    # HkMaali and ViestiMaali with g++ and the posix/ layer, unit tests, smoke test.
+    # See TPsource/V52/posix/README.md.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux, g++
+            os: ubuntu-latest
+          # macOS builds and passes the same tests (Homebrew GCC, see
+          # TPsource/V52/posix/README.md) but is left out of CI for now.
+          # - name: macOS, g++
+          #   os: macos-latest
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build HkMaali and JukMaali
+        run: make -C TPsource/V52 -j4
+
+      - name: Unit tests
+        run: make -C TPsource/V52 test
+
+      - name: Smoke test
+        run: make -C TPsource/V52 smoke
+
   console:
     name: Console programs (MSVC)
     runs-on: windows-latest

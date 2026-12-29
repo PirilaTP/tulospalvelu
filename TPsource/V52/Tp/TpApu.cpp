@@ -792,11 +792,11 @@ void lueyhteysjonot(void)
 	wchar_t line[100], *p, filenm[] = L"yhtjonot.txt";
 	TextFl *yhtfile;
 
-	line[sizeof(line)/2-1] = 0;
+	line[sizeof(line)/sizeof(wchar_t)-1] = 0;
 	yhtfile = new TextFl(filenm, L"rt");
 	if (yhtfile->IsOpen()) {
 		while (!yhtfile->Feof() && nyhtjono < 4*MAXJONO) {
-			if (yhtfile->ReadLine(line, sizeof(line)/2-1) != NULL) {
+			if (yhtfile->ReadLine(line, sizeof(line)/sizeof(wchar_t)-1) != NULL) {
 				p = wcstok(line, L" ,;\t\n", &ctx);
 				if (p) {
 					if ((yhtj[nyhtjono].cn = _wtoi(p)) > 0)

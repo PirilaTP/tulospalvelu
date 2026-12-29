@@ -28,6 +28,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <errno.h>
+#include <wtext16.h>
 //#include <bvideo.h>
 #include <bkeybrd.h>
 #include <bstrings.h>
@@ -94,11 +95,7 @@ static void kirjaa_tiedhyv(int cn);
 static int get_tied_sanoma(int cn, combufrec *obuf);
 void closec(int cn);
 void lueemit(LPVOID lpCn);
-#ifndef __linux__
 void tiedonsiirtoUDP(LPVOID lpCn);
-#else
-void *tiedonsiirtoUDP(LPVOID lpCn);
-#endif
 void init_class_len(void);
 void WRITEYHT(wchar_t *st, INT cn);
 void DSPQ(INT r, INT cn);
@@ -679,9 +676,7 @@ void opencomRS(int cn)
 #endif
 	  return;
 	  }
-#ifndef __linux__
    setcomtimeouts_x(cn, 0, 0, MAXDWORD, 0, 0);
-#endif
 	i_flush_x(cn);
    o_flush_x(cn);
 	quesize_x(cn,&er);
@@ -921,11 +916,7 @@ static void stopUDP(void)
 		 }
 	}
 
-#ifndef __linux__
 void luepakettiUDP(LPVOID lpCn)
-#else
-void *luepakettiUDP(LPVOID lpCn)
-#endif
 	{
 	char s[4], buf1[LUEBUF+6];
 	combufrec * const cbuf = (combufrec * const) buf1;
@@ -945,11 +936,7 @@ void *luepakettiUDP(LPVOID lpCn)
 	cn = *(int *)lpCn;
 	opencomUDP(cn);
 	if (!comopen[cn])
-#ifndef __linux__
 	   return;
-#else
-	   return(0);
-#endif
 	hTsThread[cn] = _beginthread(tiedonsiirtoUDP, 40960, lpCn);
 	Sleep(1000);
 	edyht = mstimer();
@@ -1795,11 +1782,7 @@ void tiedonsiirto(LPVOID lpCn)
 int udpjarru, udpnyt;
 
 //DWORD WINAPI tiedonsiirtoUDP(LPVOID lpCn)
-#ifndef __linux__
 void tiedonsiirtoUDP(LPVOID lpCn)
-#else
-void *tiedonsiirtoUDP(LPVOID lpCn)
-#endif
     {
     int cn;
     int yhtcount = 0;
@@ -1873,9 +1856,6 @@ void *tiedonsiirtoUDP(LPVOID lpCn)
           }
 	   }
 
-#ifdef __linux__
-	return(0);
-#endif
    }
 #endif
 
@@ -1954,11 +1934,7 @@ static void opencomTCPin(int cn)
 
 INT tall_regnly(char *vastaus, int r_no);
 
-#ifndef __linux__
 void luepakettiTCPSI(LPVOID lpCn)
-#else
-void *luepakettiTCPSI(LPVOID lpCn)
-#endif
 	{
 	char buf[LUEBUF+2], *p, fbuf[100];
 	int cn, nch, nbuf = 0, len;
@@ -1972,11 +1948,7 @@ void *luepakettiTCPSI(LPVOID lpCn)
 	opencomTCPin(cn);
 	sifile = fopen(sifilenm, L"ab");
 	if (!comopen[cn])
-#ifndef __linux__
 		 return;
-#else
-		 return(0);
-#endif
 	while (comfl && luepaketteja && !keyclose[cn]) {
 		if (!comopen[cn] || keyclose[cn]) {
 			Sleep(300);
@@ -2821,7 +2793,7 @@ void yhteydet(void)
                   break;
                case comtpUDP :
                   wcsncpy(ipaddr, ipparam[cn].destaddr, 15);
-                  if (!memcmp(ipaddr, L"AUTO", 5) && (ipno = UDPaddr(hComm[cn])) != 0)
+                  if (!wmemcmp(ipaddr, L"AUT", 3) && (ipno = UDPaddr(hComm[cn])) != 0)
                      swprintf(ipaddr, L"%u.%u.%u.%u", ipno/16777216L, (ipno/65536L) & 255,
                         (ipno/256) & 255, ipno & 255);
                   ipaddr[15] = 0;
@@ -2898,7 +2870,7 @@ static int get_tied_sanoma(int cn, combufrec *obuf)
 int lah_tiedosto(wchar_t *tiednimi, int kielto, int flags)
 	{
 	INT  cn, i, n = 0;
-	fpos_t nalku = 0;
+	long nalku = 0;
 	UINT32 koodi, pos;
 	UINT32 len;
 	combufrec obuf;
@@ -2936,7 +2908,7 @@ int lah_tiedosto(wchar_t *tiednimi, int kielto, int flags)
 		return(1);
 	EnterCriticalSection(&outb_CriticalSection);
 	fseek(lahtiedbuf, 0, SEEK_END);
-	fgetpos(lahtiedbuf, &nalku);
+	nalku = ftell(lahtiedbuf);
 	nalku /= combufsize;
 	for (i = 0; i >= 0; i++) {
 		obuf.pkgclass = FILESEND;
@@ -2945,7 +2917,7 @@ int lah_tiedosto(wchar_t *tiednimi, int kielto, int flags)
 		if (i == 0) {
 			koodi = mstimer();
 			obuf.d.fl.pos = -1;
-			wcsncpy((wchar_t *)obuf.d.fl.buf, tiednimi, (class_len[FILESEND] - 18)/2);
+			w16ncpy((wchar16 *)obuf.d.fl.buf, tiednimi, (class_len[FILESEND] - 18)/2);
 			pos = 0;
 			}
 		else {
@@ -3009,7 +2981,7 @@ void tark_tiedosto(INT cn)
 			}
 		if (ibuf->d.fl.pos == -1) {
 			FileRcv[cn].koodi = ibuf->d.fl.koodi;
-			wcsncpy(FileRcv[cn].tiednimi, (wchar_t *)ibuf->d.fl.buf, sizeof(FileRcv[cn].tiednimi)/2-1);
+			w16towcs(FileRcv[cn].tiednimi, (wchar16 *)ibuf->d.fl.buf, sizeof(FileRcv[cn].tiednimi)/sizeof(wchar_t)-1);
 			FileRcv[cn].tiedvast = _wfopen(FileRcv[cn].tiednimi, L"wb");
 			FileRcv[cn].pos = 0;
 			}

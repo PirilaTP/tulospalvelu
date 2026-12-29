@@ -19,15 +19,9 @@
 #endif
 #include <stdio.h>
 #include <stdlib.h>
-#ifdef __linux__
-//#include <sys/io.h>
-#include <unistd.h>
-#include <sys/types.h>
-#else
 #include <windows.h>
 #include <io.h>
 #include <process.h>
-#endif
 #include <sys/timeb.h>
 #include <time.h>
 #include <fcntl.h>
@@ -48,9 +42,7 @@
 #if !defined(LUENTA)
 #define LAH_VAIKA
 #endif
-#ifndef __linux__
 //#define VERTKELLO
-#endif
 #ifndef DEBUG1
 #define DEBUG1 1
 #endif

@@ -114,4 +114,4 @@
 			/* definitions. 			    */
 
 #endif			/* Ends "#ifndef DEF_BUTIL".                */
-
+

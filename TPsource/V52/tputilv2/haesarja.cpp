@@ -46,4 +46,3 @@ int haesarja(char *snimi)
 
 
 
-

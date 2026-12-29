@@ -5,7 +5,7 @@
 #include <string.h>
 #include <boxm.h>
 #include <tputil.h>
-#include "dbint.h"
+#include "DBINT.H"
 #define TRUE 1
 #define FALSE 0
 #define MAXNBLOCK 1024
@@ -63,7 +63,7 @@ void taexpand(void *buf, int n)
 // Palauttaa 0 onnistuessaan, -1 virhetilanteessa (perr() kirjaa virheen).
 int getrec(datafile *datf, DATAREF r, void *buffer)
 {
-unsigned long ls, lrecl;
+DWORD ls, lrecl;
 
   lrecl = r * datf->recl;
   ls = SetFilePointer(datf->hDatf, lrecl, NULL, FILE_BEGIN);
@@ -83,7 +83,7 @@ unsigned long ls, lrecl;
 // Palauttaa 0 onnistuessaan, -1 virhetilanteessa.
 int putrec(datafile *datf, DATAREF r, void *buffer)
 {
-unsigned long ls, lrecl;
+DWORD ls, lrecl;
 
   lrecl = r * datf->recl;
   ls = SetFilePointer(datf->hDatf, lrecl, NULL, FILE_BEGIN);

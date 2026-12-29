@@ -75,7 +75,7 @@ void vaihdawnm(wchar_t *sti, wchar_t *sto)
 		len = wcslen(sto);
 		sto[len++] = L' ';
 		}
-	memcpy(sto+len, sti, 2*((int) (p - sti)));
+	memcpy(sto+len, sti, sizeof(wchar_t)*((int) (p - sti)));
 	sto[len+(int)(p-sti)] = 0;
 	}
 

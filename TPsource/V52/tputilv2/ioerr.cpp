@@ -15,7 +15,7 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <windows.h>
-#include <console.h>
+#include <Console.h>
 
 void wperr(LPWSTR szFileName, int line, LPWSTR szApiName, DWORD dwError);
 

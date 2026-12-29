@@ -35,7 +35,7 @@
 #pragma hdrstop
 #include <conio.h>
 #include <dos.h>
-#include <sys\stat.h>
+#include <sys/stat.h>
 #include "VDeclare.h"
 
 //#define DBG_1
@@ -247,7 +247,6 @@ extern int valo_on;
 
 void asetavalo(int tila)
    {
-#ifndef __linux__
    DCB dcb;
 
    GetCommState(hComm[cn_regnly[NREGNLY-1]], &dcb);
@@ -270,7 +269,6 @@ void asetavalo(int tila)
 			break;
       }
    SetCommState(hComm[cn_regnly[NREGNLY-1]], &dcb);
-#endif
    }
 #endif
 

@@ -221,11 +221,11 @@ int xml_node::interpretXmlLine(wchar_t *linein, wchar_t *ptag)
 	static wchar_t line[2000];
 
 	this->nollaa();
-	memset(tag, 0, 2*(MAXXMLTAGLEN+1));
+	memset(tag, 0, sizeof(wchar_t)*(MAXXMLTAGLEN+1));
 
 	if (!linein || wcslen(linein) == 0)
 		return(-1);
-	if (wcslen(line) + wcslen(linein) < sizeof(line)/2-1)
+	if (wcslen(line) + wcslen(linein) < sizeof(line)/sizeof(wchar_t)-1)
 		wcscat(line, linein);
 	else {
 		memset(line, 0, sizeof(line));
@@ -309,11 +309,11 @@ int	xml_tree::loadbranch(TextFl *infile, int *inode, int depth, int *rv, wchar_t
 		(*rv)++;
 		elimwbl2(line);
 		if (line[0] == L'<') {
-			while (wcsstr(line, L">") == NULL && wcslen(line) < sizeof(line)/2 - 20) {
+			while (wcsstr(line, L">") == NULL && wcslen(line) < sizeof(line)/sizeof(wchar_t) - 20) {
 				wchar_t *p;
 				wcscat(line, L" ");
 				p = line+wcslen(line);
-				if (infile->ReadLine(p, sizeof(line)/2-wcslen(line)-1) == NULL)
+				if (infile->ReadLine(p, sizeof(line)/sizeof(wchar_t)-wcslen(line)-1) == NULL)
 					break;
 				(*rv)++;
 				elimwbl2(p);
@@ -419,7 +419,7 @@ int	xml_tree::loadtree(wchar_t *filename)
 		if (ntag) {
 			for (int i = 0; i < MAXXMLDEPTH; i++) {
 				txtbuf[i] = new wchar_t[XMLTXTBUFLEN+1];
-				memset(txtbuf[i], 0, 2*(XMLTXTBUFLEN+1));
+				memset(txtbuf[i], 0, sizeof(wchar_t)*(XMLTXTBUFLEN+1));
 				}
 			ntag += 10;
 			node = new xml_node[ntag];

@@ -1385,7 +1385,7 @@ static int tulkXMLTlKentta(int laji, wchar_t *knt, xml_node *node, int *inode, i
 			switch (node[*inode].tagid) {
 				case FRM_Otsikko:
 					node[*inode].gettext(frmflds[laji][kentta].ots,
-						sizeof(frmflds[laji][kentta].ots)/2-1);
+						sizeof(frmflds[laji][kentta].ots)/sizeof(wchar_t)-1);
 					break;
 				case FRM_Sijainti:
 					node[*inode].gettext_int(&frmflds[laji][kentta].pos);
@@ -1572,15 +1572,15 @@ static int tulkXMLTlMuotoilut(xml_node *node, int *inode, int nnode)
 				case FRM_PaaOts:
 					node[*inode].gettext(ln, 198);
 					if (wcslen(ln) > 1)
-						wcsncpy(paaots, ln, sizeof(paaots)/2-1);
+						wcsncpy(paaots, ln, sizeof(paaots)/sizeof(wchar_t)-1);
 					break;
 				case FRM_SarjaOts:
 					node[*inode].gettext(ln, 198);
-					wcsncpy(sarjaots, ln, sizeof(sarjaots)/2-1);
+					wcsncpy(sarjaots, ln, sizeof(sarjaots)/sizeof(wchar_t)-1);
 					break;
 				case FRM_AlaOts:
 					node[*inode].gettext(ln, 198);
-					wcsncpy(alaots, ln, sizeof(alaots)/2-1);
+					wcsncpy(alaots, ln, sizeof(alaots)/sizeof(wchar_t)-1);
 					break;
 				case FRM_TulosLuettelo :
 					node[*inode].getparam_text(L"laji", ln, 30);
@@ -1981,7 +1981,7 @@ int LueXMLMuotoilu(wchar_t *MuotFile)
 	if (infile->IsOpen()) {
 		for (int i = 0; i < MAXXMLDEPTH; i++) {
 			txtbuf[i] = new wchar_t[XMLTXTBUFLEN+1];
-			memset(txtbuf[i], 0, 2*(XMLTXTBUFLEN+1));
+			memset(txtbuf[i], 0, sizeof(wchar_t)*(XMLTXTBUFLEN+1));
 			}
 		tree.node = new xml_node[ntag];
 		tree.maxnode = ntag;
