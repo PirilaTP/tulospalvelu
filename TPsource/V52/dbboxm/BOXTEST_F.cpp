@@ -1,4 +1,4 @@
-#include <dos.h>
+﻿#include <dos.h>
 #include <stdio.h>
 #include <errno.h>
 #include <conio.h>
@@ -169,4 +169,3 @@ void main()
    closefile(&datf);
 }
 
-

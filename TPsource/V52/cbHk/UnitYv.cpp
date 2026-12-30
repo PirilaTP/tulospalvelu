@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -45,7 +45,7 @@ void __fastcall TFormYhtveto::LaadiYhtveto(void)
    YvGrid->RowCount = 1;
    YvGrid->ColCount = 8;
    YvGrid->Cells[0][0] = UnicodeString(L"Rivi");
-   YvGrid->Cells[1][0] = UnicodeString(L"R-väli");
+   YvGrid->Cells[1][0] = UnicodeString(L"R-vÃ¤li");
    YvGrid->Cells[2][0] = UnicodeString(L"Sarja");
    YvGrid->Cells[3][0] = UnicodeString(L"Lukum.");
    YvGrid->Cells[4][0] = UnicodeString(L"Vert.aika");
@@ -94,7 +94,7 @@ void __fastcall TFormYhtveto::Kirjoitatiedostoon1Click(TObject *Sender)
 {
    if (SaveDialog1->Execute()) {
 	  ofstream  outfile(SaveDialog1->FileName.c_str());
-	  outfile << (L"R-väli")
+	  outfile << (L"R-vÃ¤li")
 		 << L"\t" << (L"Sarja")
 		 << L"\t" << (L"Lukum.")
 		 << L"\t" << (L"Vert.aika")

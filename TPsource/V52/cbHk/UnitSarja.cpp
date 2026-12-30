@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -27,7 +27,7 @@
 #pragma resource "*.dfm"
 TFormSarja *FormSarja;
 
-wchar_t *luonteet[3] = {L"Itsen‰inen", L"Jatko", L"Takaa-ajo"};
+wchar_t *luonteet[3] = {L"Itsen√§inen", L"Jatko", L"Takaa-ajo"};
 //---------------------------------------------------------------------------
 __fastcall TFormSarja::TFormSarja(TComponent* Owner)
 	: TForm(Owner)
@@ -122,10 +122,10 @@ void __fastcall TFormSarja::naytaSarja(void)
 		ETapa[ipv]->Text = UnicodeString(Sarja1.tapa[ipv]);
 		EdtFlags[ipv]->Text = UnicodeString(Sarja1.flags[ipv]);
 
-		//s‰ilytet‰‰n j‰rkev‰ Sarja1.luonne[ipv]
+		//s√§ilytet√§√§n j√§rkev√§ Sarja1.luonne[ipv]
 		if (Sarja1.luonne[ipv] >= 0) {
 			CBLuonne[ipv]->ItemIndex = Sarja1.luonne[ipv];
-        //muuten 1. p‰iv‰ 'Itsen.' ja muut p‰iv‰t 'Jatko'
+        //muuten 1. p√§iv√§ 'Itsen.' ja muut p√§iv√§t 'Jatko'
 		} else {
 			CBLuonne[ipv]->ItemIndex = ipv == Sarja1.enspv ? 0 : 1;
 		}
@@ -356,7 +356,7 @@ void __fastcall TFormSarja::Button4Click(TObject *Sender)
 			}
 		}
 	else {
-		Application->MessageBoxW(L"Sarjan numero ei k‰ytˆss‰", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Sarjan numero ei k√§yt√∂ss√§", L"Virhe", MB_OK);
 		}
 }
 //---------------------------------------------------------------------------
@@ -388,13 +388,13 @@ void __fastcall TFormSarja::BtnTallennaClick(TObject *Sender)
 		(srj == sarjaluku - 1 && Sarjat[sarjaluku-1].vakanttisarja && !Sarja1.vakanttisarja)) {
 		if (srj < sarjaluku) {
 			if (srj == sarjaluku - 1 && Sarjat[sarjaluku-1].vakanttisarja) {
-				if (Application->MessageBoxW(L"Sarja lis‰t‰‰n loppuun vakanttisarjan edelle. Vahvista",
-					L"Sarjan lis‰ys", MB_YESNO) != IDYES)
+				if (Application->MessageBoxW(L"Sarja lis√§t√§√§n loppuun vakanttisarjan edelle. Vahvista",
+					L"Sarjan lis√§ys", MB_YESNO) != IDYES)
 					return;
 				}
 			else
-				if (Application->MessageBoxW(L"Sarja lis‰t‰‰n annetun sarjanumeron paikalle. Vahvista",
-					L"Sarjan lis‰ys", MB_YESNO) != IDYES)
+				if (Application->MessageBoxW(L"Sarja lis√§t√§√§n annetun sarjanumeron paikalle. Vahvista",
+					L"Sarjan lis√§ys", MB_YESNO) != IDYES)
 					return;
 			memmove(&Sarjat[srj+1], &Sarjat[srj], (sarjaluku-srj)*sizeof(Sarjat[0]));
 			Sarjat[srj] = Sarja1;
@@ -402,15 +402,15 @@ void __fastcall TFormSarja::BtnTallennaClick(TObject *Sender)
 			vaihdakilpsrj(srj, sarjaluku-2, 1, true);
 			}
 		else {
-			if (Application->MessageBoxW(L"Sarja lis‰t‰‰n viimeiseksi. Vahvista",
-				L"Sarjan lis‰ys", MB_YESNO) != IDYES)
+			if (Application->MessageBoxW(L"Sarja lis√§t√§√§n viimeiseksi. Vahvista",
+				L"Sarjan lis√§ys", MB_YESNO) != IDYES)
 				return;
 			sarjaluku++;
 			Sarjat[srj] = Sarja1;
 			}
 		}
 	else if (srj != SarjaNo) {
-		if (Application->MessageBoxW(L"Sarja siirret‰‰n annetun sarjanumeron paikalle. Vahvista",
+		if (Application->MessageBoxW(L"Sarja siirret√§√§n annetun sarjanumeron paikalle. Vahvista",
 			L"Sarjan siirto", MB_YESNO) != IDYES)
 			return;
 		if (srj < SarjaNo) {

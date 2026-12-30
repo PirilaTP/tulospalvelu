@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -74,7 +74,7 @@ static FLD irmaflds[] = {
 	{L"Maksu", 1, 0, 9},
 	{L"Ranki", 1, 0, 10},
 	{L"KilpNo", 0, 0, 11},
-	{L"L‰htˆ", 0, 0, 12}
+	{L"L√§ht√∂", 0, 0, 12}
 };
 
 static FLD kilmoflds[] = {
@@ -1088,8 +1088,8 @@ int __fastcall TFormImport::lue_SQL(void)
 }
 //---------------------------------------------------------------------------
 
-// Lis‰ystilassa ohitetaan rivi, jonka numero on jo k‰ytˆss‰, ettei
-// samalla numerolla synny kahta tietuetta (#77). Rivit ilman numeroa lis‰t‰‰n.
+// Lis√§ystilassa ohitetaan rivi, jonka numero on jo k√§yt√∂ss√§, ettei
+// samalla numerolla synny kahta tietuetta (#77). Rivit ilman numeroa lis√§t√§√§n.
 static bool numeroKaytossa(int kno, int *nOhit, UnicodeString *ohitetut)
 {
 	if (kno <= 0 || getpos(kno) <= 0)
@@ -1107,7 +1107,7 @@ static UnicodeString ohitetutViesti(int nOhit, UnicodeString ohitetut)
 	if (nOhit <= 0)
 		return(UnicodeString());
 	return(UnicodeString(L"\r\n\r\n")+UnicodeString(nOhit)+
-		L" rivi‰ ohitettu, koska numero oli jo k‰ytˆss‰: "+ohitetut);
+		L" rivi√§ ohitettu, koska numero oli jo k√§yt√∂ss√§: "+ohitetut);
 }
 //---------------------------------------------------------------------------
 void __fastcall TFormImport::Button1Click(TObject *Sender)
@@ -1148,7 +1148,7 @@ void __fastcall TFormImport::Button1Click(TObject *Sender)
 							|| i >= Kexp_kentat + Pexp_kentat + Vexp_kentat)
 							exp_kentat_local[i].len = 1;
 						}
-					// J‰rjestyksest‰ luettaessa vain lis‰ys: lue_kilpcsv() ei hae tietuetta (d)
+					// J√§rjestyksest√§ luettaessa vain lis√§ys: lue_kilpcsv() ei hae tietuetta (d)
 					int toiminto = RGCsvType->ItemIndex == 0 ? RGToiminto->ItemIndex : 0;
 					if (RGCsvType->ItemIndex == 0)
 						n = -1;
@@ -1333,7 +1333,7 @@ void __fastcall TFormImport::Button1Click(TObject *Sender)
 							}
 						}
 					if (nTiedRivi == 0) {
-						Application->MessageBoxW(L"Tiedostosta ei lˆytynyt osanottajatietoja", L"Virhe", MB_OK);
+						Application->MessageBoxW(L"Tiedostosta ei l√∂ytynyt osanottajatietoja", L"Virhe", MB_OK);
 						delete InFile;
 						return;
 						}
@@ -1363,12 +1363,12 @@ void __fastcall TFormImport::Button1Click(TObject *Sender)
 						}
 					if (n == 0 || n < nTiedRivi) {
 						wchar_t msg[200];
-						swprintf(msg, L"Tiedostossa %d rivi‰, joista luettu %d osanottajaa. "
+						swprintf(msg, L"Tiedostossa %d rivi√§, joista luettu %d osanottajaa. "
 							L"Tallennetaanko puutteellisen luennan tiedot? "
 							L"(Ellei tallenneta, voidaan lukeminen aloitta alusta, kun ongelma on korjattu.)", nTiedRivi, n);
 						if (n > 0)
 							vast = select3(2, msg, L"Luenta puutteellinen", L"Tallenna luetut tiedot",
-								L"J‰t‰ tallentamatta", L"", this);
+								L"J√§t√§ tallentamatta", L"", this);
 						if (n == 0 || vast == 2) {
 							vast = ESC;
 							delete InFile;
@@ -1412,7 +1412,7 @@ void __fastcall TFormImport::Button1Click(TObject *Sender)
 							}
 						}
 					if (nTiedRivi == 0) {
-						Application->MessageBoxW(L"Tiedostosta ei lˆytynyt osanottajatietoja", L"Virhe", MB_OK);
+						Application->MessageBoxW(L"Tiedostosta ei l√∂ytynyt osanottajatietoja", L"Virhe", MB_OK);
 						delete InFile;
 						return;
 						}
@@ -1432,12 +1432,12 @@ void __fastcall TFormImport::Button1Click(TObject *Sender)
 						}
 					if (n == 0 || n < nTiedRivi) {
 						wchar_t msg[200];
-						swprintf(msg, L"Tiedostossa %d rivi‰, joista luettu %d osanottajaa. "
+						swprintf(msg, L"Tiedostossa %d rivi√§, joista luettu %d osanottajaa. "
 							L"Tallennetaanko puutteellisen luennan tiedot? "
 							L"(Ellei tallenneta, voidaan lukeminen aloitta alusta, kun ongelma on korjattu.)", nTiedRivi, n);
 						if (n > 0)
 							vast = select3(2, msg, L"Luenta puutteellinen", L"Tallenna luetut tiedot",
-								L"J‰t‰ tallentamatta", L"", this);
+								L"J√§t√§ tallentamatta", L"", this);
 						if (n == 0 || vast == 2) {
 							vast = ESC;
 							delete InFile;
@@ -1483,7 +1483,7 @@ void __fastcall TFormImport::Button1Click(TObject *Sender)
 	EditLuettu->Text = UnicodeString(n);
 	EditLuettuTot->Text = UnicodeString(ntot);
 	if (n > 1 && ((laikaerot > SEK && !pvparam[k_pv].hiihtolahto) || laikaerot > n * 3 * SEK))
-		Application->MessageBoxW(L"Toteutunnet l‰htˆajat eroavat odottamattomasti arvotuista. Tarkasta tiedot", L"Varoitus", MB_OK);
+		Application->MessageBoxW(L"Toteutunnet l√§ht√∂ajat eroavat odottamattomasti arvotuista. Tarkasta tiedot", L"Varoitus", MB_OK);
 	if (vast == ESC) {
 		Application->MessageBoxW(L"Toiminto keskeytetty mahdolliseen virheeseen", L"Valmis", MB_OK);
 		}

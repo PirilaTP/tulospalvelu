@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -241,9 +241,9 @@ int rt = CBRata->ItemIndex;
 	kilp.nollaa();
 	memset(tark, 0, sizeof(tark));
 	// HaeRata: hakee valitun kilpailijan radan ja merkitsee tark[]:iin rastit,
-	// joita hän ei ole käynyt (piirrapiikit() näyttää ne punaisena).
-// MAXOSUUSLUKU on määritelty vain viestiversiossa (ViestiWin): kilpailijalla on
-// osuus (Osuus) ja hajontaan perustuva rata. #else-haara on henkilökohtaisen
+	// joita hÃ¤n ei ole kÃ¤ynyt (piirrapiikit() nÃ¤yttÃ¤Ã¤ ne punaisena).
+// MAXOSUUSLUKU on mÃ¤Ã¤ritelty vain viestiversiossa (ViestiWin): kilpailijalla on
+// osuus (Osuus) ja hajontaan perustuva rata. #else-haara on henkilÃ¶kohtaisen
 // kilpailun (HkKisaWin) versio. Haarojen rastisilmukka on identtinen; vain
 // kilpailijan ja emit-kortin haku eroaa.
 #ifdef MAXOSUUSLUKU
@@ -259,32 +259,32 @@ int rt = CBRata->ItemIndex;
 				int tulkinta[MAXNLEIMA];
 				if (tarkista(&em, &kilp, tulkinta, -1, 0)) {
 					int k = 0;             // todellisten rastien juokseva numero (1,2,3,...)
-					int groupType = 10000; // käsiteltävän ryhmän tyyppi (10000 = pakollinen)
+					int groupType = 10000; // kÃ¤siteltÃ¤vÃ¤n ryhmÃ¤n tyyppi (10000 = pakollinen)
 					for (int i = 0; i < rata[r].rastiluku; i++) {
 						int rc = rata[r].rastikoodi[i];
-						// Partion tyyppimerkit eivät ole rasteja vaan aloittavat ryhmän:
-						// 10000 = pakollinen, 10001 = vapaa järjestys/haara, 10002 = valinnainen
+						// Partion tyyppimerkit eivÃ¤t ole rasteja vaan aloittavat ryhmÃ¤n:
+						// 10000 = pakollinen, 10001 = vapaa jÃ¤rjestys/haara, 10002 = valinnainen
 						if (rc >= 10000 && rc <= 10002) {
 							groupType = rc;
 							continue;
 							}
-						// ohita tyhjät ja rataan kuulumattomat koodit; vain todelliset rastit
+						// ohita tyhjÃ¤t ja rataan kuulumattomat koodit; vain todelliset rastit
 						// kasvattavat k:ta, samalla tavoin kuin tarkista() numeroi tulkinta[]:n
 						if (rc == 0 || rc > MAXTUNNUS)
 							continue;
 						k++;
-						// vain pakollisten ryhmien käymätön rasti merkitään punaiseksi; vapaan
-						// järjestyksen (10001) ja valinnaisen (10002) rasteista käydään vain osa
+						// vain pakollisten ryhmien kÃ¤ymÃ¤tÃ¶n rasti merkitÃ¤Ã¤n punaiseksi; vapaan
+						// jÃ¤rjestyksen (10001) ja valinnaisen (10002) rasteista kÃ¤ydÃ¤Ã¤n vain osa
 						if (groupType != 10000)
 							continue;
-						// etsi löytyykö tälle rastille (k) leimaus kortin tulkinnasta
+						// etsi lÃ¶ytyykÃ¶ tÃ¤lle rastille (k) leimaus kortin tulkinnasta
 						int j;
 						for (j = 0; j < MAXNLEIMA; j++) {
 							if (abs(tulkinta[j]) == k)
 								break;
 							}
 						if (j == MAXNLEIMA)
-							tark[i] = 1; // ei leimausta -> käymätön (näkyy punaisena)
+							tark[i] = 1; // ei leimausta -> kÃ¤ymÃ¤tÃ¶n (nÃ¤kyy punaisena)
 						}
 					}
 				}
@@ -293,8 +293,8 @@ int rt = CBRata->ItemIndex;
 	else
 		EdtNimi->Text = L"";
 #else
-// #else: henkilökohtaisen kilpailun (HkKisaWin) versio; sama rastisilmukka kuin
-// yllä, eri kilpailijan ja emit-kortin haku.
+// #else: henkilÃ¶kohtaisen kilpailun (HkKisaWin) versio; sama rastisilmukka kuin
+// yllÃ¤, eri kilpailijan ja emit-kortin haku.
 	kilp.GETREC(getpos(KilpNo));
 	if (!kilp.kilpstatus && kilp.id() == KilpNo) {
 		wchar_t st[60];
@@ -307,32 +307,32 @@ int rt = CBRata->ItemIndex;
 				int tulkinta[MAXNLEIMA];
 				if (tarkista(&em, tulkinta, 0, &kilp)) {
 					int k = 0;             // todellisten rastien juokseva numero (1,2,3,...)
-					int groupType = 10000; // käsiteltävän ryhmän tyyppi (10000 = pakollinen)
+					int groupType = 10000; // kÃ¤siteltÃ¤vÃ¤n ryhmÃ¤n tyyppi (10000 = pakollinen)
 					for (int i = 0; i < rata[r].rastiluku; i++) {
 						int rc = rata[r].rastikoodi[i];
-						// Partion tyyppimerkit eivät ole rasteja vaan aloittavat ryhmän:
-						// 10000 = pakollinen, 10001 = vapaa järjestys/haara, 10002 = valinnainen
+						// Partion tyyppimerkit eivÃ¤t ole rasteja vaan aloittavat ryhmÃ¤n:
+						// 10000 = pakollinen, 10001 = vapaa jÃ¤rjestys/haara, 10002 = valinnainen
 						if (rc >= 10000 && rc <= 10002) {
 							groupType = rc;
 							continue;
 							}
-						// ohita tyhjät ja rataan kuulumattomat koodit; vain todelliset rastit
+						// ohita tyhjÃ¤t ja rataan kuulumattomat koodit; vain todelliset rastit
 						// kasvattavat k:ta, samalla tavoin kuin tarkista() numeroi tulkinta[]:n
 						if (rc == 0 || rc > MAXTUNNUS)
 							continue;
 						k++;
-						// vain pakollisten ryhmien käymätön rasti merkitään punaiseksi; vapaan
-						// järjestyksen (10001) ja valinnaisen (10002) rasteista käydään vain osa
+						// vain pakollisten ryhmien kÃ¤ymÃ¤tÃ¶n rasti merkitÃ¤Ã¤n punaiseksi; vapaan
+						// jÃ¤rjestyksen (10001) ja valinnaisen (10002) rasteista kÃ¤ydÃ¤Ã¤n vain osa
 						if (groupType != 10000)
 							continue;
-						// etsi löytyykö tälle rastille (k) leimaus kortin tulkinnasta
+						// etsi lÃ¶ytyykÃ¶ tÃ¤lle rastille (k) leimaus kortin tulkinnasta
 						int j;
 						for (j = 0; j < MAXNLEIMA; j++) {
 							if (abs(tulkinta[j]) == k)
 								break;
 							}
 						if (j == MAXNLEIMA)
-							tark[i] = 1; // ei leimausta -> käymätön (näkyy punaisena)
+							tark[i] = 1; // ei leimausta -> kÃ¤ymÃ¤tÃ¶n (nÃ¤kyy punaisena)
 						}
 					}
 				}

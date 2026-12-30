@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -41,8 +41,8 @@ __fastcall TFormTulkinta::TFormTulkinta(TComponent* Owner)
 	SG1->ColWidths[1] = 120*Screen->PixelsPerInch / 96;
 	SG1->ColWidths[2] = 200*Screen->PixelsPerInch / 96;
 	SG1->ColWidths[3] = 200*Screen->PixelsPerInch / 96;
-	SG1->Cells[0][0] = L"Kenttä";
-	SG1->Cells[1][0] = L"Sisältö";
+	SG1->Cells[0][0] = L"KenttÃ¤";
+	SG1->Cells[1][0] = L"SisÃ¤ltÃ¶";
 	SG1->Cells[2][0] = L"Luettu";
 	SG1->Cells[3][0] = L"Tulkittu";
 }

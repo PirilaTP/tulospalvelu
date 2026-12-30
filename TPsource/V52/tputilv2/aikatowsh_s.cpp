@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -15,7 +15,7 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 /*  aikatostr_h muuttaa 1/100 sekunneissa annetun ajan muotoon tt.mm.ss,ss */
-/*  tt0 on lis�ys tunteihin */
+/*  tt0 on lisäys tunteihin */
 #include <string.h>
 
 wchar_t *aikatowstr_hs(wchar_t *astr, int aika, int tt0)

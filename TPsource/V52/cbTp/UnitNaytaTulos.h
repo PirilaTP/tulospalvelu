@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -62,9 +62,23 @@ END_MESSAGE_MAP(TComponent)
 
 	int Kesto[2];
 	int Aika;
+	// Shown while the program waits for a competitor's second card
+	TLabel *LblOdotus;
+	TTimer *TmrOdotus;
+	int OdotusAvain;
+	// Set while the operator is asked whether the next card is read
+	bool KysymysAuki;
+	UnicodeString OdotusTeksti;
+	int haeOdotusAvain(void);
+	void naytaOdotus(void);
+	void sijoitaOdotus(void);
+	void __fastcall OdotusAjastin(TObject *Sender);
 public:		// User declarations
 	__fastcall TFormNaytaTulos(TComponent* Owner);
 	void __fastcall NaytaTulos(wchar_t *nimi, wchar_t trk, int tls, int sj, int ntls, int nro, int osuus);
+	// Hides the check result while the question about the second card is open
+	void kysymysAlkaa(wchar_t *nimi);
+	void kysymysPaattyy(void);
 	int applyParams(void);
 	void haeParams(void);
 	NaytaTulosIkkParamClass IkkParam;

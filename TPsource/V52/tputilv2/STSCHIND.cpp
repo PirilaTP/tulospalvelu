@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		STSCHIND -- Returns the position of the first occurrence
 *		of a character within a string.
@@ -55,4 +55,3 @@ int wcswcind (wchar_t check, const wchar_t *psearch)
 }
 
 
-

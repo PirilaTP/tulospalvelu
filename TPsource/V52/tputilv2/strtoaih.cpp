@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -25,7 +25,7 @@
 #define FALSE 0
 
 /*  Strtoaika muuttaa muodossa tt.mm.ss,s annetun ajan 0,01 sekunneiksi */
-/*  tt0 on lis�ys tunteihin */
+/*  tt0 on lisäys tunteihin */
 
 long strtoaika_h(char *straika,int tt0)
 

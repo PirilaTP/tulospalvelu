@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -51,22 +51,7 @@
 #else
 	bool hav_virheet = false;
 #endif
-	struct {
-		wchar_t afname[202];
-		int autokomentolaji;
-		wchar_t autokomento[202];
-		bool vainMuutt;
-		int afvali;
-		bool af_kaikki;
-		bool af_flag;
-		wchar_t af_xmlva;
-		wchar_t aflstnm[202];
-		wchar_t sanafname[202];
-		wchar_t sanafchars;
-		int kopiofl;
-		wchar_t wtitlea[202];
-		wchar_t wheadera[202];
-		} autofileparam;
+	autofileparamtp autofileparam;
 	wchar_t WorkingDir[200];
 	int nakviive = 1000;
 	int ohitavirheet;
@@ -137,8 +122,8 @@
 	wchar_t tarstr[14][13] = {
 						L"",
 						L"Keskeytt.",
-						L"Hyl�tty",
-						L"Ei l�ht.",
+						L"Hylätty",
+						L"Ei läht.",
 						L"Tasoitus =",
 						L"Sakko =",
 						L"Korj.",
@@ -204,6 +189,11 @@
    INT vakanttialku = 0;
    int seurVapaaBadge = 1;
 	bool ProsEmitOn = false;
+	INT emitLisaKilpno = 0;	// Kilpailija, jonka toista korttia odotetaan
+	INT32 emitLisaAika = 0;	// Odotuksen alkamisaika (time)
+	INT emitLisaValmis = 0;	// 1: toisen kortin luenta käsitelty (kysymystä ei esitetä uudelleen)
+	INT emitRapKilpno = 0;	// Kilpailija, jonka raportin tulostus odottaa toista korttia
+	INT emitLisaRekisteroi = 0;	// 1: tuntematon toinen kortti liitetaan kilpailijalle
 //#if defined(MERI5)
 //	wchar_t *lajinimet[5], *lajinm[5] = {L"Obst", L"Lifesv", L"Seam", L"Util", L"CC"};
 	int meri3 = 0;
@@ -571,7 +561,7 @@
 	int maalileimasin;
 	ratatp *rata;
 	INT  nrata;
-	//  kaikki_ajat[0]=  0: ei emit-ajanottoa, 1: sek� leimat ett� ajanotto, 2: vain ajanotto
+	//  kaikki_ajat[0]=  0: ei emit-ajanottoa, 1: sekä leimat että ajanotto, 2: vain ajanotto
 	//  kaikki_ajat[r_no+1]= 0: laitteelta r_no+1 ei ajanottoa, >=1: laite r_no+1 ottaa aikoja
 	int  kaikki_ajat[NREGNLY+1];
 	int  vaadiaika, esitark, esiluenta, vainpiste[NREGNLY+1], luesuoraan;

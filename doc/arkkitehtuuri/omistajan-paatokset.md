@@ -25,6 +25,9 @@ resolution of OP-1.
 Push, PR ja sivuston julkaisuajo hyväksytään edelleen kukin erikseen. / OP-1 decided (option a);
 the other 17 are open; each publishing step is still approved separately.
 
+**Tila 2026-12-20:** OP-15 päätetty (yhtenäinen merkistö: UTF-8 BOMilla); OP-1 ja OP-15 päätetty,
+muut 16 avoinna. / OP-15 decided (one encoding: UTF-8 with BOM); the other 16 are open.
+
 Kentät: **Asia** (mitä päätetään), **Miksi** (miksi päätös tarvitaan), **Vaihtoehdot ja
 vaikutukset**, **Suositus**, **Riippuvat kokonaisuudet**, **Viimeistään** (missä kehittämisvaiheessa
 päätös tarvitaan; vaiheet ja aallot: `korjaussuunnitelma.md` luvut 4 ja 6).
@@ -318,7 +321,14 @@ päätös tarvitaan; vaiheet ja aallot: `korjaussuunnitelma.md` luvut 4 ja 6).
 
 ## OP-15 Merkistökäytäntö
 
-- **Tila / status.** avoin / open
+- **Tila / status.** päätetty 2026-12-20 / decided 2026-12-20
+- **Päätös / decision.** Yhtenäinen merkistö koko puulle, UTF-8 BOMilla (kolmas vaihtoehto).
+  Kaikki C- ja C++-lähdetiedostot muunnettiin, H-004:n tekstit palautettiin ja CI tarkistaa
+  säännön. Perustelut, toteutus ja poikkeukset: `merkistot.md`. Alla oleva teksti on päätöstä
+  edeltävä ehdotus. / One encoding for the whole tree, UTF-8 with a BOM (the third option). All
+  C and C++ sources were converted, the H-004 texts restored and CI enforces the rule. Reasons,
+  implementation and exceptions: `merkistot.md`. The text below is the proposal that preceded
+  the decision.
 - **Asia.** Miten korjataan lähdetiedostojen sekalaiset merkistöt: lisätäänkö BOM, otetaanko
   `/utf-8` käyttöön tai koodataanko tiedostoja uudelleen (H-004, H-005, T-004, T-027).
 - **Miksi.** Molemmat kääntäjät lukevat BOMittoman UTF-8:n väärin, joten osa teksteistä näkyy

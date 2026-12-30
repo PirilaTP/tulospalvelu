@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 *  BKEYBRD.H	Header file for BIOS keyboard functions for Turbo C TOOLS
 *
@@ -31,4 +31,4 @@ int   cdecl kbflush (void);		/* Flush keyboard buffer.   */
 #endif
 
 #endif				/* Ends "#ifndef DEF_BKEYBRD"       */
-
+

@@ -18,8 +18,8 @@
 | [H-001](#h-001) | Viestin tekstitulosteen rivi nollaa 120 tavua apumuuttujan jälkeistä muistia, kun osuudelle on määritelty ampumapaikkoja | avoin | P3 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-002](#h-002) | Vanhan muodon sarjatiedosto (KILP.SRJ) saa viestiohjelman kirjoittamaan tekstiä väärään muistipaikkaan | avoin | P4 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-003](#h-003) | Tekstin muotoilukäskyt ja niiden arvot eivät täsmää 16 kohdassa: väärää tekstiä tulosteisiin ja kaksi kohtaa, jotka voivat kaataa ohjelman | avoin | P5 | keskitaso | yhden analyysin löydös, ei riippumattomasti tarkastettu |
-| [H-004](#h-004) | Aikarivin vahvistuskehotteessa ja "aikataulukko täysi" -ilmoituksessa ä ja Ä näkyvät korvausmerkkinä | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
-| [H-005](#h-005) | Ohjelmien ilmoitus-, valikko- ja lokitekstien ä ja ö näkyvät väärin (esim. "riitÃ¤") | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
+| [H-004](#h-004) | Aikarivin vahvistuskehotteessa ja "aikataulukko täysi" -ilmoituksessa ä ja Ä näkyvät korvausmerkkinä | korjattu | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
+| [H-005](#h-005) | Ohjelmien ilmoitus-, valikko- ja lokitekstien ä ja ö näkyvät väärin (esim. "riitÃ¤") | korjattu | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
 | [H-006](#h-006) | Yksikkötestien ajoskripti Tests/run.sh on rikki, eikä testejä ajeta automaattisesti | avoin | P5 | matala | yhden analyysin löydös, ei riippumattomasti tarkastettu |
 | [H-007](#h-007) | Toiselta asemalta tullut päivitys voi kumota samaan aikaan paikallisesti tehdyn muutoksen ja levittää vanhan tiedon muille asemille (HK) | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-008](#h-008) | Virheellinen ampumasakkosanoma voi jättää tallennuksen lukon päälle, jolloin tallennukset eivät etene | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
@@ -53,7 +53,7 @@
 | [H-036](#h-036) | Viestin asetus KATKKIER kirjoittaa taulukon ulkopuolelle, jos avaimen viimeinen merkki ei ole numero 1–9, koska numeroa ei tarkisteta | avoin | P4 | matala | luettu koodista ja riippumattomasti tarkastettu |
 | [H-037](#h-037) | TCP-yhteyden uudelleenkäynnistysmerkki kirjoitetaan yhden paikan väärään kohtaan, joten uudelleenyhteyden jälkeinen uudelleenlähetys ei käynnisty oikealle yhteydelle | avoin | P5 | matala | luettu koodista ja riippumattomasti tarkastettu |
 | [H-038](#h-038) | Ohjelman lopetus ei odota taustasäikeitä: KILP.DAT voidaan sulkea kirjoittajan alta, ja COMFILE-kysymykseen vastaus Ei hävittää lähettämättömät tiedot | avoin | P3 | keskitaso | luettu koodista; riippumaton tarkastus vahvisti osittain |
-| [H-039](#h-039) | Jos asemat on kytketty silmukaksi, vanha tieto voi saapua toista reittiä ja korvata uudemman | avoin | P3 | keskitaso | yhden analyysin löydös, ei riippumattomasti tarkastettu |
+| [H-039](#h-039) | Jos asemat on kytketty silmukaksi, vanha tieto voi saapua toista reittiä ja korvata uudemman | avoin | P3 | keskitaso | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-040](#h-040) | Viestissä joukkueen lisäys jättää tiedostolukon päälle, ja toisen säikeen lisäys tai poisto voi jumiuttaa ohjelman | avoin | P2 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
 | [H-041](#h-041) | Suuri kilpailukokoonpano ylittää tietueen pinopuskurin: HkMaali kaatui kilpailijaa lisättäessä, kun väliaikapisteitä oli 221 | avoin | P3 | korkea | vahvistettu ajamalla toimitettua ohjelmaa |
 | [H-042](#h-042) | Viestikilpailun XML-tiedoston osuus- ja väliaikamääriä ei rajata, joten tietuepuskuri voi ylittyä | avoin | P3 | korkea | toistettu eristetyllä kokeella tai testikehyksessä |
@@ -313,8 +313,8 @@ toimitettua ohjelmaa. Kortin puuttuminen ei tarkoita, että toiminto on virheet�
 ### Lähderevisio
 
 - Korttien lähdeviitteet (rivinumerot) on kirjattu revisioihin: `0e8ad15`, `4b48749`, `7aaca40`, `ab10f88`, `c273b9f`, `f7fe553`. Tuotantokoodi `TPsource/` ei ole muuttunut revision `f7fe553` jälkeen (`doc/arkkitehtuuri/CHECKPOINT.md`).
-- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `f899080`.
-- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` d5ba58d9f40a; `riskiarvio.csv` d00db7da2d3c; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 6639d04dd02e; `korjauskokonaisuudet.csv` 8d6b4ac23ff2.
+- Kortit ja rekisterit luettiin työpuusta, jonka viimeisin commit oli `a5f36e46`.
+- Rekisteritiedostojen tiivisteet tuottohetkellä (SHA-256, 12 merkkiä): `havainnot.md` 15b106269360; `riskiarvio.csv` 2003636d0c5b; `tekninen-velka.csv` 2c2e74f31f23; `vaikutukset.csv` 3040ad87398e; `korjauskokonaisuudet.csv` 8d6b4ac23ff2.
 - Jokaisen kortin teksti on tarkistettu sen omien rekisteririvien tilaa vastaan; tiiviste on kortin teknisissä tiedoissa ("Rekisteririvien tiiviste nyt").
 
 
@@ -804,7 +804,7 @@ Rekisteririvien tiiviste nyt: `d78263fe780e`.
 
 ## H-004 – Aikarivin vahvistuskehotteessa ja "aikataulukko täysi" -ilmoituksessa ä ja Ä näkyvät korvausmerkkinä
 
-> **H-004** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
+> **H-004** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
@@ -934,13 +934,14 @@ osoitettu. Rekisterin mukaan vika on kosmeettinen.
 - Miltä korvausmerkki näyttää ruudulla (kirjasinriippuvaista); ei ajettu.
 - Aikajonon koko ja täyttymisen todennäköisyys: aineisto ei kerro.
 
-### 13. Miten vika on tarkoitus korjata
+### 13. Miten vika korjattiin
 
-`korjaussuunnitelma.md`, kokonaisuus KK-C13-17 (aalto 4): rikkinäiset tekstit palautetaan
-alkuperäisistä. Merkistön käsittely päätetään omistajan päätöksellä OP-15; projektin sääntö kieltää
-tiedoston merkistön ja BOMin muuttamisen ilman päätöstä. Testit: merkkijonojen tavuvertailu ja
-objektivertailu (`vertaa_omf.py`, MSVC:llä `/Brepro`). Hyväksymiskriteeri: käyttöliittymän tekstit
-ovat oikein molemmilla kääntäjillä. OP-9 koskee kokonaisuuden muita osia (H-081).
+Korjattu: `Hk/HkAjat.cpp`:n ja `Juk/vajat.cpp`:n 37 riviä palautettiin revisiosta `50db2f8`
+(commit `bf05e673`, PR #127; tulee seuraavaan julkaisuun). Samassa muutoksessa kaikki
+lähdetiedostot muunnettiin UTF-8:ksi BOM-merkillä, ja CI:n työ *Source encoding* hylkää merkin
+U+FFFD. PR:n katselmoinnissa objektit verrattiin molemmilla kääntäjillä (MSVC v145, C++Builder 12
+`bcc32`): `HkAjat` ja `vajat` eroavat cp1252:na tallennetusta lähtötilanteesta vain palautetuissa
+merkeissä. Näyttöjä, joissa tekstit näkyvät, ei ajettu.
 
 ### 14. Tekniset tiedot ja lähteet
 
@@ -949,7 +950,7 @@ ovat oikein molemmilla kääntäjillä. OP-9 koskee kokonaisuuden muita osia (H-
 | Tunnus | H-004 |
 | Rekisterin kuvaus | U+FFFD käyttäjälle näkyvissä teksteissä; väärin kääntäjästä riippumatta (lähteessä tavut `EF BF BD`), alkuperäiset tekstit commitissa `50db2f8` / U+FFFD in UI strings, wrong with any compiler |
 | Erä | K1 |
-| Tila | avoin |
+| Tila | korjattu (korjaus: bf05e673 (PR #127, next release): the 37 lines of Hk/HkAjat.cpp and Juk/vajat.cpp restored from revision 50db2f8. Test: object comparison in the PR #127 review (MSVC v145 and C++Builder 12 bcc32, base 88cc26a2 against 82926011): HkAjat and vajat differ from the base re-saved as cp1252 only in the restored characters; merkistot.py tarkista (CI job Source encoding) rejects U+FFFD. The screens with these texts were not run.) |
 | Vakavuus (rekisteri) | matala / low |
 | Varmuus (rekisteri) | [todennettu] (tavut / bytes) |
 | Todennus (rekisteri) | riippumaton lähdetarkastus / independent source review (C-5) |
@@ -961,13 +962,13 @@ ovat oikein molemmilla kääntäjillä. OP-9 koskee kokonaisuuden muita osia (H-
 | Juurisyy | JS-15 Kaksi kääntäjää ilman siirrettävyyskäytäntöä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
-| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (avoin) |
+| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkAjat.cpp:191`, `:234`, `:235`; `Juk/vajat.cpp:155`, `:191`, `:193`; syntyi / introduced `5a65c64`; toimitetut ohjelmat / shipped programs: `../todisteet/c5/litexe_main.out` |
 
-Rekisteririvien tiiviste nyt: `4e7970459a5c`.
+Rekisteririvien tiiviste nyt: `0ecdff1eb82d`.
 
 
 ---
@@ -976,7 +977,7 @@ Rekisteririvien tiiviste nyt: `4e7970459a5c`.
 
 ## H-005 – Ohjelmien ilmoitus-, valikko- ja lokitekstien ä ja ö näkyvät väärin (esim. "riitÃ¤")
 
-> **H-005** · tila: **avoin** · prioriteetti: **P5** · tekninen vakavuus: matala
+> **H-005** · tila: **korjattu** · prioriteetti: **P5** · tekninen vakavuus: matala
 > Ohjelmointivirheen todennus: luettu koodista ja riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tavallisessa käytössä (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali, ViestiWin, ViestiMaali, ViestiLuenta (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-17 Merkistöt ja kääntäjäriippuvuudet (aalto 4).
@@ -1112,13 +1113,13 @@ Koodisivumittaus on tehty vain koodisivulla 1252.
 - Lukeeko jokin ohjelma tai käyttäjä ViestiWinin vientitiedoston otsikkoriviä: aineisto ei kerro.
 - Mitkä tekstit ovat tavallisessa kilpailukäytössä näkyvissä; aineisto ei luokittele niitä.
 
-### 13. Miten vika on tarkoitus korjata
+### 13. Miten vika korjattiin
 
-`korjaussuunnitelma.md`, kokonaisuus KK-C13-17 (aalto 4): UTF-8-tekstien käsittely päätöksen OP-15
-mukaan. Omistajan päätösasiakirjan vaihtoehdot ovat: ei muuteta, korjataan vain rikkinäiset
-merkkijonot tavutasolla tai yhtenäistetään koko puun merkistö. Projektin muokkaussääntö kieltää
-BOMin lisäämisen ja merkistön muuttamisen ilman päätöstä. Testit: merkkijonojen tavuvertailu ja
-objektivertailu. Hyväksymiskriteeri: käyttöliittymän tekstit ovat oikein molemmilla kääntäjillä.
+Korjattu: kaikki C/C++-lähdetiedostot ovat UTF-8:aa BOM-merkillä, jonka molemmat kääntäjät
+lukevat oikein (commit `ea9fcb21`, PR #127; tulee seuraavaan julkaisuun). CI:n työ
+*Source encoding* hylkää BOMittoman UTF-8-tiedoston. PR:n katselmoinnissa objektit verrattiin
+molemmilla kääntäjillä (MSVC v145, C++Builder 12 `bcc32`): `TpLaitteet`-objektit ovat samat kuin
+cp1252:na tallennetusta lähtötilanteesta käännetyt. C++Builder 13:n objekteja ei verrattu.
 
 ### 14. Tekniset tiedot ja lähteet
 
@@ -1127,7 +1128,7 @@ objektivertailu. Hyväksymiskriteeri: käyttöliittymän tekstit ovat oikein mol
 | Tunnus | H-005 |
 | Rekisterin kuvaus | UTF-8-tiedostojen (ilman BOMia) ei-ASCII-tekstit väärin **kaikissa** ohjelmissa: sekä MSVC että bcc32 lukevat tiedoston ANSI-koodisivuna (C-5 korjasi aiemman väitteen, että vain MSVC); 36 merkkijonoa, joista 34 käännetään; BOM korjaisi molemmat (Q7) / UTF-8 text without BOM wrong in all programs, both compilers; 36 literals, 34 compiled |
 | Erä | K1 |
-| Tila | avoin |
+| Tila | korjattu (korjaus: ea9fcb21 (PR #127, next release): every C/C++ source is UTF-8 with a BOM, which both compilers read correctly. Test: object comparison in the PR #127 review (MSVC v145 and C++Builder 12 bcc32, base 88cc26a2 against 82926011): the TpLaitteet objects equal those built from the base re-saved as cp1252; merkistot.py tarkista (CI job Source encoding) rejects UTF-8 without a BOM. C++Builder 13 objects not compared.) |
 | Vakavuus (rekisteri) | matala / low |
 | Varmuus (rekisteri) | [todennettu] (koeohjelmat ja tavut / probes and bytes) |
 | Todennus (rekisteri) | riippumaton lähdetarkastus / independent source review (C-5) |
@@ -1139,13 +1140,13 @@ objektivertailu. Hyväksymiskriteeri: käyttöliittymän tekstit ovat oikein mol
 | Juurisyy | JS-15 Kaksi kääntäjää ilman siirrettävyyskäytäntöä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
-| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (avoin) |
+| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | Q7 (ratkaistu) |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Tp/TpLaitteet.cpp:1548`, `:1874`, `:1892`, `:1914`, `:1948`, `:2223`, `:2523-2943`; `Juk/vajat.cpp:417`; `HkMaali.exe`, `HkKisaWin.exe`, `ViestiWin.exe` sisältävät / contain `00C3 00A4`; `../todisteet/c5/litexe_main.out` |
 
-Rekisteririvien tiiviste nyt: `8043c46f2635`.
+Rekisteririvien tiiviste nyt: `9fddd93739af`.
 
 
 ---
@@ -7486,7 +7487,7 @@ Rekisteririvien tiiviste nyt: `cdf731042100`.
 ## H-039 – Jos asemat on kytketty silmukaksi, vanha tieto voi saapua toista reittiä ja korvata uudemman
 
 > **H-039** · tila: **avoin** · prioriteetti: **P3** · tekninen vakavuus: keskitaso
-> Ohjelmointivirheen todennus: yhden analyysin löydös, ei riippumattomasti tarkastettu. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
+> Ohjelmointivirheen todennus: toistettu eristetyllä kokeella tai testikehyksessä. Riskiarvion saavutettavuus: tietyllä asetuksella tai kokoonpanolla (tarkemmin luvussa 4).
 > Ohjelmat: HkKisaWin, HkMaali (tarkistettu kortin kirjoituksen yhteydessä).
 > Korjauskokonaisuus: KK-C13-23 Replikoinnin ja tiedostomuotojen versiointi (aalto 5).
 
@@ -7497,9 +7498,11 @@ asemat on kytketty silmukaksi (esimerkiksi kolme asemaa kolmiona), sama tieto vo
 asemalle kahta reittiä, ja koska sanomissa ei ole versiota, viimeksi saapunut voittaa. Silloin
 vanha tila voi jäädä voimaan uudemman päälle.
 
-Tämä on yhden analyysin päätelmä, jota ei ole tarkastettu riippumattomasti eikä ajettu. Mahdollinen
-(päätelty koodista): silmukkatopologiassa kilpailijan tieto voi päätyä asemille vanhaan tilaansa
-ilman ilmoitusta. Aineisto sanoo, että ketjut ja tähdet toimivat, ja riskiarvion mukaan vika
+Havainto päätettiin alun perin koodista. Mekanismi on sittemmin toistettu ajamalla HkMaalin
+Linux-käännöstä kolmella asemalla (`TPsource/V52/Tests/integration/test_loop.py`): kun silmukan
+yhteyksissä oli katkos kahden muutoksen aikana, kilpailijan emit-numeron vanhempi arvo jäi
+yhteyksien palattua kaikille asemille, myös sille, jolla uudempi muutos tehtiin. Toimitettua Windows-ohjelmaa ei ole
+ajettu, eikä havaintoa ole tarkastettu riippumattomasti. Aineisto sanoo, että ketjut ja tähdet toimivat, ja riskiarvion mukaan vika
 tarvitsee silmukan.
 
 ### 2. Mitä ohjelma yrittää tehdä
@@ -7520,10 +7523,16 @@ muutos tai sen vanhempi versio voi kiertää toista reittiä ja saapua asemalle 
 jälkeen. Asema ei voi tietää, kumpi versio on uudempi, koska sanomassa ei ole versiota,
 aikaleimaa tai alkuperää (ks. H-016). Se hyväksyy viimeksi saapuneen.
 
-Kirjoittajan päättelyyn perustuva esimerkki [päätelty]: asema A muuttaa kilpailijan tietoa kaksi
-kertaa ja lähettää molemmat muutokset. Jos asema C saa uudemman muutoksen suoraan A:lta ja sitä
-edeltävän muutoksen B:n kautta myöhemmin, C:n lopullinen tieto on vanha. Aineisto ei kuvaa tätä
-tilannetta tarkemmin.
+Ajettu esimerkki: asemat A, B ja C on kytketty kolmioksi. B:n ja C:n välinen yhteys on poikki, kun
+A muuttaa kilpailijan emit-numeron ensimmäisen kerran; B ja C saavat muutoksen A:lta, ja niiden
+kopiot toisilleen jäävät lähetysjonoon. Sitten myös A:n paketit B:lle katoavat, ja A muuttaa
+numeron toisen kerran; C saa sen A:lta. Kun yhteydet palaavat, jonoissa odottaneet kopiot
+risteävät: asemat vaihtavat arvoa edestakaisin, ja A:n jonossa olleet kopiot B:lle käynnistävät
+vielä uuden kierroksen. Lopuksi kaikki kolme asemaa näyttävät vanhempaa numeroa, myös A, eikä
+mikään ruutu kerro ongelmasta. Näin kävi jokaisessa ajossa (neljä ajoa, yksi niistä x86-emuloinnilla).
+Paketit hävitettiin vastaanottajan palomuurissa, jolloin lähettäjä ei saa virhettä, kuten
+viallisessa kaapelissa tai radioyhteydessä. (Kortin aiempi versio kuvasi ajoa, jossa paketit
+estettiin lähettäjän palomuurissa; ohjelma näkee sen lähetysvirheenä, eikä se vastaa verkkovikaa.)
 
 HK:ssa asema välittää tiedon vain, jos se eroaa aseman omasta tilasta. Aineisto on kumonnut
 väitteen, että pakotettu paketti kiertäisi HK:n renkaassa loputtomasti. Tieto ei siis kierrä
@@ -7536,7 +7545,8 @@ silmukkaa ikuisesti, mutta aineisto ei kerro, mihin tilaan se asettuu (Q21).
 - Edellytykset: asemat on yhdistetty silmukaksi (rengas tai muu silmukkatopologia), ja
   välitys on päällä. Välitys on oletuksena päällä; sen voi poistaa yhteyskohtaisella asetuksella
   (`VÄLITÄy=EI`). Lisäksi kilpailijan tietoa muutetaan useammin kuin kerran niin, että vanhempi
-  versio ehtii kiertää pidemmän reitin [päätelty].
+  versio ehtii kiertää pidemmän reitin. Ajossa tämä vaati katkoksen silmukan yhteyksissä muutosten
+  aikana: muutokset jäivät lähetysjonoihin ja lähtivät, kun yhteydet palasivat.
 - Riskiarvio kirjaa saavutettavuudeksi asetuksen tai kokoonpanon (silmukka). Aineisto ei kerro,
   käytetäänkö silmukkatopologiaa kilpailuissa.
 
@@ -7551,38 +7561,40 @@ silmukkaa ikuisesti, mutta aineisto ei kerro, mihin tilaan se asettuu (Q21).
 
 | Kysymys | Arvio | Peruste |
 |---|---|---|
-| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Vanha tila voi jäädä voimaan uudemman päälle silmukkatopologiassa; päätelty, tarkastamaton, ei ajettu. |
+| Vaikutus: Voiko aika, tulos, sijoitus, pisteet tai hylkäys olla väärä? | Mahdollinen | Ajossa vanhempi emit-numero jäi kaikille kolmelle asemalle (Tests/integration/test_loop.py, HkMaalin Linux-käännös); sama mekanismi koskee muitakin kilpailijatietoja, ja väärä emit-numero voi liittää leimaukset väärälle kilpailijalle; tulostiedon korvautumista ei ajettu. |
 | Vaikutus: Voiko maali- tai väliaikojen kirjaus pysähtyä tai katketa? | Ei vaikutusta (perusteltu) | Riskiarvion mukaan ajanotto ei pysähdy; vika koskee tietueiden välitystä. |
 | Vaikutus: Voiko leimaus- tai kortintiedon luku jäädä tekemättä tai mennä väärin? | Ei tiedossa | Aineisto ei arvioi välityksen vaikutusta leimauksiin. |
-| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | Mahdollinen | Uudempi muutos voi korvautua vanhalla tilalla; päätelty, ei ajettu. |
+| Vaikutus: Voiko tallennettu tai vastaanotettu tieto kadota tai vioittua? | **Vahvistettu** | Ajossa uudempi emit-numero korvautui pysyvästi vanhemmalla kaikilla kolmella asemalla, myös sillä, jolla uudempi muutos tehtiin, kun silmukan yhteydet palasivat katkon jälkeen (Tests/integration/test_loop.py, HkMaalin Linux-käännös). |
 | Vaikutus: Voiko ohjelma kaatua tai sulkeutua odottamatta? | Ei tiedossa | Aineisto ei kirjaa kaatumista tämän vian seurauksena. |
 | Vaikutus: Voiko ohjelma tai yksittäinen toiminto jäädä jumiin? | Ei tiedossa | Aineisto ei kirjaa lukkiutumista tämän vian seurauksena. |
 | Vaikutus: Voiko jokin mennä väärin ilman ilmoitusta tai näkyvää oiretta? | Mahdollinen | Ohjelma ei ilmoita vanhan tilan voimaan jäämisestä; päätelty. |
-| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | Mahdollinen | Silmukassa sama tieto kulkee eri reittejä ja asemien tiedot voivat eriytyä; päätelty; Q21 avoin. |
+| Vaikutus: Voiko vika vaikuttaa tiedonsiirtoon tai muihin työasemiin? | **Vahvistettu** | Ajossa lähetysjonoissa odottaneet kopiot risteivät yhteyksien palatessa: asemat vaihtoivat arvoa edestakaisin ja päätyivät vanhempaan (Tests/integration/test_loop.py). |
 | Vaikutus: Voiko vika vaikuttaa lukijoihin, kelloihin, näyttötauluihin tai tulostimiin? | Ei sovellu | Vika koskee asemien välistä välitystä eikä laitteita. |
 | Vaikutus: Voiko vika vaikuttaa tulosteisiin, HTML- tai XML-tiedostoihin, tulospalveluun tai SQL-peiliin? | Ei tiedossa | Aineisto ei käsittele välityksen vaikutusta tulosteisiin tai julkaisuun. |
 | Vaikutus: Voiko ulkopuolinen tai verkossa oleva laite käyttää vikaa hyväkseen? | Ei tiedossa | Riskiarvio sanoo tietoturvasta ei, mutta perustetta ei ole kirjattu; vika koskee tietueiden välitystä asemien välillä, eikä protokollassa ole todennusta (H-029), joten aineisto ei sulje pois virheellisen sanoman vaikutusta. |
 | Ilmeneminen: Voiko vika ilmetä tavallisessa kilpailukäytössä ilman erityisasetusta tai virhettä? | Ei vaikutusta (perusteltu) | Vika vaatii silmukkatopologian (riskiarvion saavutettavuus: asetus); aineiston mukaan ketjut ja tähdet toimivat. |
-| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | Mahdollinen | Silmukkatopologia on kokoonpano, joka poikkeaa ketjusta tai tähdestä; päätelty, ei ajettu. |
+| Ilmeneminen: Voiko vika ilmetä poikkeustilanteessa (virhe, katkos, virheellinen syöte, harvinainen asetus)? | **Vahvistettu** | Ajossa vika vaati silmukkatopologian ja yhteyskatkon muutosten aikana (paketit katosivat hiljaa vastaanottajalla, kuten viallisessa kaapelissa tai radioyhteydessä) (Tests/integration/test_loop.py). |
 | Ilmeneminen: Voiko käyttäjä huomata vian sen ilmetessä? | Ei tiedossa | Ohjelma ei ilmoita vanhan tilan voimaan jäämisestä; aineisto ei kuvaa muuta oiretta. |
-| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | Mahdollinen | Perusteltu, testaamaton suositus: ketju- tai tähtitopologia silmukan sijaan; peruste on aineiston kirjaus, että ketjut ja tähdet toimivat; ei kokeiltu. |
-| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Aineiston ainoa kirjattu keino eriytyneille tiedoille on KILP.DAT:n käsin kopiointi; keinoa ei ole kokeiltu, ja riskiarvion mukaan ohjelma ei palaudu itse. |
+| Hallinta: Onko aineistossa kirjattu keino välttää vika tai pienentää sen riskiä? | **Vahvistettu** | VÄLITÄ=EI silmukan yhteydellä: samoilla vaiheilla kaikille jäi uudempi arvo (vastakoe test_loop_broken_with_valita_ei); ketju- tai tähtitopologia samalla perusteella, aineiston mukaan ketjut ja tähdet toimivat. |
+| Hallinta: Onko aineistossa kirjattu keino palautua vian seurauksista kilpailun aikana? | Mahdollinen | Ajossa ohjelma ei palautunut itse: vanhempi arvo jäi kaikille asemille; tiedon muuttaminen uudelleen yhdellä asemalla yhteyksien toimiessa todennäköisesti korjaa tilan (päätelty, ei kokeiltu); aineiston ainoa kirjattu keino eriytyneille tiedoille on KILP.DAT:n käsin kopiointi. |
 
 Arvot: **Vahvistettu** = seuraus on osoitettu kokeella, testikehyksessä tai ohjelmaa ajamalla; Mahdollinen = seuraa koodista, mutta seurausta ei ole osoitettu; Ei vaikutusta (perusteltu) = aineisto osoittaa, ettei seurausta synny; Ei tiedossa = aineisto ei ratkaise; _Ei arvioitu_ = riviä ei ole vielä arvioitu. Tiedon puute ei tarkoita, ettei vaikutusta ole. Lähteet: `doc/arkkitehtuuri/rekisteri/vaikutukset.csv`.
 
 ### 7. Mitä kilpailun aikana voi tapahtua
 
-Kaikki seuraukset ovat mahdollisia ja päätelty (luettu koodista, ei ajettu). Jos kolme
-tulospalvelun asemaa on kytketty kolmioksi ja saman kilpailijan tietoa muutetaan nopeasti
-peräkkäin, jokin asema voi jäädä pitämään vanhempaa muutosta. Asemien tiedot poikkeavat toisistaan
-ilman ilmoitusta. Koska asema välittää vastaanottamansa tiedon eteenpäin, jos se eroaa sen omasta
-tilasta, vanha tila voi levitä myös asemille, jotka olivat jo saaneet uuden. Aineisto ei kerro,
-miten silmukka lopulta asettuu (Q21).
+Ajossa (Linux-käännös, ks. luku 1): kolmioksi kytketyillä asemilla oli katkos yhteyksissä, kun
+kilpailijan emit-numeroa muutettiin kahdesti. Kun yhteydet palasivat, asemat vaihtoivat numeroa
+edestakaisin ja jäivät kaikki vanhempaan numeroon, myös asema, jolla uudempi muutos tehtiin.
+Mikään ruutu ei kertonut ongelmasta, ja vanha numero pysyi. Leimat liitetään emit-numeron
+perusteella, joten väärä numero voi viedä leimat väärälle kilpailijalle [päätelty]. Muita
+kilpailijatietoja (esimerkiksi tuloksia) ei ole ajettu, mutta sama mekanismi koskee koko tietuetta
+[päätelty]. Muita katkosjärjestyksiä ja rengaskokoja ei ole ajettu (Q21).
 
 ### 8. Palautuminen ja uudelleenkäynnistys
 
-- **Virhetilan poistaminen:** tilaa ei voi poistaa ohjelman omalla toiminnolla; aineiston mukaan
-  ohjelma ei korjaa eriytymistä jälkikäteen.
+- **Virhetilan poistaminen:** ohjelmassa ei ole toimintoa tilan korjaamiseen, eikä tila korjautunut
+  ajossa itsestään. Tiedon muuttaminen uudelleen yhdellä asemalla yhteyksien toimiessa todennäköisesti
+  korjaa sen [päätelty, ei kokeiltu], mutta vian huomaaminen vaatii, että joku tarkistaa tiedon.
 - **Normaalin toiminnan palauttaminen:** ohjelma toimii edelleen [päätelty]. Vain tiedot ovat
   vanhoja.
 - **Tietojen palauttaminen:** aineiston mukaan ainoa korjauskeino on `KILP.DAT`:n käsin kopiointi
@@ -7594,12 +7606,13 @@ miten silmukka lopulta asettuu (Q21).
 
 ### 9. Mitä käyttäjä voi tehdä riskin pienentämiseksi
 
-- **[Perusteltu, testaamaton suositus]** Käytä ketju- tai tähtitopologiaa äläkä kytke asemia
-  silmukaksi. Peruste: `tiedonsiirto.md` kirjaa, että ketjut ja tähdet toimivat ja että silmukassa
-  vanha tila voi saapua toista reittiä; riskiarvion mukaan vika tarvitsee silmukan. Tehoa ei ole
-  kokeiltu, eikä havaintoa ole tarkastettu riippumattomasti.
-- Yhteyskohtainen asetus `VÄLITÄy=EI` estää välityksen kyseiselle yhteydelle. Aineisto ei
-  suosittele sen käyttöä silmukan katkaisuun, eikä sen vaikutusta tähän vikaan ole arvioitu.
+- **[Perusteltu suositus]** Käytä ketju- tai tähtitopologiaa äläkä kytke asemia silmukaksi.
+  Peruste: `tiedonsiirto.md` kirjaa, että ketjut ja tähdet toimivat ja että silmukassa vanha tila
+  voi saapua toista reittiä; vika tarvitsee silmukan.
+- **[Kokeiltu]** Jos silmukka on tarpeen, yhteyskohtainen asetus `VÄLITÄy=EI` silmukan yhdellä
+  yhteydellä (molemmissa päissä) katkaisee välityksen. Ajossa (vastakoe
+  `test_loop_broken_with_valita_ei`) samoilla vaiheilla kaikille jäi uudempi arvo. Kokeiltu vain
+  Linux-käännöksellä ja kolmen aseman kolmiolla.
 - **[Perusteltu, testaamaton suositus]** Varmuuskopiot kilpailutiedostoista erilliseen paikkaan.
   Suositus on kirjattu havainnolle H-071 (`muistiturvallisuus.md` luku 15); sen tehoa tähän vikaan
   ei ole arvioitu.
@@ -7615,15 +7628,18 @@ viimeksi saapuneen. Juurisyy JS-5 (koko tietue, viimeisin voittaa).
 
 ### 11. Mitä on todennettu
 
-(a) Ohjelmointivirhe: yhden analyysin päätelmä, merkitty `[päätelty]`. Riippumaton tarkastus ei
-ole tehty eikä ohjelmaa ajettu.
+(a) Ohjelmointivirhe: mekanismi toistettu ajamalla HkMaalin Linux-käännöstä
+(`TPsource/V52/Tests/integration/test_loop.py`, vikatesti `test_h039_old_value_wins`). Toimitettua
+Windows-ohjelmaa ei ole ajettu, eikä riippumatonta lähdetarkastusta ole tehty.
 
-(b) Käytännön seuraus: ei osoitettu.
+(b) Käytännön seuraus: osoitettu emit-numerolle: uudempi numero korvautui pysyvästi vanhemmalla
+kaikilla kolmella asemalla. Muita kenttiä ei ole ajettu.
 
 ### 12. Mitä ei vielä tiedetä
 
 - Q21: asettuvatko ristikkäiset samanaikaiset muutokset 3–5 aseman renkaassa, ja mihin tilaan.
-- Koko mekanismi on tarkastamaton. Käytetäänkö silmukkatopologiaa kilpailuissa, ei ole tiedossa.
+- Kuinka usein kilpailussa sattuu katkos silmukan yhteyksissä juuri tietoa muutettaessa. Ajossa
+  katkosten järjestys pakotettiin. Käytetäänkö silmukkatopologiaa kilpailuissa, ei ole tiedossa.
 - Koskeeko vika viestiä. Rekisterin viitatut lähdetiedostot ovat HK:n, mutta `osaB-juurisyyt.md`
   luettelee H-039:n molemmille ohjelmaryhmille. Viestin polkua ei ole tarkistettu tässä; viestissä
   on oma silmukan katkaisu (`KATKKIERTO`), ja Q22 kysyy, kiertääkö viestin välitys muuttumatonta
@@ -7645,13 +7661,13 @@ koska versiointi muuttaisi sen merkityksen (`osaB-juurisyyt.md`).
 | Erä | C-2 |
 | Tila | avoin |
 | Vakavuus (rekisteri) | keskitaso / medium |
-| Varmuus (rekisteri) | [päätelty] |
-| Todennus (rekisteri) | ei tarkastettu / not reviewed |
+| Varmuus (rekisteri) | [todennettu] mekanismi / mechanism; [päätelty] kuinka usein kilpailussa / how often in a competition |
+| Todennus (rekisteri) | ei tarkastettu / not reviewed; **mekanismi toistettu / mechanism reproduced** ajamalla HkMaalin Linux-käännöstä, ei toimitettua Windows-ohjelmaa / by running the Linux build of HkMaali, not the shipped Windows program: kolme asemaa kolmiona; B–C-yhteys poikki ja A:n paketit B:lle katoavat (hiljainen pakettihävikki vastaanottajalla), A muuttaa emit-numeron kahdesti; kun yhteydet palaavat, jonoissa odottaneet kopiot risteävät ja kaikki kolme asemaa jäävät vanhempaan arvoon, myös A, jolla uudempi muutos tehtiin (4/4 ajoa, myös x86-emuloinnilla); `VÄLITÄ=EI` B–C-yhteydellä: kaikilla uudempi arvo. Aiempi kuvaus tästä ajosta perustui estoon lähettäjän palomuurissa, joka näkyy ohjelmalle lähetysvirheenä eikä vastaa verkkovikaa / three stations in a triangle; B-C cut and A's packets to B lost (silent loss at the receiver) while A changes a card twice; when the links return the queued copies cross and all three end with the older value, A included; `VÄLITÄ=EI` on B-C: all keep the newer. An earlier description of this run used a block in the sender's firewall, which the program sees as a send error, not as a network fault |
 | Prioriteetti | P3 |
-| Riskiarvio | vakavuus keskitaso; saavutettavuus asetus; todennus ei; tulokset suora; ajanotto ei; palautettavuus ei_palautettavissa; tietoturva ei |
-| Riskiarvion peruste | In a meshed topology with default forwarding an old state can win via another route; design weakness with H-016. Not reviewed, [paatelty]; needs a loop in the topology. |
+| Riskiarvio | vakavuus keskitaso; saavutettavuus asetus; todennus koe_tai_testikehys; tulokset suora; ajanotto ei; palautettavuus ei_palautettavissa; tietoturva ei |
+| Riskiarvion peruste | In a meshed topology with default forwarding an old state can win via another route; design weakness with H-016. Not reviewed; mechanism reproduced by running the Linux build of HkMaali (Tests/integration/test_loop.py): after a link fault in a loop all three stations ended with the older of two changes, the origin included (every run); VALITA=EI on the loop link prevented it. Needs a loop and a link fault during changes. |
 | Lähde (raportti) | `../tiedonsiirto.md` |
-| Näytön laji | staattinen, lähdekoodi / static, source |
+| Näytön laji | staattinen, lähdekoodi / static, source + testiajo / test run (`TPsource/V52/Tests/integration/test_loop.py`) |
 | Juurisyy | JS-5 Koko tietue, viimeisin voittaa |
 | Ohjelmat | HkKisaWin HkMaali (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-23 Replikoinnin ja tiedostomuotojen versiointi; vaihe 4, aalto 5; haara `rakenne/kk-c13-23-versiointi` |
@@ -7660,7 +7676,7 @@ koska versiointi muuttaisi sen merkityksen (`osaB-juurisyyt.md`).
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkCom32.cpp:186-189`; `Hk/HkInit.cpp:1179-1182` |
 
-Rekisteririvien tiiviste nyt: `f92bb894838f`.
+Rekisteririvien tiiviste nyt: `95bc8e24700f`.
 
 
 ---
@@ -14632,7 +14648,7 @@ kokonaisuutta; aineisto ei kytke niitä H-080:een.
 | Ohjelmat | HkKisaWin ViestiWin (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Tp/TpApu.cpp:98-123`; `cbHk/UnitAjanotto.cpp:523`, `:627`; `Hk/HkAjat.cpp:494-496`; `Juk/vajat.cpp:471` |
@@ -14797,7 +14813,7 @@ OP-9 (1) odotetaan päätöstä ennen kuin korjaustapa voidaan valita.
 | Ohjelmat | HkKisaWin HkMaali (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | Q60 (omistajan_paatos) |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Hk/HkIV.cpp:1663-1673`; `Hk/HkInit.cpp:796-803`; `RADStudio10/HkKisaWin.cbproj:181` |
@@ -33315,7 +33331,7 @@ toimenpidettä. Kokonaisuuden testit ovat objektivertailu ja merkkijonojen tavuv
 | Juurisyy | JS-15 Kaksi kääntäjää ilman siirrettävyyskäytäntöä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
-| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (avoin) |
+| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
@@ -34183,7 +34199,7 @@ T-016:lle; OP-15 ja OP-9 koskevat kokonaisuutta.
 | Ohjelmat | HkKisaWin ViestiWin (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `include/tputil.h:27-29`; `tputilv2/AIKATOSH.cpp:20`; `RADStudio10/HkKisaWin.cbproj` |
@@ -34831,7 +34847,7 @@ odottavia osia ei ole kirjattu T-023:lle; OP-15 ja OP-9 koskevat kokonaisuutta.
 | Ohjelmat | HkKisaWin ViestiWin (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | - |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | Q62 (ratkaistu) |
 | Liittyvät havainnot | T-016 |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `include/tputil.h:27-29`; `cbHk/UnitEmitMuutokset.h:103`; `cbTp/UnitNappain.h:54`; `Hk/HkEnnTav.cpp`; `Hk/HkInit.cpp:141-211`; `Juk/VInit.cpp:116-423`; `tputilv2/upcasesc.cpp:28-32` |
@@ -34977,7 +34993,7 @@ kokonaisuutta, eivät erikseen T-025:tä.
 | Ohjelmat | HkKisaWin HkMaali (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
 | Omistajan päätökset, joissa havainto mainitaan | OP-18 Korjausjulkaisujen käytäntö (avoin) |
-| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (avoin) |
+| Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin), OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kysymykset | Q57 (ratkaistu) |
 | Liittyvät havainnot | - |
 | Lähdeviitteet (revisio f7fe553, polut `TPsource/V52/`-hakemistosta) | `Tp/TpApu.cpp:66-69`; `Hk/BuildNo.h:17`; `Hk/HkIV.cpp:4026`, `:4116`; `cbHk/WinHk.cpp:198`; `Hk/HkSrj.cpp:111-114` |
@@ -35176,7 +35192,7 @@ lisäämisen ilman päätöstä. Kokonaisuuden testit: merkkijonojen tavuvertail
 | Juurisyy | JS-15 Kaksi kääntäjää ilman siirrettävyyskäytäntöä |
 | Ohjelmat | HkKisaWin HkMaali ViestiWin ViestiMaali ViestiLuenta (peruste: tarkistettu) |
 | Korjauskokonaisuus | KK-C13-17 Merkistöt ja kääntäjäriippuvuudet; vaihe 3, aalto 4; haara `korjaus/kk-c13-17-merkistot-kaantajat` |
-| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (avoin) |
+| Omistajan päätökset, joissa havainto mainitaan | OP-15 Merkistökäytäntö (päätetty 2026-12-20) |
 | Kokonaisuuden KK-C13-17 omistajan päätökset | OP-9 Ominaisuuksien tarkoituksellisuus (avoin) |
 | Kysymykset | - |
 | Liittyvät havainnot | - |

@@ -8,6 +8,62 @@ on:
   workflow_dispatch:
 
 jobs:
+  encoding:
+    name: Source encoding
+    # Every C/C++ source file must be UTF-8 with a BOM: both compilers read a file
+    # without a BOM as the ANSI code page. See doc/arkkitehtuuri/merkistot.md.
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the encoding tool
+        run: python3 -I -m unittest discover -s doc/arkkitehtuuri/tyokalut -p "test_merkistot.py"
+
+      - name: Check that all C/C++ sources are UTF-8 with BOM
+        run: python3 -I doc/arkkitehtuuri/tyokalut/merkistot.py tarkista .
+
+  posix:
+    name: Console programs (${{ matrix.name }})
+    # HkMaali and ViestiMaali with g++ and the posix/ layer, unit tests, smoke test.
+    # See TPsource/V52/posix/README.md.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux, g++
+            os: ubuntu-latest
+          # macOS builds and passes the same tests (Homebrew GCC, see
+          # TPsource/V52/posix/README.md) but is left out of CI for now.
+          # - name: macOS, g++
+          #   os: macos-latest
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build HkMaali and JukMaali
+        run: make -C TPsource/V52 -j4
+
+      - name: Unit tests
+        run: make -C TPsource/V52 test
+
+      - name: Smoke test
+        run: make -C TPsource/V52 smoke
+
+  integration:
+    name: Integration tests (workstations in Docker)
+    # HkMaali workstations in containers exchanging data over UDP; user stories in
+    # TPsource/V52/Tests/integration (README.md).
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Two workstations
+        working-directory: TPsource/V52
+        run: python3 -I -m unittest discover -s Tests/integration -v
+
   rest-linux:
     name: REST API descriptions and unit tests (g++)
     # V-TST-5 (g++, 32-bit wchar_t, signed char), V-TST-6 and V-TST-7.
@@ -161,3 +217,16 @@ jobs:
           path: TPsource/V52/RADStudio10/build-logs/
           if-no-files-found: ignore
           retention-days: 7
+
+  gui-e2e:
+    name: Windows GUI end-to-end
+    # HkKisaWin as built by the gui job, driven through its windows on the same
+    # self-hosted machine (TPsource/V52/Tests/gui/README.md). Skipped with gui,
+    # so never for forked pull requests.
+    needs: gui
+    uses: ./.github/workflows/gui-e2e.yml
+    with:
+      from_build_run: true
+    permissions:
+      contents: read
+      actions: read

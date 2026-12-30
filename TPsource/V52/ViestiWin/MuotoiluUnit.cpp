@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -45,7 +45,7 @@ static struct {
 	{L"Vaalea-7", 0xffffe8},
 	{L"Musta", clBlack},
 	{L"Sininen", clBlue},
-	{L"Vihre‰", clGreen},
+	{L"Vihre√§", clGreen},
 	{L"Punainen", clRed},
 	{L"Keltainen", clYellow},
 	{L"Syaani", clLime},
@@ -115,7 +115,7 @@ void __fastcall TFormMuotoilu::FormCreate(TObject *Sender)
 	for (int j = 0; j < 2; j++) {
 		for (int cl = 0; cl < sizeof(OlVarit)/sizeof(OlVarit[0]) && OlVarit[cl].nimi[0] != 0; cl++)
 			ClBx[j]->Items->AddObject(OlVarit[cl].nimi, reinterpret_cast<TObject*>(OlVarit[cl].vari));
-		ClBx[j]->Items->Strings[0] = L"Uusi v‰ri";
+		ClBx[j]->Items->Strings[0] = L"Uusi v√§ri";
 		ClBx[j]->ItemIndex = haeVariNo(Varit[0][j])+1;
 		}
 	NaytaArvot(Sender);
@@ -241,10 +241,10 @@ void __fastcall TFormMuotoilu::naytaTls(int lj)
 	SGTls[lj]->RowCount = n_frmflds[lj]+1;
 	SGTls[lj]->ColWidths[0] = 60 * Screen->PixelsPerInch / 96;
 	SGTls[lj]->ColWidths[1] = 60 * Screen->PixelsPerInch / 96;
-	SGTls[lj]->Cells[0][0] = L"Kentt‰";
+	SGTls[lj]->Cells[0][0] = L"Kentt√§";
 	SGTls[lj]->Cells[1][0] = L"Otsikko";
 	SGTls[lj]->Cells[2][0] = L"Sijainti";
-	SGTls[lj]->Cells[3][0] = L"Merkkej‰";
+	SGTls[lj]->Cells[3][0] = L"Merkkej√§";
 	SGTls[lj]->Cells[4][0] = L"Tasaus";
 	for (int i = 1; i <= 3; i++) {
 		SGTls[lj]->ColWidths[i] = 50 * Screen->PixelsPerInch / 96;
@@ -293,12 +293,12 @@ void __fastcall TFormMuotoilu::BtnOta1Click(TObject *Sender)
 
    tulosmuot.sivpit = EdtSivPit->Text.ToInt();
    tulosmuot.esirivit = Edtesirivit->Text.ToInt();
-   tulosmuot.snimifl = CBsnimifl->Checked ? 1 : 0;   // Ei k‰ytˆss‰
+   tulosmuot.snimifl = CBsnimifl->Checked ? 1 : 0;   // Ei k√§yt√∂ss√§
    tulosmuot.tpvafl = CBtpvafl->Checked ? 1 : 0;
    tulosmuot.tklofl = CBtklofl->Checked ? 1 : 0;
    tulosmuot.otsikot = CBotsikot->Checked ? 1 : 0;
    tulosmuot.etusuku = CBvaihdanimet->Checked ? -1 : 1;
-   tulosmuot.nollakarki = CBnollakarki->Checked ? 1 : 0;  // Ei k‰ytˆss‰
+   tulosmuot.nollakarki = CBnollakarki->Checked ? 1 : 0;  // Ei k√§yt√∂ss√§
    tulosmuot.marg = _wtoi(EdtVasMarg->Text.c_str());
    tulosmuot.omarg = _wtoi(EdtOikMarg->Text.c_str());
    tulosmuot.ymarg = _wtoi(EdtYlaMarg->Text.c_str());
@@ -307,7 +307,7 @@ void __fastcall TFormMuotoilu::BtnOta1Click(TObject *Sender)
    filetulosmuot.tklofl = tulosmuot.tklofl;
    filetulosmuot.otsikot = tulosmuot.otsikot;
    filetulosmuot.etusuku = tulosmuot.etusuku;
-   filetulosmuot.nollakarki = tulosmuot.nollakarki;  // Ei k‰ytˆss‰
+   filetulosmuot.nollakarki = tulosmuot.nollakarki;  // Ei k√§yt√∂ss√§
 
    lsttulparam.tulmuot = tulosmuot;
 
@@ -642,7 +642,7 @@ void __fastcall TFormMuotoilu::CBVariKohdeHtmlChange(TObject *Sender)
 
 void __fastcall TFormMuotoilu::BitBtn3Click(TObject *Sender)
 {
-	Application->HelpKeyword(L"Html-lis‰m‰‰ritykset");
+	Application->HelpKeyword(L"Html-lis√§m√§√§ritykset");
 }
 //---------------------------------------------------------------------------
 
