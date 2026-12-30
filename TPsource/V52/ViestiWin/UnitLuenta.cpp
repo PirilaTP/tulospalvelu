@@ -89,7 +89,7 @@ void __fastcall TFormLuenta::Nollaa(void)
 // numeron ja osuuden ja siirtää kohdistuksen vahvistuskenttään.
 bool __fastcall TFormLuenta::EdellinenVahvistamatta(void)
 {
-	if (!uusi_emit)
+	if (!uusi_emit || !OdottaaKorttia)
 		return(false);
 	Application->MessageBoxW(L"Edellisen kilpailijan Emit-kortti on vielä tallentamatta. Tallenna tai peruuta se ensin.",
 		L"Poikkeama", MB_OK);
@@ -196,6 +196,36 @@ int __fastcall TFormLuenta::NaytaJoukkue(void)
 	return(ret);
 }
 //---------------------------------------------------------------------------
+// Message for the selected runner: asks for the card, or reports the card that waits
+void __fastcall TFormLuenta::NaytaKorttiViesti(void)
+{
+	if (!uusi_emit) {
+		EdtMsg->Text = IsSportidentInUse() ? L"Lue SPORTident" : L"Lue Emit-kortti";
+		EdtMsg->Color = clLime;
+		return;
+		}
+	NaytettyLeimat = uusi_si_leimat;
+	if (NaytettyLeimat >= 0 && Huomautanollaamattomasta->Checked) {
+		EdtMsg->Text = NaytettyLeimat > 0 ?
+			L"Kortti nollaamatta (" + UnicodeString(NaytettyLeimat) + L" leimaa)!" :
+			UnicodeString(L"Kortti nollaamatta (maaliaika)!");
+		EdtMsg->Color = clYellow;
+		}
+	else {
+		EdtMsg->Text = L"Kortti luettu. Tallenna tai peruuta";
+		EdtMsg->Color = clWindow;
+		}
+	TarkKoodi(uusi_emit);
+}
+//---------------------------------------------------------------------------
+// The waiting card is given up: the same SportIdent card can be read again.
+// (An Emit card lying on the reader is sent repeatedly, so it is not forgotten.)
+void __fastcall TFormLuenta::UnohdaKortti(void)
+{
+	if (uusi_emit && IsSportidentInUse())
+		emit_unohda_kortti(uusi_emit);
+}
+//---------------------------------------------------------------------------
 void __fastcall TFormLuenta::DG1DrawCell(TObject *Sender, int ACol, int ARow, TRect &Rect,
 		  TGridDrawState State)
 {
@@ -278,8 +308,7 @@ void __fastcall TFormLuenta::EdtViivakoodiKeyPress(TObject *Sender, System::Wide
 			if (Osuus >= 0 && Osuus < kilpparam.osuusluku && (DKilp = getpos(Kilpno)) > 0) {
 				if (!NaytaJoukkue()) {
 					Key = 0;
-					EdtMsg->Text = IsSportidentInUse() ? L"Lue SPORTident" : L"Lue Emit-kortti";
-					EdtMsg->Color = clLime;
+					NaytaKorttiViesti();
 					FocusControl(EdtVahvistus);
 					}
 				else
@@ -490,23 +519,17 @@ MESSAGE void __fastcall TFormLuenta::NewCardHandler(TMyMessage &msg)
 					} while(!feof(testifl));
 				}
 			}
-		else if (!OdottaaKorttia) {
-			EdtMsg->Text = L"Kortti luettu väärässä vaiheessa";
-			EdtMsg->Color = clFuchsia;
-			}
-		else {
-			EdtMsg->Text = L"Kortti luettu. Tallenna tai peruuta";
-			EdtMsg->Color = clWindow;
-			}
 		EdtBadge->Text = uusi_emit;
 		NaytettyLeimat = uusi_si_leimat;
-		if (NaytettyLeimat >= 0 && Huomautanollaamattomasta->Checked) {
-			EdtMsg->Text = NaytettyLeimat > 0 ?
-				L"Kortti nollaamatta (" + UnicodeString(NaytettyLeimat) + L" leimaa)!" :
-				UnicodeString(L"Kortti nollaamatta (maaliaika)!");
-			EdtMsg->Color = clYellow;
+		if (OdottaaKorttia && !luentatesti)
+			NaytaKorttiViesti();
+		else {
+			if (!luentatesti) {
+				EdtMsg->Text = L"Kortti luettu. Valitse joukkue ja osuus";
+				EdtMsg->Color = clYellow;
+				}
+			TarkKoodi(uusi_emit);
 			}
-		TarkKoodi(uusi_emit);
 		}
 }
 //---------------------------------------------------------------------------
@@ -572,8 +595,7 @@ void __fastcall TFormLuenta::EdtOsuusKeyPress(TObject *Sender, System::WideChar 
 			(DKilp = getpos(Kilpno)) > 0 && EdtOsuus->Text.Length() > 0  &&
 			(Osuus = tulkOsuuskoodi(sarjaKno(Kilpno), EdtOsuus->Text.c_str())) >= 0 && Osuus < kilpparam.osuusluku) {
 			if (!NaytaJoukkue()) {
-				EdtMsg->Text = IsSportidentInUse() ? L"Lue SPORTident" : L"Lue Emit-kortti";
-				EdtMsg->Color = clLime;
+				NaytaKorttiViesti();
 				FocusControl(EdtVahvistus);
             	}
 			}
@@ -585,6 +607,7 @@ void __fastcall TFormLuenta::EdtOsuusKeyPress(TObject *Sender, System::WideChar 
 		}
 	if (Key == ESC) {
 		Key = 0;
+		UnohdaKortti();
 		Nollaa();
 		FocusControl(EdtKilpno);
 		}
@@ -600,6 +623,10 @@ void __fastcall TFormLuenta::BtnTallennaClick(TObject *Sender)
 				Kilpno, Osuus + 1);
 			luentaFl->WriteLine(lokiLine);
 			}
+		}
+	else if (!OdottaaKorttia || DKilp <= 0 || Osuus < 0) {
+		EdtMsg->Text = L"Valitse ensin joukkue ja osuus";
+		EdtMsg->Color = clYellow;
 		}
 	else {
 		kilptietue tkilp;
@@ -667,6 +694,7 @@ void __fastcall TFormLuenta::BtnPeruutaClick(TObject *Sender)
 		EdtMsg->Text = L"Peruutettu. Syötä seuraava numero";
 		}
 	EdtMsg->Color = clAqua;
+	UnohdaKortti();
 	Nollaa();
 	if (RGTunnistus->ItemIndex == 0)
 		FocusControl(EdtViivakoodi);
@@ -689,6 +717,7 @@ void __fastcall TFormLuenta::FormShow(TObject *Sender)
 	}
 	EdtMsg->Text = L"Lue viivakoodi tai syötä joukkueen numero";
 	EdtMsg->Color = clAqua;
+	UnohdaKortti();
 	Nollaa();
 }
 //---------------------------------------------------------------------------
