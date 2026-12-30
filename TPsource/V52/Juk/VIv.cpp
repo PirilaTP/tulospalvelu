@@ -1179,7 +1179,11 @@ INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
 		memcpy(sir.cc, vastaus->r21data.cc, sizeof(sir.cc));
 		memcpy(sir.ct, vastaus->r21data.ct, sizeof(sir.ct));
 		em.maali = TMAALI0*10/SEK;
-		siYlimLeimat(em.badge, vastaus->r21data.cc, MAXNLEIMA-2);
+		// Reading cards in only needs the card number: punches left out do not matter
+#ifndef LUENTA
+		if (!sisaanluenta)
+			siYlimLeimat(em.badge, vastaus->r21data.cc, MAXNLEIMA-2);
+#endif
 		luettu_si_leimat = siNollaamattomatLeimat(&sir);
 		siEmitLeimat(&sir, t0, (unsigned char *) em.ctrlcode, em.ctrltime, MAXNLEIMA, &lukuaika);
 		// No 12 h warning when reading cards in before the competition (SISAANLUENTA parameter,
