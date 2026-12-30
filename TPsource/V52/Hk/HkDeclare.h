@@ -980,6 +980,7 @@ extern eThakuParamtp eTParam;
 #if defined(SPORTIDENT)
 extern siCenterParamTp siParam;
 void siCenterHaku(void);
+void siCenterOdota(void);
 #endif
 extern sqlparamtp sqlparam;
 extern sqlparamtp sqlEparam;

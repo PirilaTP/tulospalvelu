@@ -4069,6 +4069,68 @@ static int siHaeSivu(void *page, char *buf, int buflen, int *haettu,
 		buf, buflen, haettu, katkaistu, tila);
 }
 
+// 1 while the punches of a response are being stored.
+static volatile LONG siKasittely;
+
+// Exit or stage change has begun: no more punches are stored.
+static bool siLopetetaan(void)
+{
+	return !taustaon || vaiheenvaihto;
+}
+
+// Waits until the poll thread has stopped storing punches. Called after
+// siLopetetaan() has become true and before the files are closed. The poll
+// thread is not waited for while it only fetches: it stores nothing afterwards.
+void siCenterOdota(void)
+{
+	while (InterlockedCompareExchange(&siKasittely, 0, 0)) {
+#ifndef _CONSOLE
+		// writeerror_w of the poll thread waits for this thread (SendMessage)
+		MSG m;
+		PeekMessage(&m, NULL, 0, 0, PM_NOREMOVE);
+#endif
+		Sleep(50);
+		}
+}
+
+// Stores the punches of a response and advances the cursor (saved to
+// sicenter.sta for a restart). Returns false if stopped by siLopetetaan():
+// the cursor then stays, so the punches are fetched again.
+// Not static: core tests call it.
+bool siKasitteleVastaus(SIPunchTp *punches, int n, const wchar_t *avain)
+{
+	long maxId = siParam.afterId;
+	__int64 maxTime = siParam.sitime;
+	wchar_t rivi[400];
+	FILE *tilaf;
+
+	// set before siLopetetaan() is checked, see siCenterOdota
+	InterlockedExchange(&siKasittely, 1);
+	for (int i = 0; i < n; i++) {
+		if (siLopetetaan()) {
+			InterlockedExchange(&siKasittely, 0);
+			return false;
+			}
+		siParsePunch(&punches[i]);
+		if (punches[i].id > maxId)
+			maxId = punches[i].id;
+		if (punches[i].time > maxTime)
+			maxTime = punches[i].time;
+		}
+	siParam.sitime = maxTime;
+	if (maxId != siParam.afterId) {
+		siParam.afterId = maxId;
+		// saved after the punches are processed, for a restart
+		if (siTilaMuodosta(rivi, 400, siTanaanPvm(), maxId, avain) &&
+			(tilaf = _wfopen(L"sicenter.sta", L"wb")) != NULL) {
+			fwrite(rivi, sizeof(wchar_t), wcslen(rivi), tilaf);
+			fclose(tilaf);
+			}
+		}
+	InterlockedExchange(&siKasittely, 0);
+	return true;
+}
+
 static void siVahaku(LPVOID lpCn)
 {
 	// Grows when a response does not fit (siHaeKasvavaan)
@@ -4080,8 +4142,6 @@ static void siVahaku(LPVOID lpCn)
 	wchar_t page[800], msg[600], snippet[451], rivi[400];
 	SIPunchTp *punches = NULL;
 	int er, n, i, slen, katkaistu = 0, tila = 0;
-	long maxId;
-	__int64 maxTime;
 	FILE *tilaf;
 
 	if (!httpbuf && (httpbuf = (char *) malloc(httpkoko)) == NULL) {
@@ -4159,26 +4219,14 @@ static void siVahaku(LPVOID lpCn)
 				siParam.haettu, snippet);
 			}
 		else if (n > 0) {
-			maxId = siParam.afterId;
-			maxTime = siParam.sitime;
-			for (i = 0; i < n; i++) {
-				siParsePunch(&punches[i]);
-				if (punches[i].id > maxId)
-					maxId = punches[i].id;
-				if (punches[i].time > maxTime)
-					maxTime = punches[i].time;
-				}
-			siParam.sitime = maxTime;
-			if (maxId != siParam.afterId) {
-				siParam.afterId = maxId;
-				// saved after the punches are processed, for a restart
-				if (siTilaMuodosta(rivi, 400, siTanaanPvm(), maxId, avain) &&
-					(tilaf = _wfopen(L"sicenter.sta", L"wb")) != NULL) {
-					fwrite(rivi, sizeof(wchar_t), wcslen(rivi), tilaf);
-					fclose(tilaf);
-					}
-				}
+			siKasitteleVastaus(punches, n, avain);
 			}
+		}
+	// nothing is shown or logged while the program is closing
+	if (siLopetetaan()) {
+		free(punches);
+		siInHaku = 0;
+		return;
 		}
 	// writeerror_w is called from this worker thread as the EMITHTTP thread (vahaku) does.
 	// Each failure is logged; the message box is shown once when an outage

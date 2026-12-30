@@ -639,6 +639,22 @@
       "timeout": 30
     },
     {
+      "id": "si-center-exit-relay",
+      "program": "TpCoreJuk",
+      "test_case": "SI Center relay: a response arriving at exit is not processed",
+      "kind": "control",
+      "expected": "PASS: nothing is stored and the cursor stays",
+      "timeout": 30
+    },
+    {
+      "id": "si-center-exit-hk",
+      "program": "TpCoreHk",
+      "test_case": "SI Center HK: a response arriving at exit or stage change is not processed",
+      "kind": "control",
+      "expected": "PASS: nothing is stored and the cursor stays",
+      "timeout": 30
+    },
+    {
       "id": "si-finish-field-hk-a",
       "program": "TpCoreHk",
       "test_case": "SI finish field HK: row 240 is the finish control and the finish time",

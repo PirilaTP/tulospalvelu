@@ -1894,6 +1894,9 @@ int vaihdavaihe(int vaihe, int kielto)
 		}
 	for (int srj = 0; srj < sarjaluku; srj++)
 		sijat2(srj, true, false);
+#if defined(SPORTIDENT)
+	siCenterOdota();   // a Center poll may be storing punches
+#endif
 	EnterCriticalSection(&tall_CriticalSection);
 	EnterCriticalSection(&ajat_CriticalSection);
 	EnterCriticalSection(&emit_CriticalSection);

@@ -3866,6 +3866,9 @@ void lopetus1(void)
 	ProsEmitOn = false;
 #endif
    taustaon = 0;
+#if defined(SPORTIDENT)
+	siCenterOdota();   // a Center poll may be storing punches
+#endif
 	if (lsttulparam.lstf) {
 		closeprfile(lsttulparam.lstf);
 	  }

@@ -946,6 +946,34 @@ TEST_CASE("SI Center relay: a punch over 12 h from the base hour is wrapped")
 	GETREC(&kilp, 1);
 	CHECK(kilp.Maali(row.osuus, 0) == 7 * 3600000L);
 }
+bool siKasitteleVastaus(SIPunchTp *punches, int n, const wchar_t *avain);   // Juk/VIv.cpp
+
+// A response that arrives while the program is closing is not
+// processed and the cursor does not advance.
+TEST_CASE("SI Center relay: a response arriving at exit is not processed")
+{
+	vleg();
+	memset(emitjarr[0], 0xff, 12*sizeof(INT));   // no card read for any leg
+	ToimintaTila = 1;                         // the fixture has no ranking lists
+	aikajono[0] = new aikajonotp(100);
+	SIPunchTp pu;
+	memset(&pu, 0, sizeof(pu));
+	pu.id = 7;
+	sprintf(pu.card, "%d", B1);
+	strcpy(pu.type, "Finish");
+	pu.time = 12*3600*1000LL;
+	siParam.afterId = 0;
+
+	// the program is closing
+	taustaon = 0;
+	CHECK(!siKasitteleVastaus(&pu, 1, L"test"));
+	CHECK(aikajono[0]->rwtime == 0);
+	CHECK(siParam.afterId == 0);            // fetched again later
+	taustaon = 1;
+	CHECK(siKasitteleVastaus(&pu, 1, L"test"));
+	CHECK(aikajono[0]->rwtime == 1);
+	CHECK(siParam.afterId == 7);
+}
 // A stored Center punch is also sent as a timing queue row. The receiving
 // computer stores pyoristatls(purajak(row.t), 1) (Juk/VCom.cpp, tark_aika),
 // so that value must equal the one kept by the computer that got the punch.

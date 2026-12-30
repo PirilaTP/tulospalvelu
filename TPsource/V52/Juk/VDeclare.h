@@ -781,6 +781,7 @@ extern eThakuParamtp eTParam;
 #if defined(SPORTIDENT)
 extern siCenterParamTp siParam;
 void siCenterHaku(void);
+void siCenterOdota(void);
 #endif
 extern int inhttpHaku;
 extern HTHREAD httphakuThread;

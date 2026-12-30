@@ -329,6 +329,42 @@ TEST_CASE("PR45-8 an online finish punch without a start time is queued")
 	CHECK(aikajono[0]->rwtime == 1);
 }
 
+bool siKasitteleVastaus(SIPunchTp *punches, int n, const wchar_t *avain);   // Hk/HkIV.cpp
+
+// A response that arrives while the program is closing or changing
+// stage is not
+// processed and the cursor does not advance.
+TEST_CASE("SI Center HK: a response arriving at exit or stage change is not processed")
+{
+	kaksiKorttiaFixture();
+	ilmtunt = 0;
+	aikajono[0] = new aikajonotp(100);
+	SIPunchTp pu;
+	memset(&pu, 0, sizeof(pu));
+	pu.id = 7;
+	sprintf(pu.card, "%d", BADGE1);
+	strcpy(pu.type, "Finish");
+	pu.time = 12*3600*1000LL;
+	siParam.afterId = 0;
+
+	// the program is closing
+	taustaon = 0;
+	CHECK(!siKasitteleVastaus(&pu, 1, L"test"));
+	CHECK(aikajono[0]->rwtime == 0);
+	CHECK(siParam.afterId == 0);            // fetched again later
+	// the stage is changing
+	taustaon = 1;
+	vaiheenvaihto = true;
+	CHECK(!siKasitteleVastaus(&pu, 1, L"test"));
+	CHECK(aikajono[0]->rwtime == 0);
+	CHECK(siParam.afterId == 0);            // fetched again later
+	vaiheenvaihto = false;
+	taustaon = 1;
+	CHECK(siKasitteleVastaus(&pu, 1, L"test"));
+	CHECK(aikajono[0]->rwtime == 1);
+	CHECK(siParam.afterId == 7);
+}
+
 // A radio punch (SRR dongle or online control) stores the same competition time
 // as the other readers, also when the base hour is not 12.
 void tallSRRleima(int r_no, const unsigned char *data, int dlen);   // Tp/TpLaitteet.cpp
