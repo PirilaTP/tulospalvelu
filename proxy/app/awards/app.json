@@ -1,0 +1,8 @@
+{
+  "name": "awards",
+  "title": "Palkintojenjako",
+  "description": "Links to the result list of every class, and when the first three and first ten results of the class are known, for the prize ceremony.",
+  "version": "1.0.0",
+  "roles": [],
+  "api": "v1"
+}

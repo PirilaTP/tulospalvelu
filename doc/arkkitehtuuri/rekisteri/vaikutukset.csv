@@ -2863,3 +2863,19 @@ H-180,poikkeustilanne,vahvistettu,Tyhjällä Henkilot.csv-tiedostolla nuolinäpp
 H-180,havaittavuus,vahvistettu,Ruudulle tulee virheilmoitus Access violation (GUI-ajo).,"H-180; GUI-ajo, PR #122"
 H-180,kiertotapa,mahdollinen,"Perusteltu, testaamaton suositus: älä käytä nuolinäppäimiä tai kaksoisnapsautusta tyhjässä luettelossa.","H-180; GUI-ajo, PR #122"
 H-180,palautuminen,mahdollinen,"Perusteltu, testaamaton suositus: sulje ilmoitus OK-painikkeella.","H-180; GUI-ajo, PR #122"
+H-182,tulokset,ei_perusteltu,"Riskiarvion mukaan tuloksiin ei ole vaikutusta: vika koski vain radan tietoja vientitiedostossa, ei laskettuja tuloksia.",riskiarvio.csv H-182
+H-182,ajanotto,ei_perusteltu,Vienti kirjoittaa tiedoston; ajanottoon tai tallennukseen vika ei vaikuttanut.,riskiarvio.csv H-182
+H-182,leimaukset,ei_sovellu,"Havainto koskee vientitiedostoa, ei leimausten vastaanottoa.",
+H-182,tietojen_sailyminen,ei_perusteltu,Ohjelman omat tiedot eivät muuttuneet; vain vientitiedoston sisältö oli väärä.,riskiarvio.csv H-182
+H-182,kaatuminen,ei_perusteltu,Elementin nimi oli väärä; muistia tai osoittimia vika ei koskenut.,doc/rest-api-toteutus.md luku 12.10
+H-182,lukkiutuminen,ei_sovellu,Havainto ei koske lukkoja.,
+H-182,hiljainen_hairio,vahvistettu,Ohjelma kirjoitti skeemaan sopimattoman tiedoston ilmoittamatta. IOF XML 3.0 -skeema hylkäsi ydintestien tulosteen.,Tests/iof/ValidateIof.java; doc/rest-api-toteutus.md luku 12.10
+H-182,tiedonsiirto,ei_sovellu,"Havainto koskee vientitiedostoa, ei työasemien välistä tiedonsiirtoa.",
+H-182,laitteet,ei_sovellu,"Havainto koskee vientitiedostoa, ei laitteita.",
+H-182,julkaisu,mahdollinen,"IOF XML 3.0 -tulostiedostossa oli kaksi Length-elementtiä, kun radalla oli nousu. Tiedoston vastaanottava palvelu voi hylätä sen tai lukea nousun radan pituudeksi; yksittäisten palvelujen käytöstä ei ole tietoa.",doc/rest-api-toteutus.md luku 12.10
+H-182,tietoturva,ei_perusteltu,Riskiarvion mukaan tietoturvavaikutusta ei ole.,riskiarvio.csv H-182
+H-182,normaalikaytto,vahvistettu,"Ilmeni jokaisessa IOF XML 3.0 -tulosviennissä, jossa radalle oli annettu nousu; erityisasetusta ei tarvittu.",riskiarvio.csv H-182
+H-182,poikkeustilanne,ei_perusteltu,Vika ei vaatinut virhettä tai katkoa.,riskiarvio.csv H-182
+H-182,havaittavuus,mahdollinen,"Näkyy, jos tiedosto validoidaan skeemaa vasten tai jos vastaanottava palvelu hylkää sen; ohjelma ei ilmoita siitä.",Tests/iof/ValidateIof.java
+H-182,kiertotapa,mahdollinen,"Perusteltu, testaamaton: radan nousun jättäminen pois olisi estänyt toisen Length-elementin. Tehoa ei ole kokeiltu.",kortti H-182 luku 9
+H-182,palautuminen,ei_sovellu,Ohjelman tietoja ei menetetty; korjatulla versiolla tiedoston voi viedä uudelleen.,riskiarvio.csv H-182

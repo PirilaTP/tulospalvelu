@@ -976,7 +976,7 @@ int xmlIOF30ots(tulostusparamtp *tulprm)
 
    outfl = tulprm->lstf->u.Fl;
 
-	if (wcslen(kilpparam.kilpkoodi) == 0) {
+	if (wcslen(kilpparam.kilpkoodi) == 0 && !tulprm->vainluku) {   // V-TLS-2: the API changes no settings
 		wcscpy(kilpparam.kilpkoodi, L"KOODI");
 		}
 	outfl->WriteLine(L"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n");
@@ -986,7 +986,8 @@ int xmlIOF30ots(tulostusparamtp *tulprm)
 			L"\tcreateTime=\"%s\"\n"
 			L"\tcreator=\"HkKisaWin %s\"\n"
 			L"\tstatus=\"%s\"",
-		XMLhae_tagName(TAGResultList, IOF3Tags, nIOF3Tags), ISOdatetime(0,1), Build(), L"Complete");
+		XMLhae_tagName(TAGResultList, IOF3Tags, nIOF3Tags), ISOdatetime(0,1), Build(),
+		tulprm->dociofstatus ? tulprm->dociofstatus : L"Complete");
 	outfl->put_wtag(ln, level++);
 
 	outfl->put_wtag(XMLhae_tagName(TAGEvent, IOF3Tags, nIOF3Tags), level++);
@@ -1075,10 +1076,10 @@ void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
    tul_tied->put_wtag(XMLhae_tagName(TAGPersonResult, IOF3Tags, nIOF3Tags), level++);
 
    tul_tied->put_wtag(XMLhae_tagName(TAGPerson, IOF3Tags, nIOF3Tags), level++);
-   if (kilp.lisno[1]) {
+   if (kilp.lisno[1] && !tulprm->docnoids) {
 	   tul_tied->put_wxml_d(XMLhae_tagName(TAGId, IOF3Tags, nIOF3Tags), kilp.lisno[1], level, L"type=\"IOF\"");
 	   }
-   if (tulprm->xmlstd != L'J')
+   if (tulprm->xmlstd != L'J' && !tulprm->docnoids)
 	   tul_tied->put_wxml_d(XMLhae_tagName(TAGId, IOF3Tags, nIOF3Tags), kilp.lisno[0], level, L"type=\"local\"");
 //   if (kilp.lisno[1] && kilp.maa[0]) {
 //		swprintf(ln, L"%s%d", kilp.maa, kilp.lisno[1]);

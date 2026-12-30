@@ -245,6 +245,7 @@ void kilptietue::putrec(INT d, bool tiedostoon /* =false */)
 #ifndef _CONSOLE
 		if (datatallfl[1])
 			kirjKilpSQL(d);
+		restMuutos(d, sarja);
 #endif
 		}
 }
