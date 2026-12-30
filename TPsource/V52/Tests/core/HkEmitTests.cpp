@@ -328,4 +328,27 @@ TEST_CASE("PR45-8 an online finish punch without a start time is queued")
 	CHECK(log.find("aikajonossa") != std::string::npos);
 	CHECK(aikajono[0]->rwtime == 1);
 }
+
+// A radio punch (SRR dongle or online control) stores the same competition time
+// as the other readers, also when the base hour is not 12.
+void tallSRRleima(int r_no, const unsigned char *data, int dlen);   // Tp/TpLaitteet.cpp
+
+TEST_CASE("SI radio HK: a punch is stored relative to the base hour")
+{
+	kaksiKorttiaFixture();
+	t0 = 10;                                  // the base hour is not 12
+	srrkorttiaika = 1;                        // the time of the message, not the clock
+	aikajono[0] = new aikajonotp(100);
+
+	// D3 data: control 31, card 200200, punch time 11:00:00 (39600 s = 0x9AB0)
+	static const unsigned char d3[10] = {0, 31, 0, 2, 0, 200, 0, 0x9A, 0xB0, 0};
+	tallSRRleima(0, d3, sizeof(d3));
+
+	REQUIRE(aikajono[0]->rwtime == 1);
+	aikatp row;
+	gettm(0, &row, 0);
+	CHECK(row.badge == 200200);
+	// stored times are relative to the base hour
+	CHECK(purajak(row.t) == (11 - 10) * 3600000L);
+}
 #endif

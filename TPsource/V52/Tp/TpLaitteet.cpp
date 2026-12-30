@@ -1057,7 +1057,7 @@ static int lue_EmitKello(int r_no, int cn, san_type *vastaus, int *nmsg, int r_m
 // in the message in the card's own form - also through SRR, when an SRR control
 // forwards an SI5 touch punch - so the number is decoded with
 // decodeD3SiidSI5 (below 500000, as in case 5 of tulkSI).
-static void tallSRRleima(int r_no, const unsigned char *data, int dlen)
+void tallSRRleima(int r_no, const unsigned char *data, int dlen)   // not static: core tests call it
 	{
 	static UINT32 edsiid[NREGNLY];
 	static int edkoodi[NREGNLY];
@@ -1089,6 +1089,9 @@ static void tallSRRleima(int r_no, const unsigned char *data, int dlen)
 	edsiid[r_no] = siid;
 	edkoodi[r_no] = koodi;
 	edtms[r_no] = tms;
+	// tms is a clock time of day. tall_etulos takes the time as the other
+	// readers give it: relative to the base hour t0, plus 12 h.
+	tms = (tms - t0 * 3600000L + 36L * 3600000L) % 86400000L;
 #if defined(MAXOSUUSLUKU) && defined(LUENTA)
 	// The relay reader version has no time storing (tall_etulos);
 	// add_bdg_t was empty there.

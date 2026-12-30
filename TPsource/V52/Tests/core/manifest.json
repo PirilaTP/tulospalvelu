@@ -615,6 +615,22 @@
       "timeout": 30
     },
     {
+      "id": "si-radio-base-hour-relay",
+      "program": "TpCoreJuk",
+      "test_case": "SI radio relay: a punch is stored relative to the base hour",
+      "kind": "control",
+      "expected": "PASS: an 11:00 punch is stored as 11:00 with base hour 10",
+      "timeout": 30
+    },
+    {
+      "id": "si-radio-base-hour-hk",
+      "program": "TpCoreHk",
+      "test_case": "SI radio HK: a punch is stored relative to the base hour",
+      "kind": "control",
+      "expected": "PASS: an 11:00 punch is stored as 11:00 with base hour 10",
+      "timeout": 30
+    },
+    {
       "id": "si-finish-field-hk-a",
       "program": "TpCoreHk",
       "test_case": "SI finish field HK: row 240 is the finish control and the finish time",

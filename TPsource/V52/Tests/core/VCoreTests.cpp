@@ -38,6 +38,7 @@
 extern int class_len[];
 extern int combufsize;
 void init_class_len(void);
+void tallSRRleima(int r_no, const unsigned char *data, int dlen);   // Tp/TpLaitteet.cpp
 int opencomfile(int vaihto);
 void buflah(int cn, combufrec *obuf);
 int luesarjat(void);
@@ -895,6 +896,28 @@ TEST_CASE("SI Center relay: a punch that no leg takes goes to the timing queue")
 	siParsePunch(&pu);
 
 	CHECK(aikajono[0]->rwtime == 1);
+}
+// A radio punch (SRR dongle or online control) stores the same competition time
+// as the other readers, also when the base hour is not 12.
+TEST_CASE("SI radio relay: a punch is stored relative to the base hour")
+{
+	vleg();
+	memset(emitjarr[0], 0xff, 12*sizeof(INT));   // no card read for any leg
+	ToimintaTila = 1;                         // the fixture has no ranking lists
+	t0 = 10;                                  // the base hour is not 12
+	srrkorttiaika = 1;                        // the time of the message, not the clock
+	aikajono[0] = new aikajonotp(100);
+
+	// D3 data: control 31, card 200200, punch time 11:00:00 (39600 s = 0x9AB0)
+	static const unsigned char d3[10] = {0, 31, 0, 2, 0, 200, 0, 0x9A, 0xB0, 0};
+	tallSRRleima(0, d3, sizeof(d3));
+
+	REQUIRE(aikajono[0]->rwtime == 1);
+	aikatp row;
+	gettm(0, &row, 0);
+	CHECK(row.badge == 200200);
+	// stored times are relative to the base hour
+	CHECK(purajak(row.t) == (11 - 10) * 3600000L);
 }
 // A stored Center punch is also sent as a timing queue row. The receiving
 // computer stores pyoristatls(purajak(row.t), 1) (Juk/VCom.cpp, tark_aika),
