@@ -156,10 +156,14 @@ Maaliviivalla voi käyttää SI-asemaa rastimoodissa tai maalimoodissa. Valitse 
 *Maaliviivalla leimasin (tavallinen tai online)* ja lisää radalle maalirasti. Rastimoodi on varmempi: maaliaika on
 leimalistassa muiden leimojen kanssa, eikä kortilla voi olla vanhaa maalikentän aikaa. Maalimoodissa kortin maalikenttä
 tyhjenee normaalisti kortin nollauksessa. Jos kortti on jäänyt nollaamatta, ohjelma jättää maalikentän ajan pois, kun se on
-ennen viimeistä leimaa tai kortin lukuhetken jälkeen. Muuta tarkistusta ei ole, koska kortilla ei ole päivämäärää.
+yli 5 minuuttia
+ennen viimeistä leimaa tai yli 5 minuuttia kortin lukuhetken jälkeen. Muuta tarkistusta ei ole, koska kortilla
+ei ole päivämäärää.
 
-Maaliaseman ja tietokoneen kellojen pitää olla täsmälleen samassa ajassa. Jos aseman kello on edellä tietokoneen
-kelloa, maalin aika voi olla kortin lukuhetken jälkeen. Silloin maalikentän aikaa ei käytetä, ja maali jää puuttumaan.
+Maaliaseman ja tietokoneen kellojen pitää olla samassa ajassa. Ohjelma sallii maalikentän ajalle
+5 minuutin kelloeron kumpaankin suuntaan. Jos aseman kello on tätä enemmän edellä tietokoneen kelloa tai
+jäljessä viimeisen rastin asemaa, maalikentän aikaa ei käytetä, ja maali jää puuttumaan. Sallitun eron sisällä
+oleva virhe näkyy sellaisenaan tuloksessa.
 Aseta kaikkien asemien kellot tietokoneen kellon mukaan ennen kilpailua.
 Jos maaliaika tulee kokonaan muualta (esimerkiksi SRR-verkkoleimaus tai valokenno), valitse
 *Maaliviivalla ei leimasinta*. Katso myös luku 13.2.
@@ -196,14 +200,16 @@ kilpailijaan, jonka radalla on maalirasti ja valittuna on *Maaliviivalla leimasi
 koodiksi radan maalirastin leimasinkoodin ratatietojen mukaan (esimerkiksi 100), ja leimantarkistus lukee rivin
 tavallisena maalirastin leimana. Silloin sarakkeessa *Rasti* näkyy maalirastin järjestysnumero ja sarakkeessa
 *Koodi* maalirastin leimasinkoodi (100). Aiemmin tallennetuilla korteilla näkymä näyttää niilläkin maalirastin
-leimasinkoodin. Rivi näkyy vain, kun maalikentässä on aika, joka on viimeisen leiman ja lukuhetken välissä. Muuten
+leimasinkoodin. Rivi näkyy vain, kun maalikentässä on aika, joka on viimeisen leiman ja lukuhetken välissä
+(kumpaankin suuntaan sallitaan 5 minuutin kelloero). Muuten
 (esimerkiksi tyhjentämättömän kortin vanha aika) riviä ei muodosteta.
 
 **Rastikoodit**
 
 Käytä rasteille koodeja 1–239. Suuremmat koodit ovat lukijalaitteiden koodeja, ja ohjelma tulkitsee ne lukijaksi eikä
-rastiksi. Koodi 0 on tyhjä paikka, ja koodi 238 (tavu EE kortilla) lopettaa leimalistan, joten niitä ei pidä käyttää
-rastikoodeina. Kortilta luetaan koodi yhtenä tavuna, joten koodin enimmäisarvo on 255.
+rastiksi. Koodi 0 on tyhjä paikka, joten sitä ei pidä käyttää
+rastikoodina. Koodi 238 kelpaa rastikoodiksi: leimalistan lopun ohjelma tunnistaa koko tyhjästä leimapaikasta
+eikä pelkästä koodista. Kortilta luetaan koodi yhtenä tavuna, joten koodin enimmäisarvo on 255.
 
 **Kortin nollahetki (rivi 0)**
 
@@ -256,7 +262,13 @@ maalirastin ensimmäinen leima tietokoneen kellon aikaan muunnettuna.
 SI5-kortti tallentaa ajat 12 tunnin jaksossa ilman tietoa aamu- tai
 iltapäivästä. Ohjelma päättelee puolipäivän lukuhetkestä: leimasinten kello
 saa olla enintään 1 h tietokoneen kelloa edellä, ja kortti on luettava alle
-11 h viimeisen leiman jälkeen.
+11 h viimeisen leiman jälkeen. Leima, jonka aika on enintään 1 h edellistä
+leimaa aikaisempi, tulkitaan asemien kelloeroksi. Suurempi ero taaksepäin
+tulkitaan seuraavaksi 12 tunnin jaksoksi. Muut korttityypit kertovat
+puolipäivän itse.
+
+Jos leiman aika on enintään 1 h ennen kortin nollahetkeä (asemien kelloero),
+leiman ajaksi tulee 0.
 
 **Luku kauan nollauksen jälkeen**
 
