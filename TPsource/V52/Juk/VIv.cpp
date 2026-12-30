@@ -128,7 +128,6 @@ extern int viimrivi;
 INT32 uusi_emit;
 // Punches left on the SportIdent card of uusi_emit, -1 = cleared or not SportIdent
 int uusi_si_leimat = -1;
-static int luettu_si_leimat = -1;	// the same for the card being processed
 INT32 hylatty_emit;
 void prtemitsivu(void);
 void add_bdg_t(UINT32 badge, INT r_no, char byte9, UINT32 tms);
@@ -925,7 +924,7 @@ INT lueem(emittp *em, INT ep)
 #endif
 #endif // !LUENTA
 
-void addluenta(emittp *em)
+void addluenta(emittp *em, int si_leimat)
 {
 #ifndef _CONSOLE
 	// Sisäänluenta: edellinen kortti odottaa vielä tallennusta tai peruutusta.
@@ -935,7 +934,7 @@ void addluenta(emittp *em)
 		return;
 		}
 #endif
-	uusi_si_leimat = luettu_si_leimat;
+	uusi_si_leimat = si_leimat;
 	uusi_emit = em->badge;
 }
 
@@ -1025,12 +1024,12 @@ INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
    {
    INT i, smm = 0, ssek = 0, sosat = 0;
    emittp em;
+   int si_leimat = -1;	// punches left on a SportIdent card, see uusi_si_leimat
 //	int emittime = 0;
 #ifdef AJANOTTO
    INT mm = 0, sek = 0, osat = 0;
 #endif
 
-	luettu_si_leimat = -1;
 	regnlyhetki[r_no] = T_TIME(biostime(0,0));
 	if (!ed_em[r_no]) {
 	  if ((ed_em[r_no] = (emittp *) malloc(sizeof(emittp))) == 0) {
@@ -1184,7 +1183,7 @@ INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
 		if (!sisaanluenta)
 			siYlimLeimat(em.badge, vastaus->r21data.cc, MAXNLEIMA-2);
 #endif
-		luettu_si_leimat = siNollaamattomatLeimat(&sir);
+		si_leimat = siNollaamattomatLeimat(&sir);
 		siEmitLeimat(&sir, t0, (unsigned char *) em.ctrlcode, em.ctrltime, MAXNLEIMA, &lukuaika);
 		// No 12 h warning when reading cards in before the competition (SISAANLUENTA parameter,
 		// the read-in window or ViestiLuenta): the card is read before the
@@ -1215,7 +1214,7 @@ INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
    else {
 	  *(ed_em[r_no]) = em;
 		if (sisaanluenta || RastiVaTuloste) {
-			addluenta(&em);
+			addluenta(&em, si_leimat);
 			return(0);
 			}
 	if (ySize == 50)
