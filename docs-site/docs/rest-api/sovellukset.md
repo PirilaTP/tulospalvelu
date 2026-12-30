@@ -37,6 +37,61 @@ Kuuluttaja näkee väliaikapisteet asetuksen `visibility.commentator_min_level` 
 Jos kuuluttajan sovelluksen halutaan toimivan ilman avainta, roolin `commentator` voi lisätä
 asetukseen `auth.anonymous_roles`. Tämä kannattaa vain suljetussa verkossa.
 
+## Stream-grafiikka
+
+Sovellus `/app/stream-overlay/`, rooli `commentator`. Se tekee videolähetykseen grafiikan yhdeltä
+online-rastilta: sivu on 1920 × 1080 pikseliä ja taustaltaan läpinäkyvä, joten sen voi lisätä
+videomikseriin (esimerkiksi OBS:n selainlähteeksi) kuvan päälle. Toimii henkilö- ja
+viestikilpailussa.
+
+- Ennen rastin ensimmäistä ohitusta grafiikassa näkyy rastin nimi ja kilpailuaika (kellonaika tai
+  aika lähdöstä).
+- Ensimmäisen ohituksen jälkeen siinä näkyvät viisi viimeisintä ohittajaa uusin ylimpänä,
+  järjestysnumero rastilla, erotus ensimmäiseen sekä juokseva aika ensimmäisestä ohituksesta.
+  Ensimmäisen ohittajan rivillä on hänen aikansa.
+
+Ilman parametria `control` sovellus avaa asetussivun: valitse rasti ja asetukset, ja sivu muodostaa
+grafiikan osoitteen, jonka voi kopioida videomikseriin.
+
+| Parametri | Merkitys | Oletus |
+|---|---|---|
+| `control` | Rastikoodi tai `finish` (maali). Ilman tätä avautuu asetussivu. | |
+| `classes` | Sarjat pilkuilla erotettuina. | kaikki |
+| `leg` | Viestin osuus. | kaikki |
+| `title`, `subtitle` | Otsikko ja alaotsikko. | *Rasti 31*, rastin matka ratatiedoista |
+| `delay` | Viive kuvaan sekunteina (ks. alla). | 0 |
+| `clock` | Ennen ensimmäistä ohitusta näkyvä aika: `time` kellonaika, `race` aika lähdöstä. | `time` |
+| `zero` | Lähtöhetki ajalle lähdöstä, esim. `11:00`. Ilman tätä sarjan ensimmäinen lähtö (viestissä osuuden yhteislähtö). | |
+| `gap` | Erotus: `clock` ohitusaikojen ero ensimmäiseen (yhteislähtö, viesti), `time` juoksuaikojen ero parhaaseen (väliaikalähtö). | `clock` |
+| `after` | Ohitukset vasta tästä kellonajasta, esim. `11:30` (esimerkiksi toisen kierroksen ohitukset). | |
+| `count` | Rivien määrä, 1–10. | 5 |
+| `tenths` | `1`: erot ja juokseva aika kymmenyksin. | |
+| `pos` | Paikka: `bl`, `br`, `tl`, `tr` (alas/ylös, vasen/oikea). | `bl` |
+| `scale` | Koko, 0,5–2. | 1 |
+| `bg` | Tausta: `transparent`, `green` (chroma key) tai `black`. | `transparent` |
+| `errors` | `0`: virheilmoitukset eivät näy grafiikassa. | |
+
+**Viive kuvaan.** Videokuva on yleensä jäljessä todellisesta ajasta, kun taas leimaustieto tulee
+rajapinnasta lähes heti. Parametri `delay` siirtää grafiikan näyttämää hetkeä: ohitus tulee näkyviin
+vasta, kun sen leimausajasta on kulunut viiveen verran, ja kellot näyttävät rajapintakoneen aikaa
+miinus viive. Jos leimaustieto tulee vasta viiveen jälkeen (esimerkiksi online-rastin oma viive on
+pitkä), ohitus näkyy heti saapuessaan. Viivettä voi säätää lähetyksen aikana grafiikassa
+näppäimillä: ↑/↓ 0,5 s, PgUp/PgDn 5 s, +/− 0,1 s ja 0 nollaa (OBS:ssä selainlähteen *Interact*).
+Säädetty viive päivittyy osoitteeseen, joten se säilyy, kun sivu ladataan uudelleen. H näyttää ohjeen.
+
+Grafiikka seuraa rajapintakoneen kelloa, ei videomikserikoneen kelloa: aika luetaan rajapinnan
+vastauksista.
+
+**Avain.** Videomikserissä avainta ei yleensä voi kirjoittaa sivulle. Asetussivun valinta *Lisää
+API-avain osoitteeseen* lisää avaimen osoitteen loppuun muodossa `#key=…`. Selain ei lähetä tätä
+osaa palvelimelle, joten avain ei päädy pääsylokeihin. Sovellus siirtää avaimen välilehden muistiin
+ja poistaa sen osoiteriviltä. Osoite on silti salasana: käytä sitä vain omassa videomikserissä,
+mieluiten avaimella, jolla on vain rooli `commentator`.
+
+Rajoitus: sovellus hakee käynnistyessään rastin 500 viimeisintä ohitusta. Jos rastilla on jo
+enemmän ohituksia, ensimmäinen ohitus voi puuttua, ja erot lasketaan haetuista. Rajaa silloin
+ohitukset parametrilla `classes`, `leg` tai `after`.
+
 ## Tilannekuva
 
 Sovellus `/app/dashboard/`, rooli `safety`. Se näyttää, ketkä ovat vielä maastossa.

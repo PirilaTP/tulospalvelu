@@ -50,7 +50,14 @@ package's Caddyfile, and checks:
     sent and every entry gets its own result; relay legs;
   - badge (card change, role entry): the card is set without If-Match, a
     card in use names its holder and opens it, a read card offers force,
-    the second card and a relay leg.
+    the second card and a relay leg;
+  - stream-overlay (1920x1080 graphics of an online control, role
+    commentator): the setup page builds the address; the overlay shows the
+    competition time before the first passing, then the latest passings with
+    the gap to the first (passing clock times or running times) and the
+    running time from the first; delay, after, count, race clock, position
+    and background from the query string; a key from the fragment; a driver
+    page changes the delay with the keys and the address keeps it.
 
 Usage: python -I proxy/tools/e2e.py [--caddy <caddy.exe>] [--browser <exe>]
                                     [--screenshots <dir>]   (phone-sized PNGs)
@@ -1203,6 +1210,38 @@ async function relay() {
 ''' + ENTRY_DRIVER_TAIL
 
 
+# stream-overlay: the delay keys. The overlay starts 6500 s behind the
+# fake server's 12:00:00, at 10:11:40: Berg (10:11:10) is shown, Kivi
+# (10:12:10) not yet; 13 x PageDown (65 s) brings Kivi in.
+OVERLAY_DRIVER = ENTRY_DRIVER_HEAD.replace('%APP%', 'stream-overlay') + r'''
+(async () => {
+  try {
+    const d = await frame('?control=31&errors=0&delay=6500');
+    const rows = () => d.querySelectorAll('#o-rows li').length;
+    await waitFor(() => rows() >= 1);
+    await sleep(300);
+    out.rowsBefore = rows();
+    const w = d.defaultView;
+    const press = k => d.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true }));
+    for (let i = 0; i < 13; i++) press('PageDown');
+    await sleep(300);
+    out.rowsAfter = rows();
+    out.search = w.location.search;
+    out.hud = text(d, 'o-hud');
+    out.hudShown = shown(d, 'o-hud');
+    press('ArrowUp'); press('+');
+    out.search2 = w.location.search;
+    press('h');
+    out.help = text(d, 'o-hud');
+    press('0');
+    out.search3 = w.location.search;
+  } catch (e) { out.error = String(e); }
+  out.done = true;
+  document.getElementById('out').textContent = JSON.stringify(out);
+})();
+</script>
+'''
+
 LAPS_DRIVER = ENTRY_DRIVER_HEAD + r'''
 const MODE_KEY = 'tulospalvelu.penalty-laps.mode';
 function submitBib(d, value) {
@@ -1885,6 +1924,71 @@ def main():
             check('browser: cis subscribes with since and the passing types',
                   subs and subs[0].get('since') == 2 and subs[0].get('types') == ['passing', 'correction'], str(subs))
 
+            # stream-overlay (1920x1080 graphics of an online control).
+            ov = base + '/app/stream-overlay/'
+            check('portal lists stream-overlay with its role', 'Stream-grafiikka' in portal and '/app/stream-overlay/' in portal)
+            dom = dump_dom(browser, ov, prof)
+            url = re.search(r'<textarea id="url"[^>]*>([^<]*)</textarea>', dom)
+            check('browser: stream-overlay setup lists the control and builds the address',
+                  '<option value="31">Rasti 31 (H21)</option>' in dom and '<option value="finish">Maali</option>' in dom
+                  and url is not None and html.unescape(url.group(1)).endswith('/app/stream-overlay/?control=31'),
+                  url.group(1) if url else dom[:300])
+
+            def overlay(q):
+                d = dump_dom(browser, ov + q, prof)
+                rows = re.findall(r'<li data-bib="(\d+)"( class="[^"]*")?><span class="pos">(\d+)\.</span>'
+                                  r'<span class="who"><span class="name">([^<]*)</span>(?:<span class="club">[^<]*</span>)?</span>'
+                                  r'<span class="gap">([^<]*)</span></li>', d)
+                clock = re.search(r'<span id="o-label" class="label">([^<]*)</span>\s*<span id="o-clock" class="time">([^<]*)</span>', d)
+                return d, [(r[3], r[2], r[4], 'first' in r[1]) for r in rows], clock.groups() if clock else None
+
+            d, rows, clock = overlay('?control=31&errors=0')
+            names = [r[0] for r in rows]
+            kivi = [r for r in rows if r[0] == 'Kivi Anna']
+            check('browser: stream-overlay title and distance of the control',
+                  'id="o-title" class="title">Rasti 31<' in d and 'id="o-sub" class="sub">2,1 km<' in d)
+            check('browser: stream-overlay newest first, arrival numbers, gap to the first passing',
+                  names[-2:] == ['Kivi Anna', 'Berg Anna'] and kivi == [('Kivi Anna', '2', '+1:00', False)]
+                  and rows[-1] == ('Berg Anna', '1', '9:50', True), str(rows))
+            check('browser: stream-overlay running time from the first passing',
+                  clock is not None and clock[0] == 'Ensimmäisestä' and re.fullmatch(r'1:(48:5\d|49:\d\d)', clock[1]) is not None,
+                  str(clock))
+            check('browser: stream-overlay is a 1920x1080 stage, transparent, bottom left',
+                  'class="overlay-page"' in d and 'class="card pos-bl has-rows"' in d)
+            d, rows, clock = overlay('?control=31&errors=0&delay=7200')
+            check('browser: stream-overlay before the first passing: competition clock, no rows (delay 2 h)',
+                  rows == [] and clock is not None and clock[0] == 'Kilpailuaika' and clock[1].startswith('10.00.0')
+                  and 'class="card pos-bl"' in d, str((rows, clock)))
+            d, rows, clock = overlay('?control=31&errors=0&delay=7200&clock=race&zero=09:30')
+            check('browser: stream-overlay race clock from zero=', clock is not None and clock[1].startswith('30:0'), str(clock))
+            d, rows, clock = overlay('?control=31&errors=0&gap=time&count=2')
+            check('browser: stream-overlay gap=time uses running times, count=2',
+                  len(rows) == 2 and ('Kivi Anna', '2', '+0:20', False) in rows, str(rows))
+            d, rows, clock = overlay('?control=31&errors=0&after=10:12')
+            check('browser: stream-overlay after= drops earlier passings (Kivi first)',
+                  ('Kivi Anna', '1', '10:10', True) in rows and 'Berg Anna' not in [r[0] for r in rows], str(rows))
+            d, rows, clock = overlay('?control=31&errors=0&pos=tr&bg=green&scale=0.8')
+            check('browser: stream-overlay position, scale and background from the query',
+                  'class="overlay-page bg-green"' in d and 'pos-tr' in d and '--scale: 0.8' in d)
+            FakeApi.anonymous_commentator = False
+            d, rows, clock = overlay('?control=31')
+            check('browser: stream-overlay tells on the stage that a key is needed',
+                  re.search(r'<div id="o-notice" class="notice">API-avain puuttuu', d) is not None and rows == [])
+            FakeApi.seen_keys = []
+            d, rows, clock = overlay('?control=31&errors=0#key=' + KEY)
+            check('browser: stream-overlay takes the key from the fragment',
+                  'Berg Anna' in [r[0] for r in rows] and 'Bearer ' + KEY in FakeApi.seen_keys and ('#key=' not in d), str(rows))
+            FakeApi.anonymous_commentator = True
+            with open(os.path.join(pkg, 'app', 'stream-overlay', 'e2e-drive.html'), 'w', encoding='utf-8') as f:
+                f.write(OVERLAY_DRIVER)
+            r = driver_result(dump_dom(browser, ov + 'e2e-drive.html', prof))
+            check('browser: stream-overlay driver finished', r.get('done') and 'error' not in r, str(r)[:300])
+            check('browser: stream-overlay delay keys move the shown moment and the address keeps the delay',
+                  r.get('rowsBefore') == 1 and r.get('rowsAfter') == 2 and r.get('search') == '?control=31&errors=0&delay=6435'
+                  and r.get('hudShown') and r.get('hud', '').startswith('Viive 6435,0 s')
+                  and r.get('search2') == '?control=31&errors=0&delay=6435.6' and 'PgUp/PgDn' in r.get('help', '')
+                  and r.get('search3') == '?control=31&errors=0', str(r)[:400])
+
             # Competition Status Dashboard (V-PRX-16..18).
             dash = base + '/app/dashboard/'
             st, hd, page = get(dash)
@@ -1944,13 +2048,15 @@ def main():
             check('spec check rejects an unknown path and an undocumented parameter', len(probe) == 2, str(probe))
             bad = spec_violations(FakeApi.requests + awards_requests + penalties_requests + laps_requests
                                   + entry_ops_requests)
-            check('cis, dashboard, awards, penalties, penalty-laps, dns and badge use only paths and parameters of openapi.json (V-PRX-18)',
+            check('cis, dashboard, stream-overlay, awards, penalties, penalty-laps, dns and badge use only paths and parameters of openapi.json (V-PRX-18)',
                   FakeApi.requests and not bad, '; '.join(bad) or 'no requests')
             if a.screenshots:
                 os.makedirs(a.screenshots, exist_ok=True)
                 for name, url, size in (('mobile-status.png', '/app/mobile-status/', '504,900'),
                                         ('cis-standings.png', '/app/cis/#view=standings&class=H21', '1100,700'),
                                         ('cis-passings.png', '/app/cis/#view=passings&control=31', '1100,700'),
+                                        ('stream-overlay.png', '/app/stream-overlay/?control=31&bg=black', '1920,1080'),
+                                        ('stream-overlay-setup.png', '/app/stream-overlay/', '1100,1100'),
                                         ('dashboard.png', '/app/dashboard/#view=summary', '1100,900'),
                                         ('penalties.png', '/app/penalties/e2e-drive.html?mode=show', '504,1000'),
                                         ('penalty-laps.png', '/app/penalty-laps/e2e-drive.html?mode=show', '504,1000'),
