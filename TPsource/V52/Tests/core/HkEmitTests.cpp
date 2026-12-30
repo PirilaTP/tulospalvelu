@@ -18,6 +18,7 @@
 // which record stays active on a station that receives a record and after a
 // reload, the wait at a stage change, and the expiry of the wait.
 
+#include <process.h>
 #include <time.h>
 #include <fcntl.h>
 #include <io.h>
@@ -363,6 +364,97 @@ TEST_CASE("SI Center HK: a response arriving at exit or stage change is not proc
 	CHECK(siKasitteleVastaus(&pu, 1, L"test"));
 	CHECK(aikajono[0]->rwtime == 1);
 	CHECK(siParam.afterId == 7);
+}
+
+// The storing thread of the next two tests.
+static SIPunchTp siSaiePu[2];
+static volatile LONG siSaieValmis;
+static void siSaie(void *)
+{
+	siKasitteleVastaus(siSaiePu, 2, L"test");
+	InterlockedExchange(&siSaieValmis, 1);
+}
+
+// Starts storing two punches (ids 7 and 8). The caller holds the queue
+// lock, so the thread stops inside the first punch.
+static void siKaynnistaSaie(void)
+{
+	memset(siSaiePu, 0, sizeof(siSaiePu));
+	for (int i = 0; i < 2; i++) {
+		siSaiePu[i].id = 7 + i;
+		sprintf(siSaiePu[i].card, "%d", BADGE1);
+		strcpy(siSaiePu[i].type, "Finish");
+		siSaiePu[i].time = 12*3600*1000LL;
+	}
+	siParam.afterId = 0;
+	taustaon = 1;
+	siSaieValmis = 0;
+	_beginthread(siSaie, 0, NULL);
+	Sleep(500);
+}
+
+static void siOdotaSaie(void)
+{
+	for (int i = 0; i < 100 && !siSaieValmis; i++)
+		Sleep(50);
+}
+
+// Stopped in the middle of a response: the punch already stored is not fetched
+// again (it could go to another stage), the other one is.
+TEST_CASE("SI Center HK: a stopped response continues after the stored punch")
+{
+	kaksiKorttiaFixture();
+	aikajono[0] = new aikajonotp(100);
+	EnterCriticalSection(&ajat_CriticalSection);
+	siKaynnistaSaie();
+	taustaon = 0;
+	LeaveCriticalSection(&ajat_CriticalSection);
+	siCenterOdota();
+	CHECK(aikajono[0]->rwtime == 1);
+	CHECK(siParam.afterId == 7);
+	siOdotaSaie();
+	taustaon = 1;
+}
+
+// The wait at exit ends also when the storing thread is blocked, and that thread
+// does not save its position afterwards.
+TEST_CASE("SI Center HK: the wait at exit is limited")
+{
+	kaksiKorttiaFixture();
+	aikajono[0] = new aikajonotp(100);
+	EnterCriticalSection(&ajat_CriticalSection);
+	siKaynnistaSaie();
+	taustaon = 0;
+	siCenterOdota();                          // would never return without a limit
+	CHECK(siSaieValmis == 0);
+	LeaveCriticalSection(&ajat_CriticalSection);
+	siOdotaSaie();
+	CHECK(siSaieValmis == 1);
+	CHECK(siParam.afterId == 0);
+	taustaon = 1;
+}
+
+// The message of an unknown card is shown after the punches are stored: an exit
+// started from the message would otherwise wait for itself.
+TEST_CASE("SI Center HK: unknown card message is shown after storing")
+{
+	kaksiKorttiaFixture();
+	aikajono[0] = new aikajonotp(100);
+	ilmtunt = 1;
+	taustaon = 1;
+	SIPunchTp pu;
+	memset(&pu, 0, sizeof(pu));
+	pu.id = 7;
+	strcpy(pu.card, "99887766");
+	strcpy(pu.type, "Finish");
+	pu.time = 12*3600*1000LL;
+	size_t n0 = tp::uiMessages().size();
+	siParsePunch(&pu);
+	CHECK(tp::uiMessages().size() == n0);
+	siKasitteleVastaus(&pu, 0, L"test");
+	CHECK(tp::uiMessages().size() == n0 + 1);
+	siKasitteleVastaus(&pu, 1, L"test");
+	CHECK(tp::uiMessages().size() == n0 + 2);
 }
 
 // A radio punch (SRR dongle or online control) stores the same competition time

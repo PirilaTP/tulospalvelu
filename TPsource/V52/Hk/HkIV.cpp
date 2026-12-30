@@ -3881,6 +3881,22 @@ static bool siSaaTallentaa(INT32 ed, INT32 tm, int kno, INT32 badge, int piste)
 // ignored; "Control" and "Unknown" are both treated as possible split
 // times, since some Center API punches arrive with type "Unknown"
 // even though they are actually ordinary control punches.
+// Unknown cards of a response. Their messages are shown only after the punches are
+// stored (siNaytaTuntemattomat): an exit or a stage change can start while a
+// message is open, and it would wait for the storing that waits for the message.
+#define SI_MAXTUNTEMATON 20
+static struct {INT32 badge, tm;} siTuntematon[SI_MAXTUNTEMATON];
+static int siNtuntematon;
+
+static void siLisaaTuntematon(INT32 badge, INT32 tm)
+{
+	if (siNtuntematon < SI_MAXTUNTEMATON) {   // the log has them all
+		siTuntematon[siNtuntematon].badge = badge;
+		siTuntematon[siNtuntematon].tm = tm;
+		siNtuntematon++;
+		}
+}
+
 void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
 {
 	INT32 badge, tm;
@@ -3890,7 +3906,6 @@ void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
 	kilptietue kilp;
 	ratatp *rt;
 	char msg[160];
-	wchar_t wmsg[150], st[16];
 
 	if (!strcmp(pu->type, "Check") || !strcmp(pu->type, "Clear"))
 		return;
@@ -3918,9 +3933,7 @@ void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
 			kirjloki(msg);
 			}
 		if (ilmtunt) {
-			AIKATOWSTRS(st, tm, t0);
-			swprintf(wmsg, L"SIGPRS: tuntematon kortti %ld saapunut, aika: %8.8s", (long) badge, st);
-			writeerror_w(wmsg, 4000, true);
+			siLisaaTuntematon(badge, tm);
 			}
 		if (vaajat) {
 			// unmatched card: queue it (kno=0, badge only) in the same
@@ -4069,7 +4082,7 @@ static int siHaeSivu(void *page, char *buf, int buflen, int *haettu,
 		buf, buflen, haettu, katkaistu, tila);
 }
 
-// 1 while the punches of a response are being stored.
+// 1 while the punches of a response are being stored, 2 if siCenterOdota gave up waiting.
 static volatile LONG siKasittely;
 
 // Exit or stage change has begun: no more punches are stored.
@@ -4081,9 +4094,16 @@ static bool siLopetetaan(void)
 // Waits until the poll thread has stopped storing punches. Called after
 // siLopetetaan() has become true and before the files are closed. The poll
 // thread is not waited for while it only fetches: it stores nothing afterwards.
+// The wait is limited: a message shown while storing can be waiting for this thread.
 void siCenterOdota(void)
 {
-	while (InterlockedCompareExchange(&siKasittely, 0, 0)) {
+	for (int i = 0; InterlockedCompareExchange(&siKasittely, 0, 0); i++) {
+		if (i >= 100) {   // 5 s
+			InterlockedCompareExchange(&siKasittely, 2, 1);
+			if (loki)
+				wkirjloki(L"SIGPRS: leimojen tallennus ei paattynyt ajoissa");
+			return;
+			}
 #ifndef _CONSOLE
 		// writeerror_w of the poll thread waits for this thread (SendMessage)
 		MSG m;
@@ -4093,41 +4113,79 @@ void siCenterOdota(void)
 		}
 }
 
-// Stores the punches of a response and advances the cursor (saved to
-// sicenter.sta for a restart). Returns false if stopped by siLopetetaan():
-// the cursor then stays, so the punches are fetched again.
+// Shows the messages of the unknown cards after the punches are stored.
+static void siNaytaTuntemattomat(void)
+{
+	for (int i = 0; i < siNtuntematon && !siLopetetaan(); i++) {
+		wchar_t wmsg[150], st[16];
+		AIKATOWSTRS(st, siTuntematon[i].tm, t0);
+		swprintf(wmsg, L"SIGPRS: tuntematon kortti %ld saapunut, aika: %8.8s", (long) siTuntematon[i].badge, st);
+		writeerror_w(wmsg, 4000, true);
+		}
+	siNtuntematon = 0;
+}
+
+// Advances the cursor and saves it to sicenter.sta for a restart.
+static void siTallennaKohdistin(long id, const wchar_t *avain)
+{
+	wchar_t rivi[400];
+	FILE *tilaf;
+
+	if (id == siParam.afterId)
+		return;
+	siParam.afterId = id;
+	if (siTilaMuodosta(rivi, 400, siTanaanPvm(), id, avain) &&
+		(tilaf = _wfopen(L"sicenter.sta", L"wb")) != NULL) {
+		fwrite(rivi, sizeof(wchar_t), wcslen(rivi), tilaf);
+		fclose(tilaf);
+		}
+}
+
+// Stores the punches of a response and advances the cursor. Returns false if
+// stopped by siLopetetaan(): the cursor then advances only past the punches
+// already stored, so the rest are fetched again.
 // Not static: core tests call it.
 bool siKasitteleVastaus(SIPunchTp *punches, int n, const wchar_t *avain)
 {
 	long maxId = siParam.afterId;
 	__int64 maxTime = siParam.sitime;
-	wchar_t rivi[400];
-	FILE *tilaf;
+	int i, k;
 
 	// set before siLopetetaan() is checked, see siCenterOdota
 	InterlockedExchange(&siKasittely, 1);
-	for (int i = 0; i < n; i++) {
-		if (siLopetetaan()) {
+	for (i = 0; i < n && !siLopetetaan(); i++) {
+		siParsePunch(&punches[i]);
+		if (InterlockedCompareExchange(&siKasittely, 0, 0) != 1) {
+			// siCenterOdota gave up: the files may be closed already
+			siNtuntematon = 0;
 			InterlockedExchange(&siKasittely, 0);
 			return false;
 			}
-		siParsePunch(&punches[i]);
+		}
+	if (i < n) {
+		// The highest stored id below every id not stored
+		for (k = 0; k < i; k++) {
+			int j = i;
+			while (j < n && punches[j].id > punches[k].id)
+				j++;
+			if (j == n && punches[k].id > maxId)
+				maxId = punches[k].id;
+			}
+		siTallennaKohdistin(maxId, avain);
+		siNtuntematon = 0;
+		InterlockedExchange(&siKasittely, 0);
+		return false;
+		}
+	for (i = 0; i < n; i++) {
 		if (punches[i].id > maxId)
 			maxId = punches[i].id;
 		if (punches[i].time > maxTime)
 			maxTime = punches[i].time;
 		}
 	siParam.sitime = maxTime;
-	if (maxId != siParam.afterId) {
-		siParam.afterId = maxId;
-		// saved after the punches are processed, for a restart
-		if (siTilaMuodosta(rivi, 400, siTanaanPvm(), maxId, avain) &&
-			(tilaf = _wfopen(L"sicenter.sta", L"wb")) != NULL) {
-			fwrite(rivi, sizeof(wchar_t), wcslen(rivi), tilaf);
-			fclose(tilaf);
-			}
-		}
+	siTallennaKohdistin(maxId, avain);
 	InterlockedExchange(&siKasittely, 0);
+	siNaytaTuntemattomat();
 	return true;
 }
 

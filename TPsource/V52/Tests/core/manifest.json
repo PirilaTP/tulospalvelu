@@ -655,6 +655,54 @@
       "timeout": 30
     },
     {
+      "id": "si-center-partial-relay",
+      "program": "TpCoreJuk",
+      "test_case": "SI Center relay: a stopped response continues after the stored punch",
+      "kind": "control",
+      "expected": "PASS: the stored punch is not fetched again",
+      "timeout": 30
+    },
+    {
+      "id": "si-center-waitlimit-relay",
+      "program": "TpCoreJuk",
+      "test_case": "SI Center relay: the wait at exit is limited",
+      "kind": "control",
+      "expected": "PASS: the wait ends although storing is blocked",
+      "timeout": 30
+    },
+    {
+      "id": "si-center-unknown-relay",
+      "program": "TpCoreJuk",
+      "test_case": "SI Center relay: unknown card message is shown after storing",
+      "kind": "control",
+      "expected": "PASS: no message while punches are stored",
+      "timeout": 30
+    },
+    {
+      "id": "si-center-partial-hk",
+      "program": "TpCoreHk",
+      "test_case": "SI Center HK: a stopped response continues after the stored punch",
+      "kind": "control",
+      "expected": "PASS: the stored punch is not fetched again",
+      "timeout": 30
+    },
+    {
+      "id": "si-center-waitlimit-hk",
+      "program": "TpCoreHk",
+      "test_case": "SI Center HK: the wait at exit is limited",
+      "kind": "control",
+      "expected": "PASS: the wait ends although storing is blocked",
+      "timeout": 30
+    },
+    {
+      "id": "si-center-unknown-hk",
+      "program": "TpCoreHk",
+      "test_case": "SI Center HK: unknown card message is shown after storing",
+      "kind": "control",
+      "expected": "PASS: no message while punches are stored",
+      "timeout": 30
+    },
+    {
       "id": "si-finish-field-hk-a",
       "program": "TpCoreHk",
       "test_case": "SI finish field HK: row 240 is the finish control and the finish time",
