@@ -234,6 +234,7 @@ object FormLuenta: TFormLuenta
     Top = 206
     Width = 75
     Height = 35
+    Cancel = True
     Caption = 'Peruuta'
     TabOrder = 6
     TabStop = False

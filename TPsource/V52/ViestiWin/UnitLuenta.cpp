@@ -696,6 +696,9 @@ void __fastcall TFormLuenta::BtnPeruutaClick(TObject *Sender)
 	EdtMsg->Color = clAqua;
 	UnohdaKortti();
 	Nollaa();
+	// the warning of the cancelled card goes with it
+	if (MemoMsg->Visible && MemoMsg->Color == clFuchsia)
+		MemoMsg->Visible = false;
 	if (RGTunnistus->ItemIndex == 0)
 		FocusControl(EdtViivakoodi);
 	else
