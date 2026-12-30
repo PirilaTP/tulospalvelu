@@ -2815,15 +2815,19 @@ void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
 		return;
 		}
 
+	// Stored rounded as in tall_etulos: a computer receiving the queue row rounds
+	// its time the same way (tark_aika), so all computers keep the same value
+	INT32 tmp = pyoristatls(tm, 1);
+
 	if (!strcmp(pu->type, "Start")) {
-		kilp.setMaali(osuus, -1, tm);
+		kilp.setMaali(osuus, -1, tmp);
 		piste = -1;
 		talletettu = true;
 		}
 	else if (!strcmp(pu->type, "Finish")) {
 		piste = 0;
-		if (siSaaTallentaa(kilp.Maali(osuus, 0), tm, kno, badge, 0)) {
-			kilp.setMaali(osuus, 0, tm);
+		if (siSaaTallentaa(kilp.Maali(osuus, 0), tmp, kno, badge, 0)) {
+			kilp.setMaali(osuus, 0, tmp);
 			talletettu = true;
 			}
 		}
@@ -2860,8 +2864,8 @@ void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
 				}
 			return;
 			}
-		if (piste < 0 || siSaaTallentaa(kilp.Maali(osuus, piste), tm, kno, badge, piste)) {
-			kilp.setMaali(osuus, piste, tm);
+		if (piste < 0 || siSaaTallentaa(kilp.Maali(osuus, piste), tmp, kno, badge, piste)) {
+			kilp.setMaali(osuus, piste, tmp);
 			talletettu = true;
 			}
 		}

@@ -896,4 +896,32 @@ TEST_CASE("SI Center relay: a punch that no leg takes goes to the timing queue")
 
 	CHECK(aikajono[0]->rwtime == 1);
 }
+// A stored Center punch is also sent as a timing queue row. The receiving
+// computer stores pyoristatls(purajak(row.t), 1) (Juk/VCom.cpp, tark_aika),
+// so that value must equal the one kept by the computer that got the punch.
+TEST_CASE("SI Center relay: sender and receiver keep the same finish time")
+{
+	vleg();
+	kilpparam.pyor[1] = SEK/100;              // the program default
+	memset(emitjarr[0], 0xff, 12*sizeof(INT));   // no card read for any leg
+	ToimintaTila = 1;                         // the fixture has no ranking lists
+	aikajono[0] = new aikajonotp(100);
+
+	SIPunchTp pu;
+	memset(&pu, 0, sizeof(pu));
+	pu.id = 1;
+	sprintf(pu.card, "%d", B1);
+	strcpy(pu.type, "Finish");
+	pu.time = 12*3600*1000LL + 1234;
+	siParsePunch(&pu);
+
+	REQUIRE(aikajono[0]->rwtime == 1);
+	aikatp row;
+	gettm(0, &row, 0);
+	kilptietue kilp;
+	GETREC(&kilp, 1);
+	REQUIRE(row.piste == 0);
+	REQUIRE(kilp.Maali(row.osuus, 0) != TMAALI0);
+	CHECK(pyoristatls(purajak(row.t), 1) == kilp.Maali(row.osuus, 0));
+}
 #endif

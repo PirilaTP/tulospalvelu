@@ -1137,6 +1137,9 @@ static void lue_SRRsanomat(int r_no, san_type *vastaus, int *nmsg, int tyhjpusku
 				poista = 0;            // message incomplete, wait for more
 				break;
 			case SISAN_OHITA:
+				// logged for a message that started with STX, not for single noise bytes
+				if (loki && b[0] == 0x02)
+					kirjloki("SI SRR: viallinen sanoma hylatty (ETX tai CRC)");
 				poista = 1;            // not the start of a message - resynchronise
 				break;
 			default:
@@ -1702,8 +1705,11 @@ static void lue_SID3(int r_no, int cn, san_type *vastaus, int nmsg)
 	if (loki)
 		SIlokiHex("SI D3", vastaus->bytes, total);
 	int ff, dl, kok;
-	if (dlen < 6 || siEtsiSanoma(b, total, &ff, &dl, &kok) != SISAN_OK)     // ETX and CRC
+	if (dlen < 6 || siEtsiSanoma(b, total, &ff, &dl, &kok) != SISAN_OK) {   // ETX and CRC
+		if (loki)
+			kirjloki("SI D3: viallinen sanoma hylatty (pituus, ETX tai CRC)");
 		return;
+		}
 	tallSRRleima(r_no, b + 3, dlen);
 	}
 

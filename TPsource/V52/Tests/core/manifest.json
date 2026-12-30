@@ -599,6 +599,22 @@
       "timeout": 30
     },
     {
+      "id": "si-center-no-leg-relay",
+      "program": "TpCoreJuk",
+      "test_case": "SI Center relay: a punch that no leg takes goes to the timing queue",
+      "kind": "control",
+      "expected": "PASS: the punch gets a timing queue row",
+      "timeout": 30
+    },
+    {
+      "id": "si-center-rounding-relay",
+      "program": "TpCoreJuk",
+      "test_case": "SI Center relay: sender and receiver keep the same finish time",
+      "kind": "control",
+      "expected": "PASS: the stored time equals the rounded time of the queue row",
+      "timeout": 30
+    },
+    {
       "id": "si-finish-field-hk-a",
       "program": "TpCoreHk",
       "test_case": "SI finish field HK: row 240 is the finish control and the finish time",
