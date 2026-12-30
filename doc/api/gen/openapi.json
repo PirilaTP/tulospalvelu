@@ -1,0 +1,1597 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "tulospalvelu REST API",
+    "version": "1.0.0",
+    "description": "Read interface of HkKisaWin (individual competition) and ViestiWin\n(relay) for the commentator information system (CIS), the safety\nsituation picture and other clients. Requirements:\ndoc/rest-api-vaatimukset.md. This file is the single source of the\ndescription (V-SPEC-2); the JSON form is generated from it.\n\nPhase 1 covers the foundation: version, health, descriptions,\ncompetition, classes, split points, controls and status.\n\nClients must ignore unknown fields (V-VER-2). Fields that are not\navailable are null (V-MAL-3). Times are milliseconds and display\nstrings; clock times are ISO 8601 local time with offset (V-API-5).\n",
+    "license": {
+      "name": "GPL-3.0-or-later",
+      "identifier": "GPL-3.0-or-later"
+    },
+    "x-asyncapi": "/api/v1/asyncapi.json"
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Filled in at run time from server.public_base_url or the request (V-SPEC-3)."
+    }
+  ],
+  "tags": [
+    {
+      "name": "service",
+      "description": "Version, health and descriptions. Open without a key (V-VER-6)."
+    },
+    {
+      "name": "competition",
+      "description": "Competition, classes and split points."
+    },
+    {
+      "name": "status",
+      "description": "Counts and connections (Seuranta / Status form)."
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    },
+    {
+      "apiKey": []
+    },
+    {}
+  ],
+  "paths": {
+    "/api": {
+      "get": {
+        "tags": [
+          "service"
+        ],
+        "operationId": "getApiRoot",
+        "summary": "Links to the version, health, descriptions and WebSocket (V-SPEC-7).",
+        "x-roles": [],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Link list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Root"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/version": {
+      "get": {
+        "tags": [
+          "service"
+        ],
+        "operationId": "getVersion",
+        "summary": "Service and API version, features of this instance (V-VER-1).",
+        "x-roles": [],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Version information.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": [
+          "service"
+        ],
+        "operationId": "getHealth",
+        "summary": "Light health check for the reverse proxy and monitoring (V-VER-7).",
+        "description": "Takes no locks, needs no key and is not rate limited.",
+        "x-roles": [],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Healthy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Degraded, e.g. data not loaded or the link to the main machine stale.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/docs": {
+      "get": {
+        "tags": [
+          "service"
+        ],
+        "operationId": "getDocsPage",
+        "summary": "Self-contained HTML page listing the operations (V-SPEC-6).",
+        "x-roles": [],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML page.",
+            "content": {
+              "text/html": {}
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1": {
+      "get": {
+        "tags": [
+          "service"
+        ],
+        "operationId": "getV1Root",
+        "summary": "Same link list as /api (V-SPEC-7).",
+        "x-roles": [],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Link list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Root"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/version": {
+      "get": {
+        "tags": [
+          "service"
+        ],
+        "operationId": "getV1Version",
+        "summary": "Same as /api/version (V-VER-1).",
+        "x-roles": [],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Version information.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "tags": [
+          "service"
+        ],
+        "operationId": "getOpenApiJson",
+        "summary": "This description as JSON (V-SPEC-1).",
+        "x-roles": [],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "OpenAPI document.",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/openapi.yaml": {
+      "get": {
+        "tags": [
+          "service"
+        ],
+        "operationId": "getOpenApiYaml",
+        "summary": "This description as YAML (V-SPEC-1).",
+        "x-roles": [],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "OpenAPI document.",
+            "content": {
+              "application/yaml": {}
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/asyncapi.json": {
+      "get": {
+        "tags": [
+          "service"
+        ],
+        "operationId": "getAsyncApiJson",
+        "summary": "WebSocket description as JSON (V-SPEC-1).",
+        "x-roles": [],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "AsyncAPI document.",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/asyncapi.yaml": {
+      "get": {
+        "tags": [
+          "service"
+        ],
+        "operationId": "getAsyncApiYaml",
+        "summary": "WebSocket description as YAML (V-SPEC-1).",
+        "x-roles": [],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "AsyncAPI document.",
+            "content": {
+              "application/yaml": {}
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/competition": {
+      "get": {
+        "tags": [
+          "competition"
+        ],
+        "operationId": "getCompetition",
+        "summary": "Competition basics (V-KIL-1).",
+        "x-roles": [
+          "public"
+        ],
+        "responses": {
+          "200": {
+            "description": "Competition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competition"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/classes": {
+      "get": {
+        "tags": [
+          "competition"
+        ],
+        "operationId": "getClasses",
+        "summary": "Classes and class combinations (V-KIL-2, V-KIL-3).",
+        "x-roles": [
+          "public"
+        ],
+        "responses": {
+          "200": {
+            "description": "Classes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/classes/{class}/splits": {
+      "get": {
+        "tags": [
+          "competition"
+        ],
+        "operationId": "getClassSplits",
+        "summary": "Split points of a class in order, finish last (V-VAP-1..3, V-VAP-5).",
+        "description": "In a relay this lists the first leg; use the legs path for other legs.",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Class"
+          },
+          {
+            "$ref": "#/components/parameters/MinLevel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Split points.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/classes/{class}/legs/{leg}/splits": {
+      "get": {
+        "tags": [
+          "competition"
+        ],
+        "operationId": "getClassLegSplits",
+        "summary": "Split points of one relay leg (V-VAP-1, V-API-11). Relay only; 400 in an individual competition.",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Class"
+          },
+          {
+            "$ref": "#/components/parameters/Leg"
+          },
+          {
+            "$ref": "#/components/parameters/MinLevel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Split points.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/controls": {
+      "get": {
+        "tags": [
+          "competition"
+        ],
+        "operationId": "getControls",
+        "summary": "Every control code used as a split point, with the classes and legs using it (V-VAP-4).",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/MinLevel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Controls.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/status": {
+      "get": {
+        "tags": [
+          "status"
+        ],
+        "operationId": "getStatus",
+        "summary": "Totals and per-class counts (V-STA-1..3).",
+        "x-roles": [
+          "commentator",
+          "operations"
+        ],
+        "responses": {
+          "200": {
+            "description": "Status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/status/connections": {
+      "get": {
+        "tags": [
+          "status"
+        ],
+        "operationId": "getStatusConnections",
+        "summary": "Data transfer links of this instance (V-STA-4).",
+        "x-roles": [
+          "operations"
+        ],
+        "responses": {
+          "200": {
+            "description": "Connections.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connections"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Authorization: Bearer <key> (V-AUT-2)."
+      },
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Api-Key"
+      }
+    },
+    "parameters": {
+      "Class": {
+        "name": "class",
+        "in": "path",
+        "required": true,
+        "description": "Class name (e.g. H21) or class id; a class combination is also accepted (V-API-8).",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Leg": {
+        "name": "leg",
+        "in": "path",
+        "required": true,
+        "description": "Leg number, 1-based (V-API-11).",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "MinLevel": {
+        "name": "min_level",
+        "in": "query",
+        "required": false,
+        "description": "Stricter visibility limit than the role allows; a looser one is ignored (V-JUL-1). Default is the role's level.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "headers": {
+      "XApiVersion": {
+        "description": "API version of the answering instance (V-VER-3).",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "NotModified": {
+        "description": "Not modified (If-None-Match matched the ETag)."
+      },
+      "BadRequest": {
+        "description": "Invalid parameter.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Key missing, invalid or expired.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The key's roles do not allow the operation, or the key is not allowed from this address.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Unknown class, leg or code.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Too many requests; see Retry-After (V-SEC-2).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Data not loaded yet (not_ready) or the document not in this build (not_available).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error",
+          "message"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Machine-readable code, e.g. not_found, invalid_key."
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Links": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "health": {
+            "type": "string"
+          },
+          "openapi": {
+            "type": "string"
+          },
+          "asyncapi": {
+            "type": "string"
+          },
+          "docs": {
+            "type": "string"
+          },
+          "ws": {
+            "type": "string"
+          }
+        }
+      },
+      "Root": {
+        "type": "object",
+        "required": [
+          "service",
+          "api_version",
+          "links"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "const": "tulospalvelu-rest"
+          },
+          "api_version": {
+            "type": "string"
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          }
+        }
+      },
+      "Features": {
+        "type": "object",
+        "properties": {
+          "websocket": {
+            "type": "boolean"
+          },
+          "entry": {
+            "type": "boolean"
+          },
+          "documents": {
+            "type": "object",
+            "properties": {
+              "html": {
+                "type": "boolean"
+              },
+              "json": {
+                "type": "boolean"
+              },
+              "pdf": {
+                "type": "boolean"
+              },
+              "iof_xml": {
+                "type": "boolean"
+              }
+            }
+          },
+          "safety": {
+            "type": "boolean"
+          },
+          "sportident": {
+            "type": "boolean"
+          },
+          "auth": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          }
+        }
+      },
+      "Version": {
+        "type": "object",
+        "required": [
+          "service",
+          "application",
+          "domain",
+          "app_version",
+          "app_build",
+          "api_version",
+          "api_versions_supported",
+          "features",
+          "links"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "const": "tulospalvelu-rest"
+          },
+          "application": {
+            "type": "string",
+            "enum": [
+              "HkKisaWin",
+              "ViestiWin"
+            ]
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "individual",
+              "relay"
+            ]
+          },
+          "app_version": {
+            "type": "string",
+            "examples": [
+              "5.21"
+            ]
+          },
+          "app_build": {
+            "type": "string",
+            "examples": [
+              "5.22.002/2026-07-31"
+            ]
+          },
+          "git_commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Shown only with docs.public_details or the operations role (V-VER-6)."
+          },
+          "api_version": {
+            "type": "string",
+            "examples": [
+              "1.0.0"
+            ]
+          },
+          "api_versions_supported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "openapi_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "asyncapi_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "websocket_protocol": {
+            "type": "string",
+            "const": "tulospalvelu.v1"
+          },
+          "features": {
+            "$ref": "#/components/schemas/Features"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "uptime_s": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "not_ready",
+                "stale",
+                "no_data_provider"
+              ]
+            }
+          }
+        }
+      },
+      "Source": {
+        "type": "object",
+        "required": [
+          "mode",
+          "last_update",
+          "last_update_age_s"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "examples": [
+              "network-client"
+            ]
+          },
+          "last_update": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_update_age_s": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "Envelope": {
+        "type": "object",
+        "description": "Fields in every data response (V-API-10).",
+        "required": [
+          "generated",
+          "stage",
+          "data_version",
+          "source"
+        ],
+        "properties": {
+          "generated": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stage": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "data_version": {
+            "type": "integer",
+            "description": "Change counter (V-VM-1); not the service version."
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          }
+        }
+      },
+      "Competition": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "name",
+              "kind",
+              "stages"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "sport": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sub_sport": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "individual",
+                  "relay"
+                ]
+              },
+              "stages": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "active_stage": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "server_time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "active_heat": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "ClassItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "long_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "distance": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Class distance as entered."
+          },
+          "first_start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "start_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "interval",
+              "pursuit",
+              "mass",
+              null
+            ]
+          },
+          "hidden_results": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "integer"
+          },
+          "legs": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Relay only."
+          },
+          "mass_starts": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Relay leg mass start times (ylahto), index = leg - 1.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        }
+      },
+      "ClassCombination": {
+        "type": "object",
+        "required": [
+          "name",
+          "classes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ClassList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "classes"
+            ],
+            "properties": {
+              "classes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ClassItem"
+                }
+              },
+              "combinations": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ClassCombination"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Split": {
+        "type": "object",
+        "required": [
+          "index",
+          "code",
+          "occurrence",
+          "distance_source"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "description": "Position 1..n; the finish is last."
+          },
+          "code": {
+            "type": "string",
+            "description": "Control code, or \"finish\"."
+          },
+          "occurrence": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "n-th passing of a repeated code; the point id is \"{code}.{n}\" (V-VAP-3)."
+          },
+          "point": {
+            "type": "string",
+            "description": "Stable point id: \"{code}\", \"{code}.{n}\" or \"finish\" (V-API-4)."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "distance_m": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "distance_min_m": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "distance_max_m": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "distance_source": {
+            "type": "string",
+            "enum": [
+              "course",
+              "text",
+              "class",
+              "none"
+            ]
+          },
+          "visibility": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          }
+        }
+      },
+      "SplitList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "class",
+              "splits"
+            ],
+            "properties": {
+              "class": {
+                "type": "string"
+              },
+              "leg": {
+                "type": "integer"
+              },
+              "splits": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Split"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ControlUse": {
+        "type": "object",
+        "required": [
+          "class",
+          "index"
+        ],
+        "properties": {
+          "class": {
+            "type": "string"
+          },
+          "leg": {
+            "type": "integer"
+          },
+          "index": {
+            "type": "integer"
+          },
+          "occurrence": {
+            "type": "integer"
+          },
+          "distance_m": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "Control": {
+        "type": "object",
+        "required": [
+          "code",
+          "used_in"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "x": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "y": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "used_in": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ControlUse"
+            }
+          }
+        }
+      },
+      "ControlList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "controls"
+            ],
+            "properties": {
+              "controls": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Control"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Counts": {
+        "type": "object",
+        "properties": {
+          "registered": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "integer"
+          },
+          "dnf": {
+            "type": "integer"
+          },
+          "dsq": {
+            "type": "integer"
+          },
+          "dns": {
+            "type": "integer"
+          },
+          "open": {
+            "type": "integer"
+          },
+          "cards_presented": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cards_read": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "ClassStatus": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Counts"
+          },
+          {
+            "type": "object",
+            "required": [
+              "class"
+            ],
+            "properties": {
+              "class": {
+                "type": "string"
+              },
+              "leg": {
+                "type": "integer"
+              },
+              "points": {
+                "type": "array",
+                "description": "Times received per control code.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "point": {
+                      "type": "string"
+                    },
+                    "times": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "last_result_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "prizes_awarded": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "Status": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "totals",
+              "by_class"
+            ],
+            "properties": {
+              "card_system": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "emit",
+                  "sportident",
+                  null
+                ]
+              },
+              "totals": {
+                "$ref": "#/components/schemas/Counts"
+              },
+              "by_class": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ClassStatus"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Connection": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string",
+            "examples": [
+              "udp",
+              "tcp",
+              "tcp-xml",
+              "serial"
+            ]
+          },
+          "target": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "both"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "error"
+            ]
+          },
+          "queued": {
+            "type": "integer"
+          },
+          "sent": {
+            "type": "integer"
+          }
+        }
+      },
+      "Connections": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "connections"
+            ],
+            "properties": {
+              "connections": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Connection"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+/* Portal and developer guide styles. No external fonts or scripts (V-PRX-14). */
+:root {
+  --bg: #f6f7f9; --fg: #1d2330; --muted: #5b6475; --card: #ffffff; --line: #d9dde5;
+  --accent: #1f5fbf; --warn: #9a4b00; --code: #eef1f6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171c; --fg: #e6e9ef; --muted: #a3abb9; --card: #1d2129; --line: #313744;
+    --accent: #7fb0ff; --warn: #f0a85a; --code: #262b35;
+  }
+}
+* { box-sizing: border-box; }
+/* The hidden attribute must win over display rules below. */
+[hidden] { display: none !important; }
+body {
+  margin: 0; padding: 0 16px 32px; background: var(--bg); color: var(--fg);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header, main, footer { max-width: 960px; margin: 0 auto; }
+header { padding: 24px 0 8px; }
+h1 { margin: 0 0 4px; font-size: 1.6rem; }
+h2 { font-size: 1.15rem; margin: 0 0 4px; }
+a { color: var(--accent); }
+code, pre { background: var(--code); border-radius: 4px; font: 0.9em ui-monospace, Consolas, monospace; }
+code { padding: 1px 4px; }
+pre { padding: 12px; overflow-x: auto; }
+.apps { list-style: none; padding: 0; display: grid; gap: 12px; }
+.app { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.app p { margin: 4px 0; }
+.meta { color: var(--muted); font-size: 0.9rem; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.key { color: var(--fg); }
+.warn { color: var(--warn); }
+footer { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 12px; }
