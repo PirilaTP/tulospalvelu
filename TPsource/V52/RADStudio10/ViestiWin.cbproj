@@ -165,7 +165,6 @@
         <ILINK_StackCommitSize>0x10000</ILINK_StackCommitSize>
         <DCC_UnitSearchPath>..\COMM;.\;$(BDS)\lib;$(BDS)\lib\obj;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <ILINK_StackReserveSize>0x200000</ILINK_StackReserveSize>
-        <BRCC_UserSuppliedOptions> -I..\COMM;$(BDS)\include;$(BDS)\include\vcl;$(BDS)\include\dinkumware</BRCC_UserSuppliedOptions>
         <BCC_GenerateMultithreaded>true</BCC_GenerateMultithreaded>
         <DCC_DcuOutput>obj\</DCC_DcuOutput>
         <BCC_PCHCache>true</BCC_PCHCache>
@@ -554,6 +553,91 @@
         </CppCompile>
         <CppCompile Include="..\com\WinUDP.cpp">
             <BuildOrder>31</BuildOrder>
+        </CppCompile>
+        <ResourceCompile Include="..\Tp\RestApi.rc">
+            <Form>RestApi.res</Form>
+            <BuildOrder>159</BuildOrder>
+        </ResourceCompile>
+        <CppCompile Include="..\Tp\RestHash.cpp">
+            <BuildOrder>148</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestJson.cpp">
+            <BuildOrder>149</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestHttp.cpp">
+            <BuildOrder>150</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestAuth.cpp">
+            <BuildOrder>151</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestRouter.cpp">
+            <BuildOrder>152</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestConfig.cpp">
+            <BuildOrder>153</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestService.cpp">
+            <BuildOrder>154</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestModel.cpp">
+            <BuildOrder>155</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\com\RestServer.cpp">
+            <BuildOrder>156</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\com\RestApp.cpp">
+            <BuildOrder>157</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Juk\VRest.cpp">
+            <BuildOrder>158</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestAtomic.cpp">
+            <BuildOrder>160</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestRank.cpp">
+            <BuildOrder>161</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestEvents.cpp">
+            <BuildOrder>162</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestCache.cpp">
+            <BuildOrder>163</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestSnapshot.cpp">
+            <BuildOrder>164</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestChanges.cpp">
+            <BuildOrder>165</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestReadModel.cpp">
+            <BuildOrder>166</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Juk\VSeuranta.cpp">
+            <BuildOrder>167</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestStandings.cpp">
+            <BuildOrder>168</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestPassings.cpp">
+            <BuildOrder>169</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestCompetitors.cpp">
+            <BuildOrder>170</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestJsonReader.cpp">
+            <BuildOrder>171</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestWebSocket.cpp">
+            <BuildOrder>172</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestSubscribe.cpp">
+            <BuildOrder>173</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestRoster.cpp">
+            <BuildOrder>174</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="..\Tp\RestSafety.cpp">
+            <BuildOrder>175</BuildOrder>
         </CppCompile>
         <None Include="..\INCLUDE\tputil.h">
             <BuildOrder>14</BuildOrder>

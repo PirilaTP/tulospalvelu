@@ -109,6 +109,9 @@ extern TFormBrowser *FormBrowser;
 
 extern void naytayhteydet(void);
 void lopetus1(void);
+void hkRestStart(void);   // Hk/HkRest.cpp
+void hkRestStop(void);
+void hkRestStageChanged(void);
 void joukkuepisteet(bool naytolle, tulostusparamtp *tulprm);
 
 typedef struct {
@@ -369,6 +372,8 @@ void __fastcall TFormMain::Initialisoi(wchar_t *kilphak, wchar_t *cfgflnm)
 		}
 	lkmThreadOn = 1;
 	hLkmThread = _beginthread(LukumaaratTh, 20480, 0);
+	// REST API (V-KONF-1): only with the RESTAPI parameter; data are loaded here
+	hkRestStart();
 	if (sqlparam.autostart && !FormMySQL) {
 		FormMySQL = new TFormMySQL(FormMain);
 		FormMySQL->StartMySQL();
@@ -799,6 +804,7 @@ void __fastcall TFormMain::FormCloseQuery(TObject *Sender, bool &CanClose)
 	else {
 		if (ToimintaTila == 2)
 			talljarj();
+		hkRestStop();
 		lopetus1();
 		}
 }
@@ -2143,6 +2149,7 @@ void __fastcall TFormMain::Vaiheenvaihto1Click(TObject *Sender)
 		   hProsEmitThread = _beginthread(ProsEmitThread, 20480, 0);
 		   }
 		vaiheenvaihto = false;
+		hkRestStageChanged();
 		}
 }
 //---------------------------------------------------------------------------
@@ -2225,6 +2232,7 @@ MESSAGE void __fastcall TFormMain::VaihdaVaiheHandler(TMyMessage &msg)
 		   hProsEmitThread = _beginthread(ProsEmitThread, 20480, 0);
 		   }
 		vaiheenvaihto = false;
+		hkRestStageChanged();
 		}
 }
 //---------------------------------------------------------------------------
