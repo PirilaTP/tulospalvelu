@@ -58,8 +58,9 @@ UINT32 decodeD3SiidSI5(unsigned char sn2, unsigned char sn1, unsigned char sn0);
 // (FF is an optional wake-up byte). Looks at the n >= 1 buffered bytes
 // b[0..n) and returns:
 //   SISAN_KESKEN  only the start of a message so far - wait for more bytes
-//   SISAN_OHITA   b[0] can't start a valid message (no STX, or no ETX where
-//                 the length says the message ends) - drop one byte, retry
+//   SISAN_OHITA   b[0] can't start a valid message (no STX, no ETX where the
+//                 length says the message ends, or wrong CRC) - drop one byte,
+//                 retry
 //   SISAN_OK      a complete message: *alku = 0 or 1 (FF present), *dlen =
 //                 data length, *total = message length; the command byte
 //                 is b[*alku + 1] and the data starts at b[*alku + 3]

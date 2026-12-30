@@ -55,6 +55,13 @@ typedef struct {
 typedef char SIResultTp_asettelu_ct[offsetof(SIResultTp, ct) == 88 ? 1 : -1];
 typedef char SIResultTp_asettelu_koko[sizeof(SIResultTp) == 352 ? 1 : -1];
 
+// Connection slot (0..n-1) for a reader setting written without a number: the last
+// slot that is free or already holds a reader of the same type, else the last one.
+int siLukijaPaikka(const int *regnly, int n, int laji);
+
+// Value of ct[] for a punch that has a code but no time (SI5 punches 31-36).
+#define SI_EI_AIKAA -1L
+
 // Interprets the byte buffer buf of one SportIdent card (used length buflen)
 // of type SItype (5=SI5, 6=SI6, 7=SI9, 8=SI10/11, 9=SI8, 10=pCard, 11=tCard)
 // and fills the result structure. SIt is the BIOS clock time of the read (biostime()),

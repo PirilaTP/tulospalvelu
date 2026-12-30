@@ -1120,8 +1120,8 @@ static void tallSRRleima(int r_no, const unsigned char *data, int dlen)
 //   [FF] 02 <cmd> <dlen> <data[dlen]> <crc_hi> <crc_lo> 03
 // FF is an optional wake-up byte. All complete messages in the buffer are
 // handled (cmd D3 = radio punch, see tallSRRleima; others are skipped).
-// If the start of the buffer is not the start of a message or the message does not
-// end with ETX, one byte is removed and the parse is retried - otherwise even one
+// If the start of the buffer is not the start of a message, or the message does not
+// end with ETX or has a wrong CRC, one byte is removed and the parse is retried - otherwise even one
 // faulty message would block the reader for good once the buffer fills up and
 // nothing is ever removed from it. If an incomplete message is left in the buffer
 // and no new data has arrived (tyhjpuskuri), it is discarded.
@@ -1701,7 +1701,8 @@ static void lue_SID3(int r_no, int cn, san_type *vastaus, int nmsg)
 		}
 	if (loki)
 		SIlokiHex("SI D3", vastaus->bytes, total);
-	if (b[total - 1] != 0x03 || dlen < 6)
+	int ff, dl, kok;
+	if (dlen < 6 || siEtsiSanoma(b, total, &ff, &dl, &kok) != SISAN_OK)     // ETX and CRC
 		return;
 	tallSRRleima(r_no, b + 3, dlen);
 	}

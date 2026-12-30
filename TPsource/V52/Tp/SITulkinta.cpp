@@ -250,6 +250,8 @@ int tulkSI(char *buf, SIResultTp *result, INT32 SIt, int SItype, int buflen, int
 			result->start = siSI5Seuraava(&prev, result->start);
 			for (r = 0; r < 6; r++) {
 				result->cc[31+r] = tp5->row[r].ccx;
+				if (result->cc[31+r])
+					result->ct[31+r] = SI_EI_AIKAA;   // punches 31-36 have no time
 				for (i = 0; i < 5; i++) {
 					if (ub(tp5->row[r].c[i].cc) == 0)
 						continue;
@@ -553,6 +555,16 @@ int siAutosendAlku(const unsigned char *pre, int prelen, unsigned char *buf, int
 // Largest accepted clock difference around the finish field, seconds.
 #define SI_MAALIVARA 300L
 
+int siLukijaPaikka(const int *regnly, int n, int laji)
+	{
+	int i;
+
+	for (i = n-1; i >= 0; i--)
+		if (!regnly[i] || regnly[i] == laji)
+			return i;
+	return n-1;
+	}
+
 int siNollaamattomatLeimat(const SIResultTp *r)
 	{
 	int i, n = 0;
@@ -590,6 +602,12 @@ void siEmitLeimat(const SIResultTp *r, int t0, unsigned char *ctrlcode,
 		}
 	for (i = 0; i < maxn-2; i++) {
 		ctrlcode[i] = (unsigned char) r->cc[i];
+		if (r->ct[i] == SI_EI_AIKAA) {
+			// A punch without a time repeats the time of the previous one, so that
+			// it does not look later than the finish.
+			ctrltime[i] = i ? ctrltime[i-1] : 0;
+			continue;
+			}
 		ctrltime[i] = (UINT16) r->ct[i];
 		if (start == TMAALI0 && (r->cc[i] || r->ct[i]))
 			start = r->ct[i];

@@ -37,6 +37,7 @@
 #include "VDeclare.h"
 #include "VMuotoilu.h"
 #include "TpLaitteet.h"
+#include "SITulkinta.h"
 
 #define ALGE
 
@@ -1769,7 +1770,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			pos = 9;
 			ny = yhteys_no(fldn, &pos) - 1;
 			if (pos == 9 || ny > NREGNLY-1 || ny < 0)
-				ny = NREGNLY-1;
+				ny = siLukijaPaikka(regnly, NREGNLY, LID_SRRLUKIJA);
 			regnly[ny] = LID_SRRLUKIJA;
 			port_regnly[ny] = 1;
 			if (ajanottofl == -1)
@@ -1835,7 +1836,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			pos = 10;
 			ny = yhteys_no(fldn, &pos) - 1;
 			if (pos == 10 || ny > NREGNLY-1 || ny < 0)
-				ny = NREGNLY-1;
+				ny = siLukijaPaikka(regnly, NREGNLY, LID_SPORTIDENT);
 			regnly[ny] = LID_SPORTIDENT;
             port_regnly[ny] = 1;
             usb_regnly[ny] = 1;         // default USB station (BSM8); SPORTIDENT=port:R = old RS-232

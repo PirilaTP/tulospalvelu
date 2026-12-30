@@ -2728,13 +2728,15 @@ struct SiTallLukko {
 // treated as possible split times, since some Center API punches
 // arrive with type "Unknown" even though they are actually ordinary
 // control punches.
-static void siParsePunch(SIPunchTp *pu)
+void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
 {
 	INT32 badge, tm;
 	long msday;
-	int kno, osuus, piste, d;
+	int kno, osuus, d;
 	kilptietue kilp, entkilp;
 	ratatp *rt;
+	int piste = -2;
+	bool talletettu = false;
 	char msg[120], st[16];
 
 	if (!strcmp(pu->type, "Check") || !strcmp(pu->type, "Clear"))
@@ -2791,6 +2793,7 @@ static void siParsePunch(SIPunchTp *pu)
 			}
 		return;
 		}
+	{
 	SiTallLukko tallLukko;
 	GETREC(&kilp, d);
 	memcpy(&entkilp, &kilp, sizeof(kilptietue));
@@ -2801,16 +2804,28 @@ static void siParsePunch(SIPunchTp *pu)
 			sprintf(msg, "SIGPRS: kilpailijan %d osuutta ei loydetty (badge %ld)", kno, (long) badge);
 			kirjloki(msg);
 			}
+		// No leg takes the punch (e.g. the leg has finished already): queued
+		// without a competitor, as in tall_etulos
+		aikatp itm;
+		memset(&itm, 0, sizeof(itm));
+		itm.t = tm * AIKAJAK;
+		itm.date = tm_date(itm.t);
+		itm.badge = badge;
+		tall_rivi(0, &itm, NULL, NULL, 0, 0, 0);
 		return;
 		}
 
 	if (!strcmp(pu->type, "Start")) {
 		kilp.setMaali(osuus, -1, tm);
+		piste = -1;
+		talletettu = true;
 		}
 	else if (!strcmp(pu->type, "Finish")) {
-		if (!siSaaTallentaa(kilp.Maali(osuus, 0), tm, kno, badge, 0))
-			return;
-		kilp.setMaali(osuus, 0, tm);
+		piste = 0;
+		if (siSaaTallentaa(kilp.Maali(osuus, 0), tm, kno, badge, 0)) {
+			kilp.setMaali(osuus, 0, tm);
+			talletettu = true;
+			}
 		}
 	else {
 		// "Control" and "Unknown" both land here. Per SportIdent's own docs,
@@ -2845,16 +2860,32 @@ static void siParsePunch(SIPunchTp *pu)
 				}
 			return;
 			}
-		if (piste >= 0 && !siSaaTallentaa(kilp.Maali(osuus, piste), tm, kno, badge, piste))
-			return;
-		kilp.setMaali(osuus, piste, tm);
+		if (piste < 0 || siSaaTallentaa(kilp.Maali(osuus, piste), tm, kno, badge, piste)) {
+			kilp.setMaali(osuus, piste, tm);
+			talletettu = true;
+			}
 		}
+	if (talletettu)
+		tallenna(&kilp, d, TRUE, 0, 0, &entkilp);
+	}
+	// Every recognised punch also goes to the timing queue, as in tall_etulos (after
+	// the tall lock is released), so that a punch that was not stored is not lost.
+	aikatp itm;
+	memset(&itm, 0, sizeof(itm));
+	itm.t = tm * AIKAJAK;
+	itm.date = tm_date(itm.t);
+	itm.badge = badge;
+	itm.kno = kno;
+	itm.osuus = osuus;
+	// Not stored: the same "no split point" value as tall_etulos uses
+	itm.piste = talletettu ? piste : kilpparam.valuku+1;
+	tall_rivi(0, &itm, NULL, NULL, 0, 0, 0);
 	if (loki) {
-		sprintf(msg, "SIGPRS: tallennettu kno=%d badge=%ld osuus=%d type=%s code=%d tm=%ld",
+		sprintf(msg, "SIGPRS: %s kno=%d badge=%ld osuus=%d type=%s code=%d tm=%ld",
+			talletettu ? "tallennettu" : "ei tulokseen (aikajonossa)",
 			kno, (long) badge, osuus, pu->type, pu->code, (long) tm);
 		kirjloki(msg);
 		}
-	tallenna(&kilp, d, TRUE, 0, 0, &entkilp);
 }
 
 // Start of the current day (local time) in milliseconds from the epoch -

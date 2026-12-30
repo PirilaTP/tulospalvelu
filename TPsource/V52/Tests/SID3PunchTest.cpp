@@ -31,6 +31,7 @@
 #include <string.h>
 #include <tptype.h>
 #include "SID3Punch.h"
+#include "SITulkinta.h"
 #include "doctest.h"
 
 TEST_CASE("decodeD3Siid: real captured SI6 punch regression (sn2 < 10 must not special-case)")
@@ -114,7 +115,9 @@ static int teeD3(unsigned char *b, bool ff, unsigned char cn0,
 	b[n++] = 0x01; b[n++] = 0x12; b[n++] = 0x34; b[n++] = 0x80;  // TD TH TL TSS
 	for (i = 0; i < 3; i++)
 		b[n++] = 0x00;                               // MEM2..0
-	b[n++] = 0xAB; b[n++] = 0xCD;                    // CRC (not checked)
+	int crcalku = ff ? 2 : 1;                        // CRC over CMD, LEN and data
+	unsigned int crc = siCrc16(b + crcalku, n - crcalku);
+	b[n++] = (unsigned char) (crc >> 8); b[n++] = (unsigned char) crc;
 	b[n++] = 0x03;
 	return n;
 }
@@ -159,6 +162,15 @@ TEST_CASE("siEtsiSanoma: complete message with and without the FF wake-up byte")
 	CHECK(siEtsiSanoma(b, n, &alku, &dlen, &total) == SISAN_OK);
 	CHECK(alku == 0);
 	CHECK(total == 19);
+}
+
+TEST_CASE("siEtsiSanoma: a corrupted message is rejected by the CRC")
+{
+	unsigned char b[64];
+	int alku, dlen, total, n = teeD3(b, false, 50, 0x02, 0x72, 0xD9);
+
+	b[7] ^= 0x01;                       // one bit of the card number
+	CHECK(siEtsiSanoma(b, n, &alku, &dlen, &total) == SISAN_OHITA);
 }
 
 TEST_CASE("siEtsiSanoma: a partial message waits for more bytes")

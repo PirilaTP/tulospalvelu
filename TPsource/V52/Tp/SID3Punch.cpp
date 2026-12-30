@@ -15,6 +15,7 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "SID3Punch.h"
+#include "SITulkinta.h"
 
 UINT32 decodeD3Siid(unsigned char sn2, unsigned char sn1, unsigned char sn0)
 {
@@ -42,6 +43,10 @@ int siEtsiSanoma(const unsigned char *b, int n, int *alku, int *dlen, int *total
 	if (n < *total)
 		return SISAN_KESKEN;
 	if (b[*total - 1] != 0x03)
+		return SISAN_OHITA;
+	// CRC over CMD, LEN and the data
+	if (siCrc16(b + *alku + 1, *dlen + 2) !=
+		(((unsigned int) b[*total - 3] << 8) | b[*total - 2]))
 		return SISAN_OHITA;
 	return SISAN_OK;
 }

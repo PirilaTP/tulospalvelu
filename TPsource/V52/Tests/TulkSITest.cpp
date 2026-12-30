@@ -2320,16 +2320,15 @@ TEST_CASE("tulkSI real cards 20261222C: every punch code and time and the finish
 		for (i = 0; i < c->n; i++) {
 			INFO("punch " << i+1);
 			CHECK((int) (unsigned char) result.cc[i+1] == c->codes[i]);
-			CHECK((long) result.ct[i+1] == c->times[i]);
+			CHECK((long) result.ct[i+1] == (c->type == 5 && i >= 30 ? SI_EI_AIKAA : c->times[i]));
 			}
 		CHECK((int) (unsigned char) result.cc[c->n+1] == 0);
 		}
 }
 
 // With 50 places (MAXNLEIMA) row 0 is empty and siEmitLeimat keeps at most 47 punches; the finish
-// field (row 240) and the reader row (250) follow them. An SI5 card with more than 30 punches has
-// punches without a time: the finish field then looks earlier than the last punch and is left out
-// (this records the current behaviour, which is likely a defect).
+// field (row 240) and the reader row (250) follow them. SI5 punches 31-36 have no time and
+// must not hide the finish field.
 TEST_CASE("siEmitLeimat real cards 20261222C: at most 47 punches are kept before finish and reader rows")
 {
 	int k, i;
@@ -2354,11 +2353,9 @@ TEST_CASE("siEmitLeimat real cards 20261222C: at most 47 punches are kept before
 			if (c->times[i])
 				CHECK((long) ct[i+1] == c->times[i] - c->zero);
 			}
-		if (c->type != 5) {
-			CHECK((int) cc[row] == 240);
-			CHECK((long) ct[row] == c->finish - c->zero);
-			row++;
-			}
+		CHECK((int) cc[row] == 240);
+		CHECK((long) ct[row] == c->finish - c->zero);
+		row++;
 		CHECK((int) cc[row] == 250);
 		for (i = row+1; i < 50; i++)
 			CHECK((int) cc[i] == 0);
@@ -2599,4 +2596,39 @@ TEST_CASE("siNollaamattomatLeimat: cleared card, old punches, old finish time")
 	r.cc[1] = 32;
 	r.cc[65] = (char) 238;
 	CHECK(siNollaamattomatLeimat(&r) == 2);
+}
+
+TEST_CASE("siEmitLeimat: SI5 punches without a time keep the finish")
+{
+	SIResultTp r;
+	unsigned char code[50];
+	UINT16 tm[50];
+	long luku;
+	int i;
+
+	memset(&r, 0, sizeof(r));
+	r.start = 12*3600L;
+	r.check = TMAALI0;
+	for (i = 1; i <= 30; i++) { r.cc[i] = (char)(40 + i); r.ct[i] = r.start + 60*i; }
+	r.cc[31] = 71;
+	r.ct[31] = SI_EI_AIKAA;
+	r.finish = r.start + 3600;
+	r.lukija = (r.finish + 300) * 10;
+	siEmitLeimat(&r, 0, code, tm, 50, &luku);
+	CHECK(code[31] == 71);
+	CHECK(tm[31] == tm[30]);
+	CHECK(code[32] == 240);
+	CHECK(tm[32] == 3600);
+}
+
+TEST_CASE("siLukijaPaikka: unnumbered readers do not replace each other")
+{
+	int regnly[4] = {0, 0, 0, 0};
+
+	CHECK(siLukijaPaikka(regnly, 4, 7) == 3);
+	regnly[3] = 7;
+	CHECK(siLukijaPaikka(regnly, 4, 7) == 3);    // same type: as before
+	CHECK(siLukijaPaikka(regnly, 4, 8) == 2);    // another type: next free
+	regnly[0] = regnly[1] = regnly[2] = 9;
+	CHECK(siLukijaPaikka(regnly, 4, 8) == 3);    // all taken: the last one
 }

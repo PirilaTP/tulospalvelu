@@ -35,6 +35,7 @@
 #include "HkDeclare.h"
 #include "HkMuotoilu.h"
 #include "TpLaitteet.h"
+#include "SITulkinta.h"
 #include "BuildNo.h"
 
 #define ALGE
@@ -2294,7 +2295,7 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 			pos = 9;                                    // length of the "SRRLUKIJA" prefix
 			ny = yhteys_no(fldn, &pos) - 1;             // optional trailing connection index (e.g. SRRLUKIJA2=), 0-based
 			if (pos == 9 || ny > NREGNLY-1 || ny < 0)   // no valid index found or out of range
-				ny = NREGNLY-1;                          // fall back to the last connection slot
+				ny = siLukijaPaikka(regnly, NREGNLY, LID_SRRLUKIJA);   // a free slot, from the last one
 			regnly[ny] = LID_SRRLUKIJA;                 // mark this slot as an SRR reader
 			port_regnly[ny] = 1;                        // default serial port; may be overridden below
 			if (ajanottofl == -1)
@@ -2573,7 +2574,7 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 			pos = 10;
 			ny = yhteys_no(fldn, &pos) - 1;
 			if (pos == 10 || ny > NREGNLY-1 || ny < 0)
-				ny = NREGNLY-1;
+				ny = siLukijaPaikka(regnly, NREGNLY, LID_SPORTIDENT);
 			regnly[ny] = LID_SPORTIDENT;
             port_regnly[ny] = 1;
             usb_regnly[ny] = 1;         // default USB station (BSM8); SPORTIDENT=port:R = old RS-232

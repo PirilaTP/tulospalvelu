@@ -657,8 +657,8 @@ TEST_CASE("SI real cards 20261222B HK: an extra punch of the control 240 changes
 // Real cards with many punches (Tests/fixtures/SiRealCards20261222C.h) on a long course: the controls 31..76
 // (53 once, the cards have it twice) and the finish control 100. Only 47 punches of a card are kept, so the
 // long cards pass this course and fail 32..77 (a course of MAXNRASTI entries: H-184 below).
-// The SI5 card (36 punches) and the SI8 card (30) do not have all the controls. The SI5 card also gets no
-// finish time, see TulkSITest.cpp.
+// The SI5 card (36 punches) and the SI8 card (30) do not have all the controls. All of them, also the
+// SI5 card with punches without a time, get their finish time.
 static ekditp g_bigKuvio[64];
 
 static void siBigRata(int firstControl, kilptietue *kilp, int controls = 46)
@@ -721,10 +721,7 @@ TEST_CASE("SI real cards 20261222C HK: a long course and the same length shifted
 		siBigEmit(c, &em);
 		siBigRata(31, &kilp);                      // 31..76 and the finish
 		CHECK((tarkista(&em, &idx, 1, 0) == 0) == (allControls != 0));
-		if (c->type != 5)
-			CHECK(e_maaliaika(&em, &kilp, 0) == (INT32) (SEK*c->finish));
-		else
-			CHECK(e_maaliaika(&em, &kilp, 0) == TMAALI0);
+		CHECK(e_maaliaika(&em, &kilp, 0) == (INT32) (SEK*c->finish));
 		idx = 0;
 		siBigRata(32, &kilp);                      // 32..77: 77 is not among the kept punches
 		CHECK(tarkista(&em, &idx, 1, 0) != 0);
