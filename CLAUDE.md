@@ -59,6 +59,12 @@ Command-line build of the same projects: `TPsource\V52\RADStudio10\build-gui.ps1
 editions). CI runs it in the `gui` job of `.github/workflows/build.yml` on the
 self-hosted Windows runner (labels `self-hosted, Windows, X64`).
 
+`build-gui.ps1` first validates the REST API descriptions that the GUI programs embed
+(`doc/api/tools/kuvaukset.py tarkista`, requirement V-TST-7) and stops if they are invalid
+or `doc/api/gen/*.json` is out of date. It needs Python 3.8+ with the locked tools:
+`pip install -r doc/api/tools/requirements.lock` (choose the interpreter with `-Python` or
+`TP_PYTHON`). After editing `doc/api/*.yaml`, run `python -I doc/api/tools/kuvaukset.py tuota`.
+
 Releases: pushing a `v*` tag runs `.github/workflows/release.yml`, which builds
 console + GUI programs, collects the C++Builder runtime (BPL/DLL) files with
 `TPsource\V52\RADStudio10\collect-gui-runtime.ps1` and publishes one ZIP as a
@@ -90,6 +96,16 @@ CI runs them on the self-hosted runner in the `gui-e2e` job after `gui`
 (`.github/workflows/gui-e2e.yml`; machine set-up: `.github/self-hosted-runner.md`, section 5).
 
 Apart from these, there are no automated tests for the GUI or the database layers. Pure helper logic without dependencies (currently `TPsource/V52/include/emitmerge.h` and `emitanalyysi.h`) has standalone unit tests in `tests/`; run them with `tests\run-tests.ps1` (uses the clang-based `bcc32c` from the Embarcadero install, or pass `-Compiler`).
+
+REST API tests (`TPsource\V52\Tests\rest\`): `VS\Tests\RestTest.sln` (MSVC, run
+`VS\Tests\Release\RestTest.exe` from `TPsource\V52`) and `Tests/rest/run.sh` (g++). CI runs
+both: the `rest-linux` job (g++ three ways and the description check) and the `console` job
+(MSVC). Status of the REST work: `doc/rest-api-toteutus.md`.
+
+Proxy package (`proxy/`: Caddyfile, `/portal`, `/developer`, web applications under `app/<name>/`):
+check with `python -I proxy/tools/paketoi.py tarkista`, test with `python -I proxy/tools/e2e.py`
+(needs Caddy; Edge or Chrome for the browser checks). CI job `proxy`; the release attaches
+`tulospalvelu-proxy-<version>.zip` as a separate file.
 
 ## Architecture documentation and editing rules
 
