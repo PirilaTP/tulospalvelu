@@ -1,0 +1,22 @@
+# Build context of Tests/integration/Dockerfile (TPsource/V52): only what the Makefile needs.
+**
+!Makefile
+!posix/
+!include/
+!Hk/
+!HkConsole/
+!Juk/
+!JukConsole/
+!Tp/
+!tputilv2/
+!dbboxm/
+!com/
+!VS/Libs/tputilv2.vcxproj
+!VS/Libs/dbboxm/dbboxm.vcxproj
+!VS/Hk/HkMaali/HkMaali.vcxproj
+!VS/V/JukMaali520.vcxproj
+!VS/Tests/TpTest.vcxproj
+!Tests/*.cpp
+!Tests/*.h
+posix/smoke_test.py
+**/.vs/

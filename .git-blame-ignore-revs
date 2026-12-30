@@ -1,0 +1,9 @@
+# Commits that git blame should skip: mechanical changes with no change of meaning.
+# Use locally with:  git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub's blame view reads this file automatically.
+#
+# The hashes are valid only if the commits reach main unchanged (merge commit, not
+# squash or rebase). After a squash or rebase, replace them with the new hashes.
+
+# Convert all C/C++ sources to UTF-8 with BOM (2026-12-20)
+ea9fcb2142cb99ff0021baeaf4e07bb90296756a

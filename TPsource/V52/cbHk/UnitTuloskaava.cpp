@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -47,7 +47,7 @@ void __fastcall TFormTuloskaava::FormShow(TObject *Sender)
 		CBLaskettava->Items->Add(UnicodeString(i+1)+L". va-pisteen aika");
 	CBLaskettava->Items->Add(L"Vaihekohtaiset pisteet");
 	CBLaskettava->ItemIndex = (Va <= Sarjat[Srj].valuku[Pv]) ? Va : Sarjat[Srj].valuku[Pv]+1;
-	EdtKaavaOn->Text = Sarjat[Srj].kaava[Pv][Va].on ? L"Kaava k‰ytˆss‰" : L"Kaava pois k‰ytˆst‰";
+	EdtKaavaOn->Text = Sarjat[Srj].kaava[Pv][Va].on ? L"Kaava k√§yt√∂ss√§" : L"Kaava pois k√§yt√∂st√§";
 	EdtYla->Text = Sarjat[Srj].kaava[Pv][Va].yla;
 	EdtAla->Text = Sarjat[Srj].kaava[Pv][Va].ala;
 	EdtKerroin->Text = Sarjat[Srj].kaava[Pv][Va].kerroin;
@@ -92,12 +92,12 @@ void __fastcall TFormTuloskaava::BtnKaikilleClick(TObject *Sender)
 void __fastcall TFormTuloskaava::BtnTallennaClick(TObject *Sender)
 {
 	if (_wtoi(EdtYla->Text.c_str()) == _wtoi(EdtAla->Text.c_str()) && _wtoi(EdtYla->Text.c_str()) != -1) {
-		Application->MessageBoxW(L"Yl‰- ja alatuloksen pisteet samat. Muuta kaavaa tai poista k‰ytˆst‰",
+		Application->MessageBoxW(L"Yl√§- ja alatuloksen pisteet samat. Muuta kaavaa tai poista k√§yt√∂st√§",
 			L"Virhe", MB_OK);
 		return;
 		}
 	if (_wtoi(EdtKerroin->Text.c_str()) == 0 || _wtoi(EdtJakaja->Text.c_str()) == 0) {
-		Application->MessageBoxW(L"Sek‰ kertoimen ett‰ jakajan pit‰‰ poiketa nollasta",
+		Application->MessageBoxW(L"Sek√§ kertoimen ett√§ jakajan pit√§√§ poiketa nollasta",
 			L"Virhe", MB_OK);
 		return;
 		}

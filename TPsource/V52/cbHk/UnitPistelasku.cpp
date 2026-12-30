@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -100,7 +100,7 @@ void TFormPistelasku::NaytaSarjavalinnat(void)
 void TFormPistelasku::HaeKertoimet(pistekaavatp *kaava)
 {
 	if (nytulost > 0 && CBYPisteTls->Checked != ((kaava->yhtpiston & 4) != 0)) {
-		if (Application->MessageBoxW(L"Yhteistuloksen määräytymistavan muutos, kun yhteistuloksia jo on, voi synnyttää indeksointivirheitä ja vaatii ohjelman uudelleenkäynnistyksen. Muutetaanko määräytymistapa",
+		if (Application->MessageBoxW(L"Yhteistuloksen mÃ¤Ã¤rÃ¤ytymistavan muutos, kun yhteistuloksia jo on, voi synnyttÃ¤Ã¤ indeksointivirheitÃ¤ ja vaatii ohjelman uudelleenkÃ¤ynnistyksen. Muutetaanko mÃ¤Ã¤rÃ¤ytymistapa",
 			L"Vahvista valinta", MB_YESNO) != IDYES) {
 			CBYPisteTls->Checked = ((kaava->yhtpiston & 4) != 0);
 			return;
@@ -392,7 +392,7 @@ void __fastcall TFormPistelasku::Luesnnttiedostosta1Click(TObject *Sender)
 			}
 		}
 	if (is == sarjaluku) {
-		Application->MessageBoxW(L"Sarjaa ei ole valittu, haettu vain aiemmin määriteltyä kaavaa vastaavat sarjat",
+		Application->MessageBoxW(L"Sarjaa ei ole valittu, haettu vain aiemmin mÃ¤Ã¤riteltyÃ¤ kaavaa vastaavat sarjat",
 			L"Varoitus", MB_OK);
 		}
 	for (is = 0; is < sarjaluku; is++) {

@@ -1,4 +1,4 @@
-
+﻿
 /******************************************************************************\
 *       This is a part of the Microsoft Source Code Samples. 
 *       Copyright (C) 1993-1997 Microsoft Corporation.
@@ -10,7 +10,7 @@
 \******************************************************************************/
 
 #include <windows.h>
-#include "console.h"
+#include "Console.h"
 
 /*********************************************************************
 * FUNCTION: resizeConBufAndWindow(HANDLE hConsole, SHORT xSize,      *

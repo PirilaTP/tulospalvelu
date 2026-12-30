@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		scpclr -- Clear current display page
 *

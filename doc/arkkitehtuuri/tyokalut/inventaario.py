@@ -35,7 +35,7 @@ for d, dn, fn in os.walk(SRC):
                     b.decode('utf-8'); enc = 'utf-8-bom' if bom else 'utf-8'
                 except UnicodeDecodeError:
                     enc = 'mixed' if re.search(rb'\xc3[\xa4\xb6\x84\x96\xa5\x85]', b) else 'cp1252'
-            text = b.decode('utf-8' if enc.startswith('utf') else 'cp1252', errors='replace')
+            text = b.decode('utf-8-sig' if enc.startswith('utf') else 'cp1252', errors='replace')
             lines = text.splitlines()
             com = sum(1 for l in lines if re.match(r'\s*(//|/\*|\*)', l))
             files[norm(p)] = dict(path=rel(p), dir=rel(d).split('/')[0], lines=len(lines),

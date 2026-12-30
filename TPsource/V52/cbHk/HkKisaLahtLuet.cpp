@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -73,7 +73,7 @@ static void sendln(PRFILE *lstf, wchar_t *line)
 		sendwline(line, lstf);
    }
 
-// L‰htˆluettelon kenttien css-luokat responsiivisessa html-tulosteessa (tulkentta-indeksin mukaan)
+// L√§ht√∂luettelon kenttien css-luokat responsiivisessa html-tulosteessa (tulkentta-indeksin mukaan)
 static const wchar_t *llfldclass(int knt)
 {
 	static const wchar_t *nimet[] = {L"kno", L"sarja", L"alisarja", L"nimi", L"aika", L"seura", L"maa",
@@ -81,15 +81,15 @@ static const wchar_t *llfldclass(int knt)
 
 	if (knt >= 0 && knt < (int) (sizeof(nimet)/sizeof(nimet[0])))
 		return(nimet[knt]);
-	return(L"aika");		// lis‰vaiheiden l‰htˆajat
+	return(L"aika");		// lis√§vaiheiden l√§ht√∂ajat
 }
 
-// Responsiivisen l‰htˆluettelon taulukon rivit ker‰t‰‰n ja kirjoitetaan vasta taulukon lopussa,
-// jotta sarakkeet, jotka ovat kaikilla riveill‰ tyhji‰, voidaan j‰tt‰‰ pois.
+// Responsiivisen l√§ht√∂luettelon taulukon rivit ker√§t√§√§n ja kirjoitetaan vasta taulukon lopussa,
+// jotta sarakkeet, jotka ovat kaikilla riveill√§ tyhji√§, voidaan j√§tt√§√§ pois.
 static std::vector< std::vector<std::wstring> > llrivit;
 static int llknt[NLLFIELDS+NFLISA], llnknt = 0, lllaji = 0;
 
-// Kirjoitetaanko kentt‰ responsiiviseen l‰htˆluetteloon: lis‰vaiheiden ajoista vain olemassa olevat vaiheet
+// Kirjoitetaanko kentt√§ responsiiviseen l√§ht√∂luetteloon: lis√§vaiheiden ajoista vain olemassa olevat vaiheet
 static bool llsarake(int knt, int laji)
 {
 	if (tulkentta[tiedostoon][knt].len[laji] <= 0)
@@ -97,7 +97,7 @@ static bool llsarake(int knt, int laji)
 	return(knt < (int) NLLFIELDS || knt - (int) NLLFIELDS + 1 < kilpparam.n_pv_akt);
 }
 
-// Solun html-sis‰ltˆ; puuttuvan l‰htˆajan paikkamerkki __.__ j‰tet‰‰n tyhj‰ksi
+// Solun html-sis√§lt√∂; puuttuvan l√§ht√∂ajan paikkamerkki __.__ j√§tet√§√§n tyhj√§ksi
 static std::wstring llsolu(int knt, int laji)
 {
 	wchar_t esc[400], st[80];
@@ -113,7 +113,7 @@ static std::wstring llsolu(int knt, int laji)
 	if (!st[0])
 		return(s);
 	s = htmlesc(esc, st, sizeof(esc)/2);
-	// Seura n‰ytet‰‰n kapealla n‰ytˆll‰ nimen alla
+	// Seura n√§ytet√§√§n kapealla n√§yt√∂ll√§ nimen alla
 	if (knt == LLF_NIMI && tulkentta[tiedostoon][LLF_SEURA].len[laji] && fldstr[LLF_SEURA][0]) {
 		s += L"<span class=m-sra>";
 		s += htmlesc(esc, fldstr[LLF_SEURA], sizeof(esc)/2);
@@ -122,7 +122,7 @@ static std::wstring llsolu(int knt, int laji)
 	return(s);
 }
 
-// Kirjoittaa ker‰tyt rivit ilman kokonaan tyhji‰ sarakkeita
+// Kirjoittaa ker√§tyt rivit ilman kokonaan tyhji√§ sarakkeita
 static void llrivit_kirjoita(tulostusparamtp *tulprm)
 {
 	bool kaytossa[NLLFIELDS+NFLISA];
@@ -152,8 +152,8 @@ static void llrivit_kirjoita(tulostusparamtp *tulprm)
 	llrivit.clear();
 }
 
-// Responsiivisen l‰htˆluettelon sarakeleveydet kentt‰m‰‰rityksist‰ sek‰ kapealla n‰ytˆll‰
-// piilotettavat sarakkeet. Nimi ja seura jakavat j‰ljelle j‰‰v‰n leveyden.
+// Responsiivisen l√§ht√∂luettelon sarakeleveydet kentt√§m√§√§rityksist√§ sek√§ kapealla n√§yt√∂ll√§
+// piilotettavat sarakkeet. Nimi ja seura jakavat j√§ljelle j√§√§v√§n leveyden.
 static void css_lahtoluettelo(tulostusparamtp *tulprm, int laji)
 {
 	wchar_t rv[200];
@@ -166,7 +166,7 @@ static void css_lahtoluettelo(tulostusparamtp *tulprm, int laji)
 
 		if (len <= 0 || knt == LLF_NIMI || knt == LLF_SEURA)
 			continue;
-		w = 6 * len + 8;		// kymmenesosa-em:in‰
+		w = 6 * len + 8;		// kymmenesosa-em:in√§
 		swprintf(rv, sizeof(rv)/2, L".lltbl .l-%s {width:%d.%dem;}\n", llfldclass(knt), w/10, w%10);
 		sendln(tulprm->lstf, rv);
 		}
@@ -329,7 +329,7 @@ INT lueseura(wchar_t *seura, INT *d)
    wchar_t tc = 0, sn[12];
    static wchar_t sm[4] = L"   ";
 
-   // pyyt‰‰ valitsemaan maakoodin ja seuran, jotka yhdistet‰‰n avaimeen, sitten haetaan kilpailija (d)
+   // pyyt√§√§ valitsemaan maakoodin ja seuran, jotka yhdistet√§√§n avaimeen, sitten haetaan kilpailija (d)
    // palautetaan 1, jos ok ja 0, jos peruutetaan
    return( tc != L'P');
    }
@@ -362,7 +362,7 @@ INT teejonot(int **ljonot, INT njono, wchar_t lahto, INT d, kilpindex *ind)
 	  if (l < lmax)
 		 (*ljonot)[l] = d;
 	  else {
-		 writeerror_w(L"Jonojen muodostus keskeytetty. Liian ep‰tasaiset jonot", 0, true);
+		 writeerror_w(L"Jonojen muodostus keskeytetty. Liian ep√§tasaiset jonot", 0, true);
 		 break;
 		 }
 	  ksrj[kilp.Sarja()] = (ksrj[kilp.Sarja()]+1) % njono;
@@ -578,7 +578,7 @@ static void ASCLahdot(tulostusparamtp *tulprm, int luetlaji, short *sarjat, int 
 // kohde    		K: kirjoitin, I: Tiedosto
 // tiedlaji			R: erottimin, I: kohdistettu, E: jatkuva, H: html, X: XML (IOF 3.0 StartList),
 //						B: WebScorer, A: takaa-ajolahdot kellolle
-// luetlaji   		A: sarja/aakkos, B: sarja/l‰htˆ, C: sarja/numero, sE)uroittain, L)‰hdˆitt‰in, aaK)kosin, N)umero
+// luetlaji   		A: sarja/aakkos, B: sarja/l√§ht√∂, C: sarja/numero, sE)uroittain, L)√§hd√∂itt√§in, aaK)kosin, N)umero
 // paiva            1, 2, .. 0 = kaikki
 // njono  			takaa-ajon jonot
 // emitrajaus       K: kaikki, L: lainakortilliset, O: kortittomat
@@ -833,7 +833,7 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 	  initpage(&tulprm, 0);
 	  if (tiedostoon)
 		  tulprm.tulmuot.sivpit = 99999;
-	  llrivit.clear();		// keskeytetyn ajon rivit eiv‰t saa j‰‰d‰ seuraavaan luetteloon
+	  llrivit.clear();		// keskeytetyn ajon rivit eiv√§t saa j√§√§d√§ seuraavaan luetteloon
 	  if (llhtml) {
 			if (html_resp(&tulprm)) {
 				wchar_t esc[400];
@@ -916,7 +916,7 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 	  kjono = 0;
 	  ens = 1;
 
-	  // T‰st‰ alkaa kilpailijat l‰pi k‰yv‰ p‰‰looppi
+	  // T√§st√§ alkaa kilpailijat l√§pi k√§yv√§ p√§√§looppi
 
 	  do {
 		 cent = 1;
@@ -944,7 +944,7 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 
 		 if (memcmp(key, keyv, nk)) {
 
-		 // Sarja, l‰htˆpaikka tai seura vaihtunut. Uusi ryhm‰ alkaa
+		 // Sarja, l√§ht√∂paikka tai seura vaihtunut. Uusi ryhm√§ alkaa
 
 			nkilp = 0;
 			switch (luetlaji) {
@@ -1223,7 +1223,7 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 					}
 			   if (njono <= 1)
 				  {
-				  swprintf(lots + wcslen(lots), L"L‰htˆ %d", (int)keyv[0]);
+				  swprintf(lots + wcslen(lots), L"L√§ht√∂ %d", (int)keyv[0]);
 				  }
 			   if (llhtml) {
 					if (laji != 1 && llparam.luetots22[0]) {
@@ -1266,7 +1266,7 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 		 aliots_pois(&tulprm);
 		 l0 = l;
 
-		 // Sisempi kilpailijoita l‰pi k‰yv‰ looppi
+		 // Sisempi kilpailijoita l√§pi k√§yv√§ looppi
 
 		 do {
 			int bdg = 0;
@@ -1490,7 +1490,7 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 			if (!keyv2)
 				keyv2 = *(INT32 *)(key+1);
 
-			// Monien jonojen tapauksessa vaihtuu indeksi loopin alussa, ellei kyseess‰ l‰htˆjen tuloste
+			// Monien jonojen tapauksessa vaihtuu indeksi loopin alussa, ellei kyseess√§ l√§ht√∂jen tuloste
 
 			ok = 1;
 			if (njono > 1 && luetlaji == L'L' && ljonot) {
@@ -1509,11 +1509,11 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 			   }
 			else {
 
-				// looppi mahdollinen vain l‰htˆkohtaiselle tulosteelle. Muuten njono on aina 1
+				// looppi mahdollinen vain l√§ht√∂kohtaiselle tulosteelle. Muuten njono on aina 1
 				for (nj = 0; nj < njono; nj++) {
 					bool pois = false;
 
-					// looppi ohittamaan l‰htˆkohtaisesta luettelosta ilman l‰htˆaikaa olevat sek‰
+					// looppi ohittamaan l√§ht√∂kohtaisesta luettelosta ilman l√§ht√∂aikaa olevat sek√§
 					// vakanttisarjojen vakantit
 					while(1) {
 						ok = !nextix(&ind,key,&d);
@@ -1550,8 +1550,8 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 				   int aikaero = (tamanLahtoaika - edellinenLahtoaika + 24 * TUNTI) % (24 * TUNTI);
 				   if (aikaero > 0 && aikaero < vakiovali)
 						vakiovali = aikaero;
-				   // t‰yt‰ tyhj‰t l‰htˆminuutit ("EI LƒHTIJ÷ITƒ") vain jos vakantit on valittu
-				   // tulostettavaksi ja edellinen kilpailija on samassa l‰htˆpaikassa
+				   // t√§yt√§ tyhj√§t l√§ht√∂minuutit ("EI L√ÑHTIJ√ñIT√Ñ") vain jos vakantit on valittu
+				   // tulostettavaksi ja edellinen kilpailija on samassa l√§ht√∂paikassa
 				   bool tulostaVakantit = (Options & 1) != 0;
 				   bool samaLahtopaikka = key[0] == keyv[0];
 				   if (tulostaVakantit && samaLahtopaikka) {
@@ -1560,7 +1560,7 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 							  if (!tulprm.mahtuusivulle(l, 3)) {
 								 uusisivu = false;
 								 endpage(&tulprm);
-								 swprintf(lots, L"L‰htˆ %d", (int)keyv[0]);
+								 swprintf(lots, L"L√§ht√∂ %d", (int)keyv[0]);
 								 put_str(&tulprm, lots, 0);
 								 endline(&tulprm, 1);
 								 l = 2;
@@ -1582,11 +1582,11 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 							 if (llhtml && tulprm.tulmuot.tauluhtml) {
 								  memset(fldstr, 0, sizeof(fldstr));
 								  wcsncpy(fldstr[LLF_AIKA], as1, 8);
-								  wcscpy(fldstr[LLF_NIMI], L"EI LƒHTIJ÷ITƒ");
+								  wcscpy(fldstr[LLF_NIMI], L"EI L√ÑHTIJ√ñIT√Ñ");
 								  prt_kilp(&tulprm, laji);
 								}
 							 else {
-								  swprintf(st, L"%-8s    EI LƒHTIJ÷ITƒ", as1);
+								  swprintf(st, L"%-8s    EI L√ÑHTIJ√ñIT√Ñ", as1);
 								  put_str(&tulprm, st, 0);
 								  }
 							  endline(&tulprm, 0);
@@ -1616,8 +1616,8 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 			} while ( ok && (!memcmp(key, keyv, nk)) &&
 				!uusisivu && tulprm.mahtuusivulle(l, 2 * (wcswcind(luetlaji, L"EF") >= 0)));
 
-		 // Sisemm‰st‰ loopista poistutaan, kun ryhmittelyn m‰‰r‰v‰ tieto vaihtuu
-		 // (sarja, seura tai l‰htˆpaikka)
+		 // Sisemm√§st√§ loopista poistutaan, kun ryhmittelyn m√§√§r√§v√§ tieto vaihtuu
+		 // (sarja, seura tai l√§ht√∂paikka)
 
 		 if (wcswcind(luetlaji, L"EF") >= 0 && ilmvert == 0 ) {
 			initline(&tulprm);
@@ -1652,7 +1652,7 @@ void lahtoluettelo(wchar_t kohde, wchar_t tiedlaji, wchar_t luetlaji, int paiva,
 
 		 } while (ok || (njono > 1 && kjono < njono));
 
-		// T‰h‰n p‰‰ttyi kilpailijat l‰pi k‰yv‰ p‰‰looppi
+		// T√§h√§n p√§√§ttyi kilpailijat l√§pi k√§yv√§ p√§√§looppi
 
 	  if ((wcswcind(luetlaji, L"EFKN") >= 0) && kilpparam.badgelaji > L' ' && !llhtml) {
 		 newline(&tulprm, 1);
@@ -1708,10 +1708,10 @@ void tulosyhteenveto(tulostusparamtp *tulprm)
 
    co = tulprm->kohde;
    if (k_pv)
-	  ots = L"Sarja      Ilm Yht.aika Aika Kesk  Hyl Auki K‰rkiaika "
+	  ots = L"Sarja      Ilm Yht.aika Aika Kesk  Hyl Auki K√§rkiaika "
 											L"Mahd.aika  Mahd.sija\n";
    else
-	  ots = L"  Sarja      Ilm   Aika  Kesk  Hyl   Auki  K‰rkiaika  "
+	  ots = L"  Sarja      Ilm   Aika  Kesk  Hyl   Auki  K√§rkiaika  "
 											L"Mahd.aika  Mahd.sija\n";
    kaika[8] = 0;
    if (co != L'P') {
@@ -1774,7 +1774,7 @@ void tulosyhteenveto(tulostusparamtp *tulprm)
 		 putfld(tulprm, L"Kesk", 31*scale, 4, 1, 0);
 		 putfld(tulprm, L"Hyl", 38*scale, 3, 1, 0);
 		 putfld(tulprm, L"Auki", 43*scale, 4, 1, 0);
-		 putfld(tulprm, L"K‰rkiaika", 49*scale, 9, 1, 0);
+		 putfld(tulprm, L"K√§rkiaika", 49*scale, 9, 1, 0);
 		 putfld(tulprm, L"Mahd.aika", 60*scale, 9, 1, 0);
 		 putfld(tulprm, L"Mahd.sj", 70*scale, 9, 1, 0);
 		 putfld(tulprm, L"Mahd.ysj", 80*scale, 9, 1, 0);
@@ -1787,7 +1787,7 @@ void tulosyhteenveto(tulostusparamtp *tulprm)
 		 putfld(tulprm, L"Kesk", 25*scale, 4, 1, 0);
 		 putfld(tulprm, L"Hyl", 32*scale, 3, 1, 0);
 		 putfld(tulprm, L"Auki", 37*scale, 4, 1, 0);
-		 putfld(tulprm, L"K‰rkiaika", 43*scale, 9, 1, 0);
+		 putfld(tulprm, L"K√§rkiaika", 43*scale, 9, 1, 0);
 		 putfld(tulprm, L"Mahd.aika", 54*scale, 9, 1, 0);
 		 putfld(tulprm, L"Mahd.sija", 64*scale, 9, 1, 0);
 		 }
@@ -1845,13 +1845,13 @@ void tulosyhteenveto(tulostusparamtp *tulprm)
 			 }
 	  newline(tulprm, 1);
 	  if (k_pv) {
-		 swprintf(line,L"Yhteens‰  %6d%6d%7d%5d%5d%5d",nilmt,nytulost,
+		 swprintf(line,L"Yhteens√§  %6d%6d%7d%5d%5d%5d",nilmt,nytulost,
 			ntulost,nkeskt,nhylt,(nilmt - ntulost - nkeskt - nhylt - neilt));
 		 putfld(tulprm, line, 0, 80, 0, 0);
 		 }
 	  else
 		 {
-		 putfld(tulprm, L"Yhteens‰", 2*scale, 11, 0, 0);
+		 putfld(tulprm, L"Yhteens√§", 2*scale, 11, 0, 0);
 		 putfld(tulprm, _itow(nilmt,line,10), 13*scale, 4, 1, 0);
 		 putfld(tulprm, _itow(ntulost,line,10), 19*scale, 4, 1, 0);
 		 putfld(tulprm, _itow(nkeskt,line,10), 25*scale, 4, 1, 0);
@@ -1895,7 +1895,7 @@ void ooyhteenveto(tulostusparamtp *tulprm)
 				sendln(tulprm->lstf, line);
 				}
 			}
-		swprintf(line,L" %-11s    %4d",L"Yhteens‰",
+		swprintf(line,L" %-11s    %4d",L"Yhteens√§",
 			nyilmt);
 		if (kilpparam.n_pv_akt > 1) {
 			for (int ipv = 0; ipv < kilpparam.n_pv_akt; ipv++) {
@@ -1944,7 +1944,7 @@ void ooyhteenveto(tulostusparamtp *tulprm)
 				}
 			}
 		newline(tulprm, 1);
-		putfld(tulprm, L"Yhteens‰", 2*scale, 11, 0, 0);
+		putfld(tulprm, L"Yhteens√§", 2*scale, 11, 0, 0);
 		putfld(tulprm, _itow(nyilmt,line,10), 13*scale, 4, 1, 0);
 		for (int ipv = 0; ipv < kilpparam.n_pv_akt; ipv++) {
 			putfld(tulprm, _itow(ni_pv[ipv],line,10), (23+10*ipv)*scale, 4, 1, 0);
@@ -1999,12 +1999,12 @@ void emityhteenveto(tulostusparamtp *tulprm)
 			}
 		wcscpy(ots, L"Sarja       ");
 		for (int ipv = 0; ipv < kilpparam.n_pv_akt; ipv++)
-			swprintf(ots+wcslen(ots), L" L‰sn‰   On   Ei Laina");
+			swprintf(ots+wcslen(ots), L" L√§sn√§   On   Ei Laina");
 		wcscat(ots, L"\n");
 		sendln(tulprm->lstf, ots);
 		for (int i = -1; i < sarjaluku; i++) {
 			if (i < 0) {
-				swprintf(line,L"%-12s",L"Yhteens‰");
+				swprintf(line,L"%-12s",L"Yhteens√§");
 				srj = MAXSARJALUKU;
 				}
 			else {
@@ -2038,7 +2038,7 @@ void emityhteenveto(tulostusparamtp *tulprm)
 		endline(tulprm, 1);
 		l++;
 		for (int ipv = 0; ipv < kilpparam.n_pv_akt; ipv++) {
-			putfld(tulprm, L"L‰sn‰", (12+22*ipv)*scale, 5, 1, 0);
+			putfld(tulprm, L"L√§sn√§", (12+22*ipv)*scale, 5, 1, 0);
 			putfld(tulprm, L"On", (17+22*ipv)*scale, 5, 1, 0);
 			putfld(tulprm, L"Ei", (22+22*ipv)*scale, 5, 1, 0);
 			putfld(tulprm, L"Laina", (27+22*ipv)*scale, 5, 1, 0);
@@ -2051,7 +2051,7 @@ void emityhteenveto(tulostusparamtp *tulprm)
 				initpage(tulprm, NULL);
 				}
 			if (i < 0) {
-				putfld(tulprm, L"Yhteens‰", 0, 8, 0, 0);
+				putfld(tulprm, L"Yhteens√§", 0, 8, 0, 0);
 				srj = MAXSARJALUKU;
 				}
 			else {
@@ -2209,7 +2209,7 @@ void yhtveto(wchar_t kohde, wchar_t tiedlaji, wchar_t yvlaji, wchar_t *listflnm,
 
 		initline(&tulprm);
 		swprintf(line, L"   %-30.30s                     %5d,%2.2d\n",
-				L"Yhteens‰", mstot/100, mstot%100);
+				L"Yhteens√§", mstot/100, mstot%100);
 		sendln(tulprm.lstf, line);
 		poistaindeksi(&ind);
 		}

@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -179,7 +179,7 @@ int tarkNumerotila(bool kerro)
 			if (sa <= sa1 && sa1 <= sl) {
 				nPaall++;
 				if (nPaall <= 20) {
-					swprintf(msg+wcslen(msg), L"Sarjojen %s ja %s numeroalueet p‰‰llekk‰iset\n",
+					swprintf(msg+wcslen(msg), L"Sarjojen %s ja %s numeroalueet p√§√§llekk√§iset\n",
 						Sarjat[i].sarjanimi, Sarjat[j].sarjanimi);
 					}
 				}
@@ -192,13 +192,13 @@ int tarkNumerotila(bool kerro)
 	if (wcslen(msg) > 20) {
 		int vast;
 		if (nPaall > 20) {
-			swprintf(msg+wcslen(msg), L"..\n..\nP‰‰llekk‰isyyksi‰ yhteens‰ %d\n", nPaall);
+			swprintf(msg+wcslen(msg), L"..\n..\nP√§√§llekk√§isyyksi√§ yhteens√§ %d\n", nPaall);
 			}
-		vast = Application->MessageBox((UnicodeString(msg)+L" Numeroidaanko t‰st‰ huolimatta?").c_str(), L"Virhe", MB_YESNO);
+		vast = Application->MessageBox((UnicodeString(msg)+L" Numeroidaanko t√§st√§ huolimatta?").c_str(), L"Virhe", MB_YESNO);
 		return(vast == IDYES ? 0 : 1);
 		}
 	else if(kerro)
-		Application->MessageBoxW(L"Ei p‰‰llekk‰isyyksi‰", L"OK", MB_OK);
+		Application->MessageBoxW(L"Ei p√§√§llekk√§isyyksi√§", L"OK", MB_OK);
 	return(0);
 }
 //---------------------------------------------------------------------------
@@ -290,15 +290,15 @@ int __fastcall TFormArvonta::SeurPos(kilptietue *kilp, int Jrj, int Srj, int Ed,
 			break;
 		case 7:
 
-		//  Pistej‰rjestys m‰‰r‰t‰‰n seuraavasti:
+		//  Pistej√§rjestys m√§√§r√§t√§√§n seuraavasti:
 		//
 		//  flags & 1:  0: alhaiset pisteet parempia, 1: korkeat pisteet parempia
 		//  flags & 6:  kahdella jaettuna indeksi pistetietoihin
 		//  flags & 8:  0: kokonaispisteet, 8: vaiheen pisteet
-		//  flags & 16: 0: 0 pistett‰ k‰sitell‰‰n nollana, 16: 0 pistett‰ muutetaan suurimmaksi.
-		//  flags & 32: yhdistelm‰ 1000*piste[2]+piste[1]/100
+		//  flags & 16: 0: 0 pistett√§ k√§sitell√§√§n nollana, 16: 0 pistett√§ muutetaan suurimmaksi.
+		//  flags & 32: yhdistelm√§ 1000*piste[2]+piste[1]/100
 		//  flags & 64: poissaolevalle pisteet 0
-		//  flags & 128: poissaolevalle pistelis‰ys 2^31
+		//  flags & 128: poissaolevalle pistelis√§ys 2^31
 
 			_swab((char *) &Srj, keyv, 2);
 			if (Ed < 0) {
@@ -360,7 +360,7 @@ void __fastcall TFormArvonta::BtnToteutaClick(TObject *Sender)
 		}
 
 	if (ToimintaTila ==2 && Pv <= k_pv+1) {
-		Application->MessageBoxW(L"Tulospalvelutilassa voidaan arpoa vain myˆhempi‰ vaiheita", L"Rajoitus", MB_OK);
+		Application->MessageBoxW(L"Tulospalvelutilassa voidaan arpoa vain my√∂hempi√§ vaiheita", L"Rajoitus", MB_OK);
 		return;
 		}
 	if (Pv > 0) {
@@ -369,7 +369,7 @@ void __fastcall TFormArvonta::BtnToteutaClick(TObject *Sender)
 			if (SarjaValittu(srj) && Sarjat[srj].luonne[Pv-1] < 0)
 				n++;
 		if (n > 0) {
-			if (Application->MessageBoxW(L"Kaikki valitut sarjat eiv‰t osallistu valittuun vaiheeseen. Arvotaanko osallistuvat sarjat?", L"Varoitus", MB_YESNO)
+			if (Application->MessageBoxW(L"Kaikki valitut sarjat eiv√§t osallistu valittuun vaiheeseen. Arvotaanko osallistuvat sarjat?", L"Varoitus", MB_YESNO)
 				!= IDYES)
 				return;
 			}
@@ -380,7 +380,7 @@ void __fastcall TFormArvonta::BtnToteutaClick(TObject *Sender)
 			if (SarjaValittu(srj) && (Sarjat[srj].luonne[0] < 0 || Sarjat[srj].luonne[1] < 0))
 				n++;
 		if (n > 0) {
-			Application->MessageBoxW(L"Kaikki valitut sarjat eiv‰t osallistu kahteen ensimm‰iseen p‰iv‰‰n. Valittua arvontaa ei suoriteta.", L"Rajoitus", MB_OK);
+			Application->MessageBoxW(L"Kaikki valitut sarjat eiv√§t osallistu kahteen ensimm√§iseen p√§iv√§√§n. Valittua arvontaa ei suoriteta.", L"Rajoitus", MB_OK);
 			return;
 			}
 		}
@@ -391,7 +391,7 @@ void __fastcall TFormArvonta::BtnToteutaClick(TObject *Sender)
 				if (SarjaValittu(srj))
 					n++;
 			if (RGRajaustapa->ItemIndex == 0 && n != 1) {
-				Application->MessageBoxW(L"Osittainen arvonta tehd‰‰n yhdelle sarjalle kerrallaan", L"Rajoitus", MB_OK);
+				Application->MessageBoxW(L"Osittainen arvonta tehd√§√§n yhdelle sarjalle kerrallaan", L"Rajoitus", MB_OK);
 				return;
 				}
 			}
@@ -548,7 +548,7 @@ void __fastcall TFormArvonta::BtnNumeroiClick(TObject *Sender)
 	else
 		NumKaikkiPaivat = 0;
 	if (ToimintaTila ==2 && Pv <= k_pv) {
-		Application->MessageBoxW(L"Tulospalvelutilassa voidaan numeroida vain myˆhempi‰ vaiheita", L"Rajoitus", MB_OK);
+		Application->MessageBoxW(L"Tulospalvelutilassa voidaan numeroida vain my√∂hempi√§ vaiheita", L"Rajoitus", MB_OK);
 		return;
 		}
 	if (NumKaikki && Toiminto <= 2 && tarkNumerotila(false))
@@ -578,7 +578,7 @@ void __fastcall TFormArvonta::BtnNumeroiClick(TObject *Sender)
 		if (!SarjaValittu(srj))
 			continue;
 		switch (Toiminto) {
-			case 0:                    // Numerointi sarjoittain l‰htˆj‰rjestykss‰
+			case 0:                    // Numerointi sarjoittain l√§ht√∂j√§rjestykss√§
 				if (NumKaikkiPaivat)
 					kno = Sarjat[srj].sarjaalku;
 				else
@@ -621,7 +621,7 @@ void __fastcall TFormArvonta::BtnNumeroiClick(TObject *Sender)
 					} while(d > 0);
 				LeaveCriticalSection(&tall_CriticalSection);
 				break;
-			case 1:                    // Numerointi sarjoittain aakkosj‰rjestykss‰
+			case 1:                    // Numerointi sarjoittain aakkosj√§rjestykss√§
 				if (NumKaikkiPaivat)
 					kno = Sarjat[srj].sarjaalku;
 				else
@@ -664,7 +664,7 @@ void __fastcall TFormArvonta::BtnNumeroiClick(TObject *Sender)
 					} while(d > 0);
 				LeaveCriticalSection(&tall_CriticalSection);
 				break;
-			case 2:                    // Numerointi sarjoittain tallennusj‰rjestykss‰
+			case 2:                    // Numerointi sarjoittain tallennusj√§rjestykss√§
 			case 3:                    // Kopioi perusnumerot muille vaiheille
 			case 5:					   // Numeroi rankin mukaan alkaen alimmasta
 			case 6:                    // Numeroi rankin mukaan alkaen korkeimmasta
@@ -1039,7 +1039,7 @@ void __fastcall TFormArvonta::BtnJaaClick(TObject *Sender)
 	nn = arv_pv < 0 ? nilm[jsrj] : nilm_pv[arv_pv][jsrj];
 	if (jsrj < 0 || RGjakotapa->ItemIndex < 0 || nn < 2) {
 		if (arv_pv >= 0 && jsrj >= 0 && Sarjat[jsrj].luonne[arv_pv] < 0)
-			Application->MessageBoxW(L"Jaettavan sarjan on oltava aktiivinen k‰sitelt‰v‰ss‰ vaiheessa", L"Virhe", MB_OK);
+			Application->MessageBoxW(L"Jaettavan sarjan on oltava aktiivinen k√§sitelt√§v√§ss√§ vaiheessa", L"Virhe", MB_OK);
 		else
 			Application->MessageBoxW(L"Puutteellisen valinnat tai jaettavassa sarjassa ei kilpailijoita", L"Virhe", MB_OK);
 		return;
@@ -1051,7 +1051,7 @@ void __fastcall TFormArvonta::BtnJaaClick(TObject *Sender)
 		if (wcslen(ln) > 0) {
 			if ((msrj[n] = haesarja_w(ln, false)) >= 0) {
 				if (arv_pv >= 0 && Sarjat[msrj[n]].luonne[arv_pv] < 0) {
-					Application->MessageBoxW(L"Kaikkien muodostettavien sarjojen on oltava aktiivisia k‰sitelt‰v‰ss‰ vaiheessa", L"Virhe", MB_OK);
+					Application->MessageBoxW(L"Kaikkien muodostettavien sarjojen on oltava aktiivisia k√§sitelt√§v√§ss√§ vaiheessa", L"Virhe", MB_OK);
 					return;
 					}
 				n++;
@@ -1139,7 +1139,7 @@ void __fastcall TFormArvonta::CBPaivaChange(TObject *Sender)
 {
 	if (ToimintaTila == 2 && CBPaiva->ItemIndex <= k_pv+1) {
 		CBPaiva->ItemIndex = k_pv + 2;
-		Application->MessageBoxW(L"Tulospalvelutilassa voi arpoa vain tulevia p‰ivi‰", L"Rajoitus", MB_OK);
+		Application->MessageBoxW(L"Tulospalvelutilassa voi arpoa vain tulevia p√§ivi√§", L"Rajoitus", MB_OK);
 	}
 	if (kilpparam.n_pv_akt > 2)
 		CB2pv->Enabled = (CBPaiva->ItemIndex == 2);
@@ -1150,7 +1150,7 @@ void __fastcall TFormArvonta::CBNumPaivaChange(TObject *Sender)
 {
 	if (ToimintaTila == 2 && CBNumPaiva->ItemIndex <= k_pv) {
 		CBNumPaiva->ItemIndex = k_pv + 1;
-		Application->MessageBoxW(L"Tulospalvelutilassa voi numeroida vain tulevia p‰ivi‰", L"Rajoitus", MB_OK);
+		Application->MessageBoxW(L"Tulospalvelutilassa voi numeroida vain tulevia p√§ivi√§", L"Rajoitus", MB_OK);
 	}
 }
 //---------------------------------------------------------------------------
@@ -1252,12 +1252,12 @@ void __fastcall TFormArvonta::BtnLisaaLhtSarjatClick(TObject *Sender)
 
 	if (kilpparam.n_pv_akt > 1) {
 		i_pv++;
-		inputint_prompt(&i_pv, L"Anna vaiheen j‰rjestysnumero", &ch, this);
+		inputint_prompt(&i_pv, L"Anna vaiheen j√§rjestysnumero", &ch, this);
 		if (ch == ESC || i_pv < 1 || i_pv > kilpparam.n_pv_akt)
 			return;
 		i_pv--;
 		}
-	inputint_prompt(&lno, L"Anna l‰hdˆn numero", &ch, this);
+	inputint_prompt(&lno, L"Anna l√§hd√∂n numero", &ch, this);
 	if (ch == ESC)
 		return;
 	for (int srj = 0; srj < sarjaluku; srj++) {

@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -79,7 +79,7 @@
 
 #ifndef MAXSARJALUKU
  
-//   M‰‰ritysten HALIKKO jne. merkitys:
+//   M√§√§ritysten HALIKKO jne. merkitys:
 //
 //   HALIKKO:  Rakenne 1 + 3 + 3 + 3 + 3 + 1 + 1
 //             Vain yksi sarja
@@ -91,7 +91,7 @@
 //             Useita sarjoja
 //             Oletusosuuden valinta
 //   SKMKV  :  Rakenne 1 + 3 + 2 + 1  tai 1 + 2 + 1 tai normaali
-//             3. osuus l‰htee 2. osuuden valmistuttua
+//             3. osuus l√§htee 2. osuuden valmistuttua
 //             Useita sarjoja
 //             Oletusosuuden valinta
 //   MKV    :  Rakenne 3 + 3 + 3 + 1 + 1 tai normaali
@@ -340,7 +340,7 @@ typedef struct {
 	unsigned int laikasj;
 	unsigned int laika2;
 	unsigned int laikava;
-	int pyor[5];             // 0: ei, 1: tall, 2: jarj, 3: tuloste, 4: v‰liaika
+	int pyor[5];             // 0: ei, 1: tall, 2: jarj, 3: tuloste, 4: v√§liaika
 	bool sailhyl;
 	int lnimi;
 	int lseura;
@@ -477,7 +477,7 @@ public:
    int amarg;
    int tabs;
    int numlev;
-   int levunit;  // 0: merkkej‰, 1: poins, 2: 1/1000 rivi
+   int levunit;  // 0: merkkej√§, 1: poins, 2: 1/1000 rivi
    int sivpit;
    int rivpit;
    int aikapari;
@@ -545,22 +545,22 @@ public:
 	int  vaihelkm;
 	int  osuus;
 	wchar_t  viimos;      // Kaikki, Viim,
-	int  piste;       // 0: maali, v‰liaika
+	int  piste;       // 0: maali, v√§liaika
 	int  enssija;      //
 	int  viimsija;     //
 	bool hksijafl;     //
-	int yhteislahdot;     // yhteisl‰htˆˆn osallistuneet, 2: kaikista sarjoista
+	int yhteislahdot;     // yhteisl√§ht√∂√∂n osallistuneet, 2: kaikista sarjoista
 	bool tarkastamattomat;  //
 	bool seuratulokset;     //
 	bool piiritulokset;     //
 	bool piirisijat;
 	bool hajontatulokset;   //
 	hajtp hajrata;
-	int  sj_raja;           // piiritulosten k‰rki
+	int  sj_raja;           // piiritulosten k√§rki
 	bool piilotatulos;      // ?
 	bool piilotasijat;      // ?
 	bool lahtoluettelo;     // ?
-	bool lahtoajat;        // partion ym. l‰htˆajat
+	bool lahtoajat;        // partion ym. l√§ht√∂ajat
 	bool nollaalaskuri;    // autotulostuksen laskurin nollaus
 	int	 ixjarj;           //  0: vaihto, 10: osuus, 1: aakkos, 11: numero
 	bool kaikkisijat;      //  ?
@@ -853,7 +853,7 @@ typedef struct {
 	wchar_t tunnus[12];
 	char rata[HAJONTA+1];
 	INT rastiluku;
-	INT ennakko;     // nollaus ennakko sek ennen l‰htˆ‰, -32767: vaihtelee
+	INT ennakko;     // nollaus ennakko sek ennen l√§ht√∂√§, -32767: vaihtelee
 	INT maalilaji;
 	int viitmatka;
 	int ratapit;
@@ -1086,10 +1086,10 @@ typedef struct {
    } valmistp;
 
 #ifdef EMIT
-//  EMIT-m‰‰rityksi‰
+//  EMIT-m√§√§rityksi√§
 
-// maalilajit: 1: ajanotto erikseen, viim. rastiv‰li tuloksesta
-//             2: ajanotto erikseen, viim. rastiv‰li korjattu kortin aika
+// maalilajit: 1: ajanotto erikseen, viim. rastiv√§li tuloksesta
+//             2: ajanotto erikseen, viim. rastiv√§li korjattu kortin aika
 //             3: ajanotto RTR-2:lla
 //             4: lopputulos kortilta viimeisen rastin ajasta
 
@@ -1101,6 +1101,10 @@ typedef struct {
 	int pos;
 	wchar_t kh;
 } emiterotp;
+
+// Flag in emittp::package: the own record of the second card of a leg (issue #95). Such a record
+// does not replace an active record. The bit is never set in a package number of a reader.
+#define EMIT_TOINEN_TIETUE 0x80000000U
 
 class emittp {
    public:
@@ -1183,30 +1187,30 @@ typedef struct {                      /* Tiedonsiirtopaketti */
 		union {
 			struct {
 				char		tunn;			// avaussanoman tunnus (ascii-arvo 1)
-				char		konetunn[2];	// l‰hett‰v‰n koneen tunnuskoodi
-				UINT8		vaihe;			// kilpailun vaihe, viestiss‰ 0
+				char		konetunn[2];	// l√§hett√§v√§n koneen tunnuskoodi
+				UINT8		vaihe;			// kilpailun vaihe, viestiss√§ 0
 				UINT16		nrec;			// tietueiden lkm
 				UINT32		flags;			// flags
 			    } alku;
 			struct {
 			  char           tarf;
-			  char           pakota;      // Pakota tallennus ja l‰hetys
+			  char           pakota;      // Pakota tallennus ja l√§hetys
 			  INT16          dk;          /* Osoite taulukossa kilparr */
 			  INT16          entno;       /* Vanha kilpno, 0 : uusi */
 			  char           ckilp[KILPRECSIZE0];     /* Tiedot */
 			  } k;
 		   struct {
 			  char           tarf;
-			  char           pakota;      // Pakota tallennus ja l‰hetys
+			  char           pakota;      // Pakota tallennus ja l√§hetys
 			  INT16          dk;          // Osoite taulukossa kilparr */
 			  INT16          kno;         // kilpno
 			  INT16          osuus;       // Osuus (0 = perustiedot) */
-			  UINT32		 muutos;	  // flagit, jotka kertovat sanoman sis‰llˆn
+			  UINT32		 muutos;	  // flagit, jotka kertovat sanoman sis√§ll√∂n
 			  char           cos[OSRECSIZE0];     /* Tiedot */
 			  } os;
 		   struct {
 			  char           tarf;
-			  char           pakota;      // Pakota tallennus ja l‰hetys
+			  char           pakota;      // Pakota tallennus ja l√§hetys
 			  INT16          dk;          // Osoite taulukossa kilparr */
 			  INT16          kno;         // kilpno
 			  INT16          osuus;       // Osuus (0 = perustiedot) */
@@ -1216,7 +1220,7 @@ typedef struct {                      /* Tiedonsiirtopaketti */
 			  } trk;
 		   struct {
 			  char           tarf;
-			  char           pakota;      // Pakota tallennus ja l‰hetys
+			  char           pakota;      // Pakota tallennus ja l√§hetys
 			  INT16          dk;          /* Osoite taulukossa kilparr */
 			  INT16          kno;         // kilpno
 			  INT16          osuus;       /* Osuus (0 = perustiedot) */
@@ -1225,7 +1229,7 @@ typedef struct {                      /* Tiedonsiirtopaketti */
 			  UINT16         kone;
 			  } p;
 		   struct {
-			  char           pakota;      // Pakota tallennus ja l‰hetys
+			  char           pakota;      // Pakota tallennus ja l√§hetys
 			  aikatp         daika;
 			  aikatp         iaika;
 			  } a;
@@ -1259,8 +1263,8 @@ typedef struct {                      /* Tiedonsiirtopaketti */
 			  UINT32		  flags;
 			  UINT32		  koodi;
 			  INT32		  	  pos;			  // -1: alku, >= 0: positio, -2: datan loppu
-			  INT32			  len;			  // sis‰llˆn pituus
-			  char		     buf[2];          // Alussa tiedoston nimi (suhteellinen polku), lopussa ei sis‰ltˆ‰,
+			  INT32			  len;			  // sis√§ll√∂n pituus
+			  char		     buf[2];          // Alussa tiedoston nimi (suhteellinen polku), lopussa ei sis√§lt√∂√§,
 		   	 } fl;
 #if defined(EMIT)
 		   emittp            em;
@@ -1533,5 +1537,22 @@ typedef struct {
 	} ecdatatp;
 
 #pragma pack(pop)
+
+// Settings of the automatic result file (autofileparam).  The type has a name so
+// that the variable has one type in every translation unit, as g++ requires.
+typedef struct {
+	wchar_t afname[202];
+	int aflaji;
+	int autokomentolaji;
+	wchar_t autokomento[202];
+	bool vainMuutt;
+	int afvali;
+	bool af_flag;
+	wchar_t aflstnm[202];
+	wchar_t sanafname[202];
+	wchar_t sanafchars;
+	wchar_t wtitlea[202];
+	wchar_t wheadera[202];
+	} autofileparamtp;
 
 #endif  // !LASKDEFDEFINED

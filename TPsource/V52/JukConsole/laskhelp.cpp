@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -18,11 +18,7 @@
 #include <bvideo.h>
 
 static scr *helps[11];
-#ifndef __linux__
 static char saveline[80];
-#else
-static USHORT saveline[80];
-#endif
 extern scr help0;
 extern scr help1;
 extern scr help2;
@@ -88,13 +84,8 @@ void help(int ih)
       ih = ch - '1';
       }
    while (1);
-#ifndef __linux__
    viwrrect(2,0,20,64,savebox,7,0,0);
    viwrrect(22,0,22,79,saveline,7,0,0);
-#else   
-   virewrrect(2,0,20,64,savebox,0);
-   virewrrect(22,0,22,79,saveline,0);
-#endif   
    sccurset(y,x);
    tcomfl = tcomfl0;
 }

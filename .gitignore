@@ -26,3 +26,9 @@ doc/rest-api-issue.md
 
 # REST API unit test binary (TPsource/V52/Tests/rest/run.sh)
 TPsource/V52/RestTest
+
+# POSIX build of the console programs (TPsource/V52/Makefile)
+/TPsource/V52/build/
+
+# macOS Finder housekeeping
+.DS_Store

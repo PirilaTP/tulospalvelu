@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -16,15 +16,10 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#ifndef __linux__
 #include <io.h>
 #include <process.h>
 #include <direct.h>
 #include <dos.h>
-#else
-#include <unistd.h>
-#include <sys/types.h>
-#endif
 #include <fcntl.h>
 #include <string.h>
 #include <errno.h>
@@ -234,7 +229,7 @@ static int loadIOF30CourseControl(IOFCourseVariation *CVar, xml_node *node, int 
 	IOFCourseControl CC;
 
 	memset(&CC, 0, sizeof(CC));
-	node[*inode].getparam_text(L"type", ln, sizeof(ln)/2-1);
+	node[*inode].getparam_text(L"type", ln, sizeof(ln)/sizeof(wchar_t)-1);
 	if (ln[0]) {
 		for (iType = 0; iType < sizeof(ControlType)/sizeof(ControlType[0]); iType++)
 			if (wcscmp(ln, ControlType[iType]) == 0)
@@ -251,7 +246,7 @@ static int loadIOF30CourseControl(IOFCourseVariation *CVar, xml_node *node, int 
 		if (node[*inode].depth == DepthIn) {
 			switch (node[*inode].tagid) {
 				case TAGControl :
-					node[*inode].gettext(CC.Code, sizeof(CC.Code)/2-1);
+					node[*inode].gettext(CC.Code, sizeof(CC.Code)/sizeof(wchar_t)-1);
 					break;
 				case TAGMapText :
 					break;
@@ -278,11 +273,11 @@ static int loadIOF30CourseControl(IOFCourseVariation *CVar, xml_node *node, int 
 				}
 			break;
 		case 1:
-			wcsncpy(CVar->Start, CC.Code, sizeof(CVar->Start)/2-1);
+			wcsncpy(CVar->Start, CC.Code, sizeof(CVar->Start)/sizeof(wchar_t)-1);
 			CVar->StartLeg = CC.LegLength;
 			break;
 		case 2:
-			wcsncpy(CVar->Finish, CC.Code, sizeof(CVar->Finish)/2-1);
+			wcsncpy(CVar->Finish, CC.Code, sizeof(CVar->Finish)/sizeof(wchar_t)-1);
 			CVar->FinLeg = CC.LegLength;
 			CVar->ajanottotapa = 1;
 			break;
@@ -306,12 +301,12 @@ static int loadIOF30Course(IOFCourseData *CseData, int icourse, xml_node *node, 
 		if (node[*inode].depth == DepthIn) {
 			switch (node[*inode].tagid) {
 				case TAGName :
-					node[*inode].gettext(Cs.Name, sizeof(Cs.Name)/2-1);
-					wcsncpy(CVar.Name, Cs.Name, sizeof(CVar.Name)/2-1);
+					node[*inode].gettext(Cs.Name, sizeof(Cs.Name)/sizeof(wchar_t)-1);
+					wcsncpy(CVar.Name, Cs.Name, sizeof(CVar.Name)/sizeof(wchar_t)-1);
 					break;
 				case TAGId :
-					node[*inode].gettext(Cs.Id, sizeof(Cs.Id)/2-1);
-					wcsncpy(CVar.Id, Cs.Id, sizeof(CVar.Id)/2-1);
+					node[*inode].gettext(Cs.Id, sizeof(Cs.Id)/sizeof(wchar_t)-1);
+					wcsncpy(CVar.Id, Cs.Id, sizeof(CVar.Id)/sizeof(wchar_t)-1);
 					break;
 				case TAGCourseFamily :
 					break;
@@ -350,7 +345,7 @@ static int loadIOF30PointData(IOFCourseData *CseData, int ipoint, xml_node *node
 	IOFPoint Pt;
 
 	memset(&Pt, 0, sizeof(Pt));
-	node[*inode].getparam_text(L"type", ln, sizeof(ln)/2-1);
+	node[*inode].getparam_text(L"type", ln, sizeof(ln)/sizeof(wchar_t)-1);
 	if (ln[0]) {
 		for (iType = 0; iType < sizeof(ControlType)/sizeof(ControlType[0]); iType++)
 			if (wcscmp(ln, ControlType[iType]) == 0)
@@ -369,7 +364,7 @@ static int loadIOF30PointData(IOFCourseData *CseData, int ipoint, xml_node *node
 			switch (node[*inode].tagid) {
 				case TAGId :
 					Pt.PointType = L"CSFCCCC"[iType];
-					node[*inode].gettext(Pt.Code, sizeof(Pt.Code)/2-1);
+					node[*inode].gettext(Pt.Code, sizeof(Pt.Code)/sizeof(wchar_t)-1);
 					break;
 				case TAGPunchingUnitId :
 					if (iC < (int)(sizeof(Pt.ECodes)/sizeof(Pt.ECodes[0])))
@@ -445,7 +440,7 @@ static int loadIOF30CourseData(xml_node *node, int nnode, IOFCourseData *CseData
 						node[inode].gettext(CseData->ClassAssignment[iassign]->Class, LSARJA);
 						break;
 					case TAGCourseName :
-						node[inode].gettext(CseData->ClassAssignment[iassign]->Course, sizeof(CseData->ClassAssignment[0]->Course)/2-1);
+						node[inode].gettext(CseData->ClassAssignment[iassign]->Course, sizeof(CseData->ClassAssignment[0]->Course)/sizeof(wchar_t)-1);
 						break;
 					}
 				continue;
@@ -492,7 +487,7 @@ int lueIOF30VainRadatXml(wchar_t *filename, IOFCourseData *CseData)
 	if (infile->IsOpen()) {
 		for (int i = 0; i < MAXXMLDEPTH; i++) {
 			txtbuf[i] = new wchar_t[XMLTXTBUFLEN+1];
-			memset(txtbuf[i], 0, 2*(XMLTXTBUFLEN+1));
+			memset(txtbuf[i], 0, sizeof(wchar_t)*(XMLTXTBUFLEN+1));
 			}
 		tree.node = new xml_node[ntag];
 		tree.maxnode = ntag;
@@ -508,7 +503,7 @@ int lueIOF30VainRadatXml(wchar_t *filename, IOFCourseData *CseData)
 				continue;
 			nd.depth = depth;
 			for (int i = 0; i <= depth; i++)
-				nd.nodeno[i] = k[i];           // merkit‰‰n eri tasojen j‰rjestysnumerot solmuun
+				nd.nodeno[i] = k[i];           // merkit√§√§n eri tasojen j√§rjestysnumerot solmuun
 			if (lntype > 0)
 				nd.tagid = XMLhae_tagid(nd.tag, IOF3Tags, nIOF3Tags);
 			if (lntype == 1) {
@@ -536,13 +531,13 @@ int lueIOF30VainRadatXml(wchar_t *filename, IOFCourseData *CseData)
 					--depth;
 					}
 				}
-			else if (lntype == 8) {                  // sulkeva tag uudella rivill‰
+			else if (lntype == 8) {                  // sulkeva tag uudella rivill√§
 				int jnode;
 				depth--;
-				k[depth]++;                 // kasvatetaan tason laskuria sulkev‰n tagin tasolla
-				// Etsit‰‰n vastaava avaava tag aiemmasta ketjusta
+				k[depth]++;                 // kasvatetaan tason laskuria sulkev√§n tagin tasolla
+				// Etsit√§√§n vastaava avaava tag aiemmasta ketjusta
 				for (jnode = inode; jnode > 0 && tree.node[jnode].depth > depth; jnode--) ;
-				if (wcscmp(tag, tree.node[jnode].tag)) {      // Varmistetaan, ett‰ tagit ovat pari
+				if (wcscmp(tag, tree.node[jnode].tag)) {      // Varmistetaan, ett√§ tagit ovat pari
 					er = 1;
 					swprintf(msg, L"XML-tiedoston tulkinta ei onnnistu. Rivi %d, Tag: '%.30s', odotettu: '%.30s'",
 						rv, tag, tree.node[jnode].tag);
@@ -568,11 +563,11 @@ int lueIOF30VainRadatXml(wchar_t *filename, IOFCourseData *CseData)
 	delete infile;
 	if (depth) {
 		er = 1;
-		swprintf(msg, L"XML-tiedosto %s p‰‰ttyi rivill‰ %d tasolla %d", filename, rv, depth);
+		swprintf(msg, L"XML-tiedosto %s p√§√§ttyi rivill√§ %d tasolla %d", filename, rv, depth);
 		}
 	if (er) {
 		if (!msg[0]) {
-			swprintf(msg, L"Tiedostossa %s virhe rivill‰ %d tai aikaisemmin", filename, rv);
+			swprintf(msg, L"Tiedostossa %s virhe rivill√§ %d tai aikaisemmin", filename, rv);
 			}
 		writeerror_w(msg, 0, true);
 		}
@@ -656,10 +651,10 @@ static int loadIOF30PersonEntry(kilptietue &Kilp, xml_node *node, int *inode, in
 			if (haara == 11) {
 				switch (node[*inode].tagid) {
 					case TAGFamily :
-						node[*inode].gettext(snimi, sizeof(snimi)/2);
+						node[*inode].gettext(snimi, sizeof(snimi)/sizeof(wchar_t));
 						break;
 					case TAGGiven :
-						node[*inode].gettext(enimi, sizeof(snimi)/2);
+						node[*inode].gettext(enimi, sizeof(snimi)/sizeof(wchar_t));
 						break;
 					}
 				continue;
@@ -699,7 +694,7 @@ static int loadIOF30TeamEntry(xml_node *node, int *inode, int nnode)
 						return(er);
 					break;
 				case TAGName :
-					node[*inode].gettext(jknm, sizeof(jknm)/2);
+					node[*inode].gettext(jknm, sizeof(jknm)/sizeof(wchar_t));
 					break;
 				case TAGOrganisation :
 					haara = 2;
@@ -718,12 +713,12 @@ static int loadIOF30TeamEntry(xml_node *node, int *inode, int nnode)
 			if (haara == 2) {
 				switch (node[*inode].tagid) {
 					case TAGName :
-						Kilp.Seura(ln, sizeof(ln)/2-1);
+						Kilp.Seura(ln, sizeof(ln)/sizeof(wchar_t)-1);
 						if (wcslen(ln) > 0 && (int) wcslen(ln) < kilpparam.lseura) {
 							yhdistelma = true;
 							wcscat(ln, L"/");
 							}
-						node[*inode].gettext(ln+wcslen(ln), sizeof(ln)/2-wcslen(ln));
+						node[*inode].gettext(ln+wcslen(ln), sizeof(ln)/sizeof(wchar_t)-wcslen(ln));
 						Kilp.setSeura(ln);
 						break;
 					case TAGCountry :
@@ -736,13 +731,13 @@ static int loadIOF30TeamEntry(xml_node *node, int *inode, int nnode)
 			if (haara == 3) {
 				switch (node[*inode].tagid) {
 					case TAGName :
-						node[*inode].gettext(ln, sizeof(ln)/2);
+						node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t));
 						i = haesarja_w(ln, false);
 						if (i >= 0)
 							Kilp.sarja = i;
 						break;
 					case TAGShortName :
-						node[*inode].gettext(ln, sizeof(ln)/2);
+						node[*inode].gettext(ln, sizeof(ln)/sizeof(wchar_t));
 						i = haesarja_w(ln, false);
 						if (i >= 0)
 							Kilp.sarja = i;
@@ -754,7 +749,7 @@ static int loadIOF30TeamEntry(xml_node *node, int *inode, int nnode)
 			}
 		}
 	if (!er) {
-		Kilp.Seura(ln, sizeof(ln)/2-1);
+		Kilp.Seura(ln, sizeof(ln)/sizeof(wchar_t)-1);
 		if (!yhdistelma && wcslen(jknm) > wcslen(ln) && wmemcmp(jknm, ln, wcslen(ln)) == 0) {
 			wchar_t *p = jknm + strlen(Kilp.seura);
 			while (*p && *p < L'0')
@@ -820,7 +815,7 @@ int lueIOF30EventXml(wchar_t *filename, bool lueSarjat, bool lueRadat, bool lueO
 	if (infile->IsOpen()) {
 		for (int i = 0; i < MAXXMLDEPTH; i++) {
 			txtbuf[i] = new wchar_t[XMLTXTBUFLEN+1];
-			memset(txtbuf[i], 0, 2*(XMLTXTBUFLEN+1));
+			memset(txtbuf[i], 0, sizeof(wchar_t)*(XMLTXTBUFLEN+1));
 			}
 		tree.node = new xml_node[ntag];
 		tree.maxnode = ntag;
@@ -836,7 +831,7 @@ int lueIOF30EventXml(wchar_t *filename, bool lueSarjat, bool lueRadat, bool lueO
 				continue;
 			nd.depth = depth;
 			for (int i = 0; i <= depth; i++)
-				nd.nodeno[i] = k[i];           // merkit‰‰n eri tasojen j‰rjestysnumerot solmuun
+				nd.nodeno[i] = k[i];           // merkit√§√§n eri tasojen j√§rjestysnumerot solmuun
 			if (lntype > 0)
 				nd.tagid = XMLhae_tagid(nd.tag, IOF3Tags, nIOF3Tags);
 			if (lntype == 1) {
@@ -892,13 +887,13 @@ int lueIOF30EventXml(wchar_t *filename, bool lueSarjat, bool lueRadat, bool lueO
 					--depth;
 					}
 				}
-			else if (lntype == 8) {                  // sulkeva tag uudella rivill‰
+			else if (lntype == 8) {                  // sulkeva tag uudella rivill√§
 				int jnode;
 				depth--;
-				k[depth]++;                 // kasvatetaan tason laskuria sulkev‰n tagin tasolla
-				// Etsit‰‰n vastaava avaava tag aiemmasta ketjusta
+				k[depth]++;                 // kasvatetaan tason laskuria sulkev√§n tagin tasolla
+				// Etsit√§√§n vastaava avaava tag aiemmasta ketjusta
 				for (jnode = inode; jnode > 0 && tree.node[jnode].depth > depth; jnode--) ;
-				if (wcscmp(tag, tree.node[jnode].tag)) {      // Varmistetaan, ett‰ tagit ovat pari
+				if (wcscmp(tag, tree.node[jnode].tag)) {      // Varmistetaan, ett√§ tagit ovat pari
 					er = 1;
 					swprintf(msg, L"XML-tiedoston tulkinta ei onnnistu. Rivi %d, Tag: '%.30s', odotettu: '%.30s'",
 						rv, tag, tree.node[jnode].tag);
@@ -924,11 +919,11 @@ int lueIOF30EventXml(wchar_t *filename, bool lueSarjat, bool lueRadat, bool lueO
 	delete infile;
 	if (depth) {
 		er = 1;
-		swprintf(msg, L"XML-tiedosto %s p‰‰ttyi rivill‰ %d tasolla %d", filename, rv, depth);
+		swprintf(msg, L"XML-tiedosto %s p√§√§ttyi rivill√§ %d tasolla %d", filename, rv, depth);
 		}
 	if (er) {
 		if (!msg[0]) {
-			swprintf(msg, L"Tiedostossa %s virhe rivill‰ %d tai aikaisemmin", filename, rv);
+			swprintf(msg, L"Tiedostossa %s virhe rivill√§ %d tai aikaisemmin", filename, rv);
 			}
 		writeerror_w(msg, 0, true);
 		}
@@ -940,7 +935,7 @@ int lueIOF30EventXml(wchar_t *filename, bool lueSarjat, bool lueRadat, bool lueO
 
 static wchar_t *ISOtimeLocal(wchar_t *datestr, int time);
 
-// Kilpailun alkuaika Event/StartTime/Time-elementtiin: aikaisin sarjan l‰htˆaika niiss‰
+// Kilpailun alkuaika Event/StartTime/Time-elementtiin: aikaisin sarjan l√§ht√∂aika niiss√§
 // sarjoissa, joissa on osanottajia (vuorokauden vaihde huomioiden). TMAALI0, jos ei ole.
 static INT32 IOF30kilpailunAlku(void)
 {
@@ -956,9 +951,9 @@ static INT32 IOF30kilpailunAlku(void)
    return(alku);
 }
 
-// Joukkueen yhteisaika osuusryhm‰n tosuus loppuun: 0, jos ryhm‰ on kesken. Rinnakkaisosuuksilla
-// tTulos ilman tlslisaa palauttaa kesken olevalle ryhm‰lle maaliintulleiden lukum‰‰r‰n
-// (SEK*n), ei aikaa; kesken oleva ryhm‰ tunnistetaan tlslisasta (kuten VIx.cpp).
+// Joukkueen yhteisaika osuusryhm√§n tosuus loppuun: 0, jos ryhm√§ on kesken. Rinnakkaisosuuksilla
+// tTulos ilman tlslisaa palauttaa kesken olevalle ryhm√§lle maaliintulleiden lukum√§√§r√§n
+// (SEK*n), ei aikaa; kesken oleva ryhm√§ tunnistetaan tlslisasta (kuten VIx.cpp).
 static INT32 IOF30yhtTulos(kilptietue& kilp, int tosuus)
 {
    __int64 lisa = 0;
@@ -1030,7 +1025,7 @@ int xmlIOF30loppu(tulostusparamtp *tulprm)
 
 static INT32 s_legFastest[MAXOSUUSLUKU];
 static INT32 s_cumFastest[MAXOSUUSLUKU];
-// Sarjan osuusajat kasvavassa j‰rjestyksess‰ osuussijoituksen laskemiseksi
+// Sarjan osuusajat kasvavassa j√§rjestyksess√§ osuussijoituksen laskemiseksi
 static INT32 *s_legTimes[MAXOSUUSLUKU];
 static int s_legCount[MAXOSUUSLUKU];
 static INT32 *s_legBuf;
@@ -1041,7 +1036,7 @@ static int cmpINT32(const void *a, const void *b)
    return(x < y ? -1 : (x > y ? 1 : 0));
 }
 
-// Osuussijoitus: 1 + niiden joukkueiden m‰‰r‰, joiden osuusaika on pienempi
+// Osuussijoitus: 1 + niiden joukkueiden m√§√§r√§, joiden osuusaika on pienempi
 static int IOF30osuusSija(int os, INT32 tl)
 {
    int lo = 0, hi = s_legCount[os];
@@ -1136,10 +1131,10 @@ static wchar_t *ISOtimeLocal(wchar_t *datestr, int time)
    return buf;
 }
 
-// Ajan p‰iv‰m‰‰r‰: kilpailun p‰iv‰, tai seuraava p‰iv‰, kun aika on kilpailun alun
-// (IOF30kilpailunAlku, aikaisin sarjan l‰htˆ) j‰lkeen puolenyˆn toisella puolella.
-// Aika tulkitaan v‰lille 2 h ennen ... 22 h j‰lkeen kilpailun alun, joten myˆs
-// myˆhemmin yˆll‰ l‰htev‰n sarjan ajat ja yˆn yli kest‰v‰t viestit saavat oikean p‰iv‰n.
+// Ajan p√§iv√§m√§√§r√§: kilpailun p√§iv√§, tai seuraava p√§iv√§, kun aika on kilpailun alun
+// (IOF30kilpailunAlku, aikaisin sarjan l√§ht√∂) j√§lkeen puoleny√∂n toisella puolella.
+// Aika tulkitaan v√§lille 2 h ennen ... 22 h j√§lkeen kilpailun alun, joten my√∂s
+// my√∂hemmin y√∂ll√§ l√§htev√§n sarjan ajat ja y√∂n yli kest√§v√§t viestit saavat oikean p√§iv√§n.
 static wchar_t *IOF30aikaPvm(kilptietue& kilp, INT32 t)
 {
    static wchar_t pvm[20];
@@ -1151,9 +1146,9 @@ static wchar_t *IOF30aikaPvm(kilptietue& kilp, INT32 t)
    return(stDateNo(pvm, dd + IOFpaivaSiirto(alku, t, t0)));
 }
 
-// Onko osuuden l‰htˆaika tiedossa? Rinnakkaisosuuksien sarjoissa (maxnosuus > 1) Lahto()
-// normalisoi tuntemattoman l‰hdˆn (TMAALI0) nollahetkeksi, joten paluuarvosta ei n‰e,
-// puuttuuko l‰htˆ. Tarkistus seuraa Lahto():n p‰‰ttely‰ (vkilp.cpp).
+// Onko osuuden l√§ht√∂aika tiedossa? Rinnakkaisosuuksien sarjoissa (maxnosuus > 1) Lahto()
+// normalisoi tuntemattoman l√§hd√∂n (TMAALI0) nollahetkeksi, joten paluuarvosta ei n√§e,
+// puuttuuko l√§ht√∂. Tarkistus seuraa Lahto():n p√§√§ttely√§ (vkilp.cpp).
 static bool IOF30lahtoTiedossa(kilptietue& kilp, int os)
 {
    sarjatietue *S = &Sarjat[kilp.sarja];
@@ -1173,7 +1168,7 @@ static bool IOF30lahtoTiedossa(kilptietue& kilp, int os)
          return(kilp.ekaMaaliTulos(yos-1, 0) != 0);
       return(kilp.tTulos(yos-1, 0, &lisa) != 0 && lisa == 0);
       }
-   // Kukin paikka l‰htee edellisen osuuden saman j‰rjestysnumeron maaliintulosta
+   // Kukin paikka l√§htee edellisen osuuden saman j√§rjestysnumeron maaliintulosta
    int os1 = os - S->aosuus[yos] - 1, n = 0;
    for (int osp = S->aosuus[yos-1] + 1; osp <= S->aosuus[yos]; osp++)
       if (kilp.Maali(osp, 0) != TMAALI0)
@@ -1240,7 +1235,7 @@ void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 			   tul_tied->put_wxml_s(XMLhae_tagName(TAGTimeBehind, IOF3Tags, nIOF3Tags),
 				   sekTulos(NULL, tb, kilpparam.pyor[3]), level, L"type=\"Leg\"");
 			   }
-		   // Osuussijoitus sarjan sis‰ll‰ xmlIOF30srjots:ssa lasketuista ajoista
+		   // Osuussijoitus sarjan sis√§ll√§ xmlIOF30srjots:ssa lasketuista ajoista
 		   if (os < MAXOSUUSLUKU && s_legTimes[os]) {
 			   int leg_pos = IOF30osuusSija(os, tl);
 			   tul_tied->put_wxml_d(XMLhae_tagName(TAGPosition, IOF3Tags, nIOF3Tags), leg_pos, level, L"type=\"Leg\"");
@@ -1284,7 +1279,7 @@ void xmlIOF30tulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
 			 tee_emva(&emva, &em);
 			 rt = haerata(&kilp, os);
 			 // IOF 3.0: jokainen radan rasti; leimaamaton status="Missing". "Additional" tarkoittaa
-			 // rataan kuulumatonta leimausta, joten sit‰ ei k‰ytet‰ radan rasteille.
+			 // rataan kuulumatonta leimausta, joten sit√§ ei k√§ytet√§ radan rasteille.
 			 for (int r = 0; r < emva.rastiluku; r++) {
 				 if (emva.rastit[r][1]) {
 					tul_tied->put_wtag(XMLhae_tagName(TAGSplitTime, IOF3Tags, nIOF3Tags), level++);

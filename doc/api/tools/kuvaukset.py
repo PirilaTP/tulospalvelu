@@ -278,7 +278,7 @@ def check_examples(name, doc, errors):
 
 def check_version(name, doc, errors):
     """d) info.version equals the code constant."""
-    with open(SERVICE_H, encoding='ascii') as f:
+    with open(SERVICE_H, encoding='utf-8-sig') as f:
         m = re.search(r'#define\s+REST_API_VERSION\s+"([^"]+)"', f.read())
     code = m.group(1) if m else None
     ver = (doc.get('info') or {}).get('version')

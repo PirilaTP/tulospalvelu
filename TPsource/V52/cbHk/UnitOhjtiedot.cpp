@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -36,7 +36,7 @@ __fastcall TFormOhjtiedot::TFormOhjtiedot(TComponent* Owner)
 	Label4->Caption = L"Build "+UnicodeString(Build());
 	Memo1->Clear();
 	Memo1->Lines->Add(L"Vaiheiden maksimiluku: "+UnicodeString(N_PV));
-	Memo1->Lines->Add(L"Väliaikojen maksimiluku: "+UnicodeString(VALUKU));
+	Memo1->Lines->Add(L"VÃ¤liaikojen maksimiluku: "+UnicodeString(VALUKU));
 	Memo1->Lines->Add(L"Suurin sallittu kilpailijanumero: "+UnicodeString(MAXKILPNO));
 	Memo1->Lines->Add(L"Sarjojen maksimiluku: "+UnicodeString(MAXSARJALUKU));
 	Memo1->Lines->Add(L"Sarjayhdistelmien maksimiluku: "+UnicodeString(MAXYHD));
@@ -48,14 +48,14 @@ __fastcall TFormOhjtiedot::TFormOhjtiedot(TComponent* Owner)
 	Memo1->Lines->Add(L"Yhden radan variaatioiden maksimiluku: "+UnicodeString(MAXVARIATION));
 	Memo1->Lines->Add(L"Rastipisteide maksimiluku: "+UnicodeString(MAXNPISTE));
 	Memo1->Lines->Add(L"Ratatunnuksen pituus: "+UnicodeString(HAJONTA));
-	Memo1->Lines->Add(L"Sukunimikentän pituus: "+UnicodeString(LSNIMI));
-	Memo1->Lines->Add(L"Etunimikentän pituus: "+UnicodeString(LENIMI));
-	Memo1->Lines->Add(L"Seuranimikentän pituus: "+UnicodeString(LSEURA));
-	Memo1->Lines->Add(L"Seuralyhennekentän pituus: "+UnicodeString(LLYH));
-	Memo1->Lines->Add(L"Joukkunimikentän pituus: "+UnicodeString(LJK));
-	Memo1->Lines->Add(L"Yhdistysnimikentän pituus: "+UnicodeString(LYHD));
+	Memo1->Lines->Add(L"SukunimikentÃ¤n pituus: "+UnicodeString(LSNIMI));
+	Memo1->Lines->Add(L"EtunimikentÃ¤n pituus: "+UnicodeString(LENIMI));
+	Memo1->Lines->Add(L"SeuranimikentÃ¤n pituus: "+UnicodeString(LSEURA));
+	Memo1->Lines->Add(L"SeuralyhennekentÃ¤n pituus: "+UnicodeString(LLYH));
+	Memo1->Lines->Add(L"JoukkunimikentÃ¤n pituus: "+UnicodeString(LJK));
+	Memo1->Lines->Add(L"YhdistysnimikentÃ¤n pituus: "+UnicodeString(LYHD));
 	Memo1->Lines->Add(L"Sarjakoodin pituus: "+UnicodeString(LSARJA));
-	Memo1->Lines->Add(L"Pitkän sarjanimen pituus: "+UnicodeString(LPSARJA));
+	Memo1->Lines->Add(L"PitkÃ¤n sarjanimen pituus: "+UnicodeString(LPSARJA));
 	Memo1->Lines->Add(L"Sakkopisteiden maksimiluku: "+UnicodeString(LSAKKO));
 }
 //---------------------------------------------------------------------------

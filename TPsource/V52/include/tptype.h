@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -20,13 +20,6 @@
 #define near
 #define huge
 #define far
-#ifdef __linux__
-#define cdecl
-#define O_BINARY 0
-typedef unsigned long DWORD;
-typedef int HANDLE;
-typedef void * LPVOID;
-#endif
 
 typedef unsigned char UCHAR;
 typedef int INT;
