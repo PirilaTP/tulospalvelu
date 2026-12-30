@@ -2754,7 +2754,8 @@ void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
 	// front (before the badge lookup) so it's available for the
 	// unmatched-badge notice below too.
 	msday = (long) (pu->time % 86400000LL);
-	tm = (INT32) (msday - t0*3600000L);
+	// Wrapped to -12 h .. +12 h from t0, like the times of the other readers
+	tm = (INT32) NORMKELLO(msday - t0*3600000L);
 
 	kno = bdg2kno(badge, 0);
 	if (kno == 0 && kilpparam.kaksibadge) {

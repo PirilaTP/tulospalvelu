@@ -919,6 +919,33 @@ TEST_CASE("SI radio relay: a punch is stored relative to the base hour")
 	// stored times are relative to the base hour
 	CHECK(purajak(row.t) == (11 - 10) * 3600000L);
 }
+// A Center punch more than 12 h from the base hour is stored in the same
+// -12 h .. +12 h range as the times of the other readers.
+TEST_CASE("SI Center relay: a punch over 12 h from the base hour is wrapped")
+{
+	vleg();
+	memset(emitjarr[0], 0xff, 12*sizeof(INT));   // no card read for any leg
+	ToimintaTila = 1;                         // the fixture has no ranking lists
+	t0 = 23;                                  // night event
+	aikajono[0] = new aikajonotp(100);
+
+	SIPunchTp pu;
+	memset(&pu, 0, sizeof(pu));
+	pu.id = 1;
+	sprintf(pu.card, "%d", B1);
+	strcpy(pu.type, "Finish");
+	pu.time = 6*3600*1000LL;                  // 06:00 the next morning
+	siParsePunch(&pu);
+
+	REQUIRE(aikajono[0]->rwtime == 1);
+	aikatp row;
+	gettm(0, &row, 0);
+	// 7 h after the base hour, as from the other readers - not -17 h
+	CHECK(purajak(row.t) == 7 * 3600000L);
+	kilptietue kilp;
+	GETREC(&kilp, 1);
+	CHECK(kilp.Maali(row.osuus, 0) == 7 * 3600000L);
+}
 // A stored Center punch is also sent as a timing queue row. The receiving
 // computer stores pyoristatls(purajak(row.t), 1) (Juk/VCom.cpp, tark_aika),
 // so that value must equal the one kept by the computer that got the punch.

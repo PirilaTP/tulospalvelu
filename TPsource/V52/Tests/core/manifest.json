@@ -631,6 +631,14 @@
       "timeout": 30
     },
     {
+      "id": "si-center-wrap-relay",
+      "program": "TpCoreJuk",
+      "test_case": "SI Center relay: a punch over 12 h from the base hour is wrapped",
+      "kind": "control",
+      "expected": "PASS: a 06:00 punch with base hour 23 is stored as +7 h",
+      "timeout": 30
+    },
+    {
       "id": "si-finish-field-hk-a",
       "program": "TpCoreHk",
       "test_case": "SI finish field HK: row 240 is the finish control and the finish time",
