@@ -4885,3 +4885,33 @@ kopio, `VAIHE=2`), vaiheen 1 lokissa kaksi kilpailijan 101 kierrosta, ohilaukauk
 **Ei todennettu:** vaiheen vaihto kesken ajon ja kirjoituksen keskeytys (katkos) väliaikaisen tiedoston
 aikana. Dokumentaatio: HkKisaWinin ohjeen luku 14.3, sovellusohje, käyttöönotto-ohje, vaatimus V-SYO-28,
 OpenAPI-kuvaus ja käsikirjan luku 06 mainitsevat vaihekohtaiset tiedostot.
+
+### 13.21 Kolmannen katselmoinnin korjaus: kierroslokin tallennusvirhe (tehty 2026-12-30)
+
+Luku kuvaa tehtyä koodia ja ajettuja testejä (laji A). PR #126:n kolmas katselmointi (head `bedf458`) löysi
+kaksi asiaa; korjaus `9a0256b`.
+
+1. **Kierrosloki (korjattu).** `lapLogWrite` ilmoitti onnistuneensa aina, kun tiedosto aukesi; `WriteLine`-
+   kutsujen tuloksia ei tarkistettu, eivätkä `TextFl::Flush` ja `Close` palauta virhettä. Täydellä levyllä
+   keskeneräinen `.tmp` olisi siis voinut korvata ehjän lokin, ja varakeino kirjoitti lokin tilassa `"wt"`
+   suoraan tiedoston päälle. Nyt `lapLogWrite` tarkistaa jokaisen `WriteLine`-kutsun ja lukee tiedoston
+   takaisin: sen on sisällettävä täsmälleen lokin rivit. `lapLogSaveLocked` ei enää kirjoita tiedoston päälle:
+   jos väliaikainen tiedosto ei ole ehjä tai `MoveFileExW` epäonnistuu, väliaikainen tiedosto poistetaan,
+   loki jää ennalleen ja muistin rivit palautetaan muutosta edeltäviksi. `lapLogAdd` palauttaa silloin −2,
+   `lapLogRemoveLine` −1 ja `lapLogClear` false; rajapinta vastaa 500 `not_saved` (`Hk/HkRest.cpp`, jo
+   kuvattu vastaus `EntryNotSaved`) ja ikkuna näyttää ilmoituksen. Jaettuun `TextFl`-luokkaan ei koskettu.
+2. **Enter ja viides ammuntakenttä (ei muutosta).** Katselmointi oletti, että Enter siirtää ViestiWinin
+   sakkoikkunassa kentästä seuraavaan. Lomakkeessa kaikki ammuntakentät käyttävät käsittelijää
+   `EditS4KeyPress`, joka vie Hyväksy-painikkeeseen; näin oli jo ennen H-187:ää (`50db2f8`), ja
+   `EditS1KeyPress`–`EditS3KeyPress` eivät ole käytössä. ViestiWinin ohje 14.1 kuvaa tämän (sarkain
+   kentästä toiseen). Viides kenttä toimii kuten muut.
+
+**Testit.** C++Builder-käännös, kaikki projektit OK; REST g++ 322/322. Kaksivaiheinen testikilpailu
+vaiheessa 2: kun loki pidettiin auki ilman poistojakoa ja kun väliaikaista tiedostoa ei voitu kirjoittaa,
+rajapinta vastasi 500, loki ja kierrosmäärät pysyivät ennallaan eikä väliaikaista tiedostoa jäänyt; ikkunan
+kirjaus ja peruutus näyttivät ilmoituksen eivätkä muuttaneet mitään; lukituksen poistuttua kirjaukset
+tallentuivat (16/16). Edellinen versio `b151770` samassa testissä: rajapinta vastasi 200, kierrosmäärät
+erosivat tiedostosta ja kirjoitus tiedoston päälle hukkasi kierroksen. Vaiheen 2 testi (11/11) ja
+yksivaiheinen testi (13/13) menevät edelleen läpi.
+
+**Ei todennettu:** täysi levy, katkos kesken kirjoituksen ja vaiheen vaihto kesken ajon.

@@ -116,6 +116,10 @@ kirjaamattomina. Kirjaa siksi sakkokierrokset koko kilpailun ajan samalla koneel
     tiedostoa SakkoKierr.txt, vaihe 2 tiedostoa SakkoKierr2.txt ja niin edelleen, koska
     ammunnan sakot ovat vaihekohtaisia. Aiemmin edellisen vaiheen kierrokset laskettiin myös
     seuraavassa vaiheessa. *Poista kaikki merkinnät* tyhjentää vain nykyisen vaiheen tiedoston.
+
+    Jos kirjausta ei saada tallennettua tiedostoon (esimerkiksi levy on täynnä tai tiedosto on
+    toisen ohjelman lukitsema), ohjelma ilmoittaa siitä eikä tee kirjausta; tiedostossa jo
+    olevat kierrokset säilyvät. Kirjaus on silloin tehtävä uudelleen, kun syy on korjattu.
     Nämä korjaukset eivät ole vielä julkaistussa versiossa.
 
 !!! note "Sakkokierrokset selainsovelluksella (REST-rajapinta)"
