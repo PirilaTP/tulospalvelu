@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		sccurst -- Returns the cursor position and size from
 *			    current display page
@@ -59,4 +59,3 @@ int sccurst(int *prow, int *pcol, int *phigh, int *plow)
 
     return (CurInfo.bVisible);
 }
-

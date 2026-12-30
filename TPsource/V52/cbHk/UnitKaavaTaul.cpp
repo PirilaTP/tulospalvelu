@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -70,7 +70,7 @@ void __fastcall TFormKaavaTaul::NaytaTaul(void)
 		SG1->Cells[16*sijOn+6][0] = L"V-Pist";
 		SG1->Cells[16*sijOn+7][0] = L"Kerr";
 		SG1->Cells[16*sijOn+8][0] = L"Jak";
-		SG1->Cells[16*sijOn+9][0] = L"Pyör";
+		SG1->Cells[16*sijOn+9][0] = L"PyÃ¶r";
 		SG1->Cells[16*sijOn+10][0] = L"EiNeg";
 		}
 	SG1->Cells[16*sijOn+7*tulOn+4][0] = L"Y-Jatk";
@@ -140,7 +140,7 @@ void __fastcall TFormKaavaTaul::NaytaTaul(void)
 			if (tulOn) {
 				SG1->Cells[16*sijOn+4][r] = Sarjat[srj].pistekaava[ipv].plaji;
 				if (Sarjat[srj].pistekaava[ipv].vaika == 0)
-					SG1->Cells[16*sijOn+5][r] = L"Kärki";
+					SG1->Cells[16*sijOn+5][r] = L"KÃ¤rki";
 				else {
 					aikatowstr_cols_n(ln, Sarjat[srj].pistekaava[ipv].vaika, 0, 0, 8);
 					SG1->Cells[16*sijOn+5][r] = ln;

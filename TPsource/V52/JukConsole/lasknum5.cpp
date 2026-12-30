@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -228,7 +228,7 @@ void algetaulu(void)
    int t;
 
    if (!taulu_com) {
-      writeerror("Tiedonsiirtoa ei m‰‰ritelty", 0);
+      writeerror("Tiedonsiirtoa ei m√§√§ritelty", 0);
       return;
       }
    clrscr();   
@@ -246,11 +246,11 @@ void algetaulu(void)
          sprintf(msg, "%d. taulu   ", k+1);
          vidspmsg(11+k, 1, 7, 0, msg);
          AIKATOSTRS(st, tkarki[tosuus[k]-1], t0);
-         sprintf(msg, "%d. osuus   K‰rki: %8.8s", tosuus[k], st);
+         sprintf(msg, "%d. osuus   K√§rki: %8.8s", tosuus[k], st);
          vidspmsg(11+k, 11, 7, 0, msg);
          }
       ch = nosuus + '0';
-      selectopt("Anna n‰ytett‰vien osuuksien lukum‰‰r‰ (0 : Ei n‰ytet‰)  Esc: Poistu valinnoista", "012345\x1b", &ch);
+      selectopt("Anna n√§ytett√§vien osuuksien lukum√§√§r√§ (0 : Ei n√§ytet√§)  Esc: Poistu valinnoista", "012345\x1b", &ch);
       if (ch == ESC) {
          break;
          }
@@ -265,14 +265,14 @@ void algetaulu(void)
          sprintf(msg, "%d. osuus   ", tosuus[k]);
          vidspmsg(11+k, 11, 7, 0, msg);
          cv = lkmaikana[k] ? 'K' : 'E';
-         selectopt("Kirjoitentaanko lukum‰‰r‰ aikakent‰‰n (K/E)", "KE", &cv);
+         selectopt("Kirjoitentaanko lukum√§√§r√§ aikakent√§√§n (K/E)", "KE", &cv);
          lkmaikana[k] = cv == 'K';
          if (!lkmaikana[k]) {
             cv = 'E';
-            selectopt("Muutetaanko osuuden k‰rkiajan k‰sittely‰ (K/E)", "KE", &cv);
+            selectopt("Muutetaanko osuuden k√§rkiajan k√§sittely√§ (K/E)", "KE", &cv);
             if (cv == 'K') {
                cv = ' ';
-               selectopt("K‰rkiaika T)uloslaskennasta, N)yt, S)yˆt‰", "TNS", &cv);
+               selectopt("K√§rkiaika T)uloslaskennasta, N)yt, S)y√∂t√§", "TNS", &cv);
                clrln(ySize-3);
                t = tkarki[tosuus[k]-1];
                switch (cv) {
@@ -284,7 +284,7 @@ void algetaulu(void)
                   case 'N' :
                      t = KSEK*T_TIME(biostime(0,0));
                   case 'S' :
-                     vidspmsg(ySize-3,0,7,0,"Vahvista tai syˆt‰ aika, Esc: aikaa ei muuteta");
+                     vidspmsg(ySize-3,0,7,0,"Vahvista tai sy√∂t√§ aika, Esc: aikaa ei muuteta");
                      INPUTAIKA(&t, t0, 8, 48, ySize-3, "\r\x1b", &ch);
                      if (ch == '\r')
                         tkarki[tosuus[k]-1] = t;

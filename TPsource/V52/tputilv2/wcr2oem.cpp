@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -16,13 +16,16 @@
 
 #include <wchar.h>
 #include <stdlib.h>
+#include <limits.h>
 #include <tputil.h>
 
 // Muuntaa yhden wide-merkin ch OEM-merkistön koodiksi ISO→OEM-kääntötaulukolla.
 // Palauttaa OEM-tavukoodin; tuntemattomille merkeille palauttaa 254.
 char wcrtooemch(wchar_t ch)
 	{
-	char chbuf[4];
+	// wctomb needs MB_CUR_MAX bytes: 1 with a Windows code page, up to 6 in a
+	// UTF-8 locale (posix/main.cpp); _FORTIFY_SOURCE aborts on a smaller buffer.
+	char chbuf[MB_LEN_MAX];
 	int chlen;
 
 	static char ISOtoOEM[256] =

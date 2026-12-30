@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -58,13 +58,13 @@ void putwstr(wchar_t* buf, wchar_t *s, int x, int y, int w, int rf, int df)
 	to = buf + ((y-1)*iobufr+x-1);
 	if( df )
 		{
-		memset(to, 240, 2*w);
+		memset(to, 240, sizeof(wchar_t)*w);
 		to += w;
 	  }
 	l = wcslen(s);
 	if ( l > w ) l = w;
 	if( rf ) to += (w - l);
-	memcpy(to, s, 2*l);
+	memcpy(to, s, sizeof(wchar_t)*l);
 	}
 
 // Kirjoittaa kokonaisluvun i merkkijonona tulostusbufferiin buf sijaintiin (x, y).

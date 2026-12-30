@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -317,7 +317,7 @@ void _fastcall TFormSeurat::TallennaSeura(int piiri, wchar_t *maa,
 {
 	SeuraLuett.TallennaSeura(piiri, maa, lyhenne, nimi, kielto);
 	if (kielto == 0)
-		NaytaSeurat(nimi, L"ööö");
+		NaytaSeurat(nimi, L"Ã¶Ã¶Ã¶");
 	else
 		NaytaSeurat(NULL, NULL);
 }

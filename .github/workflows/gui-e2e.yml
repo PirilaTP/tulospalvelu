@@ -1,0 +1,138 @@
+name: GUI end-to-end
+
+# Windows GUI programs driven through Windows UI Automation on the self-hosted
+# runner (.github/self-hosted-runner.md, section 5; TPsource/V52/Tests/gui/).
+#
+# - Called by Build (build.yml, job gui-e2e) after the GUI build, with the
+#   HkKisaWin.exe that run built.
+# - By hand (Run workflow) on any branch, with HkKisaWin.exe from the latest
+#   Build run that made one, so that a change to the tests does not wait for
+#   C++Builder. explore records what HkKisaWin shows (Tests/gui/explore.py), for
+#   looking at a form before a test for it is written.
+
+on:
+  workflow_call:
+    inputs:
+      from_build_run:
+        description: 'Take HkKisaWin.exe from the calling Build run (artifact windows-gui-win32)'
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      explore:
+        description: 'Also record what HkKisaWin shows (Tests/gui/explore.py)'
+        type: boolean
+        default: false
+      explore_menus:
+        description: 'Menu paths for explore.py to open, ";" between them, e.g. "Osanottajat>Yksi osanottaja"'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  hkkisawin:
+    name: HkKisaWin, two workstations
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 20
+    concurrency:
+      group: gui-e2e-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      PYTHONIOENCODING: utf-8
+    defaults:
+      run:
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python environment
+        # A virtual environment of its own in the runner's tool cache, made once and
+        # kept; pip only checks it on later runs. The machine needs Python only.
+        run: |
+          $venv = Join-Path $env:RUNNER_TOOL_CACHE 'tp-gui-e2e-venv'
+          if (-not (Test-Path "$venv\Scripts\python.exe")) {
+            python -m venv $venv
+            if ($LASTEXITCODE -ne 0) { throw 'python -m venv failed: is Python 3 installed (.github/self-hosted-runner.md section 5)?' }
+          }
+          & "$venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r TPsource\V52\Tests\gui\requirements.txt
+          if ($LASTEXITCODE -ne 0) { throw 'pip install failed' }
+          & "$venv\Scripts\python.exe" -c "import sys, pywinauto, PIL; print(sys.version); print('pywinauto', pywinauto.__version__, 'Pillow', PIL.__version__)"
+          if ($LASTEXITCODE -ne 0) {
+            & "$venv\Scripts\python.exe" TPsource\V52\Tests\gui\check_dlls.py
+            throw 'pywinauto does not import'
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value "$venv\Scripts" -Encoding utf8
+
+      # The artifact holds Hk/V521/HkKisaWin.exe and Juk/...: it goes to TPexe, where
+      # the build puts them, the path the runner's firewall rule names (section 5.7).
+      - name: HkKisaWin.exe from this Build run
+        if: inputs.from_build_run
+        uses: actions/download-artifact@v7
+        with:
+          name: windows-gui-win32
+          path: TPexe
+
+      # The program runs on this machine, so take it only from a Build run of
+      # this repository's own code: started by a push or by hand (not by a pull
+      # request), with the head in this repository, on this branch or else on
+      # the default branch. An artifact exists only if the gui job built it.
+      - name: HkKisaWin.exe from the latest Build run
+        if: ${{ !inputs.from_build_run }}
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          $h = @{ Authorization = "Bearer $env:TOKEN"; Accept = 'application/vnd.github+json' }
+          $art = $null
+          foreach ($branch in @($env:BRANCH, $env:DEFAULT_BRANCH) | Where-Object { $_ } | Select-Object -Unique) {
+            $b = [uri]::EscapeDataString($branch)
+            $runs = Invoke-RestMethod "https://api.github.com/repos/$env:REPO/actions/workflows/build.yml/runs?status=completed&branch=$b&per_page=30" -Headers $h
+            foreach ($r in $runs.workflow_runs) {
+              if ($r.event -notin @('push', 'workflow_dispatch')) { continue }
+              if ($r.head_repository.full_name -ne $env:REPO) { continue }
+              if ($r.head_branch -ne $branch) { continue }
+              $a = (Invoke-RestMethod $r.artifacts_url -Headers $h).artifacts |
+                Where-Object { $_.name -eq 'windows-gui-win32' -and -not $_.expired } | Select-Object -First 1
+              if ($a) { $art = $a; Write-Host "Build run $($r.id) ($($r.event), $($r.head_branch) $($r.head_sha))"; break }
+            }
+            if ($art) { break }
+          }
+          if (-not $art) { throw "no windows-gui-win32 artifact in the Build runs of this repository on $env:BRANCH or $env:DEFAULT_BRANCH" }
+          Invoke-WebRequest $art.archive_download_url -Headers $h -OutFile gui.zip
+          Expand-Archive gui.zip -DestinationPath TPexe -Force
+
+      - name: Tests
+        run: |
+          Get-ChildItem -Recurse TPexe -Filter *.exe | Select-Object FullName, Length
+          $env:TP_GUI_EXE = (Resolve-Path TPexe\Hk\V521\HkKisaWin.exe).Path
+          $env:TP_GUI_OUT = "$env:RUNNER_TEMP\gui-tests"
+          python -m unittest discover -s TPsource\V52\Tests\gui -v
+          if ($LASTEXITCODE -ne 0) { throw 'GUI tests failed' }
+
+      - name: Explore
+        if: always() && inputs.explore
+        env:
+          MENUS: ${{ inputs.explore_menus }}
+        run: |
+          $exe = (Resolve-Path TPexe\Hk\V521\HkKisaWin.exe).Path
+          $menus = @()
+          if ($env:MENUS) { $menus = $env:MENUS -split ';' }
+          python TPsource\V52\Tests\gui\explore.py $exe "$env:RUNNER_TEMP\gui-explore" @menus
+          if ($LASTEXITCODE -ne 0) { throw "explore.py failed ($LASTEXITCODE)" }
+
+      - name: Upload the workstations and what was seen
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gui-tests
+          path: |
+            ${{ runner.temp }}/gui-tests/
+            ${{ runner.temp }}/gui-explore/
+          if-no-files-found: ignore
+          retention-days: 7

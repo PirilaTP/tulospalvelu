@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -170,7 +170,7 @@ void lahetaMonitorille(int yhtlkm, int yhtavattu, int jonossa, int jonoja);
 int lah_tiedosto(wchar_t *tiednimi, int kielto, int flags);
 void tark_tiedosto(INT cn);
 
-// K‰yttˆliittym‰n funktioita
+// K√§ytt√∂liittym√§n funktioita
 int parametrivirhe(wchar_t *sub, int intparam, wchar_t *strparam, wchar_t charparam);
 void Wselectopt(WCHAR *msg, WCHAR *opts, WCHAR *sel);
 int writeerrorkysy(WCHAR *msg);
@@ -268,6 +268,22 @@ int tunn_hae_kno(INT32 t);
 INT getem(emittp *em, INT kilpno, INT16 toinen);
 INT putem(emittp *em, INT32 ep, int inCrSc);
 INT tark_badge(emittp *em);
+INT tarkista_oik(emittp *em, INT *tulkinta, INT haku, kilptietue *kilp1, INT *oikeita);
+INT taydenna_toisella_kortilla(emittp *em1, emittp *em2, kilptietue *kilp);
+// vanha = true: em2 is an older record at *uusipos (not necessarily the last one); it is linked to kno
+INT lue_toinen_badge(emittp *em2, INT kno, INT *uusipos, INT rekisteroi, wchar_t *msg, bool vanha = false);
+// Minimum size (wchar_t) of the message buffer passed to lue_toinen_badge and pros_emit.
+#define EMITMSG_LEN 300
+extern INT emitLisaKilpno;
+extern INT32 emitLisaAika;
+extern INT emitLisaValmis;
+extern INT emitLisaRekisteroi;
+// emitLisaAika value for a manually started second-card wait: it expires after 30 minutes
+// (the wait check expires 180 s after emitLisaAika)
+#define EMITLISA_30MIN ((INT32) time(NULL) + 27*60)
+extern INT emitRapKilpno;	// competitor whose report waits for the second card
+void emitlisa_tallenna(void);	// keep the second-card wait over a restart
+void emitlisa_palauta(void);
 INT lue_leimat(INT r);
 INT lue_radat(INT r);
 INT lue_radat_xml(INT r);
@@ -298,6 +314,13 @@ void poista_emit(emittp *em);
 INT leimat(void);
 void emitlista(tulostusparamtp *tulprm);
 void emit_rap(tulostusparamtp *tulprm, INT kilpno);
+void emit_rap_viivastetty(void);
+bool emit_odotus_vanhentunut(void);
+void emit_rap_suljettaessa(void);	// held-back report at program exit: asks whether to print it now
+// Queued unregistered cards during a wait: onko asks the operator which one is the second card (HK-042, HK-059)
+void emit_jono_tarjottu(INT32 badge);
+INT32 emit_ohitettu_kortti(INT kno);
+void emit_jono_jarjesta(bool (*onko)(INT kno, INT32 kortti, INT32 viimeinen) = NULL);
 void tark_rap(tulostusparamtp *tulprm, INT kilpno);
 void tarkyhteenveto(wchar_t co);
 wchar_t tarktulostettavat(void);
@@ -488,22 +511,7 @@ extern	wchar_t sulkusalasana[12];
 extern   IV_KEY keytab[];
 extern  INT16 ySize, xSize;
 extern  int writeerrorOn;
-extern struct {
-	wchar_t afname[202];
-	int autokomentolaji;
-	wchar_t autokomento[202];
-	bool vainMuutt;
-	int afvali;
-	bool af_kaikki;
-	bool af_flag;
-	wchar_t af_xmlva;
-	wchar_t aflstnm[202];
-	wchar_t sanafname[202];
-	wchar_t sanafchars;
-	int kopiofl;
-	wchar_t wtitlea[202];
-	wchar_t wheadera[202];
-	} autofileparam;
+extern autofileparamtp autofileparam;
 extern  HANDLE hStdIn, hStdOut, hConIn, hConOut;
 extern   int UDPviive_lue, UDPviive_lah, UDPviive_ts, UDPCliWait;
 #ifdef EMITLEIMAT
@@ -758,7 +766,7 @@ extern   INT yhteys_on[];
 extern   int lah_tiedostot[MAX_LAHPORTTI];
 extern   bool lahkaikkitied;
 extern 	 int lahcomserver[];
-extern   int keyclose[];                   /* K‰ytt‰j‰ sulkenut portin */
+extern   int keyclose[];                   /* K√§ytt√§j√§ sulkenut portin */
 extern   int jonokynnys;
 extern   INT dcom;
 extern   INT yhteysalku;

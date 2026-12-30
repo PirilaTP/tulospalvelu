@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -27,7 +27,7 @@ TFormVaiheMaar *FormVaiheMaar;
 static wchar_t *Pr[4] = {L"1", L"0,1", L"0,01", L"0,001"};
 extern int PyorIx(int pyor);
 
-// P‰iv‰m‰‰r‰ muodossa p.k.vvvv (ilman etunollia)
+// P√§iv√§m√§√§r√§ muodossa p.k.vvvv (ilman etunollia)
 static wchar_t *pvmTeksti(wchar_t *st, int pvm)
 {
 	swprintf(st, L"%d.%d.%d", dDateNo(pvm), mDateNo(pvm), yDateNo(pvm));
@@ -50,12 +50,12 @@ void __fastcall TFormVaiheMaar::FormShow(TObject *Sender)
 	SG1->RowCount = 7;
 	SG1->ColWidths[0] = 100 * Screen->PixelsPerInch / 96;
 	SG1->Cells[0][1] = L"Id-koodi";
-	SG1->Cells[0][2] = L"P‰iv‰m‰‰r‰";
+	SG1->Cells[0][2] = L"P√§iv√§m√§√§r√§";
 	SG1->Cells[0][3] = L"Otsikko";
 	SG1->Cells[0][4] = L"Sij.-tarkkuus";
 	SG1->Cells[0][5] = L"Tulostarkkuus";
-	SG1->Cells[0][6] = L"L‰htˆportti";
-//	SG1->Cells[0][7] = L"Takaa-ajon aikalis‰";
+	SG1->Cells[0][6] = L"L√§ht√∂portti";
+//	SG1->Cells[0][7] = L"Takaa-ajon aikalis√§";
 	Paivita();
 }
 //---------------------------------------------------------------------------
@@ -110,13 +110,13 @@ static int pyorVal(wchar_t *st)
 
 void __fastcall TFormVaiheMaar::Button1Click(TObject *Sender)
 {
-	// Vaiheiden p‰iv‰m‰‰r‰t pakollisia ja tarkistettuja (mm. IOF XML -tiedostot)
+	// Vaiheiden p√§iv√§m√§√§r√§t pakollisia ja tarkistettuja (mm. IOF XML -tiedostot)
 	for (int ipv = 0; ipv < kilpparam.n_pv_akt; ipv++) {
 		if (DateNoTarkka(SG1->Cells[ipv+1][2].c_str()) <= 0) {
 			wchar_t msg[200];
-			swprintf(msg, L"%d. vaiheen p‰iv‰m‰‰r‰ puuttuu tai on virheellinen."
+			swprintf(msg, L"%d. vaiheen p√§iv√§m√§√§r√§ puuttuu tai on virheellinen."
 				L" Anna se muodossa pp.kk.vvvv tai vvvv-kk-pp.", ipv+1);
-			Application->MessageBoxW(msg, L"P‰iv‰m‰‰r‰", MB_OK);
+			Application->MessageBoxW(msg, L"P√§iv√§m√§√§r√§", MB_OK);
 			return;
 			}
 		}
@@ -124,7 +124,7 @@ void __fastcall TFormVaiheMaar::Button1Click(TObject *Sender)
 		wcsncpy(pvparam[ipv].RaceId, SG1->Cells[ipv+1][1].c_str(), sizeof(pvparam[ipv].RaceId)/2-1);
 		pvparam[ipv].Date = DateNoTarkka(SG1->Cells[ipv+1][2].c_str());
 		if (ipv == 0)
-			kilpparam.vuosi = yDateNo(pvparam[0].Date);	// kilpailuvuosi 1. vaiheen p‰iv‰m‰‰r‰st‰
+			kilpparam.vuosi = yDateNo(pvparam[0].Date);	// kilpailuvuosi 1. vaiheen p√§iv√§m√§√§r√§st√§
 		wcsncpy(pvparam[ipv].Title, SG1->Cells[ipv+1][3].c_str(), sizeof(pvparam[ipv].Title)/2-1);
 		pvparam[ipv].pyor[2] = pyorVal(SG1->Cells[ipv+1][4].c_str());;
 		pvparam[ipv].pyor[3] = pyorVal(SG1->Cells[ipv+1][5].c_str());;
@@ -155,8 +155,8 @@ void TFormVaiheMaar::PaivitaCell(int row, int col)
 				SG1->Cells[col][row] = SG1->Cells[col][row].Trim();
 				break;
 			case 2: {
-				// kelvollinen p‰iv‰m‰‰r‰ muotoon p.k.vvvv; virheellinen j‰tet‰‰n
-				// ennalleen, jolloin OK-painike huomauttaa siit‰
+				// kelvollinen p√§iv√§m√§√§r√§ muotoon p.k.vvvv; virheellinen j√§tet√§√§n
+				// ennalleen, jolloin OK-painike huomauttaa siit√§
 				wchar_t st[16];
 				int pvm = DateNoTarkka(SG1->Cells[col][row].Trim().c_str());
 				if (pvm > 0)

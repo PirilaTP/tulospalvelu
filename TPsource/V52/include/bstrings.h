@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 *  BSTRINGS.H-- Header file for Turbo C TOOLS String functions.
 *
@@ -60,4 +60,3 @@ int    wcswcind(wchar_t, const wchar_t *);	/* Find a char in a string. */
 
 #endif					/* End "#ifndef DEF_BSTRING"*/
 
-

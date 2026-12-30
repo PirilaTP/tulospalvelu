@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -135,11 +135,11 @@ void __fastcall TFormAikaSiirto::Button1Click(TObject *Sender)
 	if (kohde < 0)
 		return;
 	if (ToimintaTila == 2 && kohde == 5 && i_pv < k_pv+1) {
-		Application->MessageBoxW(L"Tulospalvelutilassa voidaan siirtää vain myöhempiä numeroita", L"Rajoitus", MB_OK);
+		Application->MessageBoxW(L"Tulospalvelutilassa voidaan siirtÃ¤Ã¤ vain myÃ¶hempiÃ¤ numeroita", L"Rajoitus", MB_OK);
 		return;
 		}
 	if (i_pv >= 0 && !pvparam[i_pv].hiihtolahto && (kohde == 2 || kohde == 3)) {
-		Application->MessageBoxW(L"Vaihtoehto ei käytössä", L"Rajoitus", MB_OK);
+		Application->MessageBoxW(L"Vaihtoehto ei kÃ¤ytÃ¶ssÃ¤", L"Rajoitus", MB_OK);
 		return;
 		}
 	if (kohde == 1)
@@ -173,7 +173,7 @@ void __fastcall TFormAikaSiirto::Button1Click(TObject *Sender)
 				if (!SarjaValinnat[kilp.Sarja(i_pv)])
 					continue;
 				switch (kohde) {
-					case 0:    // Arvotut lähtöajat
+					case 0:    // Arvotut lÃ¤htÃ¶ajat
 						if (kilp.TLahto(i_pv, false) != TMAALI0) {
 							if (pvparam[i_pv].hiihtolahto &&
 								kilp.TLahto(i_pv, false) != kilp.TLahto(i_pv, true)) {
@@ -191,7 +191,7 @@ void __fastcall TFormAikaSiirto::Button1Click(TObject *Sender)
 							lkm++;
 							}
 						break;
-					case 1:    // Aseta lähtöajat
+					case 1:    // Aseta lÃ¤htÃ¶ajat
 						ero = 0;
 						if (kilp.TLahto(i_pv) != TMAALI0)
 							ero = siirto - kilp.TLahto(i_pv);
@@ -210,7 +210,7 @@ void __fastcall TFormAikaSiirto::Button1Click(TObject *Sender)
 							}
 						lkm++;
 						break;
-					case 2:     // Toteutunut lähtöaika
+					case 2:     // Toteutunut lÃ¤htÃ¶aika
 						if (i_pv == k_pv && kilp.TLahto(i_pv, true) != TMAALI0) {
 							kilp.tall_tulos(-1, kilp.TLahto(i_pv, true) + siirto);
 							if (RGTulos->ItemIndex == 1) {
@@ -222,7 +222,7 @@ void __fastcall TFormAikaSiirto::Button1Click(TObject *Sender)
 							lkm++;
 							}
 						break;
-					case 3:     // Toteutunut lähtöaika arvotuksi
+					case 3:     // Toteutunut lÃ¤htÃ¶aika arvotuksi
 						kilp.tall_lajat_pv(kilp.TLahto(i_pv, false), i_pv, true);
 						lkm++;
 						break;
@@ -281,7 +281,7 @@ void __fastcall TFormAikaSiirto::RGKohdeClick(TObject *Sender)
 {
 	CBVaiheet->ItemIndex = k_pv+1;
 	switch (RGKohde->ItemIndex) {
-		case 0:       // Arvotut lähtöajat
+		case 0:       // Arvotut lÃ¤htÃ¶ajat
 			Label3->Visible = true;
 			Label3->Caption = L"Siirto sekunteina";
 			EdtSiirto->Visible = true;
@@ -291,8 +291,8 @@ void __fastcall TFormAikaSiirto::RGKohdeClick(TObject *Sender)
 			Label4->Visible = false;
 			CBKohdeVaihe->Visible = false;
 			break;
-		case 1:        //  Aseta lähtöajat
-			Label3->Caption = L"Uusi lähtöaika kaikille";
+		case 1:        //  Aseta lÃ¤htÃ¶ajat
+			Label3->Caption = L"Uusi lÃ¤htÃ¶aika kaikille";
 			EdtSiirto->Text = L"00:00:00";
 			Label3->Visible = true;
 			EdtSiirto->Visible = true;
@@ -302,7 +302,7 @@ void __fastcall TFormAikaSiirto::RGKohdeClick(TObject *Sender)
 			CBVaiheet->Enabled = true;
 			CBKohdeVaihe->Visible = false;
 			break;
-		case 2:        // Toteut. lähtöajat
+		case 2:        // Toteut. lÃ¤htÃ¶ajat
 			Label3->Caption = L"Siirto millisekunteina";
 			Label3->Visible = true;
 			EdtSiirto->Text = L"0000";
@@ -313,8 +313,8 @@ void __fastcall TFormAikaSiirto::RGKohdeClick(TObject *Sender)
 			CBVaiheet->Enabled = false;
 			CBKohdeVaihe->Visible = false;
 			break;
-		case 3:        //  Aseta toteutuneet lähtöajat arvotuiksi
-			Label3->Caption = L"Toteutuneet lähtöajat arvotuiksi";
+		case 3:        //  Aseta toteutuneet lÃ¤htÃ¶ajat arvotuiksi
+			Label3->Caption = L"Toteutuneet lÃ¤htÃ¶ajat arvotuiksi";
 			Label3->Visible = true;
 			EdtSiirto->Visible = false;
 			RGTulos->Visible = true;
@@ -371,16 +371,16 @@ void TFormAikaSiirto::Selostus(void)
 	if (CBVaiheet->ItemIndex > 0 && pvparam[CBVaiheet->ItemIndex-1].hiihtolahto) {
 		if (RGKohde->ItemIndex <= 1) {
 			LblSelostus->Caption = L"Valinnan mukaiset muutokset koskevat tuloksen laskennassa"
-				L" käytettävää lähtöaikaa, jos se on ennen muutosta sama kuin arvottu.\n"
-				L"Jos toteutuneita lähtöjä on jo kirjattu, on toteutuneet lähtöportin lähtöajat"
-				L" siirrettävä ensin ja arvotut vasta sen jälkeen";
+				L" kÃ¤ytettÃ¤vÃ¤Ã¤ lÃ¤htÃ¶aikaa, jos se on ennen muutosta sama kuin arvottu.\n"
+				L"Jos toteutuneita lÃ¤htÃ¶jÃ¤ on jo kirjattu, on toteutuneet lÃ¤htÃ¶portin lÃ¤htÃ¶ajat"
+				L" siirrettÃ¤vÃ¤ ensin ja arvotut vasta sen jÃ¤lkeen";
 			LblSelostus->Visible = true;
 			}
 		}
 	if (CBVaiheet->ItemIndex > 0 && !pvparam[CBVaiheet->ItemIndex-1].hiihtolahto) {
 		if (RGKohde->ItemIndex == 2 || RGKohde->ItemIndex == 3) {
-			LblSelostus->Caption = L"Valinta käytettävissä vain, kun lähtöportti valittu käyttöön."
-				L" Muussa tapauksessa arvottua lähtöaikaa käytetään myös toteutuneena.";
+			LblSelostus->Caption = L"Valinta kÃ¤ytettÃ¤vissÃ¤ vain, kun lÃ¤htÃ¶portti valittu kÃ¤yttÃ¶Ã¶n."
+				L" Muussa tapauksessa arvottua lÃ¤htÃ¶aikaa kÃ¤ytetÃ¤Ã¤n myÃ¶s toteutuneena.";
 			LblSelostus->Visible = true;
 			}
 		}

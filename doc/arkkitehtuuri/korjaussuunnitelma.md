@@ -55,8 +55,9 @@ ja suuntaa antavia: niistä ei saa johtaa tunti- tai aikatauluarvioita.
    vikakorjaukseen.
 5. **Molemmat haarat ja molemmat kääntäjät.** Jokainen HK-korjaus tarkistetaan viestihaarasta ja
    päinvastoin (T-034, J7-7), ja jokainen jaetun koodin muutos käännetään MSVC:llä ja bcc32:lla.
-6. **Merkistösäännöt.** Tiedoston merkistöä, BOMia tai rivinvaihtoja ei muuteta; uudet kommentit
-   englanniksi ASCII-merkein (`merkistot.md`).
+6. **Merkistösäännöt.** Lähdetiedostot ovat UTF-8-muodossa BOMilla (OP-15, päätetty 2026-12-20);
+   BOMia ei poisteta eikä merkistöä tai rivinvaihtoja muuteta; uudet kommentit englanniksi
+   (`merkistot.md`).
 7. **Teknologiaa ei lukita.** Kieliversio, kääntäjä, käyttöliittymätekniikka ja tietokanta ovat
    omistajan päätöksiä (OP-3, OP-17). Rajatut korjaukset kirjoitetaan nykyisillä välineillä
    (C++03-yhteensopivasti, kunnes OP-3 on päätetty).
@@ -854,7 +855,9 @@ upgrade must happen between competitions and the FILESEND class length must be f
 - **Riippuvuudet.** KK-C13-18.
 - **Työmäärä ja muutosriski.** M; keskitaso (merkistömuutos voi rikkoa käyttöliittymän tekstit,
   kuten kevään 2026 kommentointikierros osoitti).
-- **Yhteensopivuus.** Lähdetiedostojen merkistöä ei muuteta ilman päätöstä. T-025: versiotunniste
+- **Yhteensopivuus.** Lähdetiedostojen merkistö yhtenäistettiin 2026-12-20 (OP-15, `merkistot.md`
+  luku "Muunnos 2026-12-20"), ja muutos sisältää H-004:n ja H-005:n korjauksen; rekisterin tila
+  päivitetään, kun käännös ja objektivertailu on tehty. T-025: versiotunniste
   520/521 on varmistettava ennen muutosta.
 - **Testit.** Objektivertailu (`tyokalut/vertaa_omf.py`, MSVC `/Brepro`); merkkijonojen tavuvertailu.
 - **Hyväksymiskriteerit.** Muutos, jonka ei pidä vaikuttaa koodiin, tuottaa samat objektit;

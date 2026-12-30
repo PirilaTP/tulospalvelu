@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -75,7 +75,7 @@ void vaihdawnm(wchar_t *sti, wchar_t *sto)
 		len = wcslen(sto);
 		sto[len++] = L' ';
 		}
-	memcpy(sto+len, sti, 2*((int) (p - sti)));
+	memcpy(sto+len, sti, sizeof(wchar_t)*((int) (p - sti)));
 	sto[len+(int)(p-sti)] = 0;
 	}
 
