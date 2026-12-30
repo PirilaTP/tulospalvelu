@@ -34,7 +34,8 @@ CRITICAL_SECTION sakkoKierrCriticalSection;
 // window both use it, so every access takes cs. The file of the current
 // stage is read once and rewritten after each change through a temporary
 // file (H-086: "at" empties the file); a stage change reads the file of the
-// new stage (review of #126).
+// new stage (review of #126). A change that cannot be stored is undone in
+// memory, so the lines always match the file (third review of #126).
 // Lock order: tall_CriticalSection before cs; cs is never held while
 // taking another lock.
 namespace {
@@ -92,39 +93,83 @@ void lapLogLoadLocked(void)
 	lapLogData.version++;
 }
 
-// Under cs. Writes all lines to a file.
+// A line as lapLogLoadLocked keeps it: trimmed, NULL if it is too short.
+const wchar_t *lapLogLineText(wchar_t *buf, int len, const wchar_t *ln)
+{
+	wcsncpy(buf, ln, len - 1);
+	buf[len - 1] = 0;
+	wtrimline(buf);
+	return wcslen(buf) > 15 ? buf : NULL;
+}
+
+// Under cs. Writes all lines to fn and reads the file back. True only if
+// every line was written and the file holds exactly these lines: TextFl
+// reports no error from Flush or Close, so a full disk shows up only as a
+// short file (third review of #126).
 bool lapLogWrite(wchar_t *fn)
 {
 	bool ok = false;
 	TextFl *f = new TextFl(fn, L"wt", L'8');
 	if (f->IsOpen()) {
-		for (size_t i = 0; i < lapLogData.lines.size(); i++) {
+		ok = true;
+		for (size_t i = 0; ok && i < lapLogData.lines.size(); i++) {
 			std::wstring ln = lapLogData.lines[i] + L"\n";
-			f->WriteLine((wchar_t *)ln.c_str());
+			if (f->WriteLine((wchar_t *)ln.c_str()) < 0)
+				ok = false;
 			}
 		f->Flush();
-		ok = true;
 		}
 	delete f;
+	if (!ok)
+		return false;
+	f = new TextFl(fn, L"rt", L'8');
+	ok = f->IsOpen();
+	size_t n = 0;
+	while (ok && !f->Feof()) {
+		wchar_t line[200], want[200];
+		line[0] = 0;
+		f->ReadLine(line, 198);
+		wtrimline(line);
+		if (wcslen(line) <= 15)
+			continue;
+		// Lines too short to keep are not in lines (lapLogLoadLocked).
+		while (n < lapLogData.lines.size() &&
+			!lapLogLineText(want, 200, lapLogData.lines[n].c_str()))
+			n++;
+		if (n >= lapLogData.lines.size() || wcscmp(line, want) != 0)
+			ok = false;
+		n++;
+		}
+	delete f;
+	if (ok) {
+		wchar_t want[200];
+		for (; n < lapLogData.lines.size(); n++)
+			if (lapLogLineText(want, 200, lapLogData.lines[n].c_str()))
+				ok = false;
+		}
 	return ok;
 }
 
 // Under cs. The lines go to a temporary file that then replaces the log, so
-// a crash during the write leaves the old log whole. If the replace fails,
-// the log is written in place as before.
-void lapLogSaveLocked(void)
+// a crash during the write leaves the old log whole. If the temporary file
+// is not whole or cannot replace the log, the log is not touched: the lines
+// go back to before (the lines of the file) and the caller reports the
+// error (third review of #126).
+bool lapLogSaveLocked(std::vector<std::wstring> &before)
 {
 	wchar_t fn[40], tmp[48];
 
 	lapLogFileName(fn, lapLogData.stage);
 	wcscpy(tmp, fn);
 	wcscat(tmp, L".tmp");
-	if (!lapLogWrite(tmp) ||
-		!MoveFileExW(tmp, fn, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+	bool ok = lapLogWrite(tmp) &&
+		MoveFileExW(tmp, fn, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+	if (!ok) {
 		DeleteFileW(tmp);
-		lapLogWrite(fn);
+		lapLogData.lines.swap(before);
 		}
 	lapLogData.version++;
+	return ok;
 }
 } // namespace
 
@@ -150,6 +195,7 @@ int lapLogAdd(int kno, int n, const wchar_t *name)
 		name ? name : L"");
 	EnterCriticalSection(&lapLogData.cs);
 	lapLogLoadLocked();
+	std::vector<std::wstring> before = lapLogData.lines;
 	int count = 0;
 	for (size_t i = 0; i < lapLogData.lines.size(); i++)
 		if (lapLineBib(lapLogData.lines[i]) == kno)
@@ -172,8 +218,8 @@ int lapLogAdd(int kno, int n, const wchar_t *name)
 				}
 		}
 	count += n;
-	if (n != 0)
-		lapLogSaveLocked();
+	if (n != 0 && !lapLogSaveLocked(before))
+		count = -2;
 	LeaveCriticalSection(&lapLogData.cs);
 	return count;
 }
@@ -206,11 +252,12 @@ void lapLogLines(std::vector<std::wstring> &lines, int &version)
 	LeaveCriticalSection(&lapLogData.cs);
 }
 
-bool lapLogRemoveLine(int index, const wchar_t *line)
+int lapLogRemoveLine(int index, const wchar_t *line)
 {
-	int at = -1;
+	int at = -1, ret = 0;
 	EnterCriticalSection(&lapLogData.cs);
 	lapLogLoadLocked();
+	std::vector<std::wstring> before = lapLogData.lines;
 	// The line may have moved since the list was shown (laps removed
 	// through the REST API): remove only a line with the same text, the
 	// one at index if it still has it (review of #126).
@@ -225,20 +272,33 @@ bool lapLogRemoveLine(int index, const wchar_t *line)
 		}
 	if (at >= 0) {
 		lapLogData.lines.erase(lapLogData.lines.begin() + at);
-		lapLogSaveLocked();
+		ret = lapLogSaveLocked(before) ? 1 : -1;
 		}
 	LeaveCriticalSection(&lapLogData.cs);
-	return at >= 0;
+	return ret;
 }
 
-void lapLogClear(void)
+bool lapLogClear(void)
 {
 	EnterCriticalSection(&lapLogData.cs);
-	lapLogData.loaded = true;
-	lapLogData.stage = k_pv;
+	lapLogLoadLocked();
+	std::vector<std::wstring> before = lapLogData.lines;
 	lapLogData.lines.clear();
-	lapLogSaveLocked();
+	bool ok = lapLogSaveLocked(before);
 	LeaveCriticalSection(&lapLogData.cs);
+	return ok;
+}
+
+// The lap log could not be stored: the entry is not made (third review
+// of #126).
+static void lapLogNotSaved(void)
+{
+	wchar_t fn[40], msg[200];
+
+	lapLogFileName(fn, k_pv);
+	swprintf(msg, L"Kirjausta ei tehty, koska tiedostoon %s ei voitu kirjoittaa. "
+		L"Tarkista levytila ja tiedoston kirjoitusoikeus.", fn);
+	Application->MessageBoxW(msg, L"Virhe", MB_OK);
 }
 
 //---------------------------------------------------------------------------
@@ -255,7 +315,8 @@ void __fastcall TFormSakkoKierr::Poistakaikkimerkinnt1Click(TObject *Sender)
 {
 	LBKirjatut->Clear();
 	// No entries left: every penalty lap is open again (H-183).
-	lapLogClear();
+	if (!lapLogClear())
+		lapLogNotSaved();
 	NaytaKirjaukset();
 	LaskeKierrokset();
 	LaskeAvoimet();
@@ -394,7 +455,8 @@ void __fastcall TFormSakkoKierr::EdtKirjausKeyPress(TObject *Sender, System::Wid
 			EnterCriticalSection(&tall_CriticalSection);
 			kilp.GETREC(d);
 			LeaveCriticalSection(&tall_CriticalSection);
-			lapLogAdd(kno, 1, kilp.nimi(st, 30, false));
+			if (lapLogAdd(kno, 1, kilp.nimi(st, 30, false)) == -2)
+				lapLogNotSaved();
 			NaytaKirjaukset();
 			LBKirjatut->ItemIndex = LBKirjatut->Count-1;
 			LaskeKierrokset();
@@ -468,8 +530,9 @@ void __fastcall TFormSakkoKierr::BtnPeruutaClick(TObject *Sender)
 		// order (NaytaKirjaukset); the lap comes off the count when
 		// LaskeKierrokset below reads the log (H-183). The text of the row
 		// decides which line goes, not only its position.
-		lapLogRemoveLine(LBKirjatut->ItemIndex,
-			LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].c_str());
+		if (lapLogRemoveLine(LBKirjatut->ItemIndex,
+			LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].c_str()) < 0)
+			lapLogNotSaved();
 		}
 	NaytaKirjaukset();
 	LaskeKierrokset();

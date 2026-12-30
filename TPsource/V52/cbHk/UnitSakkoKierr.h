@@ -82,11 +82,12 @@ extern PACKAGE TFormSakkoKierr *FormSakkoKierr;
 // "hh.mm.ss bib name" (H-183). The functions use the current stage (k_pv).
 // Shared by the penalty loop window and the REST API (Hk/HkRest.cpp,
 // batch 7); thread safe. The window need not be open. The log is not sent
-// to other computers.
+// to other computers. A change that cannot be stored in the file is not
+// made (the file and the lines stay as before).
 int lapLogCount(int kno);
 // n > 0: n laps of kno; n < 0: takes the -n latest laps of kno off.
-// Returns the count of kno after the change, or -1 if there were fewer
-// than -n laps (nothing is changed then).
+// Returns the count of kno after the change, -1 if there were fewer than
+// -n laps, -2 if the log could not be stored (nothing is changed then).
 int lapLogAdd(int kno, int n, const wchar_t *name);
 // Bib of every line, in file order.
 void lapLogBibs(std::vector<int> &bibs);
@@ -94,8 +95,9 @@ void lapLogBibs(std::vector<int> &bibs);
 int lapLogVersion(void);
 void lapLogLines(std::vector<std::wstring> &lines, int &version);
 // Removes the line at index if it has the text line, else the last line
-// with that text; false if there is none.
-bool lapLogRemoveLine(int index, const wchar_t *line);
-void lapLogClear(void);
+// with that text. 1 removed, 0 there is none, -1 the log could not be stored.
+int lapLogRemoveLine(int index, const wchar_t *line);
+// False if the log could not be stored.
+bool lapLogClear(void);
 //---------------------------------------------------------------------------
 #endif

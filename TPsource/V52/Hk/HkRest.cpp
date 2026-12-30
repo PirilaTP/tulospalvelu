@@ -995,6 +995,11 @@ static void hkEnterLaps(const EntryRequest &r, kilptietue &k, EntryOutcome &o)
 		return;
 	wchar_t nb[40];
 	int n = lapLogAdd(r.bib, r.laps, k.nimi(nb, 30, false));
+	if (n == -2) {
+		// The lap log could not be stored; it is as before (third review of #126).
+		o.check = EntryCheck::fail(500, "not_saved", "The program did not store the change.");
+		return;
+	}
 	if (n < 0) {
 		// The window took laps off in between.
 		o.laps.skied = lapLogCount(r.bib);
