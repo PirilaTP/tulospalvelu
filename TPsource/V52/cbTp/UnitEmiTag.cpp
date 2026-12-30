@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -137,7 +137,7 @@ void __fastcall TFormEmiTag::BtnMoodiClick(TObject *Sender)
 
 	m = _wtoi(EdtMoodi->Text.c_str());
 	if (m != 0) {
-		if (Application->MessageBoxW(L"Haluatko varmasti asettaa ohjelman toimivuuden est‰v‰n moodin?", L"Vahvista", MB_YESNO)
+		if (Application->MessageBoxW(L"Haluatko varmasti asettaa ohjelman toimivuuden est√§v√§n moodin?", L"Vahvista", MB_YESNO)
 			!= IDYES)
 			return;
 		}
@@ -161,13 +161,13 @@ void __fastcall TFormEmiTag::BtnCodeClick(TObject *Sender)
 		return;
 		}
 	if (i == 0)
-		wcscpy(msg, L"L‰htˆnollauksen koodi, toteutetaanko?");
+		wcscpy(msg, L"L√§ht√∂nollauksen koodi, toteutetaanko?");
 	else if (i < 66)
-		swprintf(msg, L"Koodi %d - Alle 66 oleva koodi kielt‰‰ tiedonsiirron, toteutetaanko?", i);
+		swprintf(msg, L"Koodi %d - Alle 66 oleva koodi kielt√§√§ tiedonsiirron, toteutetaanko?", i);
 	else if (i < 240)
-		swprintf(msg, L"Koodi %d - Asema l‰hett‰‰ tietoja, toteutetaanko?", i);
+		swprintf(msg, L"Koodi %d - Asema l√§hett√§√§ tietoja, toteutetaanko?", i);
 	else if (i < 244)
-		swprintf(msg, L"Koodi %d - Tietojen luenta, 5 viim. p‰iv‰‰, toteutetaanko?", i);
+		swprintf(msg, L"Koodi %d - Tietojen luenta, 5 viim. p√§iv√§√§, toteutetaanko?", i);
 	else if (i == 244)
 		swprintf(msg, L"Koodi %d - Tietojen luenta, kaikki kortin tiedot, toteutetaanko?", i);
 	else if (i == 248)
@@ -190,7 +190,7 @@ void __fastcall TFormEmiTag::Button1Click(TObject *Sender)
 
 	if (Application->MessageBoxW(L"Haluatko varmasti poistaa KAIKKI tiedot laitteesta?", L"Tyhjennys",
 		MB_YESNO) == IDYES) {
-		if (Application->MessageBoxW(L"V)ahvista, ett‰ haluat tyhjent‰‰ laitteen muistin", L"Vahvistus",
+		if (Application->MessageBoxW(L"V)ahvista, ett√§ haluat tyhjent√§√§ laitteen muistin", L"Vahvistus",
 			MB_YESNO) == IDYES) {
 			sprintf(st, "/CL\r\n/ST\r\n");
 			for (p = st; *p; p++) {
@@ -297,11 +297,11 @@ void __fastcall TFormEmiTag::BtnAvaaClick(TObject *Sender)
 	bool xmlfl = false;
 
 	if (SGLeimat->Cells[0][y+1].Length() == 0 || (ny = SGLeimat->Cells[0][y+1].ToInt() - 1) < 0 || ny >= NREGNLY) {
-		Application->MessageBoxW(L"Rivill‰ ei hyv‰ksytt‰v‰‰ yhteyden numeroa", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Rivill√§ ei hyv√§ksytt√§v√§√§ yhteyden numeroa", L"Virhe", MB_OK);
 		return;
 		}
 	if (regnly_open[ny]) {
-		Application->MessageBoxW((UnicodeString(L"Laiteyhteys ") + UnicodeString(ny+1) + L" avattuna k‰yttˆˆn").c_str(),
+		Application->MessageBoxW((UnicodeString(L"Laiteyhteys ") + UnicodeString(ny+1) + L" avattuna k√§ytt√∂√∂n").c_str(),
 			L"Este", MB_OK);
 		return;
 		}
@@ -312,7 +312,7 @@ void __fastcall TFormEmiTag::BtnAvaaClick(TObject *Sender)
 	else if (wmemcmpU(SGLeimat->Cells[1][y+1].c_str(), L"MTR", 3) == 0)
 		regnly[ny] = LID_MTR;
 	else {
-		Application->MessageBoxW((UnicodeString(L"Laitetyyppi ") + SGLeimat->Cells[1][y+1] + L" ei k‰ytett‰viss‰").c_str(),
+		Application->MessageBoxW((UnicodeString(L"Laitetyyppi ") + SGLeimat->Cells[1][y+1] + L" ei k√§ytett√§viss√§").c_str(),
 			L"Este", MB_OK);
 		return;
 		}
@@ -345,7 +345,7 @@ void __fastcall TFormEmiTag::BtnAvaaClick(TObject *Sender)
 		ipparam[cn_regnly[ny]].srvport = (USHORT) _wtoi(SGLeimat->Cells[3][y+1].c_str());
 		}
 	else {
-		Application->MessageBoxW((UnicodeString(L"Yhteyslaji ") + SGLeimat->Cells[2][y+1] + L" ei k‰ytett‰viss‰").c_str(),
+		Application->MessageBoxW((UnicodeString(L"Yhteyslaji ") + SGLeimat->Cells[2][y+1] + L" ei k√§ytett√§viss√§").c_str(),
 			L"Este", MB_OK);
 		return;
 		}
@@ -373,7 +373,7 @@ void __fastcall TFormEmiTag::BtnAvaaClick(TObject *Sender)
 			}
 		}
 	if (SGLeimat->Cells[6][y+1].Trim().Length() > 5 &&
-		wmemcmpU(SGLeimat->Cells[6][y+1].Trim().c_str(), L"LƒHDE", 4) == 0) {
+		wmemcmpU(SGLeimat->Cells[6][y+1].Trim().c_str(), L"L√ÑHDE", 4) == 0) {
 		lukijalahde[ny] = _wtoi(SGLeimat->Cells[6][y+1].Trim().c_str()+5);
 		}
 	if (ajanottofl == -1)
@@ -440,7 +440,7 @@ void TFormEmiTag::PaivitaYhteydet(void)
 				}
 
 			if (lahdepistehaku && lukijalahde[ny]) {
-				SGLeimat->Cells[6][y+1] = L"LƒHDE" + UnicodeString(lukijalahde[ny]);
+				SGLeimat->Cells[6][y+1] = L"L√ÑHDE" + UnicodeString(lukijalahde[ny]);
 				}
 			else if (kaikki_ajat[ny+1] >= 2) {
 				switch (vainpiste[ny+1]) {
@@ -548,7 +548,7 @@ void __fastcall TFormEmiTag::BtnSuljeYhteysClick(TObject *Sender)
 
 	if (SGLeimat->Cells[0][SGLeimat->Row].Length() == 0 ||
 		(ny = SGLeimat->Cells[0][SGLeimat->Row].ToInt() - 1) < 0 || ny >= NREGNLY) {
-		Application->MessageBoxW(L"Rivill‰ ei hyv‰ksytt‰v‰‰ yhteyden numeroa", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Rivill√§ ei hyv√§ksytt√§v√§√§ yhteyden numeroa", L"Virhe", MB_OK);
 		return;
 		}
 /*

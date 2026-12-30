@@ -1211,6 +1211,70 @@
           "dst": "KilpSrj.xml"
         }
       ]
+    },
+    {
+      "id": "hk-pr120-2-incomplete",
+      "program": "TpCoreHk",
+      "test_case": "PR120-2 an incomplete second card does not replace the accepted first card",
+      "kind": "control",
+      "expected": "PASS: with two registered cards the accepted Badge1 record stays active after addem and after lueemitfile",
+      "timeout": 30
+    },
+    {
+      "id": "hk-pr120-2-complete",
+      "program": "TpCoreHk",
+      "test_case": "PR120-2 a second card that alone is complete becomes the active record",
+      "kind": "control",
+      "expected": "PASS: Badge2 becomes active when only it passes the course check",
+      "timeout": 30
+    },
+    {
+      "id": "hk-pr120-9",
+      "program": "TpCoreHk",
+      "test_case": "PR120-9 a merged record stays active when the Badge2 card was read first",
+      "kind": "control",
+      "expected": "PASS: the merged record stays active after addem, after a reload and after a program start",
+      "timeout": 30
+    },
+    {
+      "id": "hk-pr120-10",
+      "program": "TpCoreHk",
+      "test_case": "PR120-10 a second card that adds nothing does not replace the first card",
+      "kind": "control",
+      "expected": "PASS: the first card stays active after the merge, a reload, a program start and on a receiving station",
+      "timeout": 30
+    },
+    {
+      "id": "hk-pr120-5",
+      "program": "TpCoreHk",
+      "test_case": "PR120-5 the wait of one stage is not carried over to another",
+      "kind": "control",
+      "expected": "PASS: emitlisa_palauta clears the wait for a stage without a wait file and restores it afterwards",
+      "timeout": 30
+    },
+    {
+      "id": "hk-pr120-8",
+      "program": "TpCoreHk",
+      "test_case": "PR120-8 an expired wait ends without another card",
+      "kind": "control",
+      "expected": "PASS: emit_odotus_vanhentunut ends a wait older than 180 s once",
+      "timeout": 30
+    },
+    {
+      "id": "v-pr120-1",
+      "program": "TpCoreJuk",
+      "test_case": "PR120V-1 relay active record after a reload",
+      "kind": "control",
+      "expected": "PASS: a Badge2 card read alone and the merged or first record stay active after a reload",
+      "timeout": 30
+    },
+    {
+      "id": "v-pr120-2",
+      "program": "TpCoreJuk",
+      "test_case": "PR120V-2 relay active record on a receiving station",
+      "kind": "control",
+      "expected": "PASS: a receiving station keeps the same record active as the reading station, in both reading orders",
+      "timeout": 30
     }
   ]
 }

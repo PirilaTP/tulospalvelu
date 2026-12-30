@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -96,7 +96,7 @@ void __fastcall TFormMTR::LueMTRTiedot(void)
 	if (nch < MTR_ST_LEN || vastaus.r13st.alku != 0xffffffffL ||
 		vastaus.r13st.msglen != MTR_ST_LEN-4 || vastaus.r13st.tunnus != 'S' ||
 		r_tarksum(vastaus.bytes, MTR_ST_LEN-2, vastaus.r13st.chksum2, 0)) {
-		writeerror_w(L"MTR:n tilatietojen lukeminen ep‰onnistui", 0, true);
+		writeerror_w(L"MTR:n tilatietojen lukeminen ep√§onnistui", 0, true);
 		in_aseta_mtr = 0;
 		return;
 		}
@@ -112,7 +112,7 @@ void __fastcall TFormMTR::LueMTRTiedot(void)
 	wcscpy(msg, vastaus.r13st.battery ? L"HEIKKO" : L"OK");
 	EdtParisto->Text = msg;
 	if (!vastaus.r13st.pkgno)
-		Application->MessageBoxW(L"Laitteessa ei tietoja", L"Tyhj‰ laite", MB_OK);
+		Application->MessageBoxW(L"Laitteessa ei tietoja", L"Tyhj√§ laite", MB_OK);
 	else {
 		SG1->ColCount = 5;
 		SG1->ColCount = 10;
@@ -125,7 +125,7 @@ void __fastcall TFormMTR::LueMTRTiedot(void)
 		SG1->Cells[1][0] = L"Aloituspvm ja -aika";
 		SG1->Cells[2][0] = L"Vanhin nro";
 		SG1->Cells[3][0] = L"Uusin nro";
-		SG1->Cells[4][0] = L"Lukum‰‰r‰";
+		SG1->Cells[4][0] = L"Lukum√§√§r√§";
 		SG1->RowCount = 21;
 		ed_alku = vastaus.r13st.pkgno + 1;
 		for (i = 0; i < 20; i++) {
@@ -164,7 +164,7 @@ void __fastcall TFormMTR::LueMTRTiedot(void)
 				if (nch < r_msg_len[r_no] || vast1.r13.alku != 0xffffffffL ||
 					vast1.r13.msglen != r_msg_len[r_no]-4 || vast1.r13.tunnus != 'M' ||
 					r_tarksum(vast1.bytes, r_msg_len[r_no]-2, vast1.r13.chksum2, 0)) {
-					SG1->Cells[1][i+1] = L"Lukeminen ep‰onnistui";
+					SG1->Cells[1][i+1] = L"Lukeminen ep√§onnistui";
 					}
 				else {
 					luku = ed_alku - vastaus.r13st.s_start[i];
@@ -256,14 +256,14 @@ void __fastcall TFormMTR::Button1Click(TObject *Sender)
 	else if (RGkohde->ItemIndex == 1) {
 		Label12->Visible = true;
 		EdtTallennettu->Visible = true;
-		Application->MessageBoxW(L"Odota luennan p‰‰ttymist‰ ennen kuin suljet kaavakkeen", L"Ohje", MB_OK);
+		Application->MessageBoxW(L"Odota luennan p√§√§ttymist√§ ennen kuin suljet kaavakkeen", L"Ohje", MB_OK);
 		if (!hPaivThread) {
 			PaivOn = true;
 			hPaivThread = _beginthread(PaivThread, 10240, 0);
 			}
 		}
 	else
-		Application->MessageBoxW(L"Luenta k‰ynnistyy, kun kaavake suljetaan", L"Ohje", MB_OK);
+		Application->MessageBoxW(L"Luenta k√§ynnistyy, kun kaavake suljetaan", L"Ohje", MB_OK);
 	if (pkg_alku[r_no] <= pkg_loppu[r_no]) {
 //		if (pkg_alku[r_no] < vastaus.r13st.oldestpkgno)
 //			pkg_alku[r_no] = vastaus.r13st.oldestpkgno;
@@ -318,7 +318,7 @@ void __fastcall TFormMTR::Button4Click(TObject *Sender)
 
 	if (Application->MessageBoxW(L"Haluatko varmasti poistaa KAIKKI tiedot MTR-laitteesta?", L"Tyhjennys",
 		MB_YESNO) == IDYES) {
-		if (Application->MessageBoxW(L"V)ahvista, ett‰ haluat tyhjent‰‰ MTR-laitteen muistin", L"Vahvistus",
+		if (Application->MessageBoxW(L"V)ahvista, ett√§ haluat tyhjent√§√§ MTR-laitteen muistin", L"Vahvistus",
 			MB_YESNO) == IDYES) {
 			memcpy(san, L"/CL", 3);
 			wrt_st_x(cn_regnly[r_no],3,san,&nch);

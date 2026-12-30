@@ -20,9 +20,12 @@ Tekoälytyökalujen säännöt: `AGENTS.md`.
 
 - **Haara.** Tee oma haara `main`ista. Nimeä se issuen tai korjauskokonaisuuden mukaan
   (`86-…`, `korjaus/kk-c13-1-…`; kokonaisuuden suunniteltu haaranimi on sarakkeessa `haara`).
-- **Merkistö ja rivinvaihdot.** Älä muuta tiedoston merkistöä, BOMia tai rivinvaihtoja. Tarkista
-  ennen committia: `git diff --stat` ei saa näyttää koko tiedoston muuttuneen.
-- **Kommentit.** Uudet kommentit englanniksi ja ASCII-merkein. Alkuperäisiä suomenkielisiä
+- **Merkistö ja rivinvaihdot.** Lähdetiedostot ovat UTF-8-muodossa ja alkavat BOMilla. Älä poista
+  BOMia äläkä muuta merkistöä tai rivinvaihtoja; tallenna uusi lähdetiedosto UTF-8:na BOMilla.
+  CI hylkää muun. Tarkista ennen committia:
+  `python -I doc/arkkitehtuuri/tyokalut/merkistot.py tarkista`, ja `git diff --stat` ei saa
+  näyttää koko tiedoston muuttuneen.
+- **Kommentit.** Uudet kommentit englanniksi. Alkuperäisiä suomenkielisiä
   kommentteja ei käännetä eikä kirjoiteta uudelleen.
 - **Kieli ja standardi.** Tuotantokoodi on C++03 (`CLAUDE.md`); doctest-testit C++11.
 - **Kääntäminen ja testit.** Konsoliohjelmat MSVC:llä, GUI C++Builderilla (`CLAUDE.md`).
@@ -53,7 +56,7 @@ Katselmoija tarkistaa ainakin:
 - että käyttäytyminen ei muutu huomaamatta tavalla, jonka käsikirja tai käyttöohje kuvaa;
 - tiedostomuodon, protokollan ja laiteyhteyden yhteensopivuuden (korjauskokonaisuuden
   sarakkeet `yhteensopivuus_*`) ja regressiotestit (`regressiotestaussuunnitelma.md`);
-- merkistön, BOMin ja rivinvaihdot;
+- rivinvaihdot ja sen, että CI:n merkistötarkistus (*Source encoding*) meni läpi;
 - rekisteririvien päivityksen, jos PR korjaa havainnon.
 
 Tekoälyavusteinen katselmointi on sallittua; katselmoija vastaa johtopäätöksistä
@@ -93,8 +96,9 @@ Rekisterit pysyvät kanonisena lähteenä; GitHubin työkalut viittaavat niihin 
 
 ## English summary
 
-Branch from `main`, keep each PR to one concern, never change a file's encoding, BOM or line
-endings, write new comments in English ASCII, describe what you built and tested. The audit
+Branch from `main`, keep each PR to one concern. Source files are UTF-8 with a BOM: never remove
+the BOM or change a file's encoding or line endings, save new source files as UTF-8 with a BOM
+(CI checks this). Write new comments in English, describe what you built and tested. The audit
 registers in `doc/arkkitehtuuri/rekisteri/` are the single source of truth: a fix updates its
 register row (`tila` = `korjattu`, `korjaus` = commit, version, test) in the same PR, and the
 cards, handbook, site and portal regenerate from the registers. Reviews check the findings and

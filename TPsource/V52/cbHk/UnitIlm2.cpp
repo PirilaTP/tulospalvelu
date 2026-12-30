@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -49,13 +49,13 @@ ColTp IlmGridCols0[] = {
 	{L"Piiri", 40, 0, 1, 0, false},
 	{L"WRkoodi", 50, 0, 1, 0, false},
 	{L"Ilm.lista", 50, 0, 1, 0, false},
-	{L"Arv.ryhm‰", 50, 0, 1, 0, false},
+	{L"Arv.ryhm√§", 50, 0, 1, 0, false},
 	{L"RintaNo", 50, 0, N_PV, 0, false},
 	{L"Badge", 45, 0, N_PV, 0, true},
 	{L"Laina", 30, 0, N_PV, 0, false},
 	{L"Tas.", 40, 0, N_PV, 0, false},
-	{L"L‰sn‰", 35, 0, N_PV, 0, true},
-	{L"L‰htˆ", 50, 0, N_PV, 0, true},
+	{L"L√§sn√§", 35, 0, N_PV, 0, true},
+	{L"L√§ht√∂", 50, 0, N_PV, 0, true},
 	{L"Tulos", 50, 0, N_PV, 0, false},
 	{L"A-sakot", 50, 0, N_PV, 0, false},
 	{L"Teksti", 80, 0, N_PV, 0, false}
@@ -76,7 +76,7 @@ void __fastcall TFormIlm2::OlEdits(void)
 	Edits[3].Set(L"Etunimi", EENimi, LENimi, OENimi, CBENimi, EKilp.etunimi, 1, 1);
 	Edits[4].Set(L"Sarja", NULL, LSarja, OSarja, CBSarja, NULL, 0, 1);
 	Edits[5].Set(L"Sukup", ESukup, LSukup, OSukup, CBSukup, &EKilp.sukup, 0, 1);
-	Edits[6].Set(L"Ik‰", EIkasrj, LIkasrj, OIkasrj, CBIkasrj, NULL, 0, 1);
+	Edits[6].Set(L"Ik√§", EIkasrj, LIkasrj, OIkasrj, CBIkasrj, NULL, 0, 1);
 	Edits[7].Set(L"Kv. koodi", EWRKoodi, LWRKoodi, OWRKoodi, CBWRKoodi, &EKilp.lisno[1], 0, 1);
 	Edits[8].Set(L"Arvo", EArvo, LArvo, OArvo, CBArvo, EKilp.arvo, 1, 1);
 	Edits[9].Set(L"Seura", ESeura, LSeura, OSeura, CBSeura, EKilp.seura, 1, 1);
@@ -84,10 +84,10 @@ void __fastcall TFormIlm2::OlEdits(void)
 	Edits[11].Set(L"Maa", EMaa, LMaa, OMaa, CBMaa, EKilp.maa, 1, 1);
 	Edits[12].Set(L"Yhdistys", EYhdistys, LYhdistys, OYhdistys, CBYhdistys, EKilp.yhdistys, 1, 1);
 	Edits[13].Set(L"Joukkue", EJoukkue, LJoukkue, OJoukkue, CBJoukkue, EKilp.joukkue, 1, 1);
-	Edits[14].Set(L"L‰sn‰olop‰iv‰t", ELasna, LLasna, OLasna, CBLasna, NULL, 1, 1);
+	Edits[14].Set(L"L√§sn√§olop√§iv√§t", ELasna, LLasna, OLasna, CBLasna, NULL, 1, 1);
 	Edits[15].Set(L"Tunnistinkoodi", (TEdit *)EBadge, LBadge, OBadge, CBBadge, NULL, 0, 5);
 	Edits[16].Set(L"Rintanumero", (TEdit *)EBib, LBib, OBib, CBBib, NULL, 0, 5);
-	Edits[17].Set(L"L‰htˆajat", (TEdit *)ELA, LLA, OLA, CBLA, NULL, 3, 5);
+	Edits[17].Set(L"L√§ht√∂ajat", (TEdit *)ELA, LLA, OLA, CBLA, NULL, 3, 5);
 	Edits[18].Set(L"Tasoitus", (TEdit *)ETas, LTas, OTas, CBTas, NULL, 0, 5);
 	Edits[19].Set(L"Rata", (TEdit *)ERata, LRata, ORata, CBRata, NULL, 1, 5);
 	Edits[20].Set(L"Alue/Piiri", EPiiri, LPiiri, OPiiri, CBPiiri, &EKilp.piiri, 0, 1);
@@ -290,7 +290,7 @@ void __fastcall TFormIlm2::Initialisoi(void)
 		CBPaivat->Clear();
 		CBPaivat->Items->Add(L"Kaikki");
 		for (int i = 0; i < kilpparam.n_pv_akt; i++) {
-			CBPaivat->Items->Add(UnicodeString(i+1)+UnicodeString(L". p‰iv‰"));
+			CBPaivat->Items->Add(UnicodeString(i+1)+UnicodeString(L". p√§iv√§"));
 			}
 		CBPaivat->ItemIndex = 0;
 		CSarja->Items->Clear();
@@ -298,7 +298,7 @@ void __fastcall TFormIlm2::Initialisoi(void)
 			CSarja->Items->Add(UnicodeString(Sarjat[i].sarjanimi));
 			}
 		RGLisays->TabStop = false;
-		LblMoodi->Caption = RGLisays->ItemIndex == 0 ? L"Muokkausmoodi" : L"Lis‰ysmoodi";
+		LblMoodi->Caption = RGLisays->ItemIndex == 0 ? L"Muokkausmoodi" : L"Lis√§ysmoodi";
 	//	RGLisays->Buttons[0]->TabStop = false;
 	//	RGLisays->Buttons[1]->TabStop = false;
 		if (ilmkentat == 1) {
@@ -676,7 +676,7 @@ void __fastcall TFormIlm2::naytaTiedot(int kno)
 									wcscpy(line, L"Hyl");
 									break;
 								case L'E' :
-									wcscpy(line, L"Eil‰ht.");
+									wcscpy(line, L"Eil√§ht.");
 									break;
 								case L'T' :
 									wcscpy(line, L"Tark.");
@@ -691,7 +691,7 @@ void __fastcall TFormIlm2::naytaTiedot(int kno)
 									wcscpy(line, L"Poissa");
 									break;
 								default :
-									wcscpy(line, L"L‰sn‰");
+									wcscpy(line, L"L√§sn√§");
 									break;
 								}
 							IlmGrid->Cells[col+ipv][k] = UnicodeString(line);
@@ -1016,7 +1016,7 @@ int __fastcall TFormIlm2::paivitaMuutos(int col, int row)
 						wcscpy(line, L"Hyl");
 						break;
 					case L'E' :
-						wcscpy(line, L"Eil‰ht.");
+						wcscpy(line, L"Eil√§ht.");
 						break;
 					case L'T' :
 						wcscpy(line, L"Tark.");
@@ -1031,7 +1031,7 @@ int __fastcall TFormIlm2::paivitaMuutos(int col, int row)
 						wcscpy(line, L"Poissa");
 						break;
 					default :
-						wcscpy(line, L"L‰sn‰");
+						wcscpy(line, L"L√§sn√§");
 						break;
 					}
 				IlmGrid->Cells[col+ipv][k] = UnicodeString(line);
@@ -1320,7 +1320,7 @@ void __fastcall TFormIlm2::ESNimiChange(TObject *Sender)
 		if (CBNimiHThaku->Checked && FormTKanta->HenkiloHakuOn()) {
 			FormTKanta->Caller = FormIlm2;
 			FormTKanta->NaytaHenkilot(ESNimi->Text.SubString(1, LSn).c_str(),
-				(ESNimi->Text.SubString(1, LSn)+UnicodeString(L"ˆˆˆ")).c_str(), NULL, NULL, 0);
+				(ESNimi->Text.SubString(1, LSn)+UnicodeString(L"√∂√∂√∂")).c_str(), NULL, NULL, 0);
 			}
 		}
 }
@@ -1343,7 +1343,7 @@ void __fastcall TFormIlm2::EENimiChange(TObject *Sender)
 		if (CBNimiHThaku->Checked && FormTKanta->HenkiloHakuOn()) {
 			FormTKanta->Caller = FormIlm2;
 			FormTKanta->NaytaHenkilot(ESNimi->Text.c_str(), ESNimi->Text.c_str(),
-				EENimi->Text.SubString(1, LEn).c_str(), (EENimi->Text.SubString(1, LEn)+UnicodeString(L"ˆˆˆ")).c_str(), 0);
+				EENimi->Text.SubString(1, LEn).c_str(), (EENimi->Text.SubString(1, LEn)+UnicodeString(L"√∂√∂√∂")).c_str(), 0);
 			}
 		}
 }
@@ -1521,7 +1521,7 @@ void __fastcall TFormIlm2::tallennaKilpailija(bool kysy)
 	int d, kilpno, bdg;
 
 	if (RGLisays->ItemIndex == 0 && (Dk <= 0 || Dk >= nrec)) {
-		Application->MessageBoxW(L"Kilpailijaa ei voi lis‰t‰ muokkausmoodissa", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"Kilpailijaa ei voi lis√§t√§ muokkausmoodissa", L"Virhe", MB_OK);
 		return;
 		}
 	kilpno = _wtoi(EId->Text.c_str());
@@ -1546,7 +1546,7 @@ void __fastcall TFormIlm2::tallennaKilpailija(bool kysy)
 		bdg = _wtoi(EBadge1->Text.c_str());
 		if (!on_lainakortti(bdg) && HTBadge != 0 && bdg != HTBadge && bdg > 11000 &&
 			_wtoi(ELisno->Text.c_str()) != 0) {
-			if (Application->MessageBox(L"Vaihdetaanko tietokannan Emit-koodi?", L"Pysyv‰ muutos?",
+			if (Application->MessageBox(L"Vaihdetaanko tietokannan Emit-koodi?", L"Pysyv√§ muutos?",
 				MB_YESNO) != IDYES) {
 				Kilp.pv[k_pv].laina[1] = L'L';
 				}
@@ -1695,7 +1695,7 @@ void __fastcall TFormIlm2::tallennaKilpailija(bool kysy)
 
 void __fastcall TFormIlm2::tyhjennaKentat(void)
 {
-	LblMoodi->Caption = RGLisays->ItemIndex == 0 ? L"Muokkausmoodi" : L"Lis‰ysmoodi";
+	LblMoodi->Caption = RGLisays->ItemIndex == 0 ? L"Muokkausmoodi" : L"Lis√§ysmoodi";
 	CSarja->ItemIndex = -1;
 	ESukup->Text = UnicodeString(L"");
 	EIkasrj->Text = UnicodeString(L"");
@@ -1835,7 +1835,7 @@ void __fastcall TFormIlm2::EIdKeyDown(TObject *Sender, WORD &Key, TShiftState Sh
 		naytaTiedot(kno);
 		edkno = kno;
 		if (d <= 0) {
-			Application->MessageBox(L"Pyydetty kilpailijanumero ei ole k‰ytˆss‰", L"Ei lˆydy",
+			Application->MessageBox(L"Pyydetty kilpailijanumero ei ole k√§yt√∂ss√§", L"Ei l√∂ydy",
 				MB_OK);
 			}
 		else {
@@ -2167,7 +2167,7 @@ void __fastcall TFormIlm2::RGLisaysClick(TObject *Sender)
 	if (RGLisays->ItemIndex == 1) {
 		CBKnohaku->Checked = false;
 	}
-	LblMoodi->Caption = RGLisays->ItemIndex == 0 ? L"Muokkausmoodi" : L"Lis‰ysmoodi";
+	LblMoodi->Caption = RGLisays->ItemIndex == 0 ? L"Muokkausmoodi" : L"Lis√§ysmoodi";
 }
 //---------------------------------------------------------------------------
 
@@ -2231,12 +2231,12 @@ void __fastcall TFormIlm2::ESeuraChange(TObject *Sender)
 		if (!kilpparam.seuralyh_on && ESeura->Focused()) {
 			LSe = ESeura->Text.Length();
 			FormSeurat->NaytaSeurat(ESeura->Text.SubString(1, LSe).c_str(),
-				(ESeura->Text.SubString(1, LSe)+UnicodeString(L"ˆˆˆ")).c_str());
+				(ESeura->Text.SubString(1, LSe)+UnicodeString(L"√∂√∂√∂")).c_str());
 			}
 		if (kilpparam.seuralyh_on && ESeuralyh->Focused()) {
 			LSe = ESeuralyh->Text.Length();
 			FormSeurat->NaytaSeurat(ESeuralyh->Text.SubString(1, LSe).c_str(),
-				(ESeuralyh->Text.SubString(1, LSe)+UnicodeString(L"ˆˆˆ")).c_str());
+				(ESeuralyh->Text.SubString(1, LSe)+UnicodeString(L"√∂√∂√∂")).c_str());
 			}
 		}
 }
@@ -2298,7 +2298,7 @@ void __fastcall TFormIlm2::BitBtn1Click(TObject *Sender)
 
 void __fastcall TFormIlm2::PageControl1Enter(TObject *Sender)
 {
-	LblMoodi->Caption = RGLisays->ItemIndex == 0 ? L"Muokkausmoodi" : L"Lis‰ysmoodi";
+	LblMoodi->Caption = RGLisays->ItemIndex == 0 ? L"Muokkausmoodi" : L"Lis√§ysmoodi";
 }
 //---------------------------------------------------------------------------
 

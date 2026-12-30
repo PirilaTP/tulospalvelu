@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -121,7 +121,7 @@ void lukumaarat(void)
       if (ySize <= 25)
          {
          viwrrect(18,66,20,71," Saap:"
-                              " L‰ht:"
+                              " L√§ht:"
                               " Yht.:",7,0,0);
          draw_vline2(17, 65, 4);
          vidint(17,78,2, dcom+1);
@@ -192,8 +192,8 @@ void lukumaarat(void)
    viwrrect(rl,66,5+rl,75," Ilmoitt. "
                       " Tulos    "
                       " Keskeytt."
-                      " Hyl‰tty  "
-                      " Ei l‰ht. "
+                      " Hyl√§tty  "
+                      " Ei l√§ht. "
                       " Avoinna  ",7,0,0);
    viwrrect(8,66,9,75," TULOSTUS "
                       " Tausta   ",7,0,0);
@@ -332,7 +332,7 @@ void copydfile(datafile *datfb, int oldfile)
 	static char backfname[50] = "KILP.BAK";
 
 	if ((buf = (char *) malloc(CBUFL)) == 0) {
-      writeerror("Muisti ei riit‰ kopioinnille", 0);
+      writeerror("Muisti ei riit√§ kopioinnille", 0);
       return;
       }
 	memset(buf, 0, CBUFL);
@@ -424,7 +424,7 @@ void asetukset()
    clrscr();
    kehys(1);
    prscr(&asetusvalikko);
-   selectopt("T)arrat, A)jat, V)ar.-kynnys, L)‰hdˆt, U)DP, D)os, loK)i, "
+   selectopt("T)arrat, A)jat, V)ar.-kynnys, L)√§hd√∂t, U)DP, D)os, loK)i, "
       "<Esc>: Poistu", "TAVLUDKC\x1B",&ch);
    clrln(ySize-3);
    switch (ch) {
@@ -432,8 +432,8 @@ void asetukset()
 		  kaynnistatesti(0);
 		  break;
       case 'T' : ch = ' ';
-                 selectopt("K)eskeyt‰, L)‰het‰ toiselle PC:lle, T)ulosta"
-                    ", E)i-l‰hteneet","KLTE", &ch);
+                 selectopt("K)eskeyt√§, L)√§het√§ toiselle PC:lle, T)ulosta"
+                    ", E)i-l√§hteneet","KLTE", &ch);
                  if (tarfl) tarfl0 = TRUE;
                  switch (ch) {
                     case 'K' :
@@ -448,7 +448,7 @@ void asetukset()
                           tarfl = FALSE;
                           tarfl = FALSE;
                           clrln(ySize-3);
-                          viwrrect(ySize-3,0,ySize-3,39,"Luettele tarral‰hetyksen "
+                          viwrrect(ySize-3,0,ySize-3,39,"Luettele tarral√§hetyksen "
                              "tiedonsiirrot: ",7,0,0);
 						  p = msg;
 						  for (l = 0; l < MAX_PORTTI; l++) {
@@ -462,13 +462,13 @@ void asetukset()
 								tarlahcom[*p - '1'] = 1;
 							 }
 						  }
-					   else writeerror("Tiedonsiirto ei k‰ytˆss‰",0);
+					   else writeerror("Tiedonsiirto ei k√§yt√∂ss√§",0);
 					   break;
 					case 'T' :
 					   break;
                     case 'E' :
                        ch = ' ';
-                       selectopt("T)arrat ei-l‰hteneille,   "
+                       selectopt("T)arrat ei-l√§hteneille,   "
                           "E)i tarroja", "TE", &ch);
                        eiltarra = (ch == 'T');
                        break;
@@ -480,7 +480,7 @@ void asetukset()
                     if (_filelength(varfhandle) > 0) {
                        _lseek(varfhandle,0,0);
                        ch = ' ';
-                       selectopt("Luetaanko aiemmat kynnykset levylt‰ (K/E)"
+                       selectopt("Luetaanko aiemmat kynnykset levylt√§ (K/E)"
                           , "KE", &ch);
 
                        if (ch == 'K') _read(varfhandle, (char *)
@@ -498,7 +498,7 @@ void asetukset()
                        MINUUTTI));
                     }
                  vidspmsg(ySize-3,0,7,0,"<Tab>, <Shift-Tab>, \x19, \x18 : "
-                    "Siirry,  + : Hyv‰ksy");
+                    "Siirry,  + : Hyv√§ksy");
                  srj = 0;
                  os = 0;
                  do {
@@ -546,13 +546,13 @@ void asetukset()
                  break;
       case 'L' :
          ch = ' ';
-         selectopt("L)‰htˆajat vai Y)hteisl‰htˆ     Esc  : Peruuta",
+         selectopt("L)√§ht√∂ajat vai Y)hteisl√§ht√∂     Esc  : Peruuta",
             "LY\x1B", &ch);
          switch (ch) {
             case 'L' :
                if (sarjaluku == 1) {
                   clrln(ySize-3);
-                  viwrrect(ySize-3,0,ySize-3,16,"Anna l‰htˆaika : ",7,0,0);
+                  viwrrect(ySize-3,0,ySize-3,16,"Anna l√§ht√∂aika : ",7,0,0);
                   tl[0] = Sarjat[0].lahto;
 				  INPUTAIKA(&tl[0],t0,8,18,ySize-3,"\x0D\x1B",&ch);
                   if (ch == KB_CR) ch = '+';
@@ -567,7 +567,7 @@ void asetukset()
                      tl[l] = Sarjat[l].lahto;
                      VIDSPAIKA(r, m+10 , tl[l],t0);
                      }
-                  vidspmsg(ySize-3,0,7,0, "\x19\x18 : Siirry, + : Hyv‰ksy "
+                  vidspmsg(ySize-3,0,7,0, "\x19\x18 : Siirry, + : Hyv√§ksy "
                      "kaikki, Esc : Peruuta muutokset");
                   for (l = 0; ; ) {
                      r = l % (ySize-6) + 3;
@@ -608,30 +608,30 @@ void asetukset()
                do {
                   for (r=2; r<21; r++) clrtxt(r,0,64);
                   vidspmsg(2,0,7,0,
-                     "Sarja     Yhteisl‰htˆ Vaihto kiinni");
+                     "Sarja     Yhteisl√§ht√∂ Vaihto kiinni");
                   ylmsg =
 
-                     "Yhteisl‰htˆ merkit‰‰n au-"
+                     "Yhteisl√§ht√∂ merkit√§√§n au-"
                      "tomaattisesti, jos vaih- "
                      "don sulkemisaika annettu "
-                     "Kumoa 'Y' saman n‰pp‰imen"
+                     "Kumoa 'Y' saman n√§pp√§imen"
                      "toistolla.               "
                      "                         "
                      " P : Poista sulkemisaika "
-                     " C : Kopioi ensimm‰isen  "
+                     " C : Kopioi ensimm√§isen  "
                      "     sarjan tiedot kai-  "
                      "     kille sarjoille     "
 
-                     " Y : K‰sinmerkint‰ yksi  "
+                     " Y : K√§sinmerkint√§ yksi  "
                      "     osuus kerrallaan (ei"
-                     "     automaattisesti myˆ-"
+                     "     automaattisesti my√∂-"
                      "     hemmille osuuksille)"
                      " S : Seuraava sivu       "
-                     " + : Hyv‰ksy valinnat    "
+                     " + : Hyv√§ksy valinnat    "
                      "                         "
-                     "K‰sinmerk yksi os:       ";
+                     "K√§sinmerk yksi os:       ";
                   viwrrect(2,40,19,64,ylmsg,7,0,0);
-                  viwrrect(19,60,19,64,ylm ? "Ei   " : "Kyll‰",7,0,0);
+                  viwrrect(19,60,19,64,ylm ? "Ei   " : "Kyll√§",7,0,0);
                   paivita:
                   for (srj = l; srj < sarjaluku && srj < (l+ySize-7)/rk; srj++) {
                      r = rk*srj - l + 3;
@@ -647,7 +647,7 @@ void asetukset()
                         VIDSPAIKA(r, 24 , ylk[srj],t0);
                         }
                      }
-                  vidspmsg(ySize-3,0,7,0, "\x19\x18 : Siirry, + : Hyv‰ksy "
+                  vidspmsg(ySize-3,0,7,0, "\x19\x18 : Siirry, + : Hyv√§ksy "
                      "kaikki, P: Poista, Esc : Peruuta muutokset");
                   for (srj = l; ; ) {
 					 r = rk*srj - l + 3;
@@ -684,7 +684,7 @@ void asetukset()
                         case 'Y' :
                            ylm = !ylm;
                            viwrrect(ySize-6,60,ySize-6,64,
-                              ylm ? "Ei   " : "Kyll‰",7,0,0);
+                              ylm ? "Ei   " : "Kyll√§",7,0,0);
                            break;
                         case 'C' :
                            for (m = 1; m < sarjaluku; m++) {
@@ -735,17 +735,17 @@ void asetukset()
 		  switch (regnly[0]) {
 				case 1:
 				case 2:
-					selectopt("L)‰hetys, A)jantarkkuus, M)aalikellon aika", "ALM", &ch);
+					selectopt("L)√§hetys, A)jantarkkuus, M)aalikellon aika", "ALM", &ch);
 					break;
 				default:
-					selectopt("L)‰hetys, A)jantarkkuus, M)aalikello, S)irit", "ALMS", &ch);
+					selectopt("L)√§hetys, A)jantarkkuus, M)aalikello, S)irit", "ALMS", &ch);
 					break;
 				}
 			switch (ch) {
 				 case 'S':
 #ifdef LAJUNEN
 					 ch = ' ';
-					 selectopt("K‰ynnist‰ yhteydet uudelleen (K/E)", "KE", &ch);
+					 selectopt("K√§ynnist√§ yhteydet uudelleen (K/E)", "KE", &ch);
 					 if (ch == 'K')
 						 reconnectSirit[0] = 1;
 #endif
@@ -776,7 +776,7 @@ void asetukset()
 						  }
 					   if (tc != ESC) {
 						  ch = ' ';
-						  selectopt("Vahvista l‰hetys (K/E)", "KE", &ch);
+						  selectopt("Vahvista l√§hetys (K/E)", "KE", &ch);
 						  if (ch == 'K') lah_kello_nyt[tc - '1'] = 1;
 						  }
 					   break;
@@ -799,7 +799,7 @@ void asetukset()
 					   break;
 					case 'A':
 					   ch = ' ';
-					   selectopt("N‰yt‰ sekunnin kymmenykset (K/E)", "KE", &ch);
+					   selectopt("N√§yt√§ sekunnin kymmenykset (K/E)", "KE", &ch);
 					   kilpparam.laika = ch == 'K' ? 10 : 8;
 					   break;
                     }

@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -116,11 +116,11 @@ void chgchar(char *buf, int len)
 
 	for (i = 0; i < len; i++) {
 		switch(buf[i]) {
-			case 'Ä':
-				buf[i] = '÷';
+			case 'Ã„':
+				buf[i] = 'Ã·';
 				break;
-			case 'Å': 
-				buf[i] = '°';
+			case 'Ã…': 
+				buf[i] = 'Â°';
 				break;
 			}
 		}
@@ -142,9 +142,9 @@ void kirj_err_file(char *msg, int nayta)
       erbeep();
       ch = 'J';
 #ifdef _CONSOLE
-      sprintf(msg2, "J)atka, L)opeta nämä virheilmoitukset");
+      sprintf(msg2, "J)atka, L)opeta nÃ¤mÃ¤ virheilmoitukset");
 #else	  
-	  sprintf(msg2, "%s\nJ)atka, L)opeta nämä virheilmoitukset", msg);
+	  sprintf(msg2, "%s\nJ)atka, L)opeta nÃ¤mÃ¤ virheilmoitukset", msg);
 #endif	  
       selectopt(msg2, "JL", &ch);
       if (ch == 'L')
@@ -233,7 +233,7 @@ void initscreens(void)
 	if (osd > 1 && kilpparam.badgelaji <= L' ') {
 	   for (i=0; i < kilpparam.n_os_akt && i < (ySize-OSY-3)/osd; i++)
 		   viwrrect(OSY+1+i*osd,8,OSY+1+i*osd,17,
-			   "Väliajat :", 7,0,0);
+			   "VÃ¤liajat :", 7,0,0);
 		}
    for (i=0; i < kilpparam.n_os_akt && i < (ySize-OSY-3)/osd; i++) {
 	   vidint(OSY+osd*i,1,2,i+1);
@@ -287,7 +287,7 @@ static void luekorkeat(void)
       clrln(ySize-3);
       if (ch == 'E') break;
       for (i=0; i < nchdble; i++) vidint(17,5+4*i,3,dble[i]);
-      viwrrect(16,0,16,72,"Anna levennetyn tekstin käynnistysmerkkijono "
+      viwrrect(16,0,16,72,"Anna levennetyn tekstin kÃ¤ynnistysmerkkijono "
          "ascii-arvoina, lopuksi <Esc>",7,0,0);
       for (i=0; i < 10; i++) {
          nc = dble[i];
@@ -335,7 +335,7 @@ static void nimio(void)
    scbox(0,15,9,64,15,0,7);
    viwrrect(2,19,2,60,"VIESTISUUNNISTUKSEN TULOSPALVELUOHJELMISTO",
 	  7,0,0);
-   viwrrect(4,34,4,45,"Pekka Pirilä",7,0,0);
+   viwrrect(4,34,4,45,"Pekka PirilÃ¤",7,0,0);
 #ifndef LUENTA
    viwrrect(6,23,6,41,"Ohjelma ViestiMaali",7,0,0);
 #else
@@ -363,27 +363,27 @@ void merkisto(char merkit)
 
    for (i = 0; i < 256; i++) trlate[i] = i;
    switch (merkit) {
-      case 'A' : trlate['Ž'] = 91;
-                 trlate['™'] = 92;
-                 trlate[''] = 93;
-                 trlate['š'] = 94;
-                 trlate[''] = 'E';
-                 trlate['„'] = 123;
-                 trlate['”'] = 124;
-				 trlate['†'] = 125;
-				 trlate[''] = 126;
-                 trlate['‚'] = 'e';
+      case 'A' : trlate['\x8E'] = 91;
+                 trlate['\x99'] = 92;
+                 trlate['\x8F'] = 93;
+                 trlate['\x9A'] = 94;
+                 trlate['\x90'] = 'E';
+                 trlate['\x84'] = 123;
+                 trlate['\x94'] = 124;
+				 trlate['\x86'] = 125;
+				 trlate['\x81'] = 126;
+                 trlate['\x82'] = 'e';
                  break;
-      case 'R' : trlate['Ž'] = 216;
-                 trlate['™'] = 218;
-                 trlate[''] = 208;
-                 trlate['š'] = 219;
-                 trlate[''] = 220;
-                 trlate['„'] = 204;
-				 trlate['”'] = 206;
-                 trlate['†'] = 212;
-                 trlate[''] = 207;
-                 trlate['‚'] = 197;
+      case 'R' : trlate['\x8E'] = 216;
+                 trlate['\x99'] = 218;
+                 trlate['\x8F'] = 208;
+                 trlate['\x9A'] = 219;
+                 trlate['\x90'] = 220;
+                 trlate['\x84'] = 204;
+				 trlate['\x94'] = 206;
+                 trlate['\x86'] = 212;
+                 trlate['\x81'] = 207;
+                 trlate['\x82'] = 197;
                  break;
       case 'L' : if ((mf = fopen(merkfname, "rt")) != NULL) {
                     while (!feof(mf)) {
@@ -412,18 +412,18 @@ void merkisto(char merkit)
 //                 if (!psinit) writeerror("Kirjoitinalustuksen lukeminen "
 //                    "tiedostosta POSTSCRI.INI ei onnistu", 0);
                  pscr = 1;
-      case 'W' :                    // myös 'P' jatkuu
+      case 'W' :                    // myÃ¶s 'P' jatkuu
       case 'G' :
-                 trlate['Ž'] = 196;
-                 trlate['™'] = 214;
-                 trlate[''] = 197;
-                 trlate['š'] = 220;
-                 trlate[''] = 201;
-				 trlate['„'] = 228;
-				 trlate['”'] = 246;
-                 trlate['†'] = 229;
-				 trlate[''] = 252;
-                 trlate['‚'] = 233;
+                 trlate['\x8E'] = 196;
+                 trlate['\x99'] = 214;
+                 trlate['\x8F'] = 197;
+                 trlate['\x9A'] = 220;
+                 trlate['\x90'] = 201;
+				 trlate['\x84'] = 228;
+				 trlate['\x94'] = 246;
+                 trlate['\x86'] = 229;
+				 trlate['\x81'] = 252;
+                 trlate['\x82'] = 233;
 				 trlate['_'] = 32;
                  break;
       }
@@ -445,7 +445,7 @@ static INT readcfg(INT *nf, wchar_t *argptr[], int kierros)
 		if (!cfgfile->IsOpen()) {
 			delete cfgfile;
 			if (kierros > 0 && cfgparam) {
-				swprintf(line, L"Konfiguraatiotiedostoa %s ei löydy",
+				swprintf(line, L"Konfiguraatiotiedostoa %s ei lÃ¶ydy",
 					cfgflnm);
 				writeerror_w(line ,0);
 				}
@@ -633,7 +633,7 @@ INT yhteys_no(wchar_t *st, INT *pos)
 		 no = 0;
 		}
    if (no > MAX_LAHPORTTI) {
-		writeerror_w(L"Yhteyden numero liian suuri tälle ohjelmaversiolle", 0);
+		writeerror_w(L"Yhteyden numero liian suuri tÃ¤lle ohjelmaversiolle", 0);
 		no = 0;
 		}
    return(no);
@@ -710,7 +710,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 		 if(!wmemcmp(fldn, L"IKKUNAO", 7)) {
 		    p = wcsstr(fldn+6,L"=");
 			if (p) {
-				wcsncpy(ikkunaots, p+1, sizeof(ikkunaots)/2-1);
+				wcsncpy(ikkunaots, p+1, sizeof(ikkunaots)/sizeof(wchar_t)-1);
 				}
             continue;
 			}
@@ -722,7 +722,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
             norm_fore = 15;
             continue;
             }
-         if(!wmemcmp(fldn, L"VÄRIT=", 6)) {
+         if(!wmemcmp(fldn, L"VÃ„RIT=", 6)) {
 			p = wcstok(fldn+6,L"/", &ctx);
 			if (p) {
 				norm_fore = _wtoi(p);
@@ -750,22 +750,22 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
             continue;
 			}
 		 if (!wmemcmp(fldn, L"SAKOT",5)) {
-			writeerror_w(L"Parametri SAKOT poistettu käytöstä. Katso ohjeita", 0, true);
+			writeerror_w(L"Parametri SAKOT poistettu kÃ¤ytÃ¶stÃ¤. Katso ohjeita", 0, true);
 			continue;
 			}
 		 if (!wmemcmp(fldn, L"AMPUSAKOT",9)) {
-			writeerror_w(L"Parametri AMPUSAKOT poistettu käytöstä. Katso ohjeita", 0, true);
+			writeerror_w(L"Parametri AMPUSAKOT poistettu kÃ¤ytÃ¶stÃ¤. Katso ohjeita", 0, true);
 			continue;
 			}
 		 if(!wmemcmp(fldn, L"HIIHTO", 6)) {
-			writeerror_w(L"Parametri HIIHTO poistettu käytöstä. Katso ohjeita", 0, true);
+			writeerror_w(L"Parametri HIIHTO poistettu kÃ¤ytÃ¶stÃ¤. Katso ohjeita", 0, true);
 			continue;
 			}
 		 if(!wmemcmp(fldn, L"MAALILUKIJA", 6)) {
 			lisaa_edelle = 1;
 			continue;
 			}
-		 if(!wmemcmp(fldn, L"SISÄÄNLUENTA", 9)) {
+		 if(!wmemcmp(fldn, L"SISÃ„Ã„NLUENTA", 9)) {
 			sisaanluenta = 2;
 			if (wcsstr(fldn, L"=M") != NULL)
 				sisaanluenta = 1;
@@ -776,11 +776,11 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			continue;
 			}
 		 if(!wmemcmp(fldn, L"PARTIO", 6)) {
-			 writeerror_w(L"Parametri PARTIO poistettu käytöstä. Katso ohjeita", 0, true);
+			 writeerror_w(L"Parametri PARTIO poistettu kÃ¤ytÃ¶stÃ¤. Katso ohjeita", 0, true);
 			continue;
 			}
 		 if(!wmemcmp(fldn, L"ROGAI", 5)) {
-			 writeerror_w(L"Parametri ROGAINING poistettu käytöstä. Katso ohjeita", 0, true);
+			 writeerror_w(L"Parametri ROGAINING poistettu kÃ¤ytÃ¶stÃ¤. Katso ohjeita", 0, true);
             continue;
             }
 		 if(!wmemcmp(fldn, L"KIERROKSET", 10)) {
@@ -806,35 +806,35 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 		 if (!wmemcmp(fldn, L"SQLDRIVER", 7)) {
 			p = wcsstr(fldn, L"=");
 			if (p) {
-				wcsncpy(sqlparam.drivername, p+1, sizeof(sqlparam.drivername)/2-1);
+				wcsncpy(sqlparam.drivername, p+1, sizeof(sqlparam.drivername)/sizeof(wchar_t)-1);
 				}
 			continue;
 			}
 		 if (!wmemcmp(fldn, L"SQLHOST", 7)) {
 			p = wcsstr(fldn, L"=");
 			if (p) {
-				wcsncpy(sqlparam.hostname, p+1, sizeof(sqlparam.hostname)/2-1);
+				wcsncpy(sqlparam.hostname, p+1, sizeof(sqlparam.hostname)/sizeof(wchar_t)-1);
 				}
 			continue;
 			}
 		 if (!wmemcmp(fldn, L"SQLDATABASE", 7)) {
 			p = wcsstr(fldn, L"=");
 			if (p) {
-				wcsncpy(sqlparam.database, p+1, sizeof(sqlparam.database)/2-1);
+				wcsncpy(sqlparam.database, p+1, sizeof(sqlparam.database)/sizeof(wchar_t)-1);
 				}
 			continue;
 			}
 		 if (!wmemcmp(fldn, L"SQLUSER", 7)) {
 			p = wcsstr(fldn, L"=");
 			if (p) {
-				wcsncpy(sqlparam.User_Name, p+1, sizeof(sqlparam.User_Name)/2-1);
+				wcsncpy(sqlparam.User_Name, p+1, sizeof(sqlparam.User_Name)/sizeof(wchar_t)-1);
 				}
 			continue;
 			}
 		 if (!wmemcmp(fldn, L"SQLPASSWORD", 7)) {
 			p = wcsstr(fldn, L"=");
 			if (p) {
-				wcsncpy(sqlparam.Password, p+1, sizeof(sqlparam.Password)/2-1);
+				wcsncpy(sqlparam.Password, p+1, sizeof(sqlparam.Password)/sizeof(wchar_t)-1);
 				}
 			continue;
 			}
@@ -874,7 +874,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 				wcsncpy(lokifname, &fldn[5], 60);
 			continue;
 			}
-		 if(!wmemcmp(fldn, L"ESTÄMUUTOS", 8)) {          //  Estää tallennuksen 
+		 if(!wmemcmp(fldn, L"ESTÃ„MUUTOS", 8)) {          //  EstÃ¤Ã¤ tallennuksen 
 			esta_tall = 1;
 			continue;
 			}
@@ -893,7 +893,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 					msg[79] = 0;
 					upcasewstr(msg);
 					elimwbl(msg);
-					wcsncpy(listfname, &fldn[6], sizeof(listfname)/2-1);
+					wcsncpy(listfname, &fldn[6], sizeof(listfname)/sizeof(wchar_t)-1);
 					}
 			if (!fldn[5] || !wcscmp(msg, L"OLETUS") || !wcscmp(msg, L"PRN"))
 			   wcscpy(listfname, L"PRN");
@@ -911,7 +911,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
             if (wcswcind(L'L', fldn+8) >= 0) trlst = 1;
             continue;
 			}
-		 if( !wmemcmp(fldn, L"RATAVAL=", 8)) {          // vaikuttaa hajontatiedon tulostuksen tilankäyttöön
+		 if( !wmemcmp(fldn, L"RATAVAL=", 8)) {          // vaikuttaa hajontatiedon tulostuksen tilankÃ¤yttÃ¶Ã¶n
             ratavalpit=_wtoi(fldn+8);
             continue;
             }
@@ -949,7 +949,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			continue;
 			}
 		 if (!wmemcmp(fldn, L"KOMENTO", 7)) {
-			wcsncpy(autofileparam.autokomento, fldn+8, sizeof(autofileparam.autokomento)/2-1);
+			wcsncpy(autofileparam.autokomento, fldn+8, sizeof(autofileparam.autokomento)/sizeof(wchar_t)-1);
 //            wcscat(autokomento, L" > NUL 2>> cmderrors.txt");
 			continue;
 			}
@@ -970,7 +970,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			xmlsarja = haesarja_w(fldn+9, 0);
 			continue;
 			}
-		 if( !wmemcmp(fldn, L"TCPHAJONTA",6)) {   // Määrää lähetetäänkä hajonta TCP-sanomissa
+		 if( !wmemcmp(fldn, L"TCPHAJONTA",6)) {   // MÃ¤Ã¤rÃ¤Ã¤ lÃ¤hetetÃ¤Ã¤nkÃ¤ hajonta TCP-sanomissa
 			lahhajonta = 1;
 			}
 #endif
@@ -980,13 +980,13 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
                bootfl = 2;
             continue;
 			}
-         if( !wmemcmp(fldn, L"PUSKUROI",8)) {   // immed: tiedostoonkirjoitus viedään heti levylle (ei Textfl)
+         if( !wmemcmp(fldn, L"PUSKUROI",8)) {   // immed: tiedostoonkirjoitus viedÃ¤Ã¤n heti levylle (ei Textfl)
 			immed = 0;
 			if (fldn[8] == L'=')
                kirjheti = (UINT32) _wtoi(fldn+9);
             continue;
 			}
-		 if( !wmemcmp(fldn, L"SÄILHYL", 7)) {
+		 if( !wmemcmp(fldn, L"SÃ„ILHYL", 7)) {
 			if (fldn[8] == L'E' || fldn[8] == L'0') kilpparam.sailhyl = FALSE;
 			else kilpparam.sailhyl = TRUE;
             continue;
@@ -995,7 +995,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
             wcstoansi(konetunn, fldn+5, 3);
             continue;
             }
-         if( !wmemcmp(fldn, L"VÄLIAJAT",8)) {   // Pyytää väliaokojen käsittelyä. Yleensä tarpeeton
+         if( !wmemcmp(fldn, L"VÃ„LIAJAT",8)) {   // PyytÃ¤Ã¤ vÃ¤liaokojen kÃ¤sittelyÃ¤. YleensÃ¤ tarpeeton
 			if (!valiajat)
 			   valiajat = -1;
 			if ((y = _wtoi(fldn+9)) != 0) maxnvaika = y;
@@ -1052,7 +1052,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 				UDPvarmistamaton[ny-1] |= 2;				 
             continue;
 			}
-		 if (!wmemcmp(fldn, L"MONITORVÄLI=",12)) {
+		 if (!wmemcmp(fldn, L"MONITORVÃ„LI=",12)) {
 			monitoriVali = 1000 * _wtoi(fldn+12);
 			continue;
 			}
@@ -1129,7 +1129,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
                maxyhteys = MAX_LAHPORTTI;
             continue;
             }
-         if (!wmemcmp(fldn, L"VÄLITÄ",6) && (pos = 6) != 0 &&
+         if (!wmemcmp(fldn, L"VÃ„LITÃ„",6) && (pos = 6) != 0 &&
             (ny = yhteys_no(fldn, &pos)) != 0) {
 			y = 0;
 			if (fldn[pos] == L'=' && wcslen(fldn+pos) > 3)
@@ -1231,11 +1231,11 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
             if (fldn[7] && fldn[8] == L'S') levypusk = 2;
             continue;
             }
-         if( !wmemcmp(fldn, L"ÄÄNI=",5)) {
+         if( !wmemcmp(fldn, L"Ã„Ã„NI=",5)) {
             aani = fldn[5] - L'0'; 
             continue;
             }
-		 if( !wmemcmp(fldn, L"NÄYTÄHAJONTA=EI", 14)) {     // Vaikuttaa ViestiWinin osuustietoikkunaan
+		 if( !wmemcmp(fldn, L"NÃ„YTÃ„HAJONTA=EI", 14)) {     // Vaikuttaa ViestiWinin osuustietoikkunaan
 				naytahajonta = 0;
 			continue;
             }
@@ -1253,11 +1253,11 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
                   fldn[wcslen(fldn)-2] = 0;
                   }
 			if (wcslen(fldn) > 5)
-				wcsncpy(aikaflname, &fldn[5], sizeof(aikaflname)/2-1);
+				wcsncpy(aikaflname, &fldn[5], sizeof(aikaflname)/sizeof(wchar_t)-1);
             continue;
             }
 #ifdef _CONSOLE
-         if(!wmemcmp(fldn, L"NÄPPÄIN=", 8)) {
+         if(!wmemcmp(fldn, L"NÃ„PPÃ„IN=", 8)) {
             if ((p = wcstok(fldn+8, L",/", &ctx)) == NULL) continue;
             y = _wtoi(p);
 			if ((p = wcstok(NULL, L",/", &ctx)) == NULL || (ny = _wtoi(p)) == 0)
@@ -1268,7 +1268,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
             continue;
 			}
 #endif
-         if( !wmemcmp(fldn, L"LÄHAIKA",7) && (pos = 7) != 0 &&
+         if( !wmemcmp(fldn, L"LÃ„HAIKA",7) && (pos = 7) != 0 &&
             (ny = yhteys_no(fldn, &pos)) != 0) {
             ajanottofl = 1;
             com_ajat[ny-1] = 1;
@@ -1278,14 +1278,14 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 				com_ajat[ny-1] = 3;
             continue;
             }
-		 if( !wmemcmp(fldn, L"LÄHECODE",8) && (pos = 8) != 0 &&
+		 if( !wmemcmp(fldn, L"LÃ„HECODE",8) && (pos = 8) != 0 &&
 			(ny = yhteys_no(fldn, &pos)) != 0) {
 			lahec[ny-1] = 1;
 			if (fldn[pos+1] == L'V')
 				lahec[ny-1] = 2;
 			continue;
 			}
-		 if( !wmemcmp(fldn, L"LÄHTIEDOSTOT",8)) {
+		 if( !wmemcmp(fldn, L"LÃ„HTIEDOSTOT",8)) {
 			y = -1;
 			if ((p = wcsstr(fldn, L"/")) != NULL) {
 				if (p[1] == L'K')
@@ -1339,18 +1339,18 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 				uusinaika = _wtoi(p+1)*SEK;
 			continue;
             }
-		 if (!wmemcmp(fldn, L"ESTÄNEG", 7)) {
+		 if (!wmemcmp(fldn, L"ESTÃ„NEG", 7)) {
 			 estaneg = 1;
 			 continue;
 		 }
-		 if (!wmemcmp(fldn, L"ESTÄHAAMUT", 7)) {
+		 if (!wmemcmp(fldn, L"ESTÃ„HAAMUT", 7)) {
 			 estaneg = 1;
 			 if (fldn[10] == L'=') {
 				 estaneg = MINUUTTI * _wtoi(fldn + 11);
 			 }
 			 continue;
 		 }
-		 if (!wmemcmp(fldn, L"ESTÄYLIM", 8)) {
+		 if (!wmemcmp(fldn, L"ESTÃ„YLIM", 8)) {
 			 if (fldn[8] == L'=') {
 				 ylimraja = SEK * _wtoi(fldn + 9);
 			 }
@@ -1363,7 +1363,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 				samapisteraja = _wtoi(p+1)*SEK;
 			continue;
             }
-         if( !wmemcmp(fldn, L"MUUTOSKYSELY=", 13)) {       // MUUTOSKYSELY=E vähentää vahvistusten kysymistä ajanotossa
+         if( !wmemcmp(fldn, L"MUUTOSKYSELY=", 13)) {       // MUUTOSKYSELY=E vÃ¤hentÃ¤Ã¤ vahvistusten kysymistÃ¤ ajanotossa
 			if (fldn[13] == L'0' || fldn[13] == L'E')
 				muutoskysely = 0;
             continue;
@@ -1458,15 +1458,15 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			   valiajat = -1;
 			continue;
 			}
-		 if( !wmemcmp(fldn, L"VAINVÄLIAJAT",12)) {
+		 if( !wmemcmp(fldn, L"VAINVÃ„LIAJAT",12)) {
 			vainvaliajat = 1;
 			continue;
 			}
-		 if (!wmemcmp(fldn, L"LÄHTÖRYHMÄ=", 11)) {
+		 if (!wmemcmp(fldn, L"LÃ„HTÃ–RYHMÃ„=", 11)) {
 			 lahtoryhma = _wtoi(fldn + 11);
 			 continue;
 		 }
-		 if (!wmemcmp(fldn, L"VUOROMAALI", 8)) {        // Antaa ajan maaliajaksi, kun väliajat ovat täynnä, vaikka ei muuten antaisi
+		 if (!wmemcmp(fldn, L"VUOROMAALI", 8)) {        // Antaa ajan maaliajaksi, kun vÃ¤liajat ovat tÃ¤ynnÃ¤, vaikka ei muuten antaisi
             kilpparam.vuoromaali = 1;
 			continue;
             }
@@ -1673,7 +1673,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			   }
             continue;
 			}
-		 if (!wmemcmp(fldn, L"VAROITUSKYNNYS=", 15)) {   // Kertoo, milloin varoitetaan poikkeavan hyvästä osuusajasta
+		 if (!wmemcmp(fldn, L"VAROITUSKYNNYS=", 15)) {   // Kertoo, milloin varoitetaan poikkeavan hyvÃ¤stÃ¤ osuusajasta
 			 varkynnys[0][0] = _wtoi(fldn + 15)*SEK;
 			 continue;
 		 }
@@ -1706,7 +1706,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 				}
             continue;
 			}
-         if(!wmemcmp(fldn, L"LISÄÄEDELLE", 8)) {
+         if(!wmemcmp(fldn, L"LISÃ„Ã„EDELLE", 8)) {
             lisaa_edelle = 1;
             continue;
             }
@@ -1719,7 +1719,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
             continue;
             }
 #endif
-         if( !wmemcmp(fldn, L"JÄLKISY",7)) {
+         if( !wmemcmp(fldn, L"JÃ„LKISY",7)) {
             jalkisyotto = 1;
             continue;
 			}
@@ -1748,7 +1748,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			continue;
 			}
 		 if( !wmemcmp(fldn, L"KARTTA=",7)) {
-			wcsncpy(kilpparam.kartta, fldn+7, sizeof(kilpparam.kartta)/2-1);
+			wcsncpy(kilpparam.kartta, fldn+7, sizeof(kilpparam.kartta)/sizeof(wchar_t)-1);
 			continue;
 			}
 #endif
@@ -1905,7 +1905,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			   }
 			continue;
 			}
-			if (!wmemcmp(fldn, L"ETHAKUVÄLI=",11)) {
+			if (!wmemcmp(fldn, L"ETHAKUVÃ„LI=",11)) {
 				eTParam.eThakuvali = 2*_wtoi(fldn+11);
 				emitfl = 1;
 				if (wcsstr(fldn, L"/A") != NULL)
@@ -1941,7 +1941,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 				}
 			if (!wmemcmp(fldn, L"ETHOST=",7)) {
 				if ((p = wcstok(fldn+7, L":", &ctx)) != NULL) {
-					wcsncpy(eTParam.eThost, p, sizeof(eTParam.eThost)/2-1);
+					wcsncpy(eTParam.eThost, p, sizeof(eTParam.eThost)/sizeof(wchar_t)-1);
 					if ((p = wcstok(NULL, L":", &ctx)) != NULL)
 						eTParam.eTport = _wtoi(p);
 					}
@@ -2008,7 +2008,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			   emitsivu = _wtoi(fldn+9) - 1;
 			continue;
             }
-         if (!wmemcmp(fldn, L"ESTÄEMITTOISTO",10)) {
+         if (!wmemcmp(fldn, L"ESTÃ„EMITTOISTO",10)) {
             estaemittoisto = (wmemcmp(fldn+wcslen(fldn)-2, L"EI", 2) != 0);
             continue;
             }
@@ -2016,7 +2016,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			estaemittoisto = (wmemcmp(fldn+wcslen(fldn)-2, L"EI", 2) == 0);
             continue;
             }
-         if( !wmemcmp(fldn, L"LÄHEMIT",7) && (pos = 7) != 0 &&
+         if( !wmemcmp(fldn, L"LÃ„HEMIT",7) && (pos = 7) != 0 &&
             (ny = yhteys_no(fldn, &pos)) != 0) {
 			emitfl = TRUE;
             com_emit[ny-1] = 1;
@@ -2030,7 +2030,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			   }
 			continue;
             }
-         if( !wmemcmp(fldn, L"LÄHEMVA",7) && (pos = 7) != 0 &&
+         if( !wmemcmp(fldn, L"LÃ„HEMVA",7) && (pos = 7) != 0 &&
             (ny = yhteys_no(fldn, &pos)) != 0) {
 			emitfl = TRUE;
             com_emitva[ny-1] = 1;
@@ -2099,7 +2099,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			maxemvalah = 49;
             continue;
 			}
-         if( !wmemcmp(fldn, L"LÄHDEPISTEET",8)) {
+         if( !wmemcmp(fldn, L"LÃ„HDEPISTEET",8)) {
 			lahdepistehaku = 1;
 			continue;
 			}
@@ -2117,7 +2117,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
             vaadiaika = 1;
             continue;
             }
-         if( !wmemcmp(fldn, L"EMITTO",6)) {          // varoittaa saman Emitkoodin käytästä kahdella osuudella
+         if( !wmemcmp(fldn, L"EMITTO",6)) {          // varoittaa saman Emitkoodin kÃ¤ytÃ¤stÃ¤ kahdella osuudella
             if (fldn[wcslen(fldn)-1] == L'E' || fldn[wcslen(fldn)-2] == L'E' )
 			   emittoisto = 0;
             else
@@ -2183,7 +2183,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			val_korkein = 1;
 			continue;
 			}
-		 if (!wmemcmp(fldn, L"VALONÄYTTÖ=",11)) {
+		 if (!wmemcmp(fldn, L"VALONÃ„YTTÃ–=",11)) {
 			valonaytto = _wtoi(fldn+11);
 			continue;
 			}
@@ -2200,7 +2200,7 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			continue;
 			}
 		 swprintf(msg, L"Tuntematon parametri %.17s %s %s", fldn,
-			(fld == argv) ? L"komentorivillä" : L"tiedostossa ",
+			(fld == argv) ? L"komentorivillÃ¤" : L"tiedostossa ",
 			(fld == argv) ? L"" : cfgfilename);
 		 writeerror_w(msg,0);
          }
@@ -2221,7 +2221,7 @@ void lueKorRajat(void)
 	if (!korRaja)
 		korRaja = (int (*)[2]) calloc(sarjaluku, 2*sizeof(int));
 	if (!vipLaji)
-		vipLaji = (wchar_t *) calloc(maxrec+1, 2);
+		vipLaji = (wchar_t *) calloc(maxrec+1, sizeof(wchar_t));
 	else
 		wmemset(vipLaji, 0, maxrec+1);
 	for (srj = 0; srj < sarjaluku; srj++) {
@@ -2231,7 +2231,7 @@ void lueKorRajat(void)
    rajafl = new TextFl(rajaflnm, L"rt");
    if (rajafl->IsOpen()) {
 	  while (!rajafl->Feof()) {
-		 if (rajafl->ReadLine(buf, sizeof(buf)/2-2)) {
+		 if (rajafl->ReadLine(buf, sizeof(buf)/sizeof(wchar_t)-2)) {
 		   upcasewstr(buf);
 			if (swscanf(buf, L"%s %d %ud", srjnm, &rj1, &rj2) == 3) {
 			   if (!wcscmp(srjnm, L"VIP")) {
@@ -2239,7 +2239,7 @@ void lueKorRajat(void)
 					 vipLaji[d] = (wchar_t) rj2;
 					 }
 				  }
-			   else if (!wcscmp(srjnm, L"VÄRI")) {
+			   else if (!wcscmp(srjnm, L"VÃ„RI")) {
 				  if (rj1 >= 1 && rj1 <= (int)(sizeof(korVari)/sizeof(korVari[0]))) {
 					 korVari[rj1-1] =
 						rj2%1000 + 256*((rj2/1000)%1000) + 65536*(rj2/1000000);
@@ -2285,7 +2285,7 @@ korjval:
 /*
 	  viwrrect(ySize-3,5,ySize-3,24,"Anna tarratiedosto :",7,0,0);
 	  viwrrect(ySize-1,5,ySize-1,54,
-		 "NUL : Ei tarroja,  LÄHETÄ : Toisella tietokoneella",7,0,0);
+		 "NUL : Ei tarroja,  LÃ„HETÃ„ : Toisella tietokoneella",7,0,0);
 	  inputstr(tarfname,39,26,ySize-3,"\r",&ch2,FALSE);
 	  clrln(ySize-1);
 	  upcasestr(tarfname);
@@ -2296,7 +2296,7 @@ korjval:
 	  tarfl = FALSE;
 	  sprintf(prs,"Tarroja ei kirjoiteta");
 	  }
-   else if ( !memcmp(tarfname, "LÄHETÄ", 4) ) {
+   else if ( !memcmp(tarfname, "LÃ„HETÃ„", 4) ) {
 	  tarfl = FALSE;
 	  lahtarfl = TRUE;
 	  if (strlen(tarfname) > 6) {
@@ -2325,30 +2325,30 @@ korjval:
    swprintf(wst,L"Listakirjoitinportti tai -tiedosto = %s",listfname);
    vidspwmsg(*y,5,7,0,wst);
    if (ch) {
-		selectopt("Merkistö: I)BM, A)scii-7, R)oman-8, P)ostscrpt"
-			", W)indows,L)evyltä", "ARLIPWG",&merkit);
+		selectopt("MerkistÃ¶: I)BM, A)scii-7, R)oman-8, P)ostscrpt"
+			", W)indows,L)evyltÃ¤", "ARLIPWG",&merkit);
 		if (merkit == 'W') {
 			ch2 = ' ';
-			selectopt("Käytetäänkö Windowsin kirjoitinajureita (K/E)", "KE", &ch2);
+			selectopt("KÃ¤ytetÃ¤Ã¤nkÃ¶ Windowsin kirjoitinajureita (K/E)", "KE", &ch2);
 			if (ch2 == 'K')
 				merkit = 'G';
 			}
 		}
    clrln(ySize-3);
    switch (merkit) {
-      case 'A' : viwrrect(*y,63,*y,78,"Merkistö Ascii-7",7,0,0);
+      case 'A' : viwrrect(*y,63,*y,78,"MerkistÃ¶ Ascii-7",7,0,0);
                  break;
-      case 'R' : viwrrect(*y,63,*y,78,"Merkistö Roman-8",7,0,0);
+      case 'R' : viwrrect(*y,63,*y,78,"MerkistÃ¶ Roman-8",7,0,0);
 				 break;
-      case 'P' : viwrrect(*y,63,*y,79,"Merkistö Postscr.",7,0,0);
+      case 'P' : viwrrect(*y,63,*y,79,"MerkistÃ¶ Postscr.",7,0,0);
                  break;
-	  case 'W' : viwrrect(*y,63,*y,78,"Merkistö Windows",7,0,0);
+	  case 'W' : viwrrect(*y,63,*y,78,"MerkistÃ¶ Windows",7,0,0);
                  break;
-	  case 'L' : viwrrect(*y,63,*y,78,"Merkistö levyltä",7,0,0);
+	  case 'L' : viwrrect(*y,63,*y,78,"MerkistÃ¶ levyltÃ¤",7,0,0);
 				 break;
       case 'G' : viwrrect(*y,63,*y,78,"Windowskirjoitin",7,0,0);
                  break;
-	  default  : viwrrect(*y,63,*y,79,"Merkistö IBM (PC)",7,0,0);
+	  default  : viwrrect(*y,63,*y,79,"MerkistÃ¶ IBM (PC)",7,0,0);
       }
    ++*y;
    ++*y;
@@ -2357,24 +2357,24 @@ korjval:
          case  0 : ch2 = 'E'; break;
          default : ch2 = 'K';
          }
-	  selectopt("Äänimerkki: E)i käytössä,  K)äytössä" ,"EK", &ch2);
+	  selectopt("Ã„Ã¤nimerkki: E)i kÃ¤ytÃ¶ssÃ¤,  K)Ã¤ytÃ¶ssÃ¤" ,"EK", &ch2);
       switch (ch2) {
          case 'E' : aani = 0; break;
 		 case 'K' : aani = 1; break;
          }
       }
-   viwrrect(*y,5,*y,16,"Äänimerkki :",7,0,0);
+   viwrrect(*y,5,*y,16,"Ã„Ã¤nimerkki :",7,0,0);
    switch (aani) {
-	  case 0  : viwrrect(*y,18,*y,28,"Ei käytössä", 7, 0, 0); break;
-      default : viwrrect(*y,18,*y,25,"Käytössä", 7, 0, 0); break;
+	  case 0  : viwrrect(*y,18,*y,28,"Ei kÃ¤ytÃ¶ssÃ¤", 7, 0, 0); break;
+      default : viwrrect(*y,18,*y,25,"KÃ¤ytÃ¶ssÃ¤", 7, 0, 0); break;
       }
    ++*y;
-   strcpy(msg, "Käytössä yhteydet:");
+   strcpy(msg, "KÃ¤ytÃ¶ssÃ¤ yhteydet:");
    for (int nc = 0; nc < MAX_LAHPORTTI; nc++) {
       if (ch && nc < 8) {
          clrln(ySize-3);
          viwrrect(ySize-3,5,ySize-3,46,
-            "Anna portin   numero :    (0 : ei käytetä)",7,0,0);
+            "Anna portin   numero :    (0 : ei kÃ¤ytetÃ¤)",7,0,0);
          vidint(ySize-3,17,1,nc+1);
          INPUTINT(&portparam[nc],2,28,ySize-3,"\r",&ch2);
          }
@@ -2421,7 +2421,7 @@ korjval:
 		if (!lahcom[nc])
            vidspmsg(*y,53,7,0,"Vain vastaanotto           ");
         if (!vastcom[nc])
-           vidspmsg(*y,53,7,0,"Vain lähetys               ");
+           vidspmsg(*y,53,7,0,"Vain lÃ¤hetys               ");
 #if MAX_LAHPORTTI > 22
         if (strlen(msg) < 73)
 #endif
@@ -2439,7 +2439,7 @@ korjval:
    if (!bootfl) {
 	  sccurset(ySize-3,70);
 	  vidspmsg(ySize-3,5,7,0,
-		 "<Return>: hyväksy valinnat,  K)orjaa valintoja,  <Esc>: keskeytä");
+		 "<Return>: hyvÃ¤ksy valinnat,  K)orjaa valintoja,  <Esc>: keskeytÃ¤");
       do {
 		 ch = readkbd(&ch2,TRUE,FALSE);
 		 ch = toupper(ch);
@@ -2698,7 +2698,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 
 #if !defined(_CONSOLE)
 	if (!wcscmp(listfname, L"NUL")) {
-		if (autostr[sizeof(autostr)/2-1] == '1' || autorap)
+		if (autostr[sizeof(autostr)/sizeof(wchar_t)-1] == '1' || autorap)
 			wcscpy(listfname, L"PRN");
 		}
 #endif
@@ -2724,7 +2724,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 				merkit = 'W';
 			emittulparam = &lsttulparam;
 			}
-//		if (autostr[sizeof(autostr)/2-1] == '1')
+//		if (autostr[sizeof(autostr)/sizeof(wchar_t)-1] == '1')
 //			autoalku(autostr);
 		}
 
@@ -2738,8 +2738,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 	   FILE *fl;
 	   if ((fl = fopen(dataf2name, "rb")) != NULL) {
 		   fseek(fl, 0, SEEK_END);
-			fpos_t len;
-			fgetpos(fl, &len);
+			long len = ftell(fl);
 			if (len > kilpparam.kilprecsize) {
 				swprintf(msg,L"Tiedoston %s avaaminen ei onnistu. Tiedosto ei vastaa ohjelmaa.",
 					ansitowcs(st, dataf2name, 98));
@@ -2749,7 +2748,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 			fclose(fl);
 			}
 #ifndef _CONSOLE
-		swprintf(msg,L"Tiedostoa %s ole. Luodaanko uusi tyhjä tiedosto ilmoittautumistilassa?",
+		swprintf(msg,L"Tiedostoa %s ole. Luodaanko uusi tyhjÃ¤ tiedosto ilmoittautumistilassa?",
 			ansitowcs(st, dataf2name, 98));
 		if (Application->MessageBoxW(msg, L"Ei tiedostoa", MB_YESNO) == IDNO)
 			return(1);
@@ -2788,7 +2787,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 			estaemittoisto = 0;
 		int rno, ka = -1, emitfl_1 = -1;
 
-		// Katso, ovatko kaikki merkinnät yhdenmukaiset
+		// Katso, ovatko kaikki merkinnÃ¤t yhdenmukaiset
 		for (rno = 0; rno < NREGNLY; rno++) {
 			if (IntInList(regnly[rno], L"11 12 13 14 21") >= 0 &&
 				kaikki_ajat[rno+1] >= 0 && kaikki_ajat[0] >= 0 &&
@@ -2796,7 +2795,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 				break;
 				}
 			}
-		// Jos merkinnöissä ei kirjattuja eroja, päivitä tiedot, joita ei vielä kirjattu
+		// Jos merkinnÃ¶issÃ¤ ei kirjattuja eroja, pÃ¤ivitÃ¤ tiedot, joita ei vielÃ¤ kirjattu
 		if (rno == NREGNLY) {
 			if (kaikki_ajat[0] >= 0)
 				ka = kaikki_ajat[0];
@@ -2820,7 +2819,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 				break;
 				}
 			}
-		// Aseta emitfl_1 = 1, jos leimoja siirretään verkossa
+		// Aseta emitfl_1 = 1, jos leimoja siirretÃ¤Ã¤n verkossa
 		if (emitfl_1 < 0) {
 			for (i = 0; i < MAX_LAHPORTTI; i++) {
 				if (com_emit[i]) {
@@ -2840,7 +2839,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 				}
 			}
 		// Poista suuremmat arvot kuin 2,
-		// Aseta kaikki_ajat[0] = 1, jos sekä ajanottoa että leimantarkastusta
+		// Aseta kaikki_ajat[0] = 1, jos sekÃ¤ ajanottoa ettÃ¤ leimantarkastusta
 		for (rno = 0; rno < NREGNLY; rno++) {
 			if (kaikki_ajat[rno+1] > 2)
 				kaikki_ajat[rno+1] = 2;
@@ -2869,7 +2868,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 	   for (i=0; i < sarjaluku; i++) {
 		  for (y = 0; y < Sarjat[i].ntosuus; y++) {
 			  if (Sarjat[i].ylkynnys[y] != TMAALI0) {
-				  writeerror("VAROITUS: Ei tuloksia, mutta yhteislähtöautomatiikka käytössä", 0);
+				  writeerror("VAROITUS: Ei tuloksia, mutta yhteislÃ¤htÃ¶automatiikka kÃ¤ytÃ¶ssÃ¤", 0);
 				  i = sarjaluku;
 				  break;
 				  }
@@ -2966,7 +2965,7 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 
    if (loki) {
 		wchar_t lmsg[60];
-		swprintf(lmsg, L"Ohjelma käynnistetty, klo %s", wkello());
+		swprintf(lmsg, L"Ohjelma kÃ¤ynnistetty, klo %s", wkello());
 		wkirjloki(lmsg);
 		}
 

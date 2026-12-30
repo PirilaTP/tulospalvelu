@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		STPXLATE -- Translate a string.
 *
@@ -68,4 +68,3 @@ char *stpxlate(char *psource, const char *ptable, const char *ptrans)
     return (ptemp);
 }
 
-

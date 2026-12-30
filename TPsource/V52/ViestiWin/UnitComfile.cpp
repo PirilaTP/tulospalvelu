@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -127,7 +127,7 @@ FILE *TFormComfile::avaacomfile(wchar_t *obfilename)
 		fseek(obfile, 0, SEEK_END);
 		fgetpos(obfile, &len);
 		if (len < combufsize) {
-			Application->MessageBoxW(L"Tiedosto tyhj‰ tai liian lyhyt", L"", MB_OK);
+			Application->MessageBoxW(L"Tiedosto tyhj√§ tai liian lyhyt", L"", MB_OK);
 			fclose(obfile);
 			return(0);
 			}
@@ -250,7 +250,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 		SGSanoma->Cells[0][2] = L"Status";
 		SGSanoma->Cells[0][3] = L"Pos";
 		SGSanoma->Cells[0][4] = L"EntNo";
-		SGSanoma->Cells[0][5] = L"L‰hetetty";
+		SGSanoma->Cells[0][5] = L"L√§hetetty";
 		SGSanoma->Cells[0][6] = L"KilpNo";
 		SGSanoma->Cells[0][7] = L"Seura";
 		SGSanoma->Cells[0][8] = L"Joukkue";
@@ -272,13 +272,13 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 		SGSanoma->RowCount = 13;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
 		SGSanoma->Cells[0][2] = L"Pos";
-		SGSanoma->Cells[0][3] = L"L‰hetetty";
+		SGSanoma->Cells[0][3] = L"L√§hetetty";
 		SGSanoma->Cells[0][4] = L"Kilpno";
 		SGSanoma->Cells[0][5] = L"Osuus";
 		SGSanoma->Cells[0][6] = L"Nimi";
 		SGSanoma->Cells[0][7] = L"Badge";
 		SGSanoma->Cells[0][8] = L"Rata";
-		SGSanoma->Cells[0][9] = L"L‰htˆ";
+		SGSanoma->Cells[0][9] = L"L√§ht√∂";
 		SGSanoma->Cells[0][10] = L"Tark";
 		SGSanoma->Cells[0][11] = L"Sakko";
 		SGSanoma->Cells[0][12] = L"Muutos";
@@ -301,7 +301,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 		SGSanoma->RowCount = 8;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
 		SGSanoma->Cells[0][2] = L"Pos";
-		SGSanoma->Cells[0][3] = L"L‰hetetty";
+		SGSanoma->Cells[0][3] = L"L√§hetetty";
 		SGSanoma->Cells[0][4] = L"Kilpno";
 		SGSanoma->Cells[0][5] = L"Osuus";
 		SGSanoma->Cells[0][6] = L"Piste";
@@ -317,7 +317,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 	if (ComBuf.pkgclass == 4) {
 		SGSanoma->RowCount = 17;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
-		SGSanoma->Cells[0][2] = L"L‰hetetty";
+		SGSanoma->Cells[0][2] = L"L√§hetetty";
 		SGSanoma->Cells[0][3] = L"Aika";
 		SGSanoma->Cells[0][4] = L"Kilpno";
 		SGSanoma->Cells[0][5] = L"Osuus";
@@ -353,7 +353,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 		SGSanoma->RowCount = 9;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
 		SGSanoma->Cells[0][2] = L"Pos";
-		SGSanoma->Cells[0][3] = L"L‰hetetty";
+		SGSanoma->Cells[0][3] = L"L√§hetetty";
 		SGSanoma->Cells[0][4] = L"Kilpno";
 		SGSanoma->Cells[0][5] = L"Osuus";
 		SGSanoma->Cells[0][6] = L"Ampsakot";
@@ -371,7 +371,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 	if (ComBuf.pkgclass == 6) {
 		SGSanoma->RowCount = 59;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
-		SGSanoma->Cells[0][2] = L"L‰hetetty";
+		SGSanoma->Cells[0][2] = L"L√§hetetty";
 		SGSanoma->Cells[0][3] = L"Badge";
 		SGSanoma->Cells[0][4] = L"Kilpno";
 		SGSanoma->Cells[0][5] = L"Osuus";
@@ -395,7 +395,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 	if (ComBuf.pkgclass == 8) {
 		SGSanoma->RowCount = 7;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
-		SGSanoma->Cells[0][2] = L"L‰hetetty";
+		SGSanoma->Cells[0][2] = L"L√§hetetty";
 		SGSanoma->Cells[0][3] = L"Kilpno";
 		SGSanoma->Cells[0][4] = L"Osuus";
 		SGSanoma->Cells[0][5] = L"EntKno";
@@ -410,15 +410,15 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 	if (ComBuf.pkgclass == 9) {
 		SGSanoma->RowCount = 5+2*kilpparam.n_os_akt;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
-		SGSanoma->Cells[0][2] = L"L‰hetetty";
+		SGSanoma->Cells[0][2] = L"L√§hetetty";
 		SGSanoma->Cells[0][3] = L"Sarja";
 		SGSanoma->Cells[0][4] = L"Flag";
-		SGSanoma->Cells[1][1] = L"Yhteisl‰htˆ";
+		SGSanoma->Cells[1][1] = L"Yhteisl√§ht√∂";
 		SGSanoma->Cells[1][2] = UnicodeString(aikatowstr_cols_n(st, tl, t0, 0, 11));
 		SGSanoma->Cells[1][3] = UnicodeString(ComBuf.d.y.sarja);
 		SGSanoma->Cells[1][4] = UnicodeString(ComBuf.d.y.fl);
 		for (int rr = 0; rr < kilpparam.n_os_akt; rr++) {
-			SGSanoma->Cells[0][5+2*rr] = UnicodeString(rr+1)+L". os. yl‰htˆ";
+			SGSanoma->Cells[0][5+2*rr] = UnicodeString(rr+1)+L". os. yl√§ht√∂";
 			SGSanoma->Cells[1][5+2*rr] = UnicodeString(aikatowstr_cols_n(st, ComBuf.d.y.ylahto[rr][0], t0, 0, 11));
 			SGSanoma->Cells[0][6+2*rr] = UnicodeString(rr+1)+L". os. kynnys";
 			SGSanoma->Cells[1][6+2*rr] = UnicodeString(aikatowstr_cols_n(st, ComBuf.d.y.ylahto[rr][1], t0, 0, 11));
@@ -427,7 +427,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 	if (ComBuf.pkgclass == 13) {
 		SGSanoma->RowCount = 11 + ComBuf.d.emva.rastiluku;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
-		SGSanoma->Cells[0][2] = L"L‰hetetty";
+		SGSanoma->Cells[0][2] = L"L√§hetetty";
 		SGSanoma->Cells[0][3] = L"Badge";
 		SGSanoma->Cells[0][4] = L"Kilpno";
 		SGSanoma->Cells[0][5] = L"Osuus";
@@ -435,7 +435,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 		SGSanoma->Cells[0][7] = L"OK";
 		SGSanoma->Cells[0][8] = L"Rastiluku";
 		SGSanoma->Cells[0][9] = L"Rata";
-		SGSanoma->Cells[1][1] = L"Emitv‰liajat";
+		SGSanoma->Cells[1][1] = L"Emitv√§liajat";
 		SGSanoma->Cells[1][2] = UnicodeString(aikatowstr_cols_n(st, tl, t0, 0, 11));
 		SGSanoma->Cells[1][3] = UnicodeString(ComBuf.d.emva.badge);
 		SGSanoma->Cells[1][4] = UnicodeString(ComBuf.d.emva.kilpno);
@@ -454,7 +454,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 		SGSanoma->RowCount = 8;
 		SGSanoma->Cells[0][1] = L"Sanomalaji";
 		SGSanoma->Cells[0][2] = L"Pos";
-		SGSanoma->Cells[0][3] = L"L‰hetetty";
+		SGSanoma->Cells[0][3] = L"L√§hetetty";
 		SGSanoma->Cells[0][4] = L"Arvo 1";
 		SGSanoma->Cells[0][5] = L"Arvo 2";
 		SGSanoma->Cells[0][6] = L"Arvo 3";
@@ -487,7 +487,7 @@ void __fastcall TFormComfile::lataaJono(int jono)
 	SGJono->ColWidths[10] = 65 * Screen->PixelsPerInch / 96;
 	SGJono->Cells[0][0] = L"Rivi";
 	SGJono->Cells[1][0] = L"Class";
-	SGJono->Cells[2][0] = L"L‰hetetty";
+	SGJono->Cells[2][0] = L"L√§hetetty";
 	SGJono->Cells[3][0] = L"Pit";
 	SGJono->Cells[4][0] = L"Pos";
 	SGJono->Cells[5][0] = L"Entno";
@@ -888,7 +888,7 @@ void __fastcall TFormComfile::RGValitClick(TObject *Sender)
 		IkkParam.VertAika = wstrtoaika_vap(EdtAloitus->Text.c_str(), t0);
 		}
 	else {
-		EdtValit->EditLabel->Caption = L"Sanomav‰li";
+		EdtValit->EditLabel->Caption = L"Sanomav√§li";
 		EdtAloitus->EditLabel->Caption = L"Aloitushetki";
 		if (EdtAloitus->Text.Length() == 0 || wstrtoaika_vap(EdtAloitus->Text.c_str(), t0) == TMAALI0)
 			EdtAloitus->Text = wkello();
@@ -966,7 +966,7 @@ void __fastcall TFormComfile::BtnLahValClick(TObject *Sender)
 
 	_beginthread(SendCopyThread, 10240, NULL);
 
-	BtnLahVal->Caption = L"Keskeyt‰ l‰hett‰minen";
+	BtnLahVal->Caption = L"Keskeyt√§ l√§hett√§minen";
 }
 //---------------------------------------------------------------------------
 
@@ -989,7 +989,7 @@ void naytaTestRivi(void)
 void sendTestLopetus(void)
 {
 	FormComfile->EdtLahAlku->Text = sendtestparam.LahRivi;
-	FormComfile->BtnLahVal->Caption = L"L‰het‰ valintojen mukaan";
+	FormComfile->BtnLahVal->Caption = L"L√§het√§ valintojen mukaan";
 }
 
 void __fastcall TFormComfile::BtnTallMuutosClick(TObject *Sender)

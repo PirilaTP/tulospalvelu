@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -137,7 +137,7 @@ public:
 	TEdit	*EOrd;
 	TCheckBox *CB;
 	void	*Data;
-	int		DataType;  // 0: int, 2: wchar_t, 3: lähtöaika
+	int		DataType;  // 0: int, 2: wchar_t, 3: lÃ¤htÃ¶aika
 	int		Count;
 
 	__fastcall EdtField(void);
