@@ -29,6 +29,7 @@ TFormLuenta *FormLuenta;
 
 extern INT32 uusi_emit;
 extern INT32 hylatty_emit;
+extern int uusi_si_leimat;
 extern bool luentaloki;
 static FILE *testifl;
 static wchar_t testiflnm[] = L"emitrek.lst";
@@ -62,6 +63,7 @@ void __fastcall TFormLuenta::Nollaa(void)
 	Kilpno = 0;
 	Osuus = -1;
 	uusi_emit = 0;
+	NaytettyLeimat = -1;
 	ViivakoodiVahvistuksessa = false;
 	EdtBadge->Text = L"";
 	EdtJoukkue->Text = L"";
@@ -117,6 +119,7 @@ void TFormLuenta::haeParams(void)
 	IkkParam.Huomautaohitetusta = Huomautaohitetusta->Checked;
 	IkkParam.Huomautasuljetusta = Huomautasuljetusta->Checked;
 	IkkParam.EhdOsuus = CBEhdOsuus->Checked;
+	IkkParam.EiHuomautaNollaamattomasta = !Huomautanollaamattomasta->Checked;
 }
 //---------------------------------------------------------------------------
 
@@ -127,6 +130,7 @@ int TFormLuenta::applyParams(void)
 	Huomautaohitetusta->Checked = IkkParam.Huomautaohitetusta;
 	Huomautasuljetusta->Checked = IkkParam.Huomautasuljetusta;
 	CBEhdOsuus->Checked = IkkParam.EhdOsuus;
+	Huomautanollaamattomasta->Checked = !IkkParam.EiHuomautaNollaamattomasta;
 	return(0);
 }
 //---------------------------------------------------------------------------
@@ -438,7 +442,7 @@ MESSAGE void __fastcall TFormLuenta::NewCardHandler(TMyMessage &msg)
 			luentaFl->WriteLine(lokiLine);
 			}
 		}
-	if (uusi_emit && uusi_emit != _wtoi(EdtBadge->Text.c_str())) {
+	if (uusi_emit && (uusi_emit != _wtoi(EdtBadge->Text.c_str()) || uusi_si_leimat != NaytettyLeimat)) {
 		if (luentatesti) {
 			if (testifl) {
 				if (feof(testifl)) {
@@ -495,6 +499,13 @@ MESSAGE void __fastcall TFormLuenta::NewCardHandler(TMyMessage &msg)
 			EdtMsg->Color = clWindow;
 			}
 		EdtBadge->Text = uusi_emit;
+		NaytettyLeimat = uusi_si_leimat;
+		if (NaytettyLeimat >= 0 && Huomautanollaamattomasta->Checked) {
+			EdtMsg->Text = NaytettyLeimat > 0 ?
+				L"Kortti nollaamatta (" + UnicodeString(NaytettyLeimat) + L" leimaa)!" :
+				UnicodeString(L"Kortti nollaamatta (maaliaika)!");
+			EdtMsg->Color = clYellow;
+			}
 		TarkKoodi(uusi_emit);
 		}
 }
@@ -665,6 +676,8 @@ void __fastcall TFormLuenta::BtnPeruutaClick(TObject *Sender)
 //---------------------------------------------------------------------------
 void __fastcall TFormLuenta::FormShow(TObject *Sender)
 {
+	// only SportIdent cards can be checked for old punches
+	Huomautanollaamattomasta->Visible = IsSportidentInUse();
 	if (luentatesti) {
 		if (testifl == NULL)
 			testifl = _wfopen(testiflnm, L"rt");
@@ -689,6 +702,12 @@ void __fastcall TFormLuenta::HuomautaohitetustaClick(TObject *Sender)
 void __fastcall TFormLuenta::HuomautasuljetustaClick(TObject *Sender)
 {
 	Huomautasuljetusta->Checked = !Huomautasuljetusta->Checked;
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TFormLuenta::HuomautanollaamattomastaClick(TObject *Sender)
+{
+	Huomautanollaamattomasta->Checked = !Huomautanollaamattomasta->Checked;
 }
 //---------------------------------------------------------------------------
 

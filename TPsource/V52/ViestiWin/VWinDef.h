@@ -273,6 +273,7 @@ public:
 	bool Huomautaohitetusta;
 	bool Huomautasuljetusta;
 	bool EhdOsuus;
+	bool EiHuomautaNollaamattomasta;	// inverted: absent in old layouts = warn
 	luentaIkkParamClass(void);
 	void operator=(luentaIkkParamClass&);
 	int writeParams(TextFl *outfl, int level);

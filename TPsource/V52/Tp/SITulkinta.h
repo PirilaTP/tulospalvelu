@@ -238,4 +238,9 @@ bool siSamaLeimalista(const unsigned char *koodit1, const unsigned char *koodit2
 // offset n). Returns the offset l of the row 240 from lk, or -1 if there is none.
 int siMaaliKentta(const unsigned char *ctrlcode, const UINT16 *ctrltime, int n, int lk, int k);
 
+// Card read in before the start: -1 if the card has been cleared, otherwise the number of
+// control punches left on it (0 = only a finish time). Start and check punches are not
+// counted, they are made after clearing.
+int siNollaamattomatLeimat(const SIResultTp *r);
+
 #endif

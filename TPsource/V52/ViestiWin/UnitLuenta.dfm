@@ -385,6 +385,11 @@ object FormLuenta: TFormLuenta
         Checked = True
         OnClick = HuomautasuljetustaClick
       end
+      object Huomautanollaamattomasta: TMenuItem
+        Caption = 'Huomauta &nollaamattomasta SportIdent-kortista'
+        Checked = True
+        OnClick = HuomautanollaamattomastaClick
+      end
     end
     object Help1: TMenuItem
       Caption = 'Help'

@@ -118,6 +118,7 @@ static wchar_t *Tabs[8] = {L"", L"\t", L"\t\t", L"\t\t\t", L"\t\t\t\t", L"\t\t\t
 #define	TAGHuomautaohitetusta 323
 #define	TAGHuomautasuljetusta 324
 #define	TAGEhdOsuus 		325
+#define	TAGEiNollaamaton 	326
 #define TAGValiLaji         331
 #define TAGVertAika         332
 #define TAGValiKerroin      333
@@ -188,6 +189,7 @@ tagListTp IkkTags[] = {
 	{TAGHuomautaohitetusta, L"Huomautaohitetusta"},
 	{TAGHuomautasuljetusta, L"Huomautasuljetusta"},
 	{TAGEhdOsuus, L"EhdOsuus"},
+	{TAGEiNollaamaton, L"EiHuomautaNollaamattomasta"},
 	{TAGValiLaji, L"ValiLaji"},
 	{TAGVertAika, L"VertAika"},
 	{TAGValiKerroin, L"ValiKerroin"},
@@ -1022,6 +1024,10 @@ int luentaIkkParamClass::readParams(xml_node *node, int *inode, int nnode)
 					node[*inode].gettext_int(&val);
 					EhdOsuus = (val != 0);
 					break;
+				case TAGEiNollaamaton:
+					node[*inode].gettext_int(&val);
+					EiHuomautaNollaamattomasta = (val != 0);
+					break;
 				}
 			}
 		if (node[*inode].depth == DepthIn + 1) {
@@ -1340,6 +1346,7 @@ int luentaIkkParamClass::writeParams(TextFl *outfl, int level)
 	outfl->put_wxml_d(XMLhae_tagName(TAGHuomautaohitetusta, IkkTags, nIkkTags), (int) Huomautaohitetusta, level);
 	outfl->put_wxml_d(XMLhae_tagName(TAGHuomautasuljetusta, IkkTags, nIkkTags), (int) Huomautasuljetusta, level);
 	outfl->put_wxml_d(XMLhae_tagName(TAGEhdOsuus, IkkTags, nIkkTags), (int) EhdOsuus, level);
+	outfl->put_wxml_d(XMLhae_tagName(TAGEiNollaamaton, IkkTags, nIkkTags), (int) EiHuomautaNollaamattomasta, level);
 	return(0);
 }
 //---------------------------------------------------------------------------

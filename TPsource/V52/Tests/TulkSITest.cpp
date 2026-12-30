@@ -2582,3 +2582,21 @@ TEST_CASE("siHaeKasvavaan: stops at the largest size, and does not grow after an
 	CHECK(k.kutsut == 1);
 	free(buf);
 }
+
+TEST_CASE("siNollaamattomatLeimat: cleared card, old punches, old finish time")
+{
+	SIResultTp r;
+
+	memset(&r, 0, sizeof(r));
+	r.start = TMAALI0;
+	r.check = 3600;			// check is made after clearing: does not count
+	r.finish = TMAALI0;
+	CHECK(siNollaamattomatLeimat(&r) == -1);
+	r.finish = 61166L;
+	CHECK(siNollaamattomatLeimat(&r) == -1);
+	r.finish = 7200;
+	CHECK(siNollaamattomatLeimat(&r) == 0);
+	r.cc[1] = 32;
+	r.cc[65] = (char) 238;
+	CHECK(siNollaamattomatLeimat(&r) == 2);
+}

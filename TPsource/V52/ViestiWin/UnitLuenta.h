@@ -60,6 +60,7 @@ __published:	// IDE-managed Components
 	TMenuItem *Valinnat1;
 	TMenuItem *Huomautaohitetusta;
 	TMenuItem *Huomautasuljetusta;
+	TMenuItem *Huomautanollaamattomasta;
 	TMenuItem *Help1;
 	TProgressBar *ProgressBar1;
 	TMenuItem *Laitteet1;
@@ -79,6 +80,7 @@ __published:	// IDE-managed Components
 	void __fastcall FormShow(TObject *Sender);
 	void __fastcall HuomautaohitetustaClick(TObject *Sender);
 	void __fastcall HuomautasuljetustaClick(TObject *Sender);
+	void __fastcall HuomautanollaamattomastaClick(TObject *Sender);
 	void __fastcall Help1Click(TObject *Sender);
 	void __fastcall EdtViivakoodiEnter(TObject *Sender);
 	void __fastcall EdtViivakoodiExit(TObject *Sender);
@@ -107,6 +109,7 @@ END_MESSAGE_MAP(TComponent)
 	int Badge;
 	int Tietue;
 	bool OdottaaKorttia;
+	int NaytettyLeimat;	// uusi_si_leimat of the card shown
 	bool ViivakoodiVahvistuksessa;
 	TextFl *luentaFl;
 	wchar_t lokiLine[200];

@@ -553,6 +553,18 @@ int siAutosendAlku(const unsigned char *pre, int prelen, unsigned char *buf, int
 // Largest accepted clock difference around the finish field, seconds.
 #define SI_MAALIVARA 300L
 
+int siNollaamattomatLeimat(const SIResultTp *r)
+	{
+	int i, n = 0;
+
+	for (i = 1; i < (int) sizeof(r->cc); i++)
+		if (r->cc[i])
+			n++;
+	if (!n && (r->finish == 61166L || r->finish == TMAALI0))
+		return -1;
+	return n;
+	}
+
 void siEmitLeimat(const SIResultTp *r, int t0, unsigned char *ctrlcode,
 	UINT16 *ctrltime, int maxn, long *lukuaika)
 	{

@@ -126,6 +126,9 @@ extern int viimrivi;
 
 #ifdef EMITLEIMAT
 INT32 uusi_emit;
+// Punches left on the SportIdent card of uusi_emit, -1 = cleared or not SportIdent
+int uusi_si_leimat = -1;
+static int luettu_si_leimat = -1;	// the same for the card being processed
 INT32 hylatty_emit;
 void prtemitsivu(void);
 void add_bdg_t(UINT32 badge, INT r_no, char byte9, UINT32 tms);
@@ -820,6 +823,7 @@ int file2emit(void)
    {
    static FILE *emitinfile;
    emittp em;
+   luettu_si_leimat = -1;
    san_type vastaus;
    long tm;
    int i;
@@ -932,6 +936,7 @@ void addluenta(emittp *em)
 		return;
 		}
 #endif
+	uusi_si_leimat = luettu_si_leimat;
 	uusi_emit = em->badge;
 }
 
@@ -1175,6 +1180,7 @@ INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
 		memcpy(sir.ct, vastaus->r21data.ct, sizeof(sir.ct));
 		em.maali = TMAALI0*10/SEK;
 		siYlimLeimat(em.badge, vastaus->r21data.cc, MAXNLEIMA-2);
+		luettu_si_leimat = siNollaamattomatLeimat(&sir);
 		siEmitLeimat(&sir, t0, (unsigned char *) em.ctrlcode, em.ctrltime, MAXNLEIMA, &lukuaika);
 		// No 12 h warning when reading cards in before the competition (SISAANLUENTA parameter,
 		// the read-in window or ViestiLuenta): the card is read before the
