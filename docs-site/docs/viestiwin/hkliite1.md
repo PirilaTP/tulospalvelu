@@ -131,7 +131,7 @@ tapaukissa muuttaa ohjelma kirjaimet isoiksi ennen käyttöä.
 |  | **Leimantarkastuksen parametreja** |
 | VAADIAIKA | Ohjelma huomauttaa leimoja tarkastettaessa, jos kilpailijalla ei vielä ole tai saada automaattisesti aikaa (käytetään lähinnä, kun aika määräytyy leimauksen perusteella) |
 | JÄLKISYÖTTÖ | Ohjelman ViestiMaali leimantarkstuksessa voidaan liittää kilpailija korttiin. |
-| VAPAAEMIT=xxx | Numero, josta alkaen annetaan Emit-koodeja, kun ohjelma joutuu sellaisen antamaan. |
+| VAPAAEMIT=xxx | Numero, josta alkaen annetaan Emit-koodeja, kun ohjelma joutuu sellaisen antamaan. SportIdent-kilpailussa uudelleen käytetyn kortin numeroon lisätään 10 000 000 (tai sen monikerta) eikä tätä asetusta käytetä siihen. |
 | LAINAT | Huomauta kuitattavalla ilmoituksella lainakortista |
 | LAINALUETTELO LAINALUETTELO=VAIN | Lainakorttien numerot saadaan tiedostosta. Jos VAIN on annettu, ei kilpailijatietojen lainamerkintöjä käytetä |
 | LÄHEMITn[=I/O/V] | Kortilta luetut Emit-tiedot siirretään yhteyden n kautta. Jos lopussa on =I tai =O, on Emit-tietojen siirto yksisuuntainen, = V kertoo, että vain yhden tietueen erikseen pyydetty lähettäminen sallitaan. |

@@ -823,7 +823,6 @@ int file2emit(void)
    {
    static FILE *emitinfile;
    emittp em;
-   luettu_si_leimat = -1;
    san_type vastaus;
    long tm;
    int i;
@@ -1031,6 +1030,7 @@ INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
    INT mm = 0, sek = 0, osat = 0;
 #endif
 
+	luettu_si_leimat = -1;
 	regnlyhetki[r_no] = T_TIME(biostime(0,0));
 	if (!ed_em[r_no]) {
 	  if ((ed_em[r_no] = (emittp *) malloc(sizeof(emittp))) == 0) {
