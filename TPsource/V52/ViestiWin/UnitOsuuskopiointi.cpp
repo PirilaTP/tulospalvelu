@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -64,7 +64,7 @@ void __fastcall TFormOsuuskopiointi::Button1Click(TObject *Sender)
 	kirjheti = 0;
 
 	LblTila->Visible = true;
-	LblTila->Caption = L"Toiminto käynnissä";
+	LblTila->Caption = L"Toiminto kÃ¤ynnissÃ¤";
 	LblTila->Refresh();
 	Sleep(100);
 	EnterCriticalSection(&tall_CriticalSection);

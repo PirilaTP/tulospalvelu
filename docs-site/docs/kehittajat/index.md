@@ -23,9 +23,10 @@ viestipuolella on omat ydinmoduulinsa (`Hk/`, `Juk/`) ja yhteiset apukirjastot (
 
 ## Ensimmäinen tunti
 
-1. **Lue säännöt.** [Merkistöt](arkkitehtuuri/merkistot.md): lähdetiedostot ovat sekaisin cp1252-,
-   UTF-8- ja ASCII-muodossa, ja kääntäjät lukevat UTF-8:n eri tavoin. Tiedoston merkistöä, BOMia
-   tai rivinvaihtoja ei koskaan muuteta. Uudet kommentit kirjoitetaan englanniksi ASCII-merkein.
+1. **Lue säännöt.** [Merkistöt](arkkitehtuuri/merkistot.md): lähdetiedostot ovat UTF-8-muodossa
+   ja alkavat BOMilla, koska kääntäjät lukevat UTF-8:n oikein vain BOMin kanssa. BOMia ei
+   poisteta eikä merkistöä tai rivinvaihtoja muuteta; CI tarkistaa tämän. Uudet kommentit
+   kirjoitetaan englanniksi.
 2. **Kloonaa ja käännä.** [Kehitysympäristö](kehitysymparisto.md) kertoo työkalut ja
    käännösjärjestyksen.
 3. **Etsi oikea kohta.** Toiminnallinen käsikirja kuvaa, mitä ohjelma tekee, ja viittaa koodiin

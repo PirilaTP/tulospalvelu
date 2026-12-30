@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -49,7 +49,7 @@ void __fastcall TFormUusinta::Button1Click(TObject *Sender)
 	int ta, ty, cna, cny;
 
    if (CBYhteydet->ItemIndex < 0) {
-		Application->MessageBoxW(L"Valitse lähetettävät sanomat", L"Valitse", MB_OK);
+		Application->MessageBoxW(L"Valitse lÃ¤hetettÃ¤vÃ¤t sanomat", L"Valitse", MB_OK);
 		return;
 		}
    if (RGTapa->ItemIndex == 2 || RGTapa->ItemIndex == 3) {
@@ -118,7 +118,7 @@ void __fastcall TFormUusinta::Button4Click(TObject *Sender)
 	if (ch == ESC)
 		return;
 	if (wcscmpU(str, sulkusalasana)) {
-		Application->MessageBoxW(L"Väärä salasana", L"Virhe", MB_OK);
+		Application->MessageBoxW(L"VÃ¤Ã¤rÃ¤ salasana", L"Virhe", MB_OK);
 		return;
 		}
 	if (EdtSulku->Text.Length() > 0 && EdtSulku->Text != L"Kaikki")
@@ -216,7 +216,7 @@ void __fastcall TFormUusinta::RGTapaClick(TObject *Sender)
 			break;
 		case 2:
 		case 3:
-			Label2->Caption = L"Lähetettävät sarjat";
+			Label2->Caption = L"LÃ¤hetettÃ¤vÃ¤t sarjat";
 			Label2->Visible = true;
 			EdtRaja->Visible = false;
 			CBSarjat->Clear();

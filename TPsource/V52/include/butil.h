@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 *  BUTIL.H    Header file for Turbo C TOOLS Utility functions
 *
@@ -114,4 +114,4 @@
 			/* definitions. 			    */
 
 #endif			/* Ends "#ifndef DEF_BUTIL".                */
-
+

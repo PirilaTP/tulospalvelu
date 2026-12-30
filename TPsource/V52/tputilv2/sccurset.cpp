@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		sccurset -- Set the cursor position on the current
 *			    display page.

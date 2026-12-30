@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -70,15 +70,15 @@ static tagListTp HrpTags[] = {
 	{HRP_Toimitsija, L"Toimitsija"}
 	};
 static int nHrpTags = sizeof(HrpTags)/sizeof(HrpTags[0]);
-static wchar_t *LuonneStr[] = {L"Aiheeton / Without basis", L"Keskeytt‰nyt / DNF",
+static wchar_t *LuonneStr[] = {L"Aiheeton / Without basis", L"Keskeytt√§nyt / DNF",
 	L"Emit-korttia ei ole luettu / Emit card not read",	L"Leima puuttuu / Missing code",
-	L"V‰‰r‰ leima / Wrong code", L"Leimausj‰rjestys / Wrong order", L"Muu / Other"};
-static wchar_t *RatkStr[] = {L"Ei k‰sitelty tai k‰sittely kesken / No decision",
-	L"Hyv‰ksytty / OK", L"Hyl‰tty / Disq.", L"Keskeytt‰nyt / DNF"};
-static wchar_t *MyontoStr[] = {L"Ei tiedossa / Unknown", L"Hyv‰ksyy esityksen / Agrees",
-	L"Kiist‰‰ esityksen / Disagrees"};
-static wchar_t *PiikkiStr[] = {L"Ei k‰sitelty / Not verified", L"Ei korttia / No card",
-	L"OK", L"J‰lki puuttuu / Punch missing", L"Ep‰selv‰ / Ambiguous"};
+	L"V√§√§r√§ leima / Wrong code", L"Leimausj√§rjestys / Wrong order", L"Muu / Other"};
+static wchar_t *RatkStr[] = {L"Ei k√§sitelty tai k√§sittely kesken / No decision",
+	L"Hyv√§ksytty / OK", L"Hyl√§tty / Disq.", L"Keskeytt√§nyt / DNF"};
+static wchar_t *MyontoStr[] = {L"Ei tiedossa / Unknown", L"Hyv√§ksyy esityksen / Agrees",
+	L"Kiist√§√§ esityksen / Disagrees"};
+static wchar_t *PiikkiStr[] = {L"Ei k√§sitelty / Not verified", L"Ei korttia / No card",
+	L"OK", L"J√§lki puuttuu / Punch missing", L"Ep√§selv√§ / Ambiguous"};
 
 //---------------------------------------------------------------------------
 __fastcall TFormHylkRap::TFormHylkRap(TComponent* Owner)
@@ -209,7 +209,7 @@ void  TFormHylkRap::hylk_rap(tulostusparamtp *tulprm)
 	int m = 50, x1 = 400, x2 = 470;
 	tulprm->Initpage(NULL);
 	tulprm->Paaots_on();
-	tulprm->Putfld(L"Hylk‰ysesitys", m, 20, 0, 0);
+	tulprm->Putfld(L"Hylk√§ysesitys", m, 20, 0, 0);
 	tulprm->Endline(0);
 	tulprm->Paaots_pois();
 	tulprm->Aliots_on();
@@ -243,11 +243,11 @@ void  TFormHylkRap::hylk_rap(tulostusparamtp *tulprm)
 	if (RGLuonne->ItemIndex > 0)
 		tulprm->Putfld(LuonneStr[RGLuonne->ItemIndex], m+x1, 40, 0, 0);
 	tulprm->Endline(1);
-	tulprm->Putfld(L"Piikinj‰ljet / Control card", m, 40, 0, 0);
+	tulprm->Putfld(L"Piikinj√§ljet / Control card", m, 40, 0, 0);
 	if (RGPiikit->ItemIndex > 0)
 	tulprm->Putfld(PiikkiStr[RGPiikit->ItemIndex], m+x1, 40, 0, 0);
 	tulprm->Endline(1);
-	tulprm->Putfld(L"Lis‰tietoa / Additional notes", m, 40, 0, 0);
+	tulprm->Putfld(L"Lis√§tietoa / Additional notes", m, 40, 0, 0);
 	tulprm->Putfld(EdtSelitys->Text.c_str(), m+x1, 30, 0, 0);
 	tulprm->Endline(0);
 	for (int r = 0; r < 5; r++) {
@@ -256,7 +256,7 @@ void  TFormHylkRap::hylk_rap(tulostusparamtp *tulprm)
 		tulprm->Endline(0);
 		}
 	tulprm->Endline(0);
-	tulprm->Putfld(L"Toimitsijan p‰‰tˆs / Official's decision", m, 45, 0, 0);
+	tulprm->Putfld(L"Toimitsijan p√§√§t√∂s / Official's decision", m, 45, 0, 0);
 	if (RGRatk_1->ItemIndex > 0)
 		tulprm->Putfld(RatkStr[RGRatk_1->ItemIndex], m+x1, 40, 0, 0);
 	tulprm->Endline(0);
@@ -267,7 +267,7 @@ void  TFormHylkRap::hylk_rap(tulostusparamtp *tulprm)
 	if (RGKilpKanta->ItemIndex > 0)
 		tulprm->Putfld(MyontoStr[RGKilpKanta->ItemIndex], m+x1, 40, 0, 0);
 	tulprm->Endline(1);
-	tulprm->Putfld(L"Lopullinen p‰‰tˆs / Final decision", m, 40, 0, 0);
+	tulprm->Putfld(L"Lopullinen p√§√§t√∂s / Final decision", m, 40, 0, 0);
 	if (RGTuom->ItemIndex > 0)
 		tulprm->Putfld(RatkStr[RGTuom->ItemIndex], m+x1, 40, 0, 0);
 	tulprm->Endline(3);
@@ -292,7 +292,7 @@ void  TFormHylkRap::tulostaRaportti(void)
 		EnterCriticalSection(&print_CriticalSection);
 		if ((RapTulPrm.lstf = openprfile(RapKirjoitin, 1, TRUE, FALSE, 0, FALSE))
 			== NULL) {
-			Application->MessageBoxW(L"Kirjoittimen k‰yttˆ ei onnistu", L"Virhe", MB_OK);
+			Application->MessageBoxW(L"Kirjoittimen k√§ytt√∂ ei onnistu", L"Virhe", MB_OK);
 			return;
 			}
 		if (RapTulPrm.lstf && RapTulPrm.lstf->prno == 2)
@@ -599,7 +599,7 @@ int TFormHylkRap::lueXmlRaportti(void)
 				continue;
 			nd.depth = depth;
 			for (int i = 0; i <= depth; i++)
-				nd.nodeno[i] = k[i];           // merkit‰‰n eri tasojen j‰rjestysnumerot solmuun
+				nd.nodeno[i] = k[i];           // merkit√§√§n eri tasojen j√§rjestysnumerot solmuun
 			if (lntype > 0)
 				nd.tagid = XMLhae_tagid(nd.tag, HrpTags, nHrpTags);
 			if (lntype == 1) {
@@ -624,13 +624,13 @@ int TFormHylkRap::lueXmlRaportti(void)
 					--depth;
 					}
 				}
-			else if (lntype == 8) {                  // sulkeva tag uudella rivill‰
+			else if (lntype == 8) {                  // sulkeva tag uudella rivill√§
 				int jnode;
 				depth--;
-				k[depth]++;                 // kasvatetaan tason laskuria sulkev‰n tagin tasolla
-				// Etsit‰‰n vastaava avaava tag aiemmasta ketjusta
+				k[depth]++;                 // kasvatetaan tason laskuria sulkev√§n tagin tasolla
+				// Etsit√§√§n vastaava avaava tag aiemmasta ketjusta
 				for (jnode = inode; jnode > 0 && tree.node[jnode].depth > depth; jnode--) ;
-				if (wcscmp(tag, tree.node[jnode].tag)) {      // Varmistetaan, ett‰ tagit ovat pari
+				if (wcscmp(tag, tree.node[jnode].tag)) {      // Varmistetaan, ett√§ tagit ovat pari
 					er = 1;
 					swprintf(msg, L"XML-muotoilun tulkinta ei onnnistu. Rivi %d, Tag: '%.30s', odotettu: '%.30s'",
 						rv, tag, tree.node[jnode].tag);
@@ -660,11 +660,11 @@ int TFormHylkRap::lueXmlRaportti(void)
 	delete infile;
 	if (depth) {
 		er = 1;
-		swprintf(msg, L"XML-tiedosto %s p‰‰ttyi rivill‰ %d tasolla %d", RapFile(rHak), rv, depth);
+		swprintf(msg, L"XML-tiedosto %s p√§√§ttyi rivill√§ %d tasolla %d", RapFile(rHak), rv, depth);
 		}
 	if (er) {
 		if (!msg[0]) {
-			swprintf(msg, L"Tiedostossa %s virhe rivill‰ %d tai aikaisemmin", RapFile(rHak), rv);
+			swprintf(msg, L"Tiedostossa %s virhe rivill√§ %d tai aikaisemmin", RapFile(rHak), rv);
 			}
 		writeerror_w(msg, 0, true);
 		RGXmlLuku->ItemIndex = 2;
@@ -692,7 +692,7 @@ void __fastcall TFormHylkRap::EdtKilpnoExit(TObject *Sender)
 
 void __fastcall TFormHylkRap::BitBtn1Click(TObject *Sender)
 {
-	Application->HelpKeyword(L"Hylk‰ysraportit");
+	Application->HelpKeyword(L"Hylk√§ysraportit");
 }
 //---------------------------------------------------------------------------
 

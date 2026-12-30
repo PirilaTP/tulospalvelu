@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 *  BSCREENS.H	Header file for Turbo C TOOLS Screen Functions
 *
@@ -70,4 +70,3 @@ int cdecl  scbox(int,int,int,int,     /* Draw a box		      */
 }
 #endif
 #endif				      /* Ends "#ifndef DEF_BSCREENS"  */
-

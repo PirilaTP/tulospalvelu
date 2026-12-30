@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -51,29 +51,30 @@ TFormOsanottajat *FormOsanottajat;
 #define COLIDRintaNo	20
 #define COLIDVaihesarja 21
 #define COLIDBadge		22
-#define COLIDLaina		23
-#define COLIDTas		24
-#define COLIDLasna		25
-#define COLIDLahto		26
-#define COLIDTulos		27
-#define COLIDAsakot		28
-#define COLIDRata		29
-#define COLIDEra		30
-#define COLIDQual		31
-#define COLIDGSM		32
-#define COLIDVPist1		33
-#define COLIDVPist2		34
-#define COLIDTeksti		35
-#define COLIDSynt		36
-#define COLIDEnnatys	37
-#define COLIDTavoite	38
+#define COLIDBadge2		23
+#define COLIDLaina		24
+#define COLIDTas		25
+#define COLIDLasna		26
+#define COLIDLahto		27
+#define COLIDTulos		28
+#define COLIDAsakot		29
+#define COLIDRata		30
+#define COLIDEra		31
+#define COLIDQual		32
+#define COLIDGSM		33
+#define COLIDVPist1		34
+#define COLIDVPist2		35
+#define COLIDTeksti		36
+#define COLIDSynt		37
+#define COLIDEnnatys	38
+#define COLIDTavoite	39
 
 
 ColTp OoGridCols0[] = {
 	{L"KilpNo", 40, 0, 1, 0, true},
 	{L"Sarja", 60, 0, 1, 0, true},
 	{L"Sukup", 40, 0, 1, 0, false},
-	{L"Ik‰Srj", 40, 0, 1, 0, false},
+	{L"Ik√§Srj", 40, 0, 1, 0, false},
 	{L"Id-no", 50, 0, 1, 0, true},
 	{L"KvId", 50, 0, 1, 0, true},
 	{L"Sukunimi", 80, 0, 1, 0, true},
@@ -86,28 +87,29 @@ ColTp OoGridCols0[] = {
 	{L"Maa", 30, 0, 1, 0, true},
 	{L"Piiri", 40, 0, 1, 0, false},
 	{L"Ilm.lista", 50, 0, 1, 0, false},
-	{L"Arv.ryhm‰", 50, 0, 1, 0, false},
+	{L"Arv.ryhm√§", 50, 0, 1, 0, false},
 	{L"Pist-1", 40, 0, 1, 0, false},
 	{L"Pist-2", 40, 0, 1, 0, false},
 	{L"Pist-3", 40, 0, 1, 0, false},
 	{L"RintaNo", 50, 0, N_PV, 0, true},
 	{L"Vaihesarja", 60, 0, N_PV, 0, false},
 	{L"Badge", 50, 0, N_PV, 0, true},
+	{L"Badge2", 50, 0, N_PV, 0, false},
 	{L"Laina", 30, 0, N_PV, 0, true},
 	{L"Tas.", 40, 0, N_PV, 0, false},
-	{L"L‰sn‰", 35, 0, N_PV, 0, true},
-	{L"L‰htˆ", 65, 0, N_PV, 0, true},
+	{L"L√§sn√§", 35, 0, N_PV, 0, true},
+	{L"L√§ht√∂", 65, 0, N_PV, 0, true},
 	{L"Tulos", 70, 0, N_PV, 0, true},
 	{L"A-sakot", 50, 0, N_PV, 0, false},
 	{L"Rata", 50, 0, N_PV, 0, false},
-	{L"Er‰", 50, 0, N_PV, 0, false},
+	{L"Er√§", 50, 0, N_PV, 0, false},
 	{L"Qual", 30, 0, N_PV, 0, false},
 	{L"GSM", 30, 0, N_PV, 0, false},
 	{L"VPist-1", 45, 0, N_PV, 0, false},
 	{L"VPist-2", 45, 0, N_PV, 0, false},
 	{L"Teksti", 80, 0, N_PV, 0, false},
 	{L"Synt", 40, 0, 1, 0, false},
-	{L"Enn‰tys", 60, 0, N_PV, 0, false},
+	{L"Enn√§tys", 60, 0, N_PV, 0, false},
 	{L"Tavoite", 60, 0, N_PV, 0, false}
 };
 
@@ -368,6 +370,7 @@ void __fastcall TFormOsanottajat::setOoGrid(void)
 	OoGridCols[COLIDRintaNo].Visible = Rintanumero1->Checked;
 	OoGridCols[COLIDVaihesarja].Visible = Vaiheensarja1->Checked;
 	OoGridCols[COLIDBadge].Visible = Emitkoodi1->Checked;
+	OoGridCols[COLIDBadge2].Visible = Emitkoodi1->Checked && kilpparam.kaksibadge != 0;
 	OoGridCols[COLIDLaina].Visible = Emitkoodi1->Checked;
 	OoGridCols[COLIDTas].Visible = (kilpparam.lsakmax == 0 && Sakot1->Checked);
 	OoGridCols[COLIDLasna].Visible = Lsn1->Checked;
@@ -567,6 +570,13 @@ void __fastcall TFormOsanottajat::naytaTiedot(void)
 							ColIx[col+ipv] = i;
 							ColPv[col+ipv] = ipv;
 							OoGrid->Cells[col+ipv][k] = UnicodeString(Kilp->pv[epv+ipv].badge[0]);
+							}
+						break;
+					case COLIDBadge2:
+						for (int ipv = 0; ipv < npv; ipv++) {
+							ColIx[col+ipv] = i;
+							ColPv[col+ipv] = ipv;
+							OoGrid->Cells[col+ipv][k] = UnicodeString(Kilp->pv[epv+ipv].badge[1]);
 							}
 						break;
 					case COLIDLaina:
@@ -814,6 +824,10 @@ int __fastcall TFormOsanottajat::tallennaTiedot(void)
 							for (int ipv = 0; ipv < npv; ipv++)
 								Kilp.pv[epv+ipv].badge[0] = OoGrid->Cells[col+ipv][k].ToInt();
 							break;
+						case COLIDBadge2:
+							for (int ipv = 0; ipv < npv; ipv++)
+								Kilp.pv[epv+ipv].badge[1] = OoGrid->Cells[col+ipv][k].ToInt();
+							break;
 						case COLIDLaina:
 							for (int ipv = 0; ipv < npv; ipv++)
 								Kilp.pv[epv+ipv].laina[0] = OoGrid->Cells[col+ipv][k].c_str()[0];
@@ -980,12 +994,12 @@ int __fastcall TFormOsanottajat::tallennaTiedot(void)
 						}
 					}
 				if (muutlkm == erolkm) {
-					Application->MessageBox(L"Ei tallennettavissa olevia muutoksia johtuen muualla tehdyist‰ samojen osanottajien muutoksista", L"Ei tallenneta muutoksia", MB_OK);
+					Application->MessageBox(L"Ei tallennettavissa olevia muutoksia johtuen muualla tehdyist√§ samojen osanottajien muutoksista", L"Ei tallenneta muutoksia", MB_OK);
 					EnterCriticalSection(&tall_CriticalSection);
 					break;
 					}
 				else if (muutlkm > 0) {
-					if (Application->MessageBox((UnicodeString(erolkm)+L" kilpailijan tiedoissa muutos, n‰ist‰ "+
+					if (Application->MessageBox((UnicodeString(erolkm)+L" kilpailijan tiedoissa muutos, n√§ist√§ "+
 						UnicodeString(muutlkm)+L" ei voida tallentaa muualla tehdyn muutoksen takia, tallennetaanko loput").c_str(),
 						L"Muutoksia", MB_YESNO) != IDYES) {
 						EnterCriticalSection(&tall_CriticalSection);
@@ -1104,6 +1118,7 @@ int __fastcall TFormOsanottajat::paivitaMuutos(int col, int row)
 		case COLIDPist2:
 		case COLIDPist3:
 		case COLIDBadge:
+		case COLIDBadge2:
 		case COLIDTas:
 		case COLIDEra:
 			OoGrid->Cells[col][k] = UnicodeString(_wtoi(OoGrid->Cells[col][k].c_str()));
@@ -1380,7 +1395,7 @@ void __fastcall TFormOsanottajat::OoGridKeyDown(TObject *Sender, WORD &Key, TShi
 		}
 	if (aktrow > 0 && Key == VK_DELETE && !Shift.Contains(ssShift) && Shift.Contains(ssCtrl) && !Shift.Contains(ssAlt)) {
 		kilp.GETREC(DKilp[aktrow]);
-		swprintf(msg, L"Vahvista kilpailijan %s pysyv‰ poisto", kilp.nimi(buf, 49, false));
+		swprintf(msg, L"Vahvista kilpailijan %s pysyv√§ poisto", kilp.nimi(buf, 49, false));
 		if (Application->MessageBox(msg, L"Poisto", MB_YESNO) == IDYES) {
 			EnterCriticalSection(&tall_CriticalSection);
 			deltall(DKilp[aktrow], 0);
@@ -1785,7 +1800,7 @@ void __fastcall TFormOsanottajat::Lueemitkoodeja1Click(TObject *Sender)
 	Lueemitkoodeja1->Checked = !Lueemitkoodeja1->Checked;
 	if (Lueemitkoodeja1->Checked) {
 		int vast = Application->MessageBoxW(L"Luettavan kortin koodi menee valitulle riville kaikille vaiheille."
-			L" Merkit‰‰nkˆ lainakortiksi? (Cancel peruuttaa luennan)", L"Lainakortti?", MB_YESNOCANCEL);
+			L" Merkit√§√§nk√∂ lainakortiksi? (Cancel peruuttaa luennan)", L"Lainakortti?", MB_YESNOCANCEL);
 		if (vast == IDCANCEL) {
 			Lueemitkoodeja1->Checked = false;
 			return;
@@ -1862,7 +1877,7 @@ void __fastcall TFormOsanottajat::Kiinteitsarakkeita11Click(TObject *Sender)
 		if (FC > OoGrid->ColCount)
 			FC = OoGrid->ColCount;
 		OoGrid->FixedCols = FC;
-		Kiinteitsarakkeita11->Caption = L"Kiinteit‰ sarakkeita "+UnicodeString(FC);
+		Kiinteitsarakkeita11->Caption = L"Kiinteit√§ sarakkeita "+UnicodeString(FC);
 		}
 	naytaTiedot();
 }

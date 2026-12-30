@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -28,7 +28,10 @@
 #define clrln(Y) scclrmsg((Y), 0, 80)
 
 int monirivi = FALSE;
-unsigned iscurpos = 0;
+// A variable of its own: MSVC keeps this unsigned one apart from the int iscurpos
+// of HkCons0.cpp because its decorated names include the type.  g++ names do not,
+// so it is static here.
+static unsigned iscurpos = 0;
 extern INT16 ySize;
 
 // Interaktiivinen tekstikenttäeditori: lukee merkkijonon näppäimistöltä ruudulle.

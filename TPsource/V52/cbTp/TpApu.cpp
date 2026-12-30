@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -376,15 +376,15 @@ void kirj_err_file(wchar_t *msg, int nayta)
 		wchar_t ch = L'J';
 
 		vidspwmsg(ySize-1,0,0,7,msg);
-		wcscpy(msg2, L"J)atka, L)opeta nämä virheilmoitukset");
+		wcscpy(msg2, L"J)atka, L)opeta nÃ¤mÃ¤ virheilmoitukset");
 		wselectopt(msg2, L"JL", &ch);
 		if (ch == L'L')
 			lopilm = 1;
 #else
 		int vast;
 
-		swprintf(msg2, L"%s \nJatketaanko näiden virheilmoitusten näyttämistä", msg);
-		vast = select3(2, msg2, L"Toistuva virheilmoitus", L"Näytä edelleen", L"Ohita ilmoitukset jatkossa", L"", 0);
+		swprintf(msg2, L"%s \nJatketaanko nÃ¤iden virheilmoitusten nÃ¤yttÃ¤mistÃ¤", msg);
+		vast = select3(2, msg2, L"Toistuva virheilmoitus", L"NÃ¤ytÃ¤ edelleen", L"Ohita ilmoitukset jatkossa", L"", 0);
 		if (vast == 2)
 			lopilm = 1;
 #endif
@@ -409,7 +409,7 @@ void close_err_file(void)
 #ifdef _CONSOLE
 		writeerror_w(msg, 0);
 #else
-		if (select3(2, msg, L"Virheitä tiedoissa", L"Näytä tiedot", L"Ohita", L"", 0) == 1)
+		if (select3(2, msg, L"VirheitÃ¤ tiedoissa", L"NÃ¤ytÃ¤ tiedot", L"Ohita", L"", 0) == 1)
 			nayta_virhesanomat();
 #endif
 		}
@@ -700,7 +700,7 @@ INT luesarja(wchar_t *snimi, wchar_t *tc)
 		srj = haesarja_w(sn, false);
 		}
 	do {
-		vidspwmsg(ySize-1,0,7,0, L"Sarjoja voi selata näppäimillä \x19 \x18 PgDn PgUp");
+		vidspwmsg(ySize-1,0,7,0, L"Sarjoja voi selata nÃ¤ppÃ¤imillÃ¤ \x19 \x18 PgDn PgUp");
 		do {
 			if (srj >= 0 && srj < sarjaluku)
 				wcscpy(sn, Sarjat[srj].sarjanimi);

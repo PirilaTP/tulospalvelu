@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+ï»¿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -61,7 +61,7 @@ void draw_vline2(int row, int col, int len)
 
 void draw_grchar2(int row, int col, int ch)
    {
-   char cgr[] = "   È Í¼Ê ÉºÌ»Ë¹Î";
+   char cgr[] = "   \xC8 \xCD\xBC\xCA \xC9\xBA\xCC\xBB\xCB\xB9\xCE";
    char st[2];
 
    st[0] = cgr[ch]-13;
@@ -69,7 +69,7 @@ void draw_grchar2(int row, int col, int ch)
 }
 void draw_grchar(int row, int col, int ch)
    {
-   char cgr[] = "   À ÷ÙÁ Ú³Ã¿Â´Å";
+   char cgr[] = "   \xC0 \xF7\xD9\xC1 \xDA\xB3\xC3\xBF\xC2\xB4\xC5";
    char st[2];
 
    st[0] = cgr[ch]-13;

@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -273,7 +273,7 @@ void __fastcall TFormMaalikello::BtnLaite2AvaaClick(TObject *Sender)
 	if (laite < 1)
 		return;
 	if (laite == 1) {
-		Application->MessageBoxW(L"M‰‰rittele laite 1 vasemmalla", L"Este", MB_OK);
+		Application->MessageBoxW(L"M√§√§rittele laite 1 vasemmalla", L"Este", MB_OK);
 		return;
 		}
 	if (regnly_open[laite-1] != 0) {
@@ -431,7 +431,7 @@ void __fastcall TFormMaalikello::Button1Click(TObject *Sender)
 		ens -= viim;
 		}
 	if (i >= 40)
-		Application->MessageBoxW(L"RTR-kello ei vahvistanut pyynnˆn hyv‰ksymist‰", L"", MB_OK);
+		Application->MessageBoxW(L"RTR-kello ei vahvistanut pyynn√∂n hyv√§ksymist√§", L"", MB_OK);
 }
 //---------------------------------------------------------------------------
 
@@ -489,7 +489,7 @@ void __fastcall TFormMaalikello::EdLaite2NoExit(TObject *Sender)
 	if (laite < 1)
 		return;
 	if (laite == 1) {
-		Application->MessageBoxW(L"M‰‰rittele laite 1 vasemmalla", L"Este", MB_OK);
+		Application->MessageBoxW(L"M√§√§rittele laite 1 vasemmalla", L"Este", MB_OK);
 		return;
 		}
 	if (regnly_open[laite-1] != 0) {
@@ -508,7 +508,7 @@ void __fastcall TFormMaalikello::EdLaite2NoExit(TObject *Sender)
 
 void __fastcall TFormMaalikello::BitBtn1Click(TObject *Sender)
 {
-	Application->HelpKeyword(L"Maalikellon k‰yttˆ");
+	Application->HelpKeyword(L"Maalikellon k√§ytt√∂");
 }
 //---------------------------------------------------------------------------
 

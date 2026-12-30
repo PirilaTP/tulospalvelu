@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+Ôªø// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -21,6 +21,8 @@
 #include <sys/stat.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <emitmerge.h>
+#include <map>
 //#include <stat.h>
 #include <fcntl.h>
 #include <string.h>
@@ -43,9 +45,9 @@
 #define RINNTUNNUS  5
 
 // Leimantarkastuksen pohjana on taulukko kuvio, johon on tallennettu
-// luettelo kaikista hyv‰ksytt‰vist‰ rastitunnus-leimasinkoodi -yhdistelmist‰
-// Luettelo on aina j‰rjestettyn‰ rastitunnusten mukaiseen j‰rjestykseen.
-// Koodin arvo 1 tarkoittaa, ett‰ kaikki leimaukset hyv‰ksyt‰‰n.
+// luettelo kaikista hyv√§ksytt√§vist√§ rastitunnus-leimasinkoodi -yhdistelmist√§
+// Luettelo on aina j√§rjestettyn√§ rastitunnusten mukaiseen j√§rjestykseen.
+// Koodin arvo 1 tarkoittaa, ett√§ kaikki leimaukset hyv√§ksyt√§√§n.
 
 //#pragma pack(push)
 //#pragma pack(1)
@@ -376,7 +378,7 @@ int IOFCourseData::siirraXmlKuviot(ekditp **kuvio, int *nkuvio, int *maxnkuvio)
 			if (tn)
 				_itow(tn, koord[ikrd].tunnus, 10);
 			else
-				wcsncpy(koord[ikrd].tunnus, Point[i]->Code, sizeof(koord[ikrd].tunnus)/2-1);
+				wcsncpy(koord[ikrd].tunnus, Point[i]->Code, sizeof(koord[ikrd].tunnus)/sizeof(wchar_t)-1);
 			if (ikrd < sizeof(koord)/sizeof(koord[0]) - 1)
 				ikrd += krdlisa;
 			}
@@ -483,17 +485,17 @@ int IOFCourseData::siirraXmlRadat(ratatp **rt, int *nrata, wchar_t nimilaji, int
 					break;
 				switch (nimilaji) {
 					case L'V':
-						wcsncpy(rnimi, Course[i]->CourseVariation[iV++]->Name, sizeof(rnimi)/2-1);
+						wcsncpy(rnimi, Course[i]->CourseVariation[iV++]->Name, sizeof(rnimi)/sizeof(wchar_t)-1);
 						break;
 					case L'N':
-						wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/2-1);
+						wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/sizeof(wchar_t)-1);
 						break;
 					case L'Y':
-						wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/2-1);
-						wcsncpy(rnimi+wcslen(rnimi), Course[i]->CourseVariation[iV++]->Name, sizeof(rnimi)/2-wcslen(rnimi)-1);
+						wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/sizeof(wchar_t)-1);
+						wcsncpy(rnimi+wcslen(rnimi), Course[i]->CourseVariation[iV++]->Name, sizeof(rnimi)/sizeof(wchar_t)-wcslen(rnimi)-1);
 						break;
 					case L'S':
-						wcsncpy(rnimi, Course[i]->ShortName[iS++], sizeof(rnimi)/2-1);
+						wcsncpy(rnimi, Course[i]->ShortName[iS++], sizeof(rnimi)/sizeof(wchar_t)-1);
 						break;
 					}
 				if (rnimi[0] == 0)
@@ -507,7 +509,7 @@ int IOFCourseData::siirraXmlRadat(ratatp **rt, int *nrata, wchar_t nimilaji, int
 	*nrata = (monirata < 2 ? sarjaluku : 0 ) + rno;
 
 	if (*nrata == 0) {
-		vidspwmsg(19, 0, 7, 0, L"Ohjelma ei lˆyt‰nyt ratoja xml-tiedostosta");
+		vidspwmsg(19, 0, 7, 0, L"Ohjelma ei l√∂yt√§nyt ratoja xml-tiedostosta");
 		return(1);
 		}
 	if (maxnrata == 0)
@@ -531,18 +533,18 @@ int IOFCourseData::siirraXmlRadat(ratatp **rt, int *nrata, wchar_t nimilaji, int
 				break;
 			switch (nimilaji) {
 				case L'V':
-					wcsncpy(rnimi, Course[i]->CourseVariation[iV]->Name, sizeof(rnimi)/2-1);
+					wcsncpy(rnimi, Course[i]->CourseVariation[iV]->Name, sizeof(rnimi)/sizeof(wchar_t)-1);
 					break;
 				case L'N':
-					wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/2-1);
+					wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/sizeof(wchar_t)-1);
 					break;
 				case L'Y':
-					wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/2-1);
-					wcsncpy(rnimi+wcslen(rnimi), Course[i]->CourseVariation[iV]->Name, sizeof(rnimi)/2-wcslen(rnimi)-1);
-					rnimi[sizeof(rt[0][0].tunnus)/2-1] = 0;
+					wcsncpy(rnimi, Course[i]->Name, sizeof(rnimi)/sizeof(wchar_t)-1);
+					wcsncpy(rnimi+wcslen(rnimi), Course[i]->CourseVariation[iV]->Name, sizeof(rnimi)/sizeof(wchar_t)-wcslen(rnimi)-1);
+					rnimi[sizeof(rt[0][0].tunnus)/sizeof(wchar_t)-1] = 0;
 					break;
 				case L'S':
-					wcsncpy(rnimi, Course[i]->ShortName[iS++], sizeof(rnimi)/2-1);
+					wcsncpy(rnimi, Course[i]->ShortName[iS++], sizeof(rnimi)/sizeof(wchar_t)-1);
 					break;
 				}
 			if (iV < 0)
@@ -556,7 +558,7 @@ int IOFCourseData::siirraXmlRadat(ratatp **rt, int *nrata, wchar_t nimilaji, int
 			if (srj < 0) {
 				if (monirata) {
 					unsigned int ii;
-					rnimi[sizeof(rt[0][i].tunnus)/2-1] = 0;
+					rnimi[sizeof(rt[0][i].tunnus)/sizeof(wchar_t)-1] = 0;
 					for (ii = 0; ii < rno; ii++)
 						if (!wcscmpU(rt[0][ii].tunnus, rnimi))
 							break;
@@ -576,8 +578,8 @@ int IOFCourseData::siirraXmlRadat(ratatp **rt, int *nrata, wchar_t nimilaji, int
 				rt[0][srj].maalilaji = ajanottotapa;
 			else
 				rt[0][srj].maalilaji = Course[i]->CourseVariation[iV]->ajanottotapa;
-			wcsncpy(rt[0][srj].lahto, Course[i]->CourseVariation[iV]->Start, sizeof(rt[0][srj].lahto)/2-1);
-			wcsncpy(rt[0][srj].maali, Course[i]->CourseVariation[iV]->Finish, sizeof(rt[0][srj].maali)/2-1);
+			wcsncpy(rt[0][srj].lahto, Course[i]->CourseVariation[iV]->Start, sizeof(rt[0][srj].lahto)/sizeof(wchar_t)-1);
+			wcsncpy(rt[0][srj].maali, Course[i]->CourseVariation[iV]->Finish, sizeof(rt[0][srj].maali)/sizeof(wchar_t)-1);
 			rt[0][srj].viitmatka = Course[i]->CourseVariation[iV]->FinLeg;
 			rt[0][srj].ratapit = Course[i]->CourseVariation[iV]->Length;
 			rt[0][srj].nousu = Course[i]->CourseVariation[iV]->Climb;
@@ -673,13 +675,13 @@ int IOFCourseData::siirraXmlRadat(ratatp **rt, int *nrata, wchar_t nimilaji, int
 	swprintf(msg, L"Siirretty %d rataa", nr);
 	vidspwmsg(ySize-6,5,7,0,msg);
 	if (puute > 0) {
-		writeerror_w(L"Kaikille rasteille ei tiedoissa emit-koodia. K‰ytet‰‰n rastien koodeja", 0);
+		writeerror_w(L"Kaikille rasteille ei tiedoissa emit-koodia. K√§ytet√§√§n rastien koodeja", 0);
 		}
 	return(0);
 esc:
 	if (maxnrata == 0 && *rt)
 		free(*rt);
-	swprintf(msg,L"Virhe ratatietoja k‰sitelt‰essa. Rata %s", rnimi);
+	swprintf(msg,L"Virhe ratatietoja k√§sitelt√§essa. Rata %s", rnimi);
 	kirj_err_file_w(msg, 1);
 	return(1);
 }
@@ -723,7 +725,7 @@ int IOFCourseData::haeXmlKuviot(ekditp *kdi, rastikoordtp *koord, int nrasti)
 				k++;
 				Point[k] = new IOFPoint;
 				Point[k]->PointType = L'S';
-				wcsncpy(Point[k]->Code, koord[i].tunnus, sizeof(Point[k]->Code)/2-1);
+				wcsncpy(Point[k]->Code, koord[i].tunnus, sizeof(Point[k]->Code)/sizeof(wchar_t)-1);
 				Point[k]->CY = koord[i].Y;
 				Point[k]->CX = koord[i].X;
 				Point[k]->MapY = koord[i].mapY;
@@ -769,7 +771,7 @@ int IOFCourseData::haeXmlKuviot(ekditp *kdi, rastikoordtp *koord, int nrasti)
 				k++;
 				Point[k] = new IOFPoint;
 				Point[k]->PointType = L'F';
-				wcsncpy(Point[k]->Code, koord[i].tunnus, sizeof(Point[k]->Code)/2-1);
+				wcsncpy(Point[k]->Code, koord[i].tunnus, sizeof(Point[k]->Code)/sizeof(wchar_t)-1);
 				Point[k]->CY = koord[i].Y;
 				Point[k]->CX = koord[i].X;
 				Point[k]->MapY = koord[i].mapY;
@@ -805,11 +807,11 @@ int IOFCourseData::haeXmlRadat(ratatp *rt, int nrata)
 		Course[ir] = new IOFCourse;
 		Course[ir]->CourseVariation[0] = new IOFCourseVariation;
 		IOFCourseVariation *CVar = Course[ir]->CourseVariation[0];
-		wcsncpy(Course[ir]->Name, rt[ir].tunnus, sizeof(Course[0]->Name)/2-1);
-		wcsncpy(CVar->Name, rt[ir].tunnus, sizeof(CVar->Name)/2-1);
+		wcsncpy(Course[ir]->Name, rt[ir].tunnus, sizeof(Course[0]->Name)/sizeof(wchar_t)-1);
+		wcsncpy(CVar->Name, rt[ir].tunnus, sizeof(CVar->Name)/sizeof(wchar_t)-1);
 //		if (haesarja_w(rt[ir].tunnus, 0) >= 0)
-//			wcsncpy(Course[ir]->ShortName[0], rt[ir].tunnus, sizeof(Course[0]->ShortName[0])/2-1);
-		wcsncpy(CVar->Start, rt[ir].lahto, sizeof(CVar->Start)/2-1);
+//			wcsncpy(Course[ir]->ShortName[0], rt[ir].tunnus, sizeof(Course[0]->ShortName[0])/sizeof(wchar_t)-1);
+		wcsncpy(CVar->Start, rt[ir].lahto, sizeof(CVar->Start)/sizeof(wchar_t)-1);
 		CVar->ennakko = rt[ir].ennakko;
 		CVar->ajanottotapa = rt[ir].maalilaji;
 //		CVar->Length = rt[ir].matka[rt[ir].rastiluku-1];
@@ -818,7 +820,7 @@ int IOFCourseData::haeXmlRadat(ratatp *rt, int nrata)
 		CVar->Length = rt[ir].ratapit;
 		CVar->Climb = rt[ir].nousu;
 		if (rt[ir].maali[0])
-			wcsncpy(CVar->Finish, rt[ir].maali, sizeof(CVar->Finish)/2-1);
+			wcsncpy(CVar->Finish, rt[ir].maali, sizeof(CVar->Finish)/sizeof(wchar_t)-1);
 		else if (rt[ir].maalilaji == 1)
 			wcscpy(CVar->Finish, L"F");
 		pkdi = 0;
@@ -966,7 +968,7 @@ void lue_lainat(int poista, int varoita)
 			maxlaina = ekdi;
 		 }
 	  ekdifile->Rewind();
-	  if ((lainaemit = (wchar_t *) calloc(maxlaina/16+1, 2)) != NULL) {
+	  if ((lainaemit = (wchar_t *) calloc(maxlaina/16+1, sizeof(wchar_t))) != NULL) {
 		  while (!ekdifile->Feof()) {
 			ekdifile->ReadLine(Buf, 200);
 			swscanf(Buf, L"%ld\n", &ekdi);
@@ -1001,8 +1003,8 @@ INT haebdg(INT32 badge, int *toinen)
    {
    int ibdg = -1;
 
-	// bsrchint palauttaa sijainnin kertovan negatiivisen arvon, ellei tarkkaa osumaa lˆydy
-	// haebdg palauttaa t‰m‰n arvon ellei *toinen == -1, jolloin tarkkaa osumaa haetaan kummastakin 
+	// bsrchint palauttaa sijainnin kertovan negatiivisen arvon, ellei tarkkaa osumaa l√∂ydy
+	// haebdg palauttaa t√§m√§n arvon ellei *toinen == -1, jolloin tarkkaa osumaa haetaan kummastakin 
 	// jonosta ja palautettava arvo on >= 0 tai -1.
 
    if (toinen == NULL || *toinen <= 0) {
@@ -1090,21 +1092,21 @@ int haeVapaaKoodi(int badge)
 	return(0);
 }
 
-// Rekisterˆi emit-koodin (badge) joukkueelle kno emit-indeksiin.
+// Rekister√∂i emit-koodin (badge) joukkueelle kno emit-indeksiin.
 // d = joukkueen tietueen positio; jos 0, joukkueen olemassaolo varmistetaan
-//     getpos():lla. Jos joukkuetta ei viel‰ lˆydy indeksist‰ (esim. juuri
-//     lis‰tt‰v‰ joukkue), kutsujan on annettava positio, ettei rekisterˆinti
-//     ep‰onnistu v‰‰r‰n‰ positiivisena.
-// Paluu: 0 = rekisterˆity (tai koodi jo t‰ll‰ joukkueella),
-//        1 = joukkuetta ei lˆydy datasta,
+//     getpos():lla. Jos joukkuetta ei viel√§ l√∂ydy indeksist√§ (esim. juuri
+//     lis√§tt√§v√§ joukkue), kutsujan on annettava positio, ettei rekister√∂inti
+//     ep√§onnistu v√§√§r√§n√§ positiivisena.
+// Paluu: 0 = rekister√∂ity (tai koodi jo t√§ll√§ joukkueella),
+//        1 = joukkuetta ei l√∂ydy datasta,
 //        2 = koodi jo toisella joukkueella.
 INT addbadge(INT32 badge, INT kno, INT d, int toinen, INT msgfl)
    {
    INT i;
    char msg[50];
 
-   // Ilman tunnettua positiota (d==0) ei rekisterˆid‰ koodia joukkueelle,
-   // jota ei viel‰ lˆydy datasta.
+   // Ilman tunnettua positiota (d==0) ei rekister√∂id√§ koodia joukkueelle,
+   // jota ei viel√§ l√∂ydy datasta.
    if (!d && (i = getpos(kno)) <= 0)
       return(1);
    i = haebdg(badge, &toinen);
@@ -1157,7 +1159,7 @@ INT rembadge(INT kno, INT os, int toinen, INT d)
          if (i < 0 || i >= nbadge[toinen]) {
 /*
             if (loki && emitloki) {
-               sprintf(msg, "Ekoodia %ld ei indeksiss‰\n", kilp.badge[0]);
+               sprintf(msg, "Ekoodia %ld ei indeksiss√§\n", kilp.badge[0]);
                sendline(msg, lokifile);
                }
 */
@@ -1346,8 +1348,8 @@ void aikaruutu(int ino)
    draw_grchar(1, 60, 14);
    draw_grchar(16, 60, 3);
    draw_grchar(16, 65, 13);
-//   viwrrect(0,60,16,60,"∫π∫∫∫∫∫∫∫∫∫∫∫∫∫∫»",7,0,0);
-//   viwrrect(16,61,16,65,"ÕÕÕÕÀ",7,0,0);
+//   viwrrect(0,60,16,60,"¬∫¬π¬∫¬∫¬∫¬∫¬∫¬∫¬∫¬∫¬∫¬∫¬∫¬∫¬∫¬∫√à",7,0,0);
+//   viwrrect(16,61,16,65,"√ç√ç√ç√ç√ã",7,0,0);
    for (r = 0; r < 16; r++) {
       memset(st, ' ', 19);
       fore = (r == 8) ? 0 : 7;
@@ -1472,6 +1474,7 @@ INT putem(emittp *em, INT32 ep, int inCrSe)
    return(err);
    }
 
+static void emitkorttipos_tyhjenna(void);
 static INT on_emit(emittp *em, int poista)
    {
    static INT32 *emitvaraus;
@@ -1483,6 +1486,7 @@ static INT on_emit(emittp *em, int poista)
 		   free(emitvaraus);
 		   emitvaraus = 0;
 		   }
+	   emitkorttipos_tyhjenna();
 	   return(0);
 	   }
    if(!emitvaraus)
@@ -1502,18 +1506,162 @@ static INT on_emit(emittp *em, int poista)
    return(0);
    }
 
+// Tosi, jos vastaanotettu tietue on jo tunnetun saman kortin ja lukuajan tietueen
+// taydennetty versio (laajennus: enemman leimoja ja kaikki vanhat leimat mukana).
+// Silloin sit\u00e4 ei pidet\u00e4 kaksoiskappaleena.
+// Position index of the received emit records: for each competitor (and leg), card and read time
+// the position of the latest record. A merged record (card 1 completed with card 2) has the badge
+// and read time of card 1 while the latest record of the competitor is then card 2, so the index
+// is used to find card 1. A stale entry is harmless: the record found is checked before use.
+struct EmitKorttiAvain {
+   INT kilpno, osuus;
+   INT32 badge, time;
+   bool operator<(const EmitKorttiAvain &o) const {
+	  if (kilpno != o.kilpno) return(kilpno < o.kilpno);
+	  if (osuus != o.osuus) return(osuus < o.osuus);
+	  if (badge != o.badge) return(badge < o.badge);
+	  return(time < o.time);
+	  }
+   };
+static std::map<EmitKorttiAvain, INT> emitkorttipos;
+
+static EmitKorttiAvain emitkorttiavain(emittp *em)
+   {
+   EmitKorttiAvain k;
+   k.kilpno = em->kilpno;
+   k.osuus = em->osuus;
+   k.badge = em->badge;
+   k.time = em->time;
+   return(k);
+   }
+
+static void emitkorttipos_tyhjenna(void)
+   {
+   emitkorttipos.clear();
+   }
+
+static void emitkortti_asetus(emittp *em, INT ep)
+   {
+   if (em->kilpno && em->badge)
+	  emitkorttipos[emitkorttiavain(em)] = ep;
+   }
+
+// The wait for a second card and the report held back for it survive a restart: the state is kept in
+// a small file next to the emit file (EMIT1.LSA / EMIT.LSA).
+static INT32 emitlisa_ed[6];
+
+static void emitlisa_nimi(wchar_t *fn)
+   {
+   wchar_t *p;
+
+   wcsncpy(fn, emitfname, 20);
+   fn[20] = 0;
+   p = wcsrchr(fn, L'.');
+   if (!p)
+	  p = fn + wcslen(fn);
+   wcscpy(p, L".LSA");
+   }
+
+// Writes the wait state if it has changed since the last write or read.
+void emitlisa_tallenna(void)
+   {
+   wchar_t fn[32];
+   FILE *f;
+   INT32 v[6] = {0x4C534131L, (INT32) emitLisaKilpno, (INT32) emitLisaOsuus, (INT32) emitLisaAika, (INT32) emitRapKilpno, (INT32) emitRapOsuus};
+
+   if (memcmp(v, emitlisa_ed, sizeof(v)) == 0)
+	  return;
+   memcpy(emitlisa_ed, v, sizeof(v));
+   emitlisa_nimi(fn);
+   if ((f = _wfopen(fn, L"wb")) != NULL) {
+	  fwrite(v, sizeof(v), 1, f);
+	  fclose(f);
+	  }
+   }
+
+// Reads the wait state written before a restart. An expired wait is ended by the normal check
+// (and the held-back report is printed) when the next card is processed.
+void emitlisa_palauta(void)
+   {
+   wchar_t fn[32];
+   FILE *f;
+   INT32 v[6];
+   INT32 tyhja[6] = {0x4C534131L, 0, 0, 0, 0, 0};
+
+   // Also called when the stage changes: forget the previous stage's wait
+   emitLisaKilpno = 0;
+   emitLisaAika = 0;
+   emitRapKilpno = 0;
+   emitLisaOsuus = 0;
+   emitRapOsuus = 0;
+   memcpy(emitlisa_ed, tyhja, sizeof(tyhja));
+   emitlisa_nimi(fn);
+   if ((f = _wfopen(fn, L"rb")) == NULL)
+	  return;
+   if (fread(v, sizeof(v), 1, f) == 1 && v[0] == 0x4C534131L &&
+	  (INT32) time(NULL) - v[3] < 24*3600L && v[1] >= 0 && v[4] >= 0) {
+	  emitLisaKilpno = (INT) v[1];
+   emitLisaOsuus = (INT) v[2];
+   emitLisaAika = v[3];
+   emitRapKilpno = (INT) v[4];
+   emitRapOsuus = (INT) v[5];
+	  memcpy(emitlisa_ed, v, sizeof(v));
+	  }
+   fclose(f);
+   }
+
+// Ends a wait that has lasted over 180 s and prints the held-back report. Called periodically,
+// so that the report of the last finisher does not have to wait for another card.
+bool emit_odotus_vanhentunut(void)
+   {
+   if (emitLisaKilpno <= 0 || (INT32) time(NULL) - emitLisaAika <= 180)
+	  return(false);
+   emitLisaKilpno = 0;
+   emit_rap_viivastetty();
+   emitlisa_tallenna();
+   return(true);
+   }
+
+// True if old is an earlier record of the same card and read time as em that em extends.
+static bool emit_taydennys_rec(emittp *old, emittp *em)
+   {
+   if (old->badge != em->badge || old->time != em->time)
+	  return(false);
+   return(emitmerge_laajennus(old->ctrlcode, old->ctrltime, em->ctrlcode, em->ctrltime,
+	  (int) (sizeof(old->ctrlcode)/sizeof(old->ctrlcode[0]))));
+   }
+
+static bool emit_taydennys(emittp *em)
+   {
+   emittp old;
+   std::map<EmitKorttiAvain, INT>::iterator it;
+
+   if (!em->kilpno || !em->badge)
+	  return(false);
+   if (getem(&old, em->kilpno, em->osuus) >= 0 && emit_taydennys_rec(&old, em))
+	  return(true);
+   it = emitkorttipos.find(emitkorttiavain(em));
+   if (it == emitkorttipos.end() || it->second < 0 || it->second >= emithead)
+	  return(false);
+   lueem(&old, it->second);
+   return(old.kilpno == em->kilpno && old.osuus == em->osuus && emit_taydennys_rec(&old, em));
+   }
+
 INT addem(emittp *em, INT kielto)
 	{
 	int res = 0, d;
 	kilptietue kilp;
 
 	EnterCriticalSection(&emit_CriticalSection);
-	if (estaemittoisto && on_emit(em, 0))
+	if (estaemittoisto && on_emit(em, 0) && !emit_taydennys(em))
 		res = 1;
 	else {
 		if ((res = putem(em, emithead, 1)) == 0) {
-			if (em->kilpno && em->badge)
+			// The second card's own record from the reading station: keep what is active there
+			if (em->kilpno && em->badge &&
+				!((em->package & EMIT_TOINEN_TIETUE) && EmitJarr(em->kilpno, em->osuus) >= 0))
 				setEmitJarr(em->kilpno, em->osuus, emithead);
+			emitkortti_asetus(em, emithead);
 			emithead++;
 			fflush(femitfile);
 			if (em->kirjaus != TMAALI0/KSEK) {
@@ -1639,7 +1787,7 @@ static void editkoodit(void)
                nkuvio++;
 			if (nkuvio > maxnkuvio) {
                nkuvio = maxnkuvio;
-               writeerror("Kooditaulu t‰ynn‰. Lis‰‰minen ei onnistu", 0);
+               writeerror("Kooditaulu t√§ynn√§. Lis√§√§minen ei onnistu", 0);
                continue;
 			   }
             kuvio[i].rasti = rasti;
@@ -1680,11 +1828,11 @@ void lueemitkoodit(void)
    kilptietue kilp;
 
    if ((emitkdfile = fopen(fname, "r")) == NULL) {
-      writeerror("Tiedostoa EMITKDI.LST ei lˆydy", 0);
+      writeerror("Tiedostoa EMITKDI.LST ei l√∂ydy", 0);
       return;
       }
    ch = ' ';
-   selectopt("Merkit‰‰nkˆ luetut koodit lainakorteiksi (K/E)", "KE", &ch);
+   selectopt("Merkit√§√§nk√∂ luetut koodit lainakorteiksi (K/E)", "KE", &ch);
    merklaina = ch == 'K';
    for (;;) {
       if (fscanf(emitkdfile, "%ld %d %u\n", &nro, &os, &kdi) < 2) break;
@@ -2001,12 +2149,14 @@ int vatulkinta(emittp *em, int *valiajat)
 // 0  kun leimat kunnossa
 // >0 kun leimoissa virhe palautettavan arvon kohdalla
 
-INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
+INT tarkista_oik(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku, INT *oikeita)
    {
    ratatp *rt = 0;
    INT i, j, k, kk = 999, m, oikeat[MAXNRASTI], vapaajarj = 0;
    kilptietue kilp;
 
+   if (oikeita)
+      *oikeita = 0;
    if (!haku) {
 	  if (tulkinta) memset(tulkinta, 0, 50*sizeof(INT));
 	  if (pkilp)
@@ -2019,7 +2169,7 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
 	  rt = getrata(kilp.ostiet[em->osuus].hajonta);
 	  }
    else {
-	  // T‰t‰ k‰ytet‰‰n funktiossa etsiesarja(em)
+	  // T√§t√§ k√§ytet√§√§n funktiossa etsiesarja(em)
 
 	  if (tulkinta && *tulkinta >= 0 && *tulkinta < nrata) {
 		 rt = rata + *tulkinta;
@@ -2029,7 +2179,7 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
    if (!rt || !rt->rastiluku)
 	   return(-1);
 
-   // Kortille luetut koodit k‰yd‰‰n l‰pi lopusta alkaen.
+   // Kortille luetut koodit k√§yd√§√§n l√§pi lopusta alkaen.
    // Aluksi ohitetaan nolla-koodit.
 //   j = 49;
 //   while (!em->ctrlcode[j] && j) j--;
@@ -2044,16 +2194,16 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
 
    memset(oikeat, 0, sizeof(oikeat));
    
-   // Nyt j osoittaa viimeiseen kirjattuun koodiin, jonka pit‰isi olla 
-   // lukijan koodi (yleens‰ 250)
-   // Jos kortti luetaan toistuvasti voi loppuun tulla uusia rivej‰
-   // joilla on lukijan koodi, mutta aika nolla. N‰m‰ ohitetaan.
+   // Nyt j osoittaa viimeiseen kirjattuun koodiin, jonka pit√§isi olla 
+   // lukijan koodi (yleens√§ 250)
+   // Jos kortti luetaan toistuvasti voi loppuun tulla uusia rivej√§
+   // joilla on lukijan koodi, mutta aika nolla. N√§m√§ ohitetaan.
 
    while (j > (lukija+1)%50 && em->ctrlcode[j] == em->ctrlcode[(j+49)%50] && !em->ctrltime[j])
       j = (j+49)%50;
    m = j;
 
-   // Rata k‰yd‰‰n l‰pi alkaen viimeisest‰ rastista
+   // Rata k√§yd√§√§n l√§pi alkaen viimeisest√§ rastista
 
    i = rt->rastiluku + 1;
    for (;;) {
@@ -2082,22 +2232,22 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
          continue;
          }
 
-	  // Seuraavassa loopissa k‰sitell‰‰n virheelliset koodit. Loopista
+	  // Seuraavassa loopissa k√§sitell√§√§n virheelliset koodit. Loopista
       // poistutaan (ennen sen suoritusta), kun
-      // -  j == 0 (T‰m‰ vastaa aina nollausleimausta) tai
-      // -  on lˆydetty vuorossa oleva oikea koodi tai
+      // -  j == 0 (T√§m√§ vastaa aina nollausleimausta) tai
+      // -  on l√∂ydetty vuorossa oleva oikea koodi tai
       // -  i vastaa rataan kuulumatonta lukijalaitetta
       //
       // Vuorossa olevalle koodille annetaan tulkinta (jos pyydetty)
       // seuraavasti.
-      // -  tulkinta annetaan negatiivisena (virheen merkkin‰)
+      // -  tulkinta annetaan negatiivisena (virheen merkkin√§)
       // -  tulkinnan itseisarvo on rastiluku+1, jos lukija
-	  // -  jos koodi vastaa yht‰ tai useampaa radan rastia, on tulkinnan
-      //    itseisarvo viimeisen t‰llaisen rastin j‰rjestysnumero
-      // -  muissa tapauksissa tulkinnaksi j‰‰ 0
+	  // -  jos koodi vastaa yht√§ tai useampaa radan rastia, on tulkinnan
+      //    itseisarvo viimeisen t√§llaisen rastin j√§rjestysnumero
+      // -  muissa tapauksissa tulkinnaksi j√§√§ 0
       //
-	  // Virheellist‰ koodia k‰‰nteisess‰ k‰sittelyj‰rjestyksess‰
-      // seuraavat nolla-koodit ohitetaan (t‰t‰ ei pit‰isi tapahtua
+	  // Virheellist√§ koodia k√§√§nteisess√§ k√§sittelyj√§rjestyksess√§
+      // seuraavat nolla-koodit ohitetaan (t√§t√§ ei pit√§isi tapahtua
       // muulloin kuin, kun on tavattu nollauslaite
 
       while (j != lukija && j != (lukija+1)%50 && !oikeakoodi(rt, i, em->ctrlcode[j], vapaajarj) &&
@@ -2136,12 +2286,12 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
 //      if (j == (lukija+1) % 50) break;
       if ((j == (lukija+1) % 50) || (j == lukija && i < rt->rastiluku)) break;
 
-      // T‰h‰n tullaan vain, kun j vastaa vuorossa olevaa oikeaa rastia
+      // T√§h√§n tullaan vain, kun j vastaa vuorossa olevaa oikeaa rastia
       // tai kohdalla rastiluku+1 olevaa lukijalaitetta
 
-	  // i:n arvoa pienennet‰‰n, jos kyseess‰ lukijalaite, jonka koodi
-      // lˆytyy radan viimeiselt‰ ilmoitetulta rastilta eli kun lukija
-      // sis‰ltyy rataan
+	  // i:n arvoa pienennet√§√§n, jos kyseess√§ lukijalaite, jonka koodi
+      // l√∂ytyy radan viimeiselt√§ ilmoitetulta rastilta eli kun lukija
+      // sis√§ltyy rataan
 
       if (i == rt->rastiluku && oikeakoodi(rt, i-1, em->ctrlcode[j], 0)) i--;
 
@@ -2178,8 +2328,8 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
             }
          }
 
-      // Oikeaa koodia k‰‰nteisess‰ k‰sittelyj‰rjestyksess‰ 
-      // seuraavat nolla-koodit ohitetaan (t‰t‰ ei pit‰isi tapahtua
+      // Oikeaa koodia k√§√§nteisess√§ k√§sittelyj√§rjestyksess√§ 
+      // seuraavat nolla-koodit ohitetaan (t√§t√§ ei pit√§isi tapahtua
 	  // muulloin kuin, kun on tavattu nollauslaite)
 
       do {
@@ -2194,6 +2344,10 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
 			  }
 			}
 		}
+	if (oikeita) {
+	   for (i = 0; i < rt->rastiluku; i++)
+		  if (oikeat[i] == 1) (*oikeita)++;
+	   }
 	if (kilpparam.partio) {
 	   m = 0;
 	   for (i = rt->rastiluku-1; i >= 0; i--) {
@@ -2215,6 +2369,11 @@ INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
       if (!oikeat[i]) break;
    if (i >= rt->rastiluku) return(0);
    else return(i + 1);
+   }
+
+INT tarkista(emittp *em, kilptietue *pkilp, INT *tulkinta, int lukija, INT haku)
+   {
+   return(tarkista_oik(em, pkilp, tulkinta, lukija, haku, NULL));
    }
 
 INT etsiesarja(emittp *em)
@@ -2445,7 +2604,7 @@ INT tark_partio(tulostusparamtp *tulprm, kilptietue *kilp, INT partiorap, int va
 			if (tl > VRK)
 				tl = NORMKELLO(tl);
 			if (tulprm->language == 0)
-				swprintf(line, L"L‰htˆaika          %8.8s", aikatowstr_ls(as, tl, t0));
+				swprintf(line, L"L√§ht√∂aika          %8.8s", aikatowstr_ls(as, tl, t0));
 			else
 				swprintf(line, L"Start time         %8.8s", aikatowstr_ls(as, tl, t0));
 			putfld(tulprm, line, 4*tulprm->tulmuot.numlev, wcslen(line), 0, 0);
@@ -2481,9 +2640,9 @@ INT tark_partio(tulostusparamtp *tulprm, kilptietue *kilp, INT partiorap, int va
 			}
 		wcscpy(line, L"Tarkastuksen tulos : ");
 		if (k > 0)
-			wcscat(line, L"Virheit‰");
+			wcscat(line, L"Virheit√§");
 		else
-			wcscat(line, L"Ei virheit‰");
+			wcscat(line, L"Ei virheit√§");
 		if (partiorap == 2)
 			wcscat(line, L"  Tallennus: ");
 		else
@@ -2493,25 +2652,25 @@ INT tark_partio(tulostusparamtp *tulprm, kilptietue *kilp, INT partiorap, int va
 				if (tulprm->language > 0)
 					wcscat(line, L"Accepted");
 				else
-					wcscat(line, L"Hyv‰ksytty");
+					wcscat(line, L"Hyv√§ksytty");
 				break;
 			case 'I':
 				if (tulprm->language > 0)
 					wcscat(line, L"DQ proposed");
 				else
-					wcscat(line, L"Hylk‰ysesitys");
+					wcscat(line, L"Hylk√§ysesitys");
 				break;
 			case 'H':
 				if (tulprm->language > 0)
 					wcscat(line, L"DQ");
 				else
-					wcscat(line, L"Hyl‰tty");
+					wcscat(line, L"Hyl√§tty");
 				break;
 			case 'K':
 				if (tulprm->language > 0)
 					wcscat(line, L"DNF");
 				else
-					wcscat(line, L"Keskeytt‰nyt");
+					wcscat(line, L"Keskeytt√§nyt");
 				break;
 			default:
 				if (tulprm->language > 0) {
@@ -2565,15 +2724,15 @@ INT tark_partio(tulostusparamtp *tulprm, kilptietue *kilp, INT partiorap, int va
 					switch (j) {
 						case 0 :
 							if (partiorap == 2)
-								wcscpy(line, L"Yhteisi‰ pak. j‰rj.");
+								wcscpy(line, L"Yhteisi√§ pak. j√§rj.");
 							else
-								wcscpy(line, L"Yhteisi‰ rasteja pakollisessa j‰rjestyksess‰");
+								wcscpy(line, L"Yhteisi√§ rasteja pakollisessa j√§rjestyksess√§");
 							break;
 						case 1 :
 							if (partiorap == 2)
-								wcscpy(line, L"Yhteisi‰ vap. j‰rj.");
+								wcscpy(line, L"Yhteisi√§ vap. j√§rj.");
 							else
-								wcscpy(line, L"Yhteisi‰ rasteja vapaassa j‰rjestyksess‰");
+								wcscpy(line, L"Yhteisi√§ rasteja vapaassa j√§rjestyksess√§");
 							break;
 						case 2 :
 							wcscpy(line, L"Valinnaisia rasteja");
@@ -2592,7 +2751,7 @@ INT tark_partio(tulostusparamtp *tulprm, kilptietue *kilp, INT partiorap, int va
 					if (tulprm->language > 0)
 						swprintf(line, L"    %2d  %3d  Ordinals of stamps :", ii+1, rt->rastikoodi[i]);
 					else
-						swprintf(line, L"    %2d  %3d  Leimausten j‰rjestysnumerot :", ii+1, rt->rastikoodi[i]);
+						swprintf(line, L"    %2d  %3d  Leimausten j√§rjestysnumerot :", ii+1, rt->rastikoodi[i]);
 					}
 				for (j = 0; j <= os; j++) {
 					if (partiorap == 2 && ll == 2)
@@ -2616,7 +2775,7 @@ INT tark_partio(tulostusparamtp *tulprm, kilptietue *kilp, INT partiorap, int va
 						if (tulprm->language > 0)
 							swprintf(line, L"    %2d  %3d  %3d Ordinals of stamps :", ii+1, rt->rastikoodi[i], rogpisteet(rt,i));
 						else
-							swprintf(line, L"    %2d  %3d  %3d Leimausten j‰rjestysnumerot :", ii, rt->rastikoodi[i], rogpisteet(rt,i));
+							swprintf(line, L"    %2d  %3d  %3d Leimausten j√§rjestysnumerot :", ii, rt->rastikoodi[i], rogpisteet(rt,i));
 						}
 					for (j = 0; j <= os; j++) {
 						if (partiorap == 2 && ll == 2)
@@ -2642,7 +2801,7 @@ INT tark_partio(tulostusparamtp *tulprm, kilptietue *kilp, INT partiorap, int va
 			}
 		if (partiorap == 2) {
 			clrln(ySize-3);
-			vidspmsg(ySize-3,0,7,0,"Paina jotain n‰pp‰int‰ jatkaaksesi");
+			vidspmsg(ySize-3,0,7,0,"Paina jotain n√§pp√§int√§ jatkaaksesi");
 			readkbd(&ch, 1, spoolfl);
 			clrln(3);
 			}
@@ -2734,6 +2893,375 @@ INT tark_badge(emittp *em, kilptietue *pkilp, bool tallfl)
    if (muut && tallfl && !esitark)
 	  tallenna(pkilp, d, 1, 0, 0, 0);
    return(muut);
+   }
+
+// Rastien jarjestetty lukumaara emitmerge_jarjestetyt-funktiolle (ks. emitmerge.h)
+struct VJarj {
+   ratatp *rt;
+   emittp *em;
+   int lk;
+
+   bool rasti(int k)
+	  {
+	  return(rt->rastikoodi[k] != 10000 && rt->rastikoodi[k] != 10001 && oikeakoodi(rt, k, 1, 0) != 2);
+	  }
+   bool leima(int j)
+	  {
+	  return(j != lk && em->ctrlcode[j] && em->ctrltime[j] && !onlukija(em->ctrlcode[j]) &&
+		 em->ctrlcode[j] != 254);
+	  }
+   bool vastaa(int k, int j) { return(oikeakoodi(rt, k, (UCHAR) em->ctrlcode[j], 0) == 1); }
+   };
+
+// Sovitin: yhteinen yhdistamisalgoritmi (emitmerge.h) hakee radan ja tarkastuksen
+// viestin funktioilla.
+struct VTaydennys {
+   kilptietue *kilp;
+   ratatp *rt;
+
+   VTaydennys(kilptietue *k, INT os) : kilp(k), rt(0)
+	  {
+	  if (os >= 0 && os < Sarjat[k->sarja].osuusluku)
+		 rt = getrata(k->ostiet[os].hajonta);
+	  }
+   bool kelvollinen(void) { return(rt != 0 && rt->rastiluku > 0); }
+   int tarkista(emittp *em, int *oikeita)
+	  {
+	  INT oik = 0, er = tarkista_oik(em, kilp, NULL, -1, 0, &oik);
+
+	  // tarkista_oik laskee vain radan lopun ketjun; lisays, joka ei jatka sita, on silti
+	  // parannus, jos rasti tulee oikeaan kohtaan (usea puuttuva rasti)
+	  if (rt) {
+		 VJarj jm;
+		 INT o2;
+
+		 jm.rt = rt;
+		 jm.em = em;
+		 jm.lk = haelukija(em);
+		 if (jm.lk > 0 && (o2 = emitmerge_jarjestetyt(rt->rastiluku, jm.lk, jm)) > oik)
+			oik = o2;
+		 }
+	  *oikeita = oik;
+	  return(er < 0 ? -1 : (int) er);
+	  }
+   int lukija(emittp *em) { return(haelukija(em)); }
+   // Number of course positions that accept the code of punch j (2 for a butterfly control)
+   int kerrat(emittp *em2, int j)
+	  {
+	  int n = 0;
+
+	  for (int k = 0; k < rt->rastiluku; k++)
+		 if (oikeakoodi(rt, k, em2->ctrlcode[j], 0) == 1)
+			n++;
+	  return(n);
+	  }
+   bool kelpaa(emittp *em2, int j)
+	  {
+	  if (!em2->ctrlcode[j] || onlukija(em2->ctrlcode[j]) || em2->ctrlcode[j] == 254)
+		 return(false);
+	  for (int k = 0; k < rt->rastiluku; k++)
+		 if (oikeakoodi(rt, k, em2->ctrlcode[j], 0) == 1)
+			return(true);
+	  return(false);
+	  }
+   // Kortit voidaan siirtaa samaan kelloon vain, jos molemmilla on lukijarivi ja lukuaika
+   bool kellot(emittp *em1, emittp *em2)
+	  {
+	  INT l1 = haelukija(em1), l2 = haelukija(em2);
+	  int nl = (int) (sizeof(em1->ctrltime)/sizeof(em1->ctrltime[0]));
+
+	  // Card 1 may hold only the reader row (a blank card): it is then at index 0
+	  return(l1 >= 0 && l1 < nl && l2 >= 1 && l2 < nl && KSEK*em1->time != TMAALI0 && KSEK*em2->time != TMAALI0 &&
+		 em1->ctrltime[l1] && em2->ctrltime[l2]);
+	  }
+   long siirto(emittp *em1, emittp *em2)
+	  {
+	  INT l1 = haelukija(em1), l2 = haelukija(em2);
+
+	  if (!kellot(em1, em2))
+		 return(0);
+	  return(emitmerge_siirto(em1->ctrltime[l1], em2->ctrltime[l2], em1->time, em2->time, KSEK, SEK));
+	  }
+   };
+
+// Taydentaa osuuden ensimmaiselta kortilta (em1) puuttuvia rasteja toisen kortin
+// (em2) leimoilla (ks. emitmerge_taydenna). Palauttaa lisattyjen leimojen maaran
+// tai -1, jos rataa ei loydy.
+INT taydenna_toisella_kortilla(emittp *em1, emittp *em2, kilptietue *kilp)
+   {
+   VTaydennys tk(kilp, em1->osuus);
+
+   return(emitmerge_taydenna(em1, em2, tk, (int) (sizeof(em1->ctrlcode)/sizeof(em1->ctrlcode[0]))));
+   }
+
+// Appends txt to msg without overflowing it. msg must hold at least EMITMSG_LEN wchar_t.
+static void emitmsg_cat(wchar_t *msg, const wchar_t *txt)
+   {
+   size_t len = wcslen(msg);
+
+   if (len < EMITMSG_LEN - 1)
+	  wcsncat(msg, txt, EMITMSG_LEN - 1 - len);
+   }
+
+// Prints the report that was held back while waiting for the leg's second card
+void emit_rap_viivastetty(void)
+   {
+   INT kno = emitRapKilpno, os = emitRapOsuus;
+
+   emitRapKilpno = 0;
+   if (kno > 0 && emittulparam)
+	  emit_rap(emittulparam, kno, os);
+   }
+
+// RAP-007, RAP-012: the report held back for a second card is printed when the program is closed only if the
+// operator wants it now (the competition may be over); otherwise it stays in the wait file and is printed after
+// the next start, when the wait has expired or card 2 has completed the result (then it is dropped).
+void emit_rap_suljettaessa(void)
+   {
+   bool nyt = true;
+
+   if (emitRapKilpno <= 0)
+	  return;
+#ifdef _CONSOLE
+   wchar_t wch = L' ';
+   wselectopt(L"Pidatetty hylkaysraportti odottaa toista korttia. T)ulosta nyt, S)ailyta seuraavaan kayttokertaan", L"TS", &wch);
+   nyt = (wch == L'T');
+#else
+   wchar_t msg[260];
+   swprintf(msg, L"Kilpailijan %d hylk\u00e4ysraportti odottaa toista korttia.\n\nTulostetaanko raportti nyt?\n\n"
+	  L"Kyll\u00e4 = tulosta nyt\nEi = s\u00e4ilyt\u00e4 seuraavaan k\u00e4ynnistykseen", (int) emitRapKilpno);
+   nyt = MessageBoxW(NULL, msg, L"Hylk\u00e4ysraportti", MB_YESNO | MB_ICONQUESTION | MB_SYSTEMMODAL) == IDYES;
+#endif
+   if (nyt)
+	  emit_rap_viivastetty();
+   emitlisa_tallenna();
+   }
+
+// Kasittelee toisen kortin (em2) luennan joukkueen kno osuudelle os. Kortin on
+// kuuluttava samalle joukkueen osuudelle kuin ensimmainen kortti (badge[0] tai
+// badge[1]), tai se liitetaan osuudelle (rekisteroi = valittu koodipaikka + 1;
+// 0 = ei liiteta; vaatii kaksi tunnistinta). Toisen kortin oma tietue sailyy
+// paikassa *uusipos ja taydennetty tietue kirjoitetaan sen per\u00e4\u00e4n; *uusipos
+// osoittaa lopuksi taydennettyyn tietueeseen. Jos kaikki rastit ovat nyt
+// paikallaan, tulos merkitaan OK.
+// A card registered as another leg's own card (badge[0]) of the waiting team is that leg's runner, not the
+// second card of the waiting leg. A card that is Badge2 on another leg stays usable (the same card 2 on two legs).
+bool emit_toisen_osuuden_kortti(INT kno, INT os, INT32 badge)
+   {
+   INT d, i;
+   kilptietue kilp;
+
+   if (!badge || (d = getpos(kno)) < 1)
+	  return(false);
+   GETREC(&kilp, d);
+   if (os < 0 || os >= Sarjat[kilp.sarja].osuusluku ||
+	  kilp.ostiet[os].badge[0] == badge || kilp.ostiet[os].badge[1] == badge)
+	  return(false);
+   for (i = 0; i < Sarjat[kilp.sarja].osuusluku; i++) {
+	  if (i != os && kilp.ostiet[i].badge[0] == badge)
+		 return(true);
+	  }
+   return(false);
+   }
+
+// The second card that was left unprocessed because other cards were queued behind it
+static INT32 ohitettuKortti;
+static INT ohitettuKno;
+
+// Returns that card while the wait for it goes on, otherwise 0
+INT32 emit_ohitettu_kortti(INT kno)
+   {
+   return(kno > 0 && kno == ohitettuKno ? ohitettuKortti : 0);
+   }
+
+// Palauttaa 1 = kaikki rastit kunnossa, 0 = viela puutteita, -1 = kortti hylatty
+// (mikaan ei muutu). msg-tekstiin lisataan selitys.
+// -2 = other records are queued behind the card: it was not used and nothing changed;
+// the caller should keep waiting for the second card.
+// -3 = the same card was read again (the first card of the leg, also by its original code badge0): nothing is merged;
+// the caller keeps the record on the team and leg.
+INT lue_toinen_badge(emittp *em2, INT kno, INT os, INT *uusipos, INT rekisteroi, wchar_t *msg)
+   {
+   INT d, pos, lisatty, er, slot, bk, newpos;
+   int t = -1, oik = 0;
+   bool viimeinen, kopio, maaliasetettu;
+   INT32 tmaali;
+   ratatp *rt2;
+   emittp em1;
+   kilptietue kilp;
+
+   if (*uusipos != emithead-1) {
+	  wchar_t st[160];
+
+	  ohitettuKno = kno;
+	  ohitettuKortti = em2->badge;
+	  swprintf(st, L"Korttia %ld ei k\u00e4sitelty, koska jonossa on muita kortteja. Odotus jatkuu - lue kortti %ld uudelleen. ",
+		 (long) em2->badge, (long) em2->badge);
+	  emitmsg_cat(msg, st);
+	  return(-2);
+	  }
+   ohitettuKortti = 0;
+   if (kno < minkilpno || (d = getpos(kno)) < 1) {
+	  emitmsg_cat(msg, L"Joukkuetta ei l\u00f6ydy - toista korttia ei k\u00e4ytetty. ");
+	  return(-1);
+	  }
+   GETREC(&kilp, d);
+   if (os < 0 || os >= Sarjat[kilp.sarja].osuusluku || !em2->badge) {
+	  emitmsg_cat(msg, L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. ");
+	  return(-1);
+	  }
+   if ((pos = EmitJarr(kno, os)) < 0 || lueem(&em1, pos) < 0) {
+	  emitmsg_cat(msg, L"Osuudella ei ensimm\u00e4ist\u00e4 korttia - toista korttia ei k\u00e4ytetty. ");
+	  return(-1);
+	  }
+   // The first card is stored with a leg-coded badge: compare also the original code (badge0)
+   if (em1.badge == em2->badge || ((em1.badge0 ? em1.badge0 : em1.badge) == (em2->badge0 ? em2->badge0 : em2->badge))) {
+	  emitmsg_cat(msg, L"Sama kortti luettu jo - ei k\u00e4ytetty. ");
+	  em2->kilpno = kno;
+	  em2->osuus = os;
+	  return(-3);
+	  }
+   em1.kilpno = kno;
+   em1.osuus = os;
+   // A card that belongs to the same team on another leg is not a foreign card (the same card 2 on legs 1 and 3)
+   if (kilp.ostiet[os].badge[0] != em2->badge && kilp.ostiet[os].badge[1] != em2->badge &&
+	  (bk = bdg2kno(em2->badge, &t)) > 0 && bk != kno) {
+	  emitmsg_cat(msg, L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. ");
+	  return(-1);
+	  }
+   {
+   // Rata ja tarkastus selvitetaan ennen kortin liittamista, jotta hylatty kortti ei jaa liitetyksi
+   VTaydennys tk(&kilp, os);
+
+   if (!tk.kelvollinen() || tk.tarkista(&em1, &oik) < 0) {
+	  emitmsg_cat(msg, L"Rataa ei l\u00f6ytynyt - toista korttia ei k\u00e4ytetty. ");
+	  return(-1);
+	  }
+   }
+   if (kilp.ostiet[os].badge[0] != em2->badge && kilp.ostiet[os].badge[1] != em2->badge) {
+	  bk = bdg2kno(em2->badge, &t);
+	  if (bk == kno && !rekisteroi) {
+		 // Registered for the same team on another leg: attach it to this leg without asking, to the place of the second card
+		 rekisteroi = (em1.badge == kilp.ostiet[os].badge[0]) ? 2 : 1;
+		 if (kilp.ostiet[os].badge[rekisteroi-1] != 0 && kilp.ostiet[os].badge[rekisteroi-1] != em2->badge) {
+			emitmsg_cat(msg, L"Toiselle kortille ei l\u00f6ydy vapaata koodin paikkaa. ");
+			return(-1);
+			}
+		 }
+	  else if (bk > 0 || !rekisteroi) {
+		 emitmsg_cat(msg, bk > 0 ? L"Kortti ei kuulu samalle osuudelle - ei k\u00e4ytetty. " :
+			L"Kortti ei ole rekister\u00f6ity - ei k\u00e4ytetty. ");
+		 return(-1);
+		 }
+	  if (!kilpparam.kaksibadge) {
+		 emitmsg_cat(msg, L"Toista korttia ei voi liitt\u00e4\u00e4, kun kahta korttia ei ole k\u00e4yt\u00f6ss\u00e4. ");
+		 return(-1);
+		 }
+	  // Tuntematon kortti liitet\u00e4\u00e4n osuudelle valittuun koodipaikkaan (ei ensimm\u00e4isen kortin paikka)
+	  slot = rekisteroi - 1;
+	  if (slot < 0 || slot > 1 || slot == ((em1.badge == kilp.ostiet[os].badge[0]) ? 0 : 1)) {
+		 emitmsg_cat(msg, L"Ensimm\u00e4isen kortin koodin paikkaa ei voi k\u00e4ytt\u00e4\u00e4. ");
+		 return(-1);
+		 }
+	  // Re-read inside the lock: the record loaded earlier may be stale by now
+	  EnterCriticalSection(&tall_CriticalSection);
+	  GETREC(&kilp, d);
+	  kilp.ostiet[os].badge[slot] = em2->badge;
+	  tallenna(&kilp, d, 0, 0, 0, 0);
+	  LeaveCriticalSection(&tall_CriticalSection);
+	  GETREC(&kilp, d);
+	  // Liittaminen onnistui vain, jos koodi on nyt koodihaun taulukossa t\u00e4m\u00e4n joukkueen osuudella
+	  if (bdg2kno(em2->badge, &t) != kno) {
+		 emitmsg_cat(msg, L"Kortin liitt\u00e4minen osuudelle ei onnistunut. ");
+		 return(-1);
+		 }
+	  emitmsg_cat(msg, slot ? L"Kortti liitetty osuuden toiseksi kortiksi (Badge2). " :
+		 L"Kortti liitetty osuuden ensimm\u00e4iseksi kortiksi (Badge1). ");
+	  }
+   if ((lisatty = taydenna_toisella_kortilla(&em1, em2, &kilp)) < 0) {
+	  emitmsg_cat(msg, L"Rataa ei l\u00f6ytynyt - toista korttia ei k\u00e4ytetty. ");
+	  return(-1);
+	  }
+   if (lisatty > 0 && !VTaydennys(&kilp, os).kellot(&em1, em2))
+	  emitmsg_cat(msg, L"Korttien kellojen eroa ei tiedet\u00e4 - ajat lis\u00e4tty siirt\u00e4m\u00e4tt\u00e4. ");
+   em1.kirjaus = em2->kirjaus;
+   em1.package &= ~EMIT_TOINEN_TIETUE;
+   // Stored and sent with the flag, so that a reload and the other stations keep the active record
+   em2->package |= EMIT_TOINEN_TIETUE;
+   // Toisen kortin omat tiedot s\u00e4ilyv\u00e4t paikassa *uusipos, t\u00e4ydennetty tietue
+   // kirjoitetaan per\u00e4\u00e4n ja liitet\u00e4\u00e4n osuuteen
+   // Append the merged record only if it adds something: a copy of card 1 does not extend
+   // the record and the other stations would reject it
+   kopio = (lisatty > 0 || tarkista(&em1, &kilp, NULL, -1, 0) == 0);
+   EnterCriticalSection(&emit_CriticalSection);
+   viimeinen = (*uusipos == emithead-1);
+   if (viimeinen) {
+	  em2->kilpno = kno;
+	  em2->osuus = os;
+	  putem(em2, *uusipos, 1);
+	  }
+   newpos = *uusipos;
+   if (kopio) {
+	  // The merged record is always appended; the second card's own record is never overwritten
+	  newpos = emithead;
+	  if (putem(&em1, newpos, 1)) {
+		 LeaveCriticalSection(&emit_CriticalSection);
+		 emitmsg_cat(msg, L"Yhdistetyn tietueen tallennus ei onnistunut. ");
+		 return(-1);
+		 }
+	  emithead++;
+	  }
+   LeaveCriticalSection(&emit_CriticalSection);
+   // The second card's own record goes to the other stations too
+   if (viimeinen)
+	  laheta_em(em2, 1, 0);
+   if (kopio) {
+	  // Callers continue from *uusipos: move it only when no other record was queued behind
+	  if (viimeinen)
+		 *uusipos = newpos;
+	  setEmitJarr(kno, os, newpos);
+	  laheta_em(&em1, 1, 0);
+	  }
+   er = tarkista(&em1, &kilp, NULL, -1, 0);
+   if (er == 0) {
+	  EnterCriticalSection(&tall_CriticalSection);
+	  GETREC(&kilp, d);
+	  if (!kilpparam.partio && stschind(kilp.Tark(os, 0), "-I") >= 0)
+		 kilp.SetTark(os, 'T');
+	  // The finish control may have come from the second card: the finish time of a card
+	  // without it was not known when card 1 was read (as ProsEmitMaali, without asking)
+	  maaliasetettu = false;
+	  if (kilp.Maali(os, 0) == TMAALI0 && (rt2 = getrata(kilp.ostiet[os].hajonta)) != NULL &&
+		 rt2->maalilaji == 4 && (tmaali = e_maaliaika(&em1, &kilp, os)) != TMAALI0) {
+		 kilp.setMaali(os, 0, pyoristatls(tmaali, 1));
+		 maaliasetettu = true;
+		 }
+	  tallenna(&kilp, d, 0, 0, 0, 0);
+	  LeaveCriticalSection(&tall_CriticalSection);
+	  // The leg is complete now: the report held back for the incomplete card is obsolete
+	  if (emitRapKilpno == kno)
+		 emitRapKilpno = 0;
+	  if (emittulparam && (autorap == 2 || autorapsrj[kilp.sarja])) {
+		 if (emitRapKilpno == kno)
+			emitRapKilpno = 0;	// this report replaces the held-back one
+		 emit_rap(emittulparam, kno, os);
+		 }
+	  emitmsg_cat(msg, L"Puuttuvat rastit t\u00e4ydennetty toiselta kortilta - tulos OK. ");
+	  if (maaliasetettu)
+		 emitmsg_cat(msg, L"Maaliaika m\u00e4\u00e4r\u00e4tty toisen kortin maalileimasta. ");
+	  return(1);
+	  }
+   if (lisatty > 0) {
+	  emitmsg_cat(msg, L"Osa puuttuvista rasteista t\u00e4ydennetty toiselta kortilta, rasteja puuttuu viel\u00e4. ");
+	  if (emittulparam && autorap) {
+		 if (emitRapKilpno == kno)
+			emitRapKilpno = 0;	// this report replaces the held-back one
+		 emit_rap(emittulparam, kno, os);
+		 }
+	  }
+   else
+	  emitmsg_cat(msg, L"Toiselta kortilta ei l\u00f6ytynyt puuttuvia rasteja. ");
+   return(0);
    }
 
 INT maalirasti(char *tunnus, INT koodi)
@@ -3484,7 +4012,7 @@ INT lue_radat(INT r)
 	  elimbl2(rnimi);
 	  upcasestr(rnimi);
 	  if (strlen(rnimi) >= sizeof(rata[i].rata)) {
-		  sprintf(msg, "Ratanimi %s liian pitk‰", rnimi);
+		  sprintf(msg, "Ratanimi %s liian pitk√§", rnimi);
 		  kirj_err_file(msg, 1);
 		  }
 
@@ -3588,10 +4116,96 @@ INT lue_radat(INT r)
    return(1);
    }
 
+// HK-042, HK-059: while waiting for the second card, an unregistered card that is not the last queued record
+// cannot be used (a merged record is appended to the end). The program cannot know which unknown card is the
+// competitor's second card, so when several are queued the operator is asked, and the chosen card swaps places
+// with the last one. The choice is kept for the wait, so a card queued later does not push it back.
+// Unprocessed unregistered records have no index entries.
+static INT emitJonoKilpno;		// the wait that the two values below belong to
+static INT emitJonoKysytty;		// queue end at the last question
+static INT32 emitJonoKortti;		// the card chosen by the operator, 0 = none
+
+static bool emit_jono_vapaa(emittp *em)
+   {
+   int t = -1;		// both badges
+
+   return(em->badge && !em->kilpno && bdg2kno(em->badge, &t) <= 0 && em->kirjaus == TMAALI0/KSEK);
+   }
+
+// Moves the queued card to the end of the queue. Returns false if the card is not queued any more.
+static bool emit_jono_siirra(INT32 badge)
+   {
+   emittp a, b;
+   INT p, p2;
+   bool jonossa = false;
+
+   EnterCriticalSection(&emit_CriticalSection);
+   p2 = emithead - 1;
+   if (emithead2 <= p2) {
+	  lueem(&b, p2);
+	  if (b.badge == badge)
+		 jonossa = true;
+	  for (p = emithead2; p < p2 && !jonossa; p++) {
+		 lueem(&a, p);
+		 if (!emit_jono_vapaa(&a) || a.badge != badge)
+			continue;
+		 jonossa = true;
+		 if (emit_jono_vapaa(&b)) {	// another competitor's card at the end stays there
+			putem(&b, p, 1);
+			putem(&a, p2, 1);
+			}
+		 }
+	  }
+   LeaveCriticalSection(&emit_CriticalSection);
+   return(jonossa);
+   }
+
+// HK-061: the card shown in the attach form is kept like a chosen card, so that a card read while the form
+// is open does not leave it behind in the queue. 0 = the operator discarded the card.
+void emit_jono_tarjottu(INT32 badge)
+   {
+   emitJonoKortti = badge;
+   }
+
+void emit_jono_jarjesta(bool (*onko)(INT kno, INT32 kortti, INT32 viimeinen))
+   {
+   emittp a, b;
+   INT p, p2;
+
+   if (emitLisaKilpno <= 0 || !kilpparam.kaksibadge)
+	  return;
+   if (emitJonoKilpno != emitLisaKilpno) {
+	  emitJonoKilpno = emitLisaKilpno;
+	  emitJonoKysytty = 0;
+	  emitJonoKortti = 0;
+	  }
+   if (emitJonoKortti) {
+	  if (emit_jono_siirra(emitJonoKortti))
+		 return;
+	  emitJonoKortti = 0;
+	  }
+   p2 = emithead - 1;
+   if (!onko || emithead2 >= p2 || emitJonoKysytty == emithead)
+	  return;
+   lueem(&b, p2);
+   if (!emit_jono_vapaa(&b))
+	  return;
+   emitJonoKysytty = emithead;
+   for (p = emithead2; p < p2; p++) {	// in read order, until the operator says yes
+	  lueem(&a, p);
+	  if (emit_jono_vapaa(&a) && a.badge != b.badge && onko(emitLisaKilpno, a.badge, b.badge)) {
+		 emitJonoKortti = a.badge;
+		 emit_jono_siirra(a.badge);
+		 return;
+		 }
+	  }
+   }
+
 INT lueemitfile(void)
    {
    emittp em;
    INT kysy = 0;
+   std::map<int, INT32> eka0;	// original code of the first card of each leg, seen earlier in the file
    wchar_t ch, msg[81];
 
    if (!emitfl) return(1);
@@ -3634,21 +4248,39 @@ INT lueemitfile(void)
 				  return(1);
 				  }
 			   if (em.kilpno && em.badge) {
-				  if (em.kilpno == bdg2kno(em.badge, 0) &&
+				  // Look the code up in both code tables (Badge1 and Badge2): a second card is registered in the second table
+				  int btab = -1;
+				  int bkno = bdg2kno(em.badge, &btab);
+				  if (em.kilpno == bkno &&
 					  em.osuus < kilpparam.n_os_akt) {
+					 // The own record of a second card does not replace an active record. A merged record
+					 // carries the Badge2 code when the Badge2 card was read first, so the code table does not tell
+					 if (!((em.package & EMIT_TOINEN_TIETUE) && EmitJarr(em.kilpno, em.osuus) >= 0)) {
 #ifndef _CONSOLE
-					 if (emitanal_fl && EmitJarr(em.kilpno, em.osuus) < 0)
-						addemitanal(&em, 0);
+						if (emitanal_fl && EmitJarr(em.kilpno, em.osuus) < 0)
+						   addemitanal(&em, 0);
 #endif
-					 setEmitJarr(em.kilpno, em.osuus, emitptr);
+						setEmitJarr(em.kilpno, em.osuus, emitptr);
+						eka0[em.kilpno*256 + em.osuus] = em.badge0 ? em.badge0 : em.badge;
+						}
+					 // Index of the earlier records of a card (emit_taydennys) is needed after a restart too
+					 emitkortti_asetus(&em, emitptr);
 					 if (estaemittoisto)
 						on_emit(&em, 0);
 					 }
 				  else {
-					 kysy++;
-					 swprintf(msg, L"Emit-koodia %ld vastaa eri kilpailijat KILP.DATissa %d ja %sissa %d",
-						em.badge, bdg2kno(em.badge, 0), emitfname, em.kilpno);
-					 kirj_err_file_w(msg, 1);
+					 // A re-read of the first card of the leg (V-027) is stored on the team with its raw code, which is
+					 // not in the code tables: it is not a mismatch when it equals the first card of the same leg
+					 std::map<int, INT32>::iterator ie = eka0.find(em.kilpno*256 + em.osuus);
+					 if (bkno <= 0 && ie != eka0.end() && ie->second == (em.badge0 ? em.badge0 : em.badge)) {
+						 emitkortti_asetus(&em, emitptr);
+						 }
+					 else {
+						 kysy++;
+						 swprintf(msg, L"Emit-koodia %ld vastaa eri kilpailijat KILP.DATissa %d ja %sissa %d",
+							em.badge, bkno, emitfname, em.kilpno);
+						 kirj_err_file_w(msg, 1);
+						 }
 					 }
 				  }
 			   if (em.kirjaus != TMAALI0/KSEK)
@@ -3656,10 +4288,11 @@ INT lueemitfile(void)
 			   }
 		 }
 	  }
+   emitlisa_palauta();
    emitptr = emithead-1;
    if (kysy) {
 	  swprintf(msg,
-		 L"%s ja KILP.DAT eiv‰t yhteensopivia (%d eroa)", emitfname, kysy);
+		 L"%s ja KILP.DAT eiv√§t yhteensopivia (%d eroa)", emitfname, kysy);
 	  writeerror_w(msg, 0);
 	  }
 #ifndef _CONSOLE
@@ -3674,9 +4307,9 @@ INT32 haeennakko(emittp *em, kilptietue *kilp, INT osuus)
 //   INT i;
    int lkja, enn = 0;
 
-   // Jos sarjalla ei ennakkoa (eli ennakko 0) tai ennakko kiinte‰ ( > 0 )
-   // saa ennakko t‰m‰n arvon, muuten ennakko lasketaan lukuhetkest‰ ja
-   // viimeisest‰ lukijalaitteen antamasta emit-v‰liajasta.
+   // Jos sarjalla ei ennakkoa (eli ennakko 0) tai ennakko kiinte√§ ( > 0 )
+   // saa ennakko t√§m√§n arvon, muuten ennakko lasketaan lukuhetkest√§ ja
+   // viimeisest√§ lukijalaitteen antamasta emit-v√§liajasta.
 
    if ((lkja = haelukija(em)) < 0)
 	   return(0);
@@ -3752,7 +4385,7 @@ INT naytatiedot(emittp *em, kilptietue *kilp, INT os, int loppuosa)
 		 if ((viim = e_maaliaika(em, kilp, os)) != TMAALI0 &&
             kilp->Maali(os, 0) != TMAALI0) {
 			viim = ((kilp->Maali(os, 0) - viim)/SEK + 36*3600L)%86400L - 43200L;
-            sprintf(line, "V.v‰li%6d", viim);
+            sprintf(line, "V.v√§li%6d", viim);
             vidspmsg(3, 52, 7, 0, line);
             }
          }
@@ -3802,13 +4435,13 @@ void emit_tallenna(kilptietue *kilp, INT os, char trk, char *selitys, INT cn)
 
    if (!cn && (trk == 'H' || trk == 'K') && kilp->Tark(os, 0) != trk
 	  && kilp->Tark(os, 0) != 'I') {
-	  writeerror("Hylk‰ys vain esityksen j‰lkeen.", 0);
+	  writeerror("Hylk√§ys vain esityksen j√§lkeen.", 0);
 	  return;
 	  }
    if (!cn && (stschind(kilp->Tark(os, 0), "HK") >= 0) &&
 	  trk != kilp->Tark(os, 0)) {
 	  clrln(ySize-3);
-	  vidspmsg(ySize-3,20,7,0,"Hylk‰yksen poisto. Vahvista (K/E)");
+	  vidspmsg(ySize-3,20,7,0,"Hylk√§yksen poisto. Vahvista (K/E)");
 	  mene(56, ySize-3);
 	  do {
 		 ch = readkbd(&che,1,spoolfl);
@@ -4003,6 +4636,7 @@ void tallkvaihto(INT ekno, INT eos, INT kno, INT os, INT kielto)
 
    if ((ep = getem(&em, ekno, eos)) >= 0 && EmitJarr(kno, os) < 0) {
 	  setEmitJarr(ekno, eos, -1);
+	  em.package &= ~EMIT_TOINEN_TIETUE;
 	  em.osuus = os;
 	  em.kilpno = kno;
 	  putem(&em, ep, 0);
@@ -4037,7 +4671,7 @@ void vaihdakilp(INT ekno, INT eos, INT vainos)
          return;
       os--;
       if ((du = getpos(ekno)) <= 0) {
-         writeerror("Kilpailijaa ei lˆydy", 0);
+         writeerror("Kilpailijaa ei l√∂ydy", 0);
          return;
          }
       GETREC(&kilp, du);
@@ -4074,11 +4708,11 @@ void vaihdakilp(INT ekno, INT eos, INT vainos)
          }
       clrln(ySize-3);
 	  vidspmsg(ySize-3,0,7,0,
-         "Kilpailijanumero, jolle tiedot siirret‰‰n :         Esc : peruuta");
+         "Kilpailijanumero, jolle tiedot siirret√§√§n :         Esc : peruuta");
       INPUTINT(&kno,4, 44, ySize-3,"\r\x1B",&ch);
       if (ch == ESC || kno == ekno) return;
       if ((du = getpos(kno)) <= 0) {
-         writeerror("Kilpailijaa ei lˆydy", 0);
+         writeerror("Kilpailijaa ei l√∂ydy", 0);
          return;
          }
       GETREC(&kilp, du);
@@ -4195,9 +4829,9 @@ void outleimat(kilptietue *kilp, INT os, emittp *em, INT selaus, int loppuosa)
       vidspmsg(2, 56, 7, 0, kilp->ostiet[os1].hajonta);
       vidspmsg(6, 41, 7, 0, "Tarkistuksen tulos");
       vidspmsg(7, 41, 7, 0, "T: T)arkistus ok");
-      vidspmsg(8, 41, 7, 0, "H: H)ylk‰ys");
+      vidspmsg(8, 41, 7, 0, "H: H)ylk√§ys");
       vidspmsg(9, 41, 7, 0, "K: K)eskeytys");
-      vidspmsg(10, 41, 7, 0, "I: hylk‰ysesI)tys");
+      vidspmsg(10, 41, 7, 0, "I: hylk√§ysesI)tys");
       vidspmsg(11, 41, 7, 0, "P: P)oissa");
 	  vidspmsg(13, 41, 0, 7, "Tark.tulos:");
       mene(54, 14);
@@ -4209,7 +4843,7 @@ void outleimat(kilptietue *kilp, INT os, emittp *em, INT selaus, int loppuosa)
       vidspmsg(14, 41, 0, 7, "Selitys:");
       vidspmsg(15, 41, 7, 0, kilp->ostiet[os1].selitys);
 		if (Sarjat[kilp->sarja].tsak[os1]) {
-		  vidspmsg(17, 41, 7, 0, "L)is‰aikalkm:");
+		  vidspmsg(17, 41, 7, 0, "L)is√§aikalkm:");
 		   vidint(17, 55, 2, kilp->ostiet[os1].sakko/Sarjat[kilp->sarja].tsak[os1]/SEK);
 			}
 	  }
@@ -4259,7 +4893,7 @@ static void editemit(INT32 ep, emittp *em, kilptietue *kilp, int osuus)
       clrln(ySize-3);
       clrln(ySize-1);
       vidspmsg(ySize-1,0,7,0, 
-               "P)uolita ajat, L)is‰‰ aikoihin vakiolis‰ys, +: Tallenna, Esc: Poistu");
+               "P)uolita ajat, L)is√§√§ aikoihin vakiolis√§ys, +: Tallenna, Esc: Poistu");
       for (r = 0; r < 50; r++) {
 		 sprintf(line, "%2d %3d %5d |", r, cd[r], tm[r]);
          x = r / (ySize-8);
@@ -4308,7 +4942,7 @@ static void editemit(INT32 ep, emittp *em, kilptietue *kilp, int osuus)
             case 'L' :
                tl = 0;
                clrln(ySize-3);
-               vidspmsg(ySize-3, 0, 7, 0, "Anna kaikkiin aikoihin tuleva lis‰ys (sek)");
+               vidspmsg(ySize-3, 0, 7, 0, "Anna kaikkiin aikoihin tuleva lis√§ys (sek)");
                inputlong(&tl, 6, 45, ySize-3, "\r", &ch);
                for (r = 1; r < 50; r++) {
                   if ((r == 1 || tm[r]) && (tl + (INT32)tm[r]) >= 0 && tl + tm[r] < 32768L) {
@@ -4454,7 +5088,7 @@ INT leimat(void)
       "Leimauskortin valinta, X : Kilpailijan vaihto";
 
    if (emitfl <= 0) {
-      writeerror("Leimantarkastustoimintoa ei ole k‰ynnistetty", 0);
+      writeerror("Leimantarkastustoimintoa ei ole k√§ynnistetty", 0);
       return(0);
       }
    if (ySize < 33)
@@ -4525,8 +5159,8 @@ INT leimat(void)
          vidspmsg(ySize-3,0,7,0,valtxt);
          vidspmsg(ySize-1,0,7,0,numval);
 
-         // T‰ss‰ loopissa odotetaan tarkastusn‰pp‰ily‰ tai uuden tietueen
-         // valintaa. myˆs M)TR ja tU)hoa, kO)odit sek‰ Tab tunnistetaan.
+         // T√§ss√§ loopissa odotetaan tarkastusn√§pp√§ily√§ tai uuden tietueen
+         // valintaa. my√∂s M)TR ja tU)hoa, kO)odit sek√§ Tab tunnistetaan.
 
          for (;;) {
             if (!kbready(&ch, &key)) {
@@ -4535,7 +5169,7 @@ INT leimat(void)
                   Sleep(100);
                   }
 
-               // jos selaus ei ole k‰ytˆss‰ ja emithead muuttuu, haetaan
+               // jos selaus ei ole k√§yt√∂ss√§ ja emithead muuttuu, haetaan
                // viimeinen tietue
 
                if (!selaus && emithead2 != emithead0)
@@ -4581,7 +5215,7 @@ INT leimat(void)
             readkbd(&ch,0,spoolfl);
             }
 
-         // Loopista poistutaan, jos n‰pp‰in koskee tietueen vaihtoa,
+         // Loopista poistutaan, jos n√§pp√§in koskee tietueen vaihtoa,
          // tuhoamista tai MTR-ohjausta.
 
 #ifdef ESITARK
@@ -4663,15 +5297,15 @@ INT leimat(void)
                   break;
                }
 
-            // n‰pp‰inpainallus poistetaan, jos tullaan raporttivalinnasta
-			// tai ajan kirjauksesta, poistutaan lis‰ksi loopista
+            // n√§pp√§inpainallus poistetaan, jos tullaan raporttivalinnasta
+			// tai ajan kirjauksesta, poistutaan lis√§ksi loopista
 
             readkbd(&ch2,0,spoolfl);
             if (ch == 'R' || ch == 19 || ch == 20 || ch == 22) break;
             }
 
-         // Jos painallus koskee tarkastusta, luetaan myˆs selitys sek‰
-         // pyydet‰‰n vahvistusta tietojen tallentamisesta
+         // Jos painallus koskee tarkastusta, luetaan my√∂s selitys sek√§
+         // pyydet√§√§n vahvistusta tietojen tallentamisesta
 
          if (trk) {
             viwrrect(13, 53, 13, 53, &trk, 7, 0, 0);
@@ -4697,25 +5331,25 @@ INT leimat(void)
             }
          } while(!ch);
 
-      // T‰h‰n tullaan, kun tarkastustieto on vahvistettu tai n‰pp‰ily on
+      // T√§h√§n tullaan, kun tarkastustieto on vahvistettu tai n√§pp√§ily on
       // koskenut uuden tietueen valintaa, tuhoamista, MTR-ohjausta,
       // raporttia tai koodien editointia.
 
-      // Palataan p‰‰loopin alkuun, jos tarakastustieto on hyv‰ksytty
+      // Palataan p√§√§loopin alkuun, jos tarakastustieto on hyv√§ksytty
       // tai on poistuttu raportti- tai koodieditointitoiminnosta
 
       if (ch == 'R' || ch == 'K' || ch == 'O' || ch == 19 || ch == 20) continue;
 
-      // Tuhoamisen j‰lkeen siirryt‰‰n seuraavaan tietueseen.
-	  // Jos tuhottu tietue oli viimeinen, siirrtyt‰‰n viimeiseen
-      // j‰ljell‰olevaan.
+      // Tuhoamisen j√§lkeen siirryt√§√§n seuraavaan tietueseen.
+	  // Jos tuhottu tietue oli viimeinen, siirrtyt√§√§n viimeiseen
+      // j√§ljell√§olevaan.
 
       if (ch == 'U') {
          poista_emit(&em);
          ch = 'S';
 		 }
 
-      // MTR-ohjauksen j‰lkeen siirryt‰‰n viimeiseen tietueeseen
+      // MTR-ohjauksen j√§lkeen siirryt√§√§n viimeiseen tietueeseen
 
       if (ch == 'M') {
          aseta_mtr();
@@ -4736,22 +5370,22 @@ INT leimat(void)
          ch = 'S';
 		 }
 
-      // T‰ss‰ k‰sitell‰‰n tietueen vaihto selaamalla tai hypp‰‰m‰ll‰
+      // T√§ss√§ k√§sitell√§√§n tietueen vaihto selaamalla tai hypp√§√§m√§ll√§
       // viimeiseen
 
       if (emithead2 && (ch == 'S' || ch == 'D' || ch == 'V' || ch == 'L' || 
          ch == 'G' || ch == 'A' || ch == 'Z')) {
 
-         // Aluksi poistetaan n‰pp‰intieto
+         // Aluksi poistetaan n√§pp√§intieto
 
          readkbd(&ch2,0,spoolfl);
 
-         // Jos tiedot ovat muuttuneet, kysyt‰‰n vahvistusta tallentamisesta
+         // Jos tiedot ovat muuttuneet, kysyt√§√§n vahvistusta tallentamisesta
 
 		 if (kilpno && ((trk && trk != kilp.Tark(os1, 0)) ||
 			strcmp(selitys, kilp.ostiet[os1].selitys))) {
             cs = ' ';
-            selectopt("T)allenna n‰ytˆn tiedot, O)hita muutokset, P)alaa tietoihin",
+            selectopt("T)allenna n√§yt√∂n tiedot, O)hita muutokset, P)alaa tietoihin",
                "TOP", &cs);
             switch (cs) {
                case 'T' :
@@ -4765,7 +5399,7 @@ INT leimat(void)
 		 switch (ch) {
 			case 'G':
                clrln(ySize-3);
-               vidspmsg(ySize-3,0,7,0,"Anna j‰rjestysnumero");
+               vidspmsg(ySize-3,0,7,0,"Anna j√§rjestysnumero");
                INPUTINT(&emitptr, 5, 22, ySize-3, "\r", &ch);
                emitptr--;
                ch = 'S';
@@ -4805,8 +5439,8 @@ INT leimat(void)
                break;
             }
 
-		 // Seuraavan pit‰isi toteutua aina
-         // P‰‰looppi aloitetaan alusta
+		 // Seuraavan pit√§isi toteutua aina
+         // P√§√§looppi aloitetaan alusta
 
          if (ch == 0) {
             continue;
@@ -4820,8 +5454,8 @@ INT leimat(void)
          readkbd(&ch2,0,spoolfl);
          }
 
-      // T‰h‰n looppiin tullaan, kun on painettu numeroa tai tabulaattoria
-      // Nyt odotetaan numeron n‰pp‰ily‰
+      // T√§h√§n looppiin tullaan, kun on painettu numeroa tai tabulaattoria
+      // Nyt odotetaan numeron n√§pp√§ily√§
 
       do {
          clrln(ySize-3);
@@ -4860,7 +5494,7 @@ INT leimat(void)
             continue;
             }
          if ((d = getpos(kilpno)) < 1) {
-			vidspmsg(3,0,7,0, "Kilpailijaa ei lˆydy");
+			vidspmsg(3,0,7,0, "Kilpailijaa ei l√∂ydy");
 			ch = 0;
             }
          else {
@@ -4872,8 +5506,8 @@ INT leimat(void)
             selaus = 1;
             }
 
-		 // luupissa pysyt‰‰n, jos on painettu tabulaattoria tai
-		 // syˆtetty tuntematon numero
+		 // luupissa pysyt√§√§n, jos on painettu tabulaattoria tai
+		 // sy√∂tetty tuntematon numero
 
 		 } while (!ch);
 	  }
@@ -5000,7 +5634,7 @@ void tulostaRastiVa(tulostusparamtp *tulprm, int kilpno, int osuus)
 	int edaika, tls, t1, karki, emvaluku, srj, sj, ero;
 	int xva[8] = {0, 60, 100, 160, 250, 265, 330, 430};
 	int xsrj[4] = {510, 560, 770, 855};
-	wchar_t *vaots[2][8] = {{L"Rasti", L"Kdi", L"Aika", L"V‰li", L"Sija", L"Paras", L"Ero", L"M/km"},
+	wchar_t *vaots[2][8] = {{L"Rasti", L"Kdi", L"Aika", L"V√§li", L"Sija", L"Paras", L"Ero", L"M/km"},
 						{L"Cntrl", L"Code", L"Time", L"Spilt", L"Rank", L"Best", L"Diff", L"M/km"}};
 	wchar_t *srjots[2][4] = {{L"Sj.", L"Joukkue", L"Aika", L"Ero"},
 							{L"Rank", L"Team", L"Time", L"Diff"}};
@@ -5063,7 +5697,7 @@ void tulostaRastiVa(tulostusparamtp *tulprm, int kilpno, int osuus)
 		laskeemitvaliajat(&em, &kilp, &eva, &rstva, &emvaluku);
 		if (eva) {
 			if (tulprm->language == 0)
-				swprintf(line, L"V‰liaikatietoja %d", rvalit[eva[0].rvno].lkm[srj][yos]);
+				swprintf(line, L"V√§liaikatietoja %d", rvalit[eva[0].rvno].lkm[srj][yos]);
 			else
 				swprintf(line, L"Split times %d", rvalit[eva[0].rvno].lkm[srj][yos]);
 			putfld(tulprm, line, xsrj[1], 27, 0, 0);
@@ -5274,7 +5908,7 @@ void emit_rap(tulostusparamtp *tulprm, INT kilpno, INT os)
 		if (tulprm->language > 0)
 			swprintf(line, L"Start time         %8.8s", AIKATOWSTRS(as, tl, t0));
 		else
-			swprintf(line, L"L‰htˆaika          %8.8s", AIKATOWSTRS(as, tl, t0));
+			swprintf(line, L"L√§ht√∂aika          %8.8s", AIKATOWSTRS(as, tl, t0));
 		putfld(tulprm,line, 4*tulprm->tulmuot.numlev, wcslen(line), 0, 0);
 		endline(tulprm,0);
 		}
@@ -5320,25 +5954,25 @@ void emit_rap(tulostusparamtp *tulprm, INT kilpno, INT os)
 		if (tulprm->language > 0)
 			wcscat(line, L"Accepted");
 		else
-			wcscat(line, L"Hyv‰ksytty");
+			wcscat(line, L"Hyv√§ksytty");
 		 break;
 	  case L'I':
 		if (tulprm->language > 0)
 			wcscat(line, L"DQ proposed");
 		else
-			wcscat(line, L"Hylk‰ysesitys");
+			wcscat(line, L"Hylk√§ysesitys");
 		 break;
 	  case L'H':
 		if (tulprm->language > 0)
 			wcscat(line, L"DQ");
 		else
-			wcscat(line, L"Hyl‰tty");
+			wcscat(line, L"Hyl√§tty");
 		 break;
 	  case L'K':
 		if (tulprm->language > 0)
 			wcscat(line, L"DNF");
 		else
-			wcscat(line, L"Keskeytt‰nyt");
+			wcscat(line, L"Keskeytt√§nyt");
 		 break;
 	  default:
 		if (tulprm->language > 0)
@@ -5355,7 +5989,7 @@ void emit_rap(tulostusparamtp *tulprm, INT kilpno, INT os)
 		if (tulprm->language > 0)
 			wcscpy(line, L"   Control   Cntrlcode  Emit-code      Time  Leg time ");
 		else
-			wcscpy(line, L"   Rastinro  Rastikoodi Emitkoodi      Aika  Rastiv‰li");
+			wcscpy(line, L"   Rastinro  Rastikoodi Emitkoodi      Aika  Rastiv√§li");
 	  putfld(tulprm,line, 4*tulprm->tulmuot.numlev, wcslen(line), 0, 0);
 	  endline(tulprm,1);
 	  for (i = 0; i < 50; i++) {
@@ -5550,12 +6184,12 @@ void tark_rap(tulostusparamtp *tulprm, INT kilpno, INT os)
    ch = L' ';
 #ifdef PARTIO
    if (kilpparam.partio) {
-      wselectopt(L"K)ortin tiedot, P)artio, L)uettelo tiedoista, T)iedostoon, H)ylk‰ysraportti",
+      wselectopt(L"K)ortin tiedot, P)artio, L)uettelo tiedoista, T)iedostoon, H)ylk√§ysraportti",
          L"KLPHT\x1b", &ch);
       }
    else
 #endif
-	  wselectopt(L"K)ortin tiedot, L)uettelo tiedoista, T)iedostoon tulostus, H)ylk‰ysraportti",
+	  wselectopt(L"K)ortin tiedot, L)uettelo tiedoista, T)iedostoon tulostus, H)ylk√§ysraportti",
          L"KLHT\x1b", &ch);
    clrln(ySize-3);
    switch (ch) {
@@ -5568,7 +6202,7 @@ void tark_rap(tulostusparamtp *tulprm, INT kilpno, INT os)
 #ifdef PARTIO
       case L'P' :
          if (!esitark || esitark == 2) {
-            wselectopt(L"N)‰ytˆlle, P)aperille", L"NP", &cr);
+            wselectopt(L"N)√§yt√∂lle, P)aperille", L"NP", &cr);
             tark_partio(tulprm, &kilp, cr == L'N' ? 2 : 1, 1);
             }
          return;
@@ -5579,7 +6213,7 @@ void tark_rap(tulostusparamtp *tulprm, INT kilpno, INT os)
          return;
       case L'L' :
          ch = L' ';
-         wselectopt(L"L)ista luetuista korteista, H)yl‰tyist‰, E)sityksist‰",
+         wselectopt(L"L)ista luetuista korteista, H)yl√§tyist√§, E)sityksist√§",
             L"LHE\x1b", &ch);
 		 clrln(ySize-3);
 		 cc = (char) ch;
@@ -5608,25 +6242,25 @@ void tark_rap(tulostusparamtp *tulprm, INT kilpno, INT os)
 		 wcscat(trk, L"Tarkastamatta");
 		 break;
 	  case L'T' :
-		 wcscat(trk, L"Hyv‰ksytty");
+		 wcscat(trk, L"Hyv√§ksytty");
 		 break;
 	  case L'H' :
-		 wcscat(trk, L"Hyl‰tty");
+		 wcscat(trk, L"Hyl√§tty");
 		 break;
 	  case L'K' :
-		 wcscat(trk, L"Keskeytt‰nyt");
+		 wcscat(trk, L"Keskeytt√§nyt");
 		 break;
 	  case L'P' :
 		 wcscat(trk, L"Poissa");
 		 break;
 	  case L'I' :
-		 wcscat(trk, L"Hylk‰ysesitys");
+		 wcscat(trk, L"Hylk√§ysesitys");
 		 break;
 	  }
    vidspwmsg(7,0,7,0,trk);
    vidspwmsg(9,0,7,0,L"Selitys :");
    vidspmsg(9,12,7,0,kilp.ostiet[os].selitys);
-   vidspwmsg(11,0,7,0,L"Lis‰tietoja raporttiin (max 3 rivi‰)");
+   vidspwmsg(11,0,7,0,L"Lis√§tietoja raporttiin (max 3 rivi√§)");
    inputwstr(l1, 65, 0, 13, L"\r", &ch, 0);
    inputwstr(l2, 65, 0, 14, L"\r", &ch, 0);
    inputwstr(l3, 65, 0, 15, L"\r", &ch, 0);
@@ -5683,7 +6317,7 @@ void tark_rap(tulostusparamtp *tulprm, INT kilpno, INT os)
 	  putfld(tulprm,line, 4*tulprm->tulmuot.numlev, wcslen(line), 0, 0);
 	  endline(tulprm,1);
 	  if (tulprm->language == 0)
-		  swprintf(line, L"Lis‰tietoja");
+		  swprintf(line, L"Lis√§tietoja");
 	  else
 		  swprintf(line, L"Additional");
 	  putfld(tulprm,line, 4*tulprm->tulmuot.numlev, wcslen(line), 0, 0);
@@ -5695,7 +6329,7 @@ void tark_rap(tulostusparamtp *tulprm, INT kilpno, INT os)
 	  putfld(tulprm,l3, 4*tulprm->tulmuot.numlev, wcslen(l3), 0, 0);
 	  endline(tulprm,2);
 	  if (tulprm->language == 0)
-		  swprintf(line, L"K‰sittelyvaiheet (ratkaisu, aika, k‰sittelij‰)");
+		  swprintf(line, L"K√§sittelyvaiheet (ratkaisu, aika, k√§sittelij√§)");
 	  else
 		  swprintf(line, L"Processing steps (decision, time, official)");
 	  putfld(tulprm,line, 4*tulprm->tulmuot.numlev, wcslen(line), 0, 0);
@@ -5703,7 +6337,7 @@ void tark_rap(tulostusparamtp *tulprm, INT kilpno, INT os)
 	  putfld(tulprm,viiva, 4*tulprm->tulmuot.numlev, wcslen(viiva), 0, 0);
 	  endline(tulprm,0);
 	  if (tulprm->language == 0)
-		  swprintf(line, L"P‰‰tˆsesitys");
+		  swprintf(line, L"P√§√§t√∂sesitys");
 	  else
 		  swprintf(line, L"Proposed decision");
 	  putfld(tulprm,line, 4*tulprm->tulmuot.numlev, wcslen(line), 0, 0);
@@ -5711,7 +6345,7 @@ void tark_rap(tulostusparamtp *tulprm, INT kilpno, INT os)
 	  putfld(tulprm,viiva, 4*tulprm->tulmuot.numlev, wcslen(viiva), 0, 0);
 	  endline(tulprm,0);
 	  if (tulprm->language == 0)
-		  swprintf(line, L"P‰‰tˆs");
+		  swprintf(line, L"P√§√§t√∂s");
 	  else
 		  swprintf(line, L"Decision");
 	  putfld(tulprm,line, 4*tulprm->tulmuot.numlev, wcslen(line), 0, 0);
@@ -5727,7 +6361,7 @@ void tark_rap(tulostusparamtp *tulprm, INT kilpno, INT os)
 	  putfld(tulprm,viiva, 4*tulprm->tulmuot.numlev, wcslen(viiva), 0, 0);
 	  endline(tulprm,0);
 	  if (tulprm->language == 0)
-		  swprintf(line, L"Lopullinen p‰‰tˆs");
+		  swprintf(line, L"Lopullinen p√§√§t√∂s");
 	  else
 		  swprintf(line, L"Final decision");
 	  putfld(tulprm,line, 4*tulprm->tulmuot.numlev, wcslen(line), 0, 0);
@@ -5751,13 +6385,13 @@ void tarkraportit(tulostusparamtp *tulprm, char trk)
    int p, lj;
 
    co = L' ';
-   wselectopt(L"N)‰ytˆlle, P)aperille", L"NP", &co);
+   wselectopt(L"N)√§yt√∂lle, P)aperille", L"NP", &co);
    switch (trk) {
       case L'H':
-         wcscpy(st, L"Hyl‰tyt");
+         wcscpy(st, L"Hyl√§tyt");
          break;
 	  case L'I':
-		 wcscpy(st, L"Hylk‰ysesitykset");
+		 wcscpy(st, L"Hylk√§ysesitykset");
          break;
 	  }
    ch = os + L'1';
@@ -5774,7 +6408,7 @@ void tarkraportit(tulostusparamtp *tulprm, char trk)
       if( srj < vsrj ) srj++;
       else {
          clrln(ySize-3);
-		 vidspwmsg(ySize-3,0,7,0,L"Ensimm‰inen sarja :               "
+		 vidspwmsg(ySize-3,0,7,0,L"Ensimm√§inen sarja :               "
 			L"<F2>: Alusta, <Esc>: Poistu");
 		 srj = luesarja("", &cc);
 		 if (cc == ESC) break;
@@ -5844,7 +6478,7 @@ void tarkraportit(tulostusparamtp *tulprm, char trk)
 		 if (co == L'N') {
 			if (r > ySize-5) {
 			   vidspwmsg(ySize-3,0,0,7,
-				  L"Paina n‰pp‰int‰ jatkaaksesi, Esc : Poistu");
+				  L"Paina n√§pp√§int√§ jatkaaksesi, Esc : Poistu");
 			   LeaveCriticalSection(&tall_CriticalSection);
 			   ch = readkbd_w(&che,1);
                EnterCriticalSection(&tall_CriticalSection);
@@ -5886,7 +6520,7 @@ void tarkraportit(tulostusparamtp *tulprm, char trk)
 			endpage(tulprm);
 	  if (co == L'N') {
 		 if (n > 0 && ch != ESC) {
-			vidspwmsg(ySize-3,0,0,7, L"Paina n‰pp‰int‰ jatkaaksesi");
+			vidspwmsg(ySize-3,0,0,7, L"Paina n√§pp√§int√§ jatkaaksesi");
 			ch = readkbd_w(&che,1);
 			n = 0;
 			}
@@ -5899,7 +6533,7 @@ void tarkraportit(tulostusparamtp *tulprm, char trk)
 	  enddoc(tulprm);
 	  LeaveCriticalSection(&print_CriticalSection);
 	  clrln(ySize-3);
-	  swprintf(line, L"Tulostettu %d kilpailijaa     Paina n‰pp‰int‰", n);
+	  swprintf(line, L"Tulostettu %d kilpailijaa     Paina n√§pp√§int√§", n);
 	  vidspwmsg(ySize-3,0,7,0,line);
 	  readkbd_w(&che,1);
 	  clrln(ySize-3);
@@ -6004,7 +6638,7 @@ void kirjvaliajat(wchar_t *flnm)
    vafile = new TextFl(flnm, L"wb");
    if (!vafile->IsOpen()) {
 	  delete vafile;
-	  writeerror_w(L"Virhe v‰liaikatiedostoa avattaessa", 0, true);
+	  writeerror_w(L"Virhe v√§liaikatiedostoa avattaessa", 0, true);
 	  return;
 	  }
    if (!xml) {

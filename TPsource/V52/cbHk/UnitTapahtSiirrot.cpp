@@ -1,4 +1,4 @@
-// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
+﻿// Pekka Pirila's sports timekeeping program (Finnish: tulospalveluohjelma)
 // Copyright (C) 2015 Pekka Pirila 
 
 // This program is free software: you can redistribute it and/or modify
@@ -18,7 +18,7 @@
 #include <vcl.h>
 #pragma hdrstop
 
-#include "hkDeclare.h"
+#include "HkDeclare.h"
 #include "UnitTapahtSiirrot.h"
 //---------------------------------------------------------------------------
 #pragma package(smart_init)

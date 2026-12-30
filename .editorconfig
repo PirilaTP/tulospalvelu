@@ -1,0 +1,16 @@
+# Editor settings. Supported natively by Visual Studio; VS Code needs the EditorConfig extension.
+# See doc/arkkitehtuuri/merkistot.md.
+root = true
+
+# C and C++ sources are UTF-8 with a BOM: the only form of UTF-8 that both MSVC and
+# classic bcc32 read correctly. Line endings are deliberately not set here: the files
+# mix CRLF and LF and must be left as they are.
+[TPsource/V52/**.{c,cpp,h,hpp}]
+charset = utf-8-bom
+
+# Exceptions listed in doc/arkkitehtuuri/tyokalut/merkistot.py
+[TPsource/V52/Tests/doctest.h]
+charset = unset
+
+[TPsource/V52/{cbTp/UnitRadat.h,cbHk/TulostusUnit2.h,ViestiWin/TulostusUnit2.h}]
+charset = latin1

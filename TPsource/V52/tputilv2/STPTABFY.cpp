@@ -1,4 +1,4 @@
-/**
+﻿/**
 *
 * Name		STPTABFY -- Replace blanks with tab characters.
 *
@@ -86,4 +86,4 @@ char *stptabfy(char *psource, int incr)
 
     return (psource);
 }
-
+
