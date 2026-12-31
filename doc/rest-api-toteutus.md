@@ -33,7 +33,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 2. CIS | **Erät 1–6 valmiit 2026-12-01.** Kilpailun toistotyökalu (luku 9.13). Erä 6b (luku 9.12): tulosvirta ohjelman omalla tiedonsiirrolla kuormituksen aikana, kaikki rajat täyttyvät; HK ottaa vastaan noin 16 ja viesti noin 32 tallennusta sekunnissa rajapinnasta riippumatta. Erä 6a (luku 9.10): kuormitustesti loppukäyttäjien liikenteellä. Erä 5 (luku 9.9): CIS-selainsovellus `proxy/app/cis/`, päästä päähän -testi Caddyn kautta. Erä 4 (luku 9.8). Erä 4: `standings`, `passings`, `competitors`, `teams`, `status/api`, ETag ja 304. Erä 3 (luku 9.7): poimintamoduulit, lukumalli ja alkulataus taustasäikeessä. Erä 1 (luku 9.5): puhtaat yksiköt sijoille, arvioille, tapahtumapuskurille, vastausvälimuistille ja lukumallin säiliölle. Erä 2 (luku 9.6): tallennuspolun kytkentä, muutoslaskurit, muuttuneiden tietueiden joukko ja tapahtumat; `data_version` on nyt muutoslaskuri. Testattu g++:lla, MSVC:llä ja bcc32:lla, mutta kytkentää ei ole vielä ajettu käynnissä olevassa ohjelmassa. Tapahtumat eivät vielä näy rajapinnassa (erä 4). Erä 6b (tulosvirta kuormitustestiin) tekemättä (luku 9.10). |
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
-| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9); erä 6: viestin juoksijatiedot (13.10); erä 7: viimeistely, kahden ohjelman testi ja käyttöönotto-ohje (13.11); käyttöohjeen luku ja rivinvaihtojen korjaus (13.12); ampumapaikan sovellus (13.13); ei lähteneiden ja kortin vaihdon sovellukset sekä tunneliohje (13.14). |
+| 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9); erä 6: viestin juoksijatiedot (13.10); erä 7: viimeistely, kahden ohjelman testi ja käyttöönotto-ohje (13.11); käyttöohjeen luku ja rivinvaihtojen korjaus (13.12); ampumapaikan sovellus (13.13); ei lähteneiden ja kortin vaihdon sovellukset sekä tunneliohje (13.14). Vertailu vaatimuksiin ja käyttöhuomiot (luku 14); MCP-palvelimen suunnitelma (luku 15). |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -43,7 +43,7 @@ ViestiMaali, ViestiLuenta) kääntyvät MSVC:llä muutosten jälkeen (V-ARK-7).
 
 Päätökset, jotka ohjaavat toteutusta: K25 (C++ sovelluksen sisällä), K30 (käyttäjät vain
 edustapalvelimen kautta, erillään tulospalveluverkosta), K21 (vain HkKisaWin ja ViestiWin).
-Avoimet: K26 ja K28 (vaatimukset luku 13). Päätetty 2026-12-14:
+K26, K28 ja K34 päätetty 2026-12-31 (vaatimukset luku 10; toteutus suunniteltu, luku 14.4). Päätetty 2026-12-14:
 - K23: viimeisin lähtöaika voittaa, eli syötetty aika korvaa leiman ajan ja myöhempi lähtöleima
   syötetyn ajan.
 - K27: `E`-tilan saa purkaa aina.
@@ -4915,3 +4915,238 @@ erosivat tiedostosta ja kirjoitus tiedoston päälle hukkasi kierroksen. Vaiheen
 yksivaiheinen testi (13/13) menevät edelleen läpi.
 
 **Ei todennettu:** täysi levy, katkos kesken kirjoituksen ja vaiheen vaihto kesken ajon.
+
+## 14. Vertailu vaatimuksiin, käyttöhuomiot ja tekoälyintegraatiot (2026-12-31)
+
+Luku vertaa PR:n #126 haaraa (`feature/rest-api-phase5`, `21312b1`, sisältää vaiheet 1–5) vaatimusdokumenttiin
+`doc/rest-api-vaatimukset.md`. Lajit (`AGENTS.md`): 14.2–14.4 kuvaavat nykyistä koodia ja kuvauksia (laji A),
+14.5 tiedossa olevia riskejä ja havaintoja (laji C), 14.6 käyttöhavaintoja (laji A, käyttökokemus stream-grafiikan
+ja testikisojen teosta) ja 14.7 ehdotuksia (laji E, ei tehty).
+
+### 14.1 Menetelmä
+
+Vaatimustunnukset poimittiin vaatimusdokumentista, ja kunkin maininnat haettiin tästä tiedostosta, koodista
+(`TPsource/V52/`), testeistä, kuvauksista (`doc/api/`) ja proxy-paketista (`proxy/`). Vaatimukset, joita ei
+mainita koodissa, testeissä tai kuvauksissa, tarkistettiin lukemalla OpenAPI-kuvaus ja koodia hakusanoilla.
+Kyse on haku- ja lukutarkistuksesta, ei auditoinnista: maininta ei todista, että vaatimus täyttyy kaikilta osin,
+eikä ohjelmaa ajettu tätä vertailua varten.
+
+### 14.2 Vaatimusdokumentin muutokset
+
+- Ensimmäinen versio (`59df9fd`, 2026-11-19, luonnos 11): 251 vaatimusta.
+- Nyt (luonnos 18, 2026-12-31): 296 vaatimusta, joista 252 M, 40 S ja 4 C.
+- Lisätty 45: tietojen syöttö V-SYO 18, välimuisti V-VM 8, edustapalvelin V-PRX 8, rajapintakone V-VKA 5,
+  tietoturva V-SEC 2 sekä yksi kustakin ryhmästä V-WS, V-KUO, V-TST ja V-PST.
+- Mitään ei poistettu eikä prioriteetteja muutettu. Linjaukset muuttuivat päätöksillä (luku 10), esimerkiksi K31
+  (syötön vastaus ei odota pääkoneen kuittausta) sekä 2026-12-31 K26, K28 ja K34.
+
+### 14.3 Kattavuus
+
+- 242 vaatimusta mainitaan sekä tässä tiedostossa että koodissa, testeissä, kuvauksissa tai proxy-paketissa.
+- 23 mainitaan vain tässä tiedostossa ja 31 ei missään. Suurin osa niistäkin on toteutettu ilman tunnusviittausta,
+  esimerkiksi:
+  - julkisuussäännöt V-JUL-2 ja V-JUL-3 (`hidden_results`, `visibility.allow_birth_year`, kortti vain
+    safety-roolille);
+  - sarjan tila V-STA-3 (`last_result_at`, `prizes_awarded`);
+  - viestin vaihtoarvion tilat V-TUR-15 (`waiting_for_handover`, `finished_unchecked`);
+  - tilannekuvan CSV V-TUR-7 ja aikasarja V-TUR-8 (`/safety/history`);
+  - hylätyt kierrokset V-SYO-27 (`invalid_laps`);
+  - koneluettava kuvaus V-MAL-4 (OpenAPI 3.1, roolit kentässä `x-roles`);
+  - `Forwarded`- ja `X-Forwarded-For`-otsakkeet V-PRX-4 (`Tp/RestHttp.cpp`);
+  - kuvaukset ja käyttöohjeen luku V-DOK-1.
+
+### 14.4 Puuttuvat, osittaiset ja suunnitellut
+
+| Vaatimus | Pri | Tila |
+|---|---|---|
+| V-VKA-2 alkutila täyssynkronoinnilla (K26) | M | Päätetty, suunniteltu. Nyt ladataan `KILP.DAT`-kopio datahakemistosta. |
+| V-WS-6, V-WS-6d EXTRA-sanoma `punch`-tapahtuman lähteenä (K28, K34) | M/S | Päätetty, suunniteltu. Nyt `punch` syntyy tallennetusta väliajasta. |
+| V-ARK-8 esitehtävät (SportIdent-haaran merge ensin) | M | Ohitettu omistajan päätöksellä (luku 1); vanhan `Tests/run.sh`:n korjaus tekemättä. |
+| V-PRX-5 `X-Forwarded-Proto` → `https`/`wss` kuvauksissa | M | Osittain: kuvausten `servers` tulee asetuksesta `server.public_base_url` tai pyynnöstä, mutta otsaketta `X-Forwarded-Proto` ei lueta. |
+| V-AUT-4 avainten lisäys ja poisto ilman uudelleenkäynnistystä | S | Ei toteutettu. |
+| V-SRJ-7 `order=smart`, V-SRJ-8 arvio matkalla oleville | S | Ei toteutettu (luku 9). |
+| V-SRJ-9 yhteistulos ja viestin kokonaisaika, V-SRJ-10 sakot, V-SRJ-11 `subclass`/`heat`/`course`, V-SRJ-12 `vip` | S | Ei sarjan tilanteen riveillä (`StandingsRow`); `heat` ja `subclass` ovat tulosluetteloissa (`Tp/RestResultDocs.cpp`). |
+| V-PST-6 johdetut tapahtumat `new_leader`, `top_n`, `vip_passing` | S | Ei koodissa eikä AsyncAPI-kuvauksessa. |
+| V-PST-7 `controls/{code}/expected`, V-PST-8 `controls/{code}/best` | S | Ei toteutettu. |
+| V-KLP-5 ennätys ja tavoite, V-KLP-6 ranking, V-KLP-7 vertailu | S/C | Ei toteutettu. |
+| V-TUR-16 vaihtoalueittain (`by_area`) | S | Ei toteutettu. |
+| V-TLS-13 `results/options` | S | Ei toteutettu. |
+| V-WS-6b saman leimauksen suodatus | S | Ei koodissa; tarpeellinen vasta K28:n toteutuksen myötä. |
+| V-TVM-9, V-TVM-11 levyvälimuisti | S | Asetukset on (`documents.disk_cache`, `cache_max_bytes`); levyvälimuisti on oletuksena pois (luku 12). |
+
+S-vaatimusten lykkäys on kirjattu tähän tiedostoon vaiheiden aloitusluvuissa (9 ja 12).
+
+### 14.5 Tiedossa olevat riskit
+
+- Syötön vastaus 200 tarkoittaa, että muutos on tallennettu rajapintakoneelle ja lähtevään jonoon, ei pääkoneen
+  hyväksyntää (K31, luku 13.15).
+- `ping` voi näyttää `connected: true`, vaikka pääkone on pysähtynyt, koska tiedonsiirrossa ei ole
+  ylläpitosanomaa.
+- Kirjoituspolun avoimet havainnot H-007, H-016, H-022, H-023, H-027 ja H-028 (rekisteri
+  `doc/arkkitehtuuri/rekisteri/havainnot.md`, `tila` = `avoin`).
+
+### 14.6 Huomioita rajapinnan käytöstä
+
+1. **Rastilla ei ole nimeä.** `Control` antaa koodin, koordinaatit ja käytön (`used_in`, `distance_m`).
+   Sovellus joutuu muodostamaan nimen itse ("Rasti 31") tai kysymään sen käyttäjältä.
+2. **Rastin ohituksista saa vain uusimmat.** `passings` palauttaa enintään 500 uusinta (`limit`), eikä
+   vanhimmasta alkavaa järjestystä ole. Rastin ensimmäinen ohittaja voi jäädä saamatta suurella rastilla.
+3. **Palvelimen kello sekunnin tarkkuudella.** `generated` ja `server_time` ovat kokonaisia sekunteja.
+   Sekuntia tarkempi tahdistus (esimerkiksi videoviive) vaatii arviointia useasta vastauksesta.
+4. **Syöttöavain ei lue julkisia tietoja.** `entry`-roolilla ei ole lukuoikeuksia (`Tp/RestAuth.h`), joten
+   pelkällä syöttöavaimella `/competition` vastaa 403. Syöttösovellus lukee julkiset tiedot ilman avainta tai
+   avaimella, jolla on myös `public`.
+5. **Avainten muutos vaatii uudelleenkäynnistyksen** (V-AUT-4). Avaimet ovat tiivisteinä `restapi.xml`:ssä.
+6. **Selainsovellukset tarvitsevat edustapalvelimen.** CORS on oletuksena pois, joten sovellukset toimivat
+   samasta osoitteesta Caddyn kautta. Caddy tarkistaa ohjelman tilan 10 sekunnin välein, joten käynnistyksen
+   jälkeen kestää hetki ennen kuin rajapinta vastaa.
+7. **WebSocket-tilaus suodattaa sarjoittain**, ei rastikoodin mukaan. Sama rastikoodi voi esiintyä usealla
+   väliaikapisteellä, joten sovellus suodattaa pisteet itse (kuten CIS ja stream-grafiikka).
+8. **Syöttö on oletuksena pois** (`entry.enabled`), ja syötön 200 ei ole pääkoneen hyväksyntä (14.5).
+9. **Valmiit apuvälineet:** koneluettavat virhekoodit (`error`), ETag ja 304, `data_version`, tapahtumien `seq`
+   ja katkoskohta (`gap`), nopeusrajan 429 ja `Retry-After`, sekä syötön `If-Match` ja vastaus
+   `changed: false`, kun sama muutos toistetaan.
+
+### 14.7 Ehdotuksia tekoälyintegraatioiden helpottamiseksi
+
+Ehdotukset ovat suunnitelmia (laji E); mitään niistä ei ole tehty.
+
+1. **MCP-palvelin rajapinnan päälle** (luku 15).
+2. **Kuvaukset kielimalleille.** OpenAPI-kuvauksessa on 66 `operationId`:tä mutta esimerkkejä vain 17.
+   Esimerkkivastaukset, yksiköt (millisekunnit, paikallinen aika ja aikavyöhyke) ja lyhyt tiivistelmä
+   kehittäjäsivulle (esimerkiksi `/developer/llms.txt`) vähentäisivät virheellisiä kutsuja.
+3. **Pienemmät vastaukset.** Kenttävalinta (`fields=`) tai tiivis muoto säästäisi kielimallin kontekstia.
+   Sivutus (`cursor`) ja vanhimmasta alkava haku korjaisivat myös huomion 14.6/2.
+4. **Johdetut tapahtumat.** V-PST-6 (`new_leader`, `top_n`) ja V-PST-7 (`expected`) ovat juuri sitä, mitä
+   tekoälykuuluttaja tarvitsee; ilman niitä malli päättelee kärjen vaihdot raakadatasta.
+5. **Kokeilu ennen syöttöä.** `dry_run=true` syöttöreiteille: vastaus kertoisi, mitä tapahtuisi (muutos, 409 tai
+   422), muuttamatta mitään. Lisäävät operaatiot (`addPenaltyLaps`, `addLegPenaltyLaps`) tarvitsisivat
+   toistokelpoisuusavaimen (`Idempotency-Key`), jotta uusittu pyyntö ei kirjaa kahdesti.
+6. **Tapahtumat ilman WebSocketia.** Tapahtumapuskurin luku REST-kyselynä (`since=` ja pitkä odotus) tai SSE
+   helpottaisi agentteja, jotka eivät pidä yhteyttä auki.
+7. **Rastin nimi** asetuksista (14.6/1) ja palvelimen kello millisekunteina (14.6/3).
+
+## 15. MCP-palvelin tekoälyintegraatioille (suunnitelma, 2026-12-31)
+
+Luku on suunnitelma (laji E). Mitään siitä ei ole toteutettu, eikä omistaja ole päättänyt toteutuksesta.
+Rajapinnan nykyiset ominaisuudet, joihin suunnitelma nojaa, on tarkistettu kuvauksista ja koodista (laji A,
+mainittu kohdissa).
+
+### 15.1 Tarkoitus ja rajaus
+
+MCP (Model Context Protocol) on avoin protokolla, jolla tekoälyavustaja (esimerkiksi Claude, ChatGPT tai
+VS Code -agentti) käyttää ulkoisia työkaluja ja tietolähteitä. MCP-palvelin antaisi avustajalle tulospalvelun
+rajapinnan työkaluina: "kuka johtaa H21:ssä", "ketkä ovat vielä metsässä", "merkitse 123 ei lähteneeksi".
+
+Käyttötapauksia:
+- kuuluttajan ja selostajan apu: kärjen vaihdot, väliaikojen vertailu, taustatiedot;
+- toimiston kysymykset: tilannekuva, metsässä olevat, viestin vaihtoarvio;
+- tulospalvelun tarkistukset: puuttuvat tulokset, epätavalliset väliajat;
+- rajattu syöttö ihmisen vahvistuksella: ei lähteneet, kortin vaihto, sakot.
+
+Rajaus:
+- MCP-palvelin on rajapinnan **asiakas**, ei osa HkKisaWiniä tai ViestiWiniä. Se ei muuta K25:tä (rajapinta
+  sovelluksen sisällä) eikä K30:tä (käyttäjät edustapalvelimen kautta): MCP-palvelin käyttää rajapintaa
+  edustapalvelimen kautta kuten muutkin sovellukset.
+- Ei omaa tietovarastoa eikä omaa laskentaa sijoista tai ajoista; kaikki tieto tulee rajapinnasta.
+
+### 15.2 Rakenne
+
+```
+tekoälyavustaja ── MCP (stdio tai Streamable HTTP) ── MCP-palvelin ── HTTPS/WSS ── Caddy ── HkKisaWin/ViestiWin
+```
+
+- **Kieli:** Python, kuten repon muut työkalut; MCP:n virallinen Python-SDK. Sijainti esimerkiksi `proxy/mcp/`
+  tai oma hakemisto `tools/mcp/`.
+- **Kuljetus:** stdio, kun avustaja ja palvelin ovat samalla koneella (kuuluttajan kannettava), ja Streamable HTTP,
+  kun palvelin on edustapalvelimen rinnalla. HTTP-kuljetus tarvitsee oman tunnistuksensa (OAuth tai avain), eikä
+  sitä avata julkiseen verkkoon ilman sitä.
+- **Työkalujen lähde:** `GET /api/v1/openapi.json` (laji A: 66 `operationId`:tä, roolit kentässä `x-roles`).
+  Työkalut tuotetaan kuvauksesta, jotta uudet reitit eivät vaadi käsityötä, mutta kuvaukset ja valinta
+  hiotaan käsin (15.3).
+
+### 15.3 Työkalut
+
+Työkalut ryhmitellään roolien mukaan (laji A: `x-roles` kuvauksessa; `Tp/RestAuth.h`: safety sisältää
+commentatorin ja commentator publicin, `entry` ei sisällä lukuoikeuksia):
+
+| Ryhmä | Esimerkkityökalut (`operationId`) | Rooli | MCP-merkinnät |
+|---|---|---|---|
+| Kilpailu | `getCompetition`, `getClasses`, `getControls` | public | `readOnlyHint` |
+| Tilanne | `getClassStandings`, `getClassLegStandings`, `getControlPassings`, `searchCompetitors`, `getCompetitor`, `getTeam` | public | `readOnlyHint` |
+| Tulokset | JSON-tulosluettelot (`getClassResultsJson`, `getResultsJson`) | public | `readOnlyHint` |
+| Tilannekuva | `getSafetySummary`, `getSafetyInForest`, `getSafetyLastSeen`, `getSafetyChangeover`, `getSafetyHistory` | safety | `readOnlyHint` |
+| Ylläpito | `getStatusConnections`, `getStatusApi`, `getAuditLog` | operations | `readOnlyHint` |
+| Syöttö, toistettava | `markCompetitorDns`, `clearCompetitorDns`, `reopenCompetitor`, `setStartTime`, `setCompetitorBadge`, `setPenalties`, `setLegRunner` | entry | `destructiveHint`, `idempotentHint` |
+| Syöttö, lisäävä | `addPenaltyLaps`, `addLegPenaltyLaps`, `markDnsBatch` | entry | `destructiveHint`, ei `idempotentHint` |
+
+Periaatteet:
+- **Oletuksena vain lukutyökalut.** Syöttötyökalut otetaan käyttöön erikseen MCP-palvelimen asetuksella, ja
+  vain ne operaatiot, jotka avaimen `entry_ops` sallii.
+- **Ei HTML-, PDF- eikä IOF XML -työkaluja**: kielimalli käyttää JSON-muotoa.
+- **Tiivis vastaus.** MCP-palvelin karsii vastauksesta kentät, joita avustaja ei tarvitse (esimerkiksi
+  väliaikataulukon), ja palauttaa ne vain pyydettäessä. Tämä korvaa toistaiseksi puuttuvan `fields=`-valinnan
+  (14.7/3).
+- **Työkalujen kuvaukset** kertovat yksiköt (ms, paikallinen aika), roolin ja sen, että syötön 200 ei ole
+  pääkoneen hyväksyntä (K31).
+- **Muutama koostava työkalu** käsin, esimerkiksi "rastin ensimmäiset" tai "kärjen muutokset sitten X", kunnes
+  rajapinnassa on johdetut tapahtumat (V-PST-6).
+
+### 15.4 Resurssit ja tapahtumat
+
+- **Resurssit** (MCP resources): kilpailun perustiedot, sarjat, rastit ja OpenAPI-kuvaus. Ne muuttuvat harvoin,
+  ja MCP-palvelin voi välimuistittaa ne ETagin avulla (laji A: ETag ja 304).
+- **Tapahtumat:** MCP-palvelin pitää WebSocket-tilauksen (`/api/v1/ws`, aliprotokolla `tulospalvelu.v1`) auki ja
+  kokoaa tapahtumat puskuriin. Avustajalle annetaan työkalu "tapahtumat sitten `seq`" (`since`, `types`,
+  `classes`, enimmäisodotus). Katkos (`gap`) välitetään avustajalle, jotta se tietää lukea tilanteen uudelleen.
+- Jos rajapintaan tulee REST-kysely tapahtumapuskuriin (14.7/6), MCP-palvelin voi luopua omasta WebSocket-
+  yhteydestään.
+
+### 15.5 Avaimet ja oikeudet
+
+- **Oma avain jokaiselle MCP-käytölle**, esimerkiksi `client_id="mcp-kuuluttaja"` roolilla `commentator` tai
+  `client_id="mcp-toimisto"` roolilla `safety`. Avaimella on päättymisaika (`expires`, laji A: `Tp/RestConfig.cpp`).
+- **Syöttöavain erikseen** (`entry`), vain tarvittavat `entry_ops`; **ei `entry_force`-oikeutta** tekoälylle.
+- **Avain ei koskaan kulje kielimallin kautta.** MCP-palvelin lukee avaimen ympäristömuuttujasta tai tiedostosta;
+  se ei ole työkalun parametri eikä näy vastauksissa tai lokeissa.
+- **Jäljitettävyys:** audit-loki kirjaa avaimen `client_id`:n (laji A), joten tekoälyn tekemät muutokset erottuvat
+  ihmisten tekemistä (`getAuditLog`).
+- Koska avainten lisäys vaatii uudelleenkäynnistyksen (V-AUT-4), MCP-avaimet kannattaa lisätä `restapi.xml`:ään
+  ennen kilpailua.
+
+### 15.6 Syöttö turvallisesti
+
+1. **Ihminen vahvistaa jokaisen muutoksen.** MCP-asiakkaat kysyvät `destructiveHint`-työkaluille luvan; lisäksi
+   MCP-palvelin voi pyytää vahvistuksen itse (MCP elicitation) ja näyttää muutoksen ihmisen luettavassa muodossa
+   ("Merkitäänkö 123 Virtanen Matti, H21, ei lähteneeksi?").
+2. **Lue ensin, sitten muuta.** Syöttötyökalu lukee tietueen ja sen ETagin ja lähettää muutoksen `If-Match`-
+   otsakkeella (laji A: `setStartTime` ja `setPenalties` vaativat sen, 428 ilman). Näin avustaja ei kirjoita
+   vanhentuneen tiedon päälle.
+3. **Ei `force`-parametria** tekoälyn työkaluissa. Ristiriita (409) palautetaan ihmiselle ratkaistavaksi.
+4. **Lisäävät operaatiot** (sakkokierrokset) näytetään vahvistuksessa nykyisen määrän kanssa, eikä niitä uusita
+   automaattisesti virheen jälkeen ennen kuin tila on luettu uudelleen.
+5. **Tulos kerrotaan oikein:** "tallennettu rajapintakoneelle, pääkone ei ole vielä kuitannut" (K31), ja `ping`
+   tarkistetaan ennen syöttöä.
+
+### 15.7 Tietoturva ja yksityisyys
+
+- **Kilpailijatiedot ovat dataa, eivät ohjeita.** Nimet, seurat ja muut vapaat tekstit voivat sisältää mitä
+  tahansa. MCP-palvelin merkitsee työkalujen vastaukset dataksi, eikä syöttötyökaluja anneta samaan istuntoon,
+  jossa luetaan ulkopuolisia lähteitä, ilman ihmisen vahvistusta.
+- **Julkisuussäännöt pätevät** (V-JUL-2, V-JUL-3, laji A): syntymävuosi vain asetuksella, kortti vain safety-
+  roolille, piilotetut tulokset piilossa. Tekoälylle annetaan pienin tarvittava rooli.
+- **Nopeusraja:** MCP-palvelin noudattaa 429-vastausten `Retry-After`-aikaa eikä toista pyyntöjä silmukassa.
+- Tietoja ei lähetetä kolmansille osapuolille muuten kuin käytetyn tekoälypalvelun kautta; järjestäjän on
+  tiedettävä, mihin palveluun kilpailijatiedot menevät.
+
+### 15.8 Toteutusjärjestys ja testit
+
+1. Lukutyökalut, resurssit ja stdio-kuljetus; testi testikilpailua vastaan (`%LOCALAPPDATA%\tulospalvelu-dev\`,
+   avaimet kaikille rooleille).
+2. Tapahtumatyökalu WebSocket-tilauksen päälle; testi reaaliaikaisella testikilpailulla (`stream/`).
+3. Syöttötyökalut vahvistuksineen; testi kahden ohjelman testikokoonpanolla (luku 13.11) ja audit-lokin tarkistus.
+4. Streamable HTTP -kuljetus edustapalvelimen rinnalle ja käyttöönotto-ohje `docs-site`-sivustolle.
+
+Rajapinnan muutokset, jotka helpottaisivat MCP-palvelinta, ovat luvussa 14.7: kenttävalinta, vanhimmasta
+alkava sivutus, johdetut tapahtumat, `dry_run`, `Idempotency-Key` ja tapahtumien REST-kysely. MCP-palvelin
+voidaan tehdä ilman niitä, mutta silloin se korvaa ne omalla logiikallaan.
