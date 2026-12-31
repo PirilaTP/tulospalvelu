@@ -113,7 +113,6 @@ END_MESSAGE_MAP(TComponent)
 	bool OdottaaKorttia;
 	int NaytettyLeimat;	// uusi_si_leimat of the card shown
 	void __fastcall NaytaKorttiViesti(void);
-	void __fastcall UnohdaKortti(void);
 	bool ViivakoodiVahvistuksessa;
 	TextFl *luentaFl;
 	wchar_t lokiLine[200];

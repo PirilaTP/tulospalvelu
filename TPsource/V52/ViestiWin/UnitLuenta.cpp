@@ -91,13 +91,15 @@ void __fastcall TFormLuenta::PeruValinta(void)
 }
 //---------------------------------------------------------------------------
 // A card read before the runner was selected is never saved: it could belong to
-// another runner than the one selected next.
+// another runner than the one selected next. A cancelled card, Emit or SportIdent, is
+// skipped as a repeat of the same reading (ed_em in tall_emit) until the reader has read
+// another card, so a card left on the reader does not go to the next runner.
 void __fastcall TFormLuenta::NaytaVaaraVaihe(void)
 {
 	EdtMsg->Text = L"Kortti luettu väärässä vaiheessa";
 	EdtMsg->Color = clFuchsia;
 	MemoMsg->Text = L"Kortti " + UnicodeString(uusi_emit) + L" luettiin ennen kilpailijan valintaa. "
-		L"Paina Esc, valitse kilpailija ja lue kortti vasta sitten.";
+		L"Paina Esc. Lukija ottaa saman kortin uudelleen vasta, kun välillä on luettu toinen kortti.";
 	MemoMsg->Color = clFuchsia;
 	MemoMsg->Visible = true;
 }
@@ -260,14 +262,6 @@ void __fastcall TFormLuenta::NaytaKorttiViesti(void)
 		EdtMsg->Color = clWindow;
 		}
 	TarkKoodi(uusi_emit);
-}
-//---------------------------------------------------------------------------
-// The waiting card is given up: the same SportIdent card can be read again.
-// (An Emit card lying on the reader is sent repeatedly, so it is not forgotten.)
-void __fastcall TFormLuenta::UnohdaKortti(void)
-{
-	if (uusi_emit && IsSportidentInUse())
-		emit_unohda_kortti(uusi_emit);
 }
 //---------------------------------------------------------------------------
 void __fastcall TFormLuenta::DG1DrawCell(TObject *Sender, int ACol, int ARow, TRect &Rect,
@@ -662,7 +656,6 @@ void __fastcall TFormLuenta::EdtOsuusKeyPress(TObject *Sender, System::WideChar 
 		}
 	if (Key == ESC) {
 		Key = 0;
-		UnohdaKortti();
 		Nollaa();
 		FocusControl(EdtKilpno);
 		}
@@ -761,7 +754,6 @@ void __fastcall TFormLuenta::BtnPeruutaClick(TObject *Sender)
 		EdtMsg->Text = L"Peruutettu. Syötä seuraava numero";
 		}
 	EdtMsg->Color = clAqua;
-	UnohdaKortti();
 	Nollaa();
 	// the warning of the cancelled card goes with it
 	if (MemoMsg->Visible && MemoMsg->Color == clFuchsia)
@@ -787,7 +779,6 @@ void __fastcall TFormLuenta::FormShow(TObject *Sender)
 	}
 	EdtMsg->Text = L"Lue viivakoodi tai syötä joukkueen numero";
 	EdtMsg->Color = clAqua;
-	UnohdaKortti();
 	Nollaa();
 }
 //---------------------------------------------------------------------------
