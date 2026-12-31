@@ -37,6 +37,7 @@
 #include "VDeclare.h"
 #include "VMuotoilu.h"
 #include "TpLaitteet.h"
+#include "SICenterJson.h"
 #include "SITulkinta.h"
 
 #define ALGE
@@ -645,6 +646,9 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
    wchar_t *p;
    wchar_t msg[201];
    int i,j, nf,y,ncl,ny,pos;
+#if defined(SPORTIDENT)
+   int siGprsLahde = -1;	// round of the loop that gave the SIGPRS list
+#endif
    INT32 y1, y2;
    UINT32 mask;
    wchar_t wst[80];
@@ -2003,15 +2007,25 @@ void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname)
 			}
 		 // SIGPRS=modem or SIGPRSn=modem: SportIdent Center REST API's
 		 // "modem" parameter (one or more modem serial numbers,
-		 // comma-separated). The numeric suffix (n) is accepted for the
-		 // sake of ETGPRS-like syntax, but is otherwise ignored - SIGPRS
-		 // is not bound to any specific reader channel like ETGPRS is.
+		 // comma-separated). The lines of one file add up, so a long list
+		 // can be divided: SIGPRS1=, SIGPRS2=... A later file (or the
+		 // command line) replaces the list of an earlier one. The number n
+		 // has no other meaning.
 		 if( !wmemcmp(fldn, L"SIGPRS",6)) {
 			p = fldn+6;
 			while (*p >= L'0' && *p <= L'9')
 				p++;
-			if (*p == L'=')
-				wcsncpy(siParam.sigprs, p+1, sizeof(siParam.sigprs)/sizeof(siParam.sigprs[0])-1);
+			if (*p == L'=') {
+				if (siGprsLahde != i) {
+					siGprsLahde = i;
+					siParam.sigprs[0] = 0;
+					}
+				// readcfg reads at most 77 characters of a line
+				if (!siLisaaModeemit(siParam.sigprs, sizeof(siParam.sigprs)/sizeof(siParam.sigprs[0]),
+					fld[ncl] + (p+1-fldn), i < 2 && wcslen(fld[ncl]) >= 77))
+					writeerror_w(L"SIGPRS: osa modeemeista j\xe4i pois. Jaa luettelo usealle SIGPRS-riville"
+						L" (rivi enint\xe4\xe4n 76 merkki\xe4, yhteens\xe4 255).", 0);
+				}
 			continue;
 			}
 		 // SIUSER=name: the Center REST API "user" parameter. It can be used with SIGPRS or alone.

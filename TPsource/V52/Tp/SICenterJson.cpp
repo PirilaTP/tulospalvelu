@@ -453,6 +453,48 @@ static bool siLisaaLuku(wchar_t *path, int size, int *n, long long v)
 	return siLisaa(path, size, n, t + i);
 }
 
+static bool siModeemiListassa(const wchar_t *lista, const wchar_t *modem, int len)
+{
+	int i;
+
+	while (*lista) {
+		for (i = 0; i < len && lista[i] == modem[i]; i++) ;
+		if (i == len && (!lista[i] || lista[i] == L','))
+			return true;
+		while (*lista && *lista != L',')
+			lista++;
+		if (*lista)
+			lista++;
+		}
+	return false;
+}
+
+bool siLisaaModeemit(wchar_t *lista, int size, const wchar_t *uudet, bool katkennut)
+{
+	int i, len, n = 0;
+
+	while (lista[n])
+		n++;
+	while (*uudet && *uudet != L' ') {
+		for (len = 0; uudet[len] && uudet[len] != L' ' && uudet[len] != L','; len++) ;
+		if (katkennut && !uudet[len])
+			return false;
+		if (len > 0 && !siModeemiListassa(lista, uudet, len)) {
+			if (n + (n > 0 ? 1 : 0) + len >= size)
+				return false;
+			if (n > 0)
+				lista[n++] = L',';
+			for (i = 0; i < len; i++)
+				lista[n++] = uudet[i];
+			lista[n] = 0;
+			}
+		uudet += len;
+		if (*uudet == L',')
+			uudet++;
+		}
+	return !katkennut;
+}
+
 bool siPunchPolku(wchar_t *path, int size, const wchar_t *modem, const wchar_t *user,
 	long afterId, long long after)
 {

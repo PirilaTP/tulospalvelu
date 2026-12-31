@@ -158,7 +158,7 @@ Asetukset luetaan `HkInit.cpp`:ssä/`VInit.cpp`:ssä ja tallennetaan rakenteesee
 
 | Asetus | Merkitys |
 |---|---|
-| `SIGPRS=modeemi` | modeemin sarjanumero(t) pilkuin eroteltuna, ilman välilyöntejä, enintään 63 merkkiä (`siParam.sigprs[64]`); ylittävä osa jää pois ilman varoitusta |
+| `SIGPRS=modeemi` | modeemin sarjanumero(t) pilkuin eroteltuna, ilman välilyöntejä; saman tiedoston rivit täydentävät toisiaan, yhteensä enintään 255 merkkiä (`siParam.sigprs[256]`, `siLisaaModeemit`); poisjääneistä varoitetaan |
 | `SIUSER=tunnus` | SI Center -haun `user`-parametri (valinnainen, `SIGPRS`:n kanssa tai yksin) |
 | `SITIME=aika` | "after"-aika (ms, paikallinen aika); oletus kuluvan päivän alku |
 | `SIHAKUVALI=n` | hakuväli sekunneissa (vähintään 1) |

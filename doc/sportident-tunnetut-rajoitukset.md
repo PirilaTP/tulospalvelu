@@ -50,10 +50,10 @@ ei ole korjattu; ne on kirjattu tähän, jotta ne eivät huku.
 
 - **Tuntemattomat kortit:** jaetulla modeemilla tai pelkällä `SIUSER`-haulla jokaisesta kilpailuun kuulumattomasta
   kortista tulee oma virheikkuna. `ILMTUNT=EI` poistaa ilmoitukset.
-- **Modeemien määrä:** `SIGPRS`-arvosta luetaan enintään 63 merkkiä (`siParam.sigprs`), eli kahdeksan
-  seitsennumeroista modeemia. Ylittävä osa jää pois ilman varoitusta, ja viimeinen numero voi katketa. Usea
-  `SIGPRS`-rivi ei täydennä luetteloa, vaan viimeisin jää voimaan. Jos modeemeja on enemmän ja ne kuuluvat samalle
-  Center-käyttäjälle, käytä `SIUSER`-hakua ilman `SIGPRS`-parametria.
+- **Modeemien määrä:** `SIGPRS`-luettelo saa olla enintään 255 merkkiä (`siParam.sigprs`), eli 32
+  seitsennumeroista modeemia, ja asetustiedoston rivi enintään 76 merkkiä. Saman tiedoston `SIGPRS`-rivit
+  täydentävät toisiaan. Jos osa modeemeista jää pois, ohjelma varoittaa. Jos modeemeja on enemmän ja ne kuuluvat
+  samalle Center-käyttäjälle, käytä `SIUSER`-hakua ilman `SIGPRS`-parametria.
 - **Vastauksen koko:** palvelu antaa enintään 1000 leimaa kerralla; loput tulevat seuraavilla hauilla (`afterId`).
   Käyttöliittymässä toista sivua ei ole testattu.
 - **Uudelleenkäynnistys:** hakukohta (`siParam.afterId`) tallennetaan jokaisen haun jälkeen tiedostoon

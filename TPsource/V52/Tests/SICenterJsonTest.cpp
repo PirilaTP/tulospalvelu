@@ -351,6 +351,36 @@ TEST_CASE("parseSIPunches: a number with far too many digits does not overflow")
 	CHECK(out[0].code == 7);
 }
 
+TEST_CASE("siLisaaModeemit: several lines add up and each modem is taken once")
+{
+	wchar_t l[100] = L"";
+
+	CHECK(siLisaaModeemit(l, 100, L"9000041,9000042", false));
+	CHECK(siLisaaModeemit(l, 100, L"9000043,9000041,,900004 comment", false));
+	CHECK(wcscmp(l, L"9000041,9000042,9000043,900004") == 0);
+}
+
+TEST_CASE("siLisaaModeemit: a modem that does not fit is left out whole and reported")
+{
+	wchar_t l[16] = L"";
+
+	CHECK(siLisaaModeemit(l, 16, L"9000041,9000042", false));	// 15 characters
+	CHECK(wcscmp(l, L"9000041,9000042") == 0);
+	CHECK_FALSE(siLisaaModeemit(l, 16, L"9", false));
+	CHECK(wcscmp(l, L"9000041,9000042") == 0);
+	l[0] = 0;
+	CHECK_FALSE(siLisaaModeemit(l, 15, L"9000041,9000042", false));
+	CHECK(wcscmp(l, L"9000041") == 0);
+}
+
+TEST_CASE("siLisaaModeemit: the last number of a cut line is not used")
+{
+	wchar_t l[100] = L"";
+
+	CHECK_FALSE(siLisaaModeemit(l, 100, L"9000041,90000", true));
+	CHECK(wcscmp(l, L"9000041") == 0);
+}
+
 TEST_CASE("siPunchPolku: modem only, time cursor first, id cursor later")
 {
 	wchar_t p[200];

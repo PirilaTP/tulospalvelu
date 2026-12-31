@@ -695,6 +695,22 @@
       "timeout": 30
     },
     {
+      "id": "si-center-wrap-hk",
+      "program": "TpCoreHk",
+      "test_case": "SI Center HK: punches are wrapped around the base hour and rounded",
+      "kind": "control",
+      "expected": "PASS: same time and rounding as the other readers",
+      "timeout": 30
+    },
+    {
+      "id": "si-center-sigprs-lines",
+      "program": "TpCoreJuk",
+      "test_case": "SI Center relay: SIGPRS lines of the configuration add up",
+      "kind": "control",
+      "expected": "PASS: lines add up, a cut list is reported",
+      "timeout": 30
+    },
+    {
       "id": "si-center-unknown-hk",
       "program": "TpCoreHk",
       "test_case": "SI Center HK: unknown card message is shown after storing",

@@ -457,6 +457,45 @@ TEST_CASE("SI Center HK: unknown card message is shown after storing")
 	CHECK(tp::uiMessages().size() == n0 + 2);
 }
 
+// Center punches of a night event: wrapped around the base hour and rounded as the
+// punches of the other readers (tall_etulos).
+TEST_CASE("SI Center HK: punches are wrapped around the base hour and rounded")
+{
+	kaksiKorttiaFixture();
+	kilparr[1].set_tark(L'P');                // absent: not in the ranking lists, which the fixture lacks
+	t0 = 20;
+	for (int i = 0; i < (int) (sizeof(pvparam[k_pv].pyor)/sizeof(pvparam[k_pv].pyor[0])); i++)
+		pvparam[k_pv].pyor[i] = i ? SEK : 1;      // [0] is not rounded
+	aikajono[0] = new aikajonotp(100);
+
+	SIPunchTp pu;
+	memset(&pu, 0, sizeof(pu));
+	sprintf(pu.card, "%d", BADGE1);
+	pu.id = 1;
+	strcpy(pu.type, "Start");
+	pu.time = 23*3600000LL + 500;             // 23:00:00.500
+	siParsePunch(&pu);
+	pu.id = 2;
+	strcpy(pu.type, "Finish");
+	pu.time = 30*60000LL + 789;               // 00:30:00.789
+	siParsePunch(&pu);
+
+	REQUIRE(aikajono[0]->rwtime == 2);
+	aikatp row;
+	int loytyi = 0;
+	for (int i = 0; i < 2; i++) {
+		gettm(i, &row, 0);
+		// 4 h 30 min after the base hour, not -19 h 30 min
+		if (purajak(row.t) == 4*3600000L + 30*60000L + 789)
+			loytyi++;
+		}
+	CHECK(loytyi == 1);
+	kilptietue kilp;
+	kilp.GETREC(1);
+	CHECK(kilp.TLahto() == 3*3600000L);
+	CHECK(kilp.tulos_pv(k_pv, 0, 0) == 90*60000L);
+}
+
 // A radio punch (SRR dongle or online control) stores the same competition time
 // as the other readers, also when the base hour is not 12.
 void tallSRRleima(int r_no, const unsigned char *data, int dlen);   // Tp/TpLaitteet.cpp

@@ -108,6 +108,12 @@ int siResolvePunch(const char *type, int code, int sistartkoodi, int isFinishCod
 // for start punches (the start field also holds the drawn start time).
 bool siAikaSaaTallentaa(long ed, long tm, int uusinaika);
 
+// Adds the modem numbers of a SIGPRS line (separated by commas, ending at a space) to
+// lista[0..size). Only whole numbers are added, and each once. katkennut: the line may
+// have been cut when it was read, so its last number is left out. Returns false if
+// something was left out.
+bool siLisaaModeemit(wchar_t *lista, int size, const wchar_t *uudet, bool katkennut);
+
 // Builds the path of the punches request into path[0..size). modem (SIGPRS) and user
 // (SIUSER) are optional, an empty string leaves the parameter out. modem is used as
 // written (serial numbers separated by commas), user is percent-encoded as UTF-8.

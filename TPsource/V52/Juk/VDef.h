@@ -1195,7 +1195,7 @@ typedef struct {
 	char *buf;
 	int buflen;
 	wchar_t sihost[100];  // SIHOST: Center REST API hostname
-	wchar_t sigprs[64];   // SIGPRS: modem serial number(s), e.g. 9000041
+	wchar_t sigprs[256];  // SIGPRS: modem serial number(s), e.g. 9000041
 	__int64 sitime;       // SITIME: the "after" value (ms since epoch, local time)
 	long afterId;         // last processed punch id (the afterId parameter)
 	int sihakuvali;       // poll interval in seconds

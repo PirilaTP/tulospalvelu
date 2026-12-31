@@ -1048,6 +1048,32 @@ TEST_CASE("SI Center relay: the wait at exit is limited")
 	taustaon = 1;
 }
 
+// The SIGPRS lines of a file add up; a list that does not fit is reported and a
+// number cut at the end of a line is not used.
+void lue_parametrit(int argc, wchar_t *argv[], wchar_t *cfgflname);   // Juk/VInit.cpp
+
+TEST_CASE("SI Center relay: SIGPRS lines of the configuration add up")
+{
+	FILE *f = fopen("sigprs.cfg", "wt");
+	REQUIRE(f != NULL);
+	fprintf(f, "SIGPRS1=9000001,9000002\nSIGPRS2=9000003\n");
+	fclose(f);
+	wchar_t a0[] = L"x", a1[] = L"CFG=sigprs.cfg", *argv[] = {a0, a1, NULL};
+	size_t n0 = tp::uiMessages().size();
+	lue_parametrit(2, argv, NULL);
+	CHECK(wcscmp(siParam.sigprs, L"9000001,9000002,9000003") == 0);
+	CHECK(tp::uiMessages().size() == n0);
+
+	// 7 + 9*8 = 79 characters: over the length of a line
+	f = fopen("sigprs.cfg", "wt");
+	fprintf(f, "SIGPRS=9000001,9000002,9000003,9000004,9000005,9000006,9000007,9000008,9000009\n");
+	fclose(f);
+	lue_parametrit(2, argv, NULL);
+	CHECK(wcscmp(siParam.sigprs,
+		L"9000001,9000002,9000003,9000004,9000005,9000006,9000007,9000008") == 0);
+	CHECK(tp::uiMessages().size() > n0);
+}
+
 // The message of an unknown card is shown after the punches are stored: an exit
 // started from the message would otherwise wait for itself.
 TEST_CASE("SI Center relay: unknown card message is shown after storing")

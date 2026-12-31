@@ -2720,14 +2720,6 @@ struct SiTallLukko {
 	~SiTallLukko() { LeaveCriticalSection(&tall_CriticalSection); }
 };
 
-// Handles one punch returned by the SportIdent Center REST API:
-// looks up the competitor by card number (as with other Sportident/Emit
-// punches), determines the leg via siHaeOsuus, and stores the start,
-// finish, or split time depending on the punch type (pu->type).
-// "Check"/"Clear" are ignored; "Control" and "Unknown" are both
-// treated as possible split times, since some Center API punches
-// arrive with type "Unknown" even though they are actually ordinary
-// control punches.
 // Unknown cards of a response. Their messages are shown only after the punches are
 // stored (siNaytaTuntemattomat): an exit or a stage change can start while a
 // message is open, and it would wait for the storing that waits for the message.
@@ -2744,6 +2736,14 @@ static void siLisaaTuntematon(INT32 badge, INT32 tm)
 		}
 }
 
+// Handles one punch returned by the SportIdent Center REST API:
+// looks up the competitor by card number (as with other Sportident/Emit
+// punches), determines the leg via siHaeOsuus, and stores the start,
+// finish, or split time depending on the punch type (pu->type).
+// "Check"/"Clear" are ignored; "Control" and "Unknown" are both
+// treated as possible split times, since some Center API punches
+// arrive with type "Unknown" even though they are actually ordinary
+// control punches.
 void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
 {
 	INT32 badge, tm;
@@ -2990,13 +2990,13 @@ static void siNaytaTuntemattomat(void)
 // Advances the cursor and saves it to sicenter.sta for a restart.
 static void siTallennaKohdistin(long id, const wchar_t *avain)
 {
-	wchar_t rivi[400];
+	wchar_t rivi[700];
 	FILE *tilaf;
 
 	if (id == siParam.afterId)
 		return;
 	siParam.afterId = id;
-	if (siTilaMuodosta(rivi, 400, siTanaanPvm(), id, avain) &&
+	if (siTilaMuodosta(rivi, 700, siTanaanPvm(), id, avain) &&
 		(tilaf = _wfopen(L"sicenter.sta", L"wb")) != NULL) {
 		fwrite(rivi, sizeof(wchar_t), wcslen(rivi), tilaf);
 		fclose(tilaf);
@@ -3058,8 +3058,8 @@ static void siVahaku(LPVOID lpCn)
 	static int httpkoko = 200000;
 	static int alustettu = 0;
 	static bool virheIlmoitettu = false;
-	static wchar_t avain[300];
-	wchar_t page[800], msg[600], snippet[451], rivi[400];
+	static wchar_t avain[600];
+	wchar_t page[1200], msg[600], snippet[451], rivi[700];
 	SIPunchTp *punches = NULL;
 	int er, n, i, slen, katkaistu = 0, tila = 0;
 	FILE *tilaf;
@@ -3075,7 +3075,7 @@ static void siVahaku(LPVOID lpCn)
 		swprintf(avain, L"%s;%s;%s;%I64d", siParam.sihost, siParam.sigprs, siParam.siuser,
 			siParam.sitime);
 		if (siParam.afterId <= 0 && (tilaf = _wfopen(L"sicenter.sta", L"rb")) != NULL) {
-			slen = (int) fread(rivi, sizeof(wchar_t), 399, tilaf);
+			slen = (int) fread(rivi, sizeof(wchar_t), 699, tilaf);
 			rivi[slen] = 0;
 			fclose(tilaf);
 			siParam.afterId = siTilaLue(rivi, siTanaanPvm(), avain);	// SICenterJson.cpp, unit tested
