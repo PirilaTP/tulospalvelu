@@ -355,7 +355,7 @@ bool TFormMySQL::addSQLosuus(kilptietue *kilp, int dKilp, int os)
 			((ostiet->ylahto != TMAALI0) ? (UnicodeString(aikatowstr_cols_n(as,ostiet->ylahto, t0, 0, 8))) : UnicodeString(L"00:00:00")) + L"','"+
 			UnicodeString(ostiet->lahtolaji)+L"','"+
 			UnicodeString(ostiet->keskhyl)+L"','"+
-			UnicodeString(ostiet->ampsakot)+L"','"+
+			UnicodeString(ostiet->ampsakot, ampsakotLen(ostiet->ampsakot))+L"','"+
 			UnicodeString(ostiet->sakko)+L"','"+
 			(ostiet->seuranta >= L'A' ? UnicodeString(ostiet->seuranta) : UnicodeString(L""))+L"','"+
 			UnicodeString(ostiet->ossija)+L"')";
@@ -496,7 +496,7 @@ bool TFormMySQL::updateSQLosuus(kilptietue *kilp, osrec *ostiet1, int dKilp, int
 				(ostiet->ylahto != ostiet1->ylahto ? (L"tlahtotime='"+
 					((ostiet->ylahto != TMAALI0) ? (UnicodeString(aikatowstr_cols_n(as,ostiet->ylahto, t0, 0, 8))) : UnicodeString(L"00:00:00")) +L"',\r\n") : UnicodeString(L""))+
 				(ostiet->keskhyl != ostiet1->keskhyl ? (L"keskhyl='"+UnicodeString(ostiet->keskhyl)+L"',\r\n") : UnicodeString(L""))+
-				(strcmp(ostiet->ampsakot, ostiet1->ampsakot) ? (L"ampsakot='"+UnicodeString(ostiet->ampsakot)+L"',\r\n") : UnicodeString(L""))+
+				(strncmp(ostiet->ampsakot, ostiet1->ampsakot, LSAKOT) ? (L"ampsakot='"+UnicodeString(ostiet->ampsakot, ampsakotLen(ostiet->ampsakot))+L"',\r\n") : UnicodeString(L""))+
 				(ostiet->sakko != ostiet1->sakko ? (L"sakko="+UnicodeString(ostiet->sakko)+L",\r\n") : UnicodeString(L""))+
 				(ostiet->seuranta != ostiet1->seuranta ? (L"gps="+UnicodeString(ostiet->seuranta)+L",\r\n") : UnicodeString(L""))+
 				L"ossija="+UnicodeString(ostiet->ossija)+L"\r\n"

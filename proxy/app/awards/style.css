@@ -1,0 +1,51 @@
+/* awards: phone first, light and dark. No external resources. */
+:root {
+  --bg: #f6f7f9; --fg: #1d2330; --muted: #5b6475; --card: #ffffff; --line: #d9dde5;
+  --accent: #1f5fbf; --ready: #1b6e20; --ready-bg: #e3f3e4; --wait: #7a5b00;
+  --warn-bg: #fff4e5; --warn-fg: #7a3d00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171c; --fg: #e6e9ef; --muted: #a3abb9; --card: #1d2129; --line: #313744;
+    --accent: #7fb0ff; --ready: #8fd492; --ready-bg: #1d3320; --wait: #e8c66a;
+    --warn-bg: #3a2a12; --warn-fg: #f5c58a;
+  }
+}
+* { box-sizing: border-box; }
+/* The hidden attribute must win over display rules below. */
+[hidden] { display: none !important; }
+body {
+  margin: 0; padding: 0 16px 24px; background: var(--bg); color: var(--fg);
+  font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header, main, footer { max-width: 900px; margin: 0 auto; }
+header { padding: 18px 0 6px; }
+h1 { font-size: 1.35rem; margin: 0 0 2px; }
+a { color: var(--accent); }
+.muted { color: var(--muted); font-size: 0.88rem; }
+.message { background: var(--warn-bg); color: var(--warn-fg); border-radius: 8px; padding: 10px 12px; }
+.keyform { display: grid; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.keyform input, .keyform button { font: inherit; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); }
+.keyform button { background: var(--accent); color: #fff; border: 0; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 6px 0 12px; font-size: 0.95rem; }
+.tools input { width: 18px; height: 18px; vertical-align: -3px; }
+table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.cls a { font-weight: 600; }
+.state { display: block; font-weight: 600; }
+.ready .state { color: var(--ready); }
+.wait .state { color: var(--wait); }
+.why { display: block; color: var(--muted); font-size: 0.8rem; }
+tr.top3 td.cls { box-shadow: inset 4px 0 0 var(--ready); }
+td.ready { background: var(--ready-bg); }
+tr.given td { opacity: 0.55; }
+td.given input { width: 20px; height: 20px; }
+td.cls .counts { display: none; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+/* Narrow screens: keep the class, top 3 and top 10; counts go below the name. */
+@media (max-width: 560px) {
+  th.num, td.num { display: none; }
+  td.cls .counts { display: block; }
+}
+footer { margin-top: 12px; }

@@ -1,0 +1,8 @@
+{
+  "name": "dashboard",
+  "title": "Competition Status Dashboard",
+  "description": "Safety picture: who is still in the forest, overdue and uncertain competitors, where they were last seen, and the relay changeover area. Finnish user interface.",
+  "version": "1.0.0",
+  "roles": ["safety"],
+  "api": "v1"
+}

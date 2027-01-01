@@ -35,6 +35,7 @@ __published:	// IDE-managed Components
 	TEdit *EditS2;
 	TEdit *EditS3;
 	TEdit *EditS4;
+	TEdit *EditS5;
 	TEdit *EditAika;
 	TEdit *EditPiste;
 	TStringGrid *StringGrid1;
@@ -59,6 +60,7 @@ __published:	// IDE-managed Components
 	void __fastcall EditS1Exit(TObject *Sender);
 	void __fastcall EditS2Exit(TObject *Sender);
 	void __fastcall EditS3Exit(TObject *Sender);
+	void __fastcall EditS5Exit(TObject *Sender);
 	void __fastcall Button4Click(TObject *Sender);
 	void __fastcall EditOsuusExit(TObject *Sender);
 	void __fastcall EditOsuusKeyPress(TObject *Sender, System::WideChar &Key);
@@ -71,7 +73,11 @@ BEGIN_MESSAGE_MAP
 END_MESSAGE_MAP(TComponent)
 	void __fastcall EditSExit(int paikka);
 	void __fastcall NaytaKilp(void);
-	TEdit *EditS[4];
+	// Edit fields EditS1-EditS5, one per shooting; LSAKOT is the most a leg
+	// can have (H-187).
+	enum { NEDITS = 5 };
+	TEdit *EditS[NEDITS];
+	int PaikatLkm(int os);
 	kilptietue Kilp;
 	int dKilp;
 	int Osuus;

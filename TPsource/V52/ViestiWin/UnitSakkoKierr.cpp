@@ -245,7 +245,9 @@ void __fastcall TFormSakkoKierr::FormResize(TObject *Sender)
 
 void __fastcall TFormSakkoKierr::BtnPeruutaClick(TObject *Sender)
 {
-	if (LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].Length() > 15) {
+	// No selected row: nothing to cancel (H-185).
+	if (LBKirjatut->ItemIndex >= 0 &&
+		LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].Length() > 15) {
 		int kno, d, os;
 		kno = _wtoi(LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].SubString(10,4).c_str());
 		os = _wtoi(LBKirjatut->Items->Strings[LBKirjatut->ItemIndex].SubString(15,2).c_str()) - 1;

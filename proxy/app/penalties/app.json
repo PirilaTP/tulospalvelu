@@ -1,0 +1,8 @@
+{
+  "name": "penalties",
+  "title": "Ammunnan sakot",
+  "description": "Biathlon shooting range: enter the misses of each shooting by bib, in an individual competition or for a relay leg. Needs an entry key with the penalties operation. Finnish user interface.",
+  "version": "1.0.0",
+  "roles": ["entry"],
+  "api": "v1"
+}

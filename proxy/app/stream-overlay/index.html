@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream-grafiikka</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<!-- Stream overlay of the tulospalvelu proxy: a 1920x1080 page for a video
+     mixer (OBS browser source and the like). With ?control=... the page is
+     the overlay; without it, a setup page that builds the address. Role
+     commentator (the passings of a control). -->
+
+<div id="setup" class="setup" hidden>
+  <header>
+    <h1>Stream-grafiikka</h1>
+    <p id="details" class="muted"></p>
+  </header>
+  <p id="message" class="message" hidden></p>
+
+  <form id="keyform" class="keyform" hidden>
+    <label for="key">API-avain (rooli commentator)</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <button type="submit">Tallenna</button>
+  </form>
+
+  <form id="options" class="options">
+    <fieldset>
+      <legend>Väliaikapiste</legend>
+      <label>Rasti <select id="f-control" name="control"></select></label>
+      <label>Sarjat <input id="f-classes" name="classes" placeholder="kaikki, tai esim. H21,D21"></label>
+      <label id="f-leg-label" hidden>Osuus <input id="f-leg" name="leg" type="number" min="1" max="99" placeholder="kaikki"></label>
+      <label>Otsikko <input id="f-title" name="title" placeholder="Rasti 31"></label>
+      <label>Alaotsikko <input id="f-subtitle" name="subtitle" placeholder="matka radan tiedoista"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Ajat</legend>
+      <label>Viive kuvaan (s) <input id="f-delay" name="delay" type="number" min="0" max="86400" step="0.1" value="0"></label>
+      <label>Kilpailuaika ennen ensimmäistä
+        <select id="f-clock" name="clock">
+          <option value="time">kellonaika</option>
+          <option value="race">aika lähdöstä</option>
+        </select></label>
+      <label>Lähtöaika (aika lähdöstä) <input id="f-zero" name="zero" placeholder="sarjan lähtö, tai esim. 11:00:00"></label>
+      <label>Erotus ensimmäiseen
+        <select id="f-gap" name="gap">
+          <option value="clock">ohitusaikojen ero (yhteislähtö)</option>
+          <option value="time">juoksuaikojen ero (väliaikalähtö)</option>
+        </select></label>
+      <label>Ohitukset vasta kellonajasta <input id="f-after" name="after" placeholder="esim. 11:30:00"></label>
+      <label><input id="f-tenths" name="tenths" type="checkbox" value="1"> Kymmenykset</label>
+    </fieldset>
+    <fieldset>
+      <legend>Ulkoasu</legend>
+      <label>Rivejä <input id="f-count" name="count" type="number" min="1" max="10" value="5"></label>
+      <label>Paikka
+        <select id="f-pos" name="pos">
+          <option value="bl">alas vasemmalle</option>
+          <option value="br">alas oikealle</option>
+          <option value="tl">ylös vasemmalle</option>
+          <option value="tr">ylös oikealle</option>
+        </select></label>
+      <label>Koko <input id="f-scale" name="scale" type="number" min="0.5" max="2" step="0.05" value="1"></label>
+      <label>Tausta
+        <select id="f-bg" name="bg">
+          <option value="transparent">läpinäkyvä</option>
+          <option value="green">vihreä (chroma key)</option>
+          <option value="black">musta</option>
+        </select></label>
+      <label><input id="f-key" type="checkbox"> Lisää API-avain osoitteeseen (vain oman koneen videomikseriin)</label>
+    </fieldset>
+  </form>
+
+  <section class="result">
+    <label for="url">Grafiikan osoite</label>
+    <textarea id="url" rows="3" readonly></textarea>
+    <p><a id="open" href="#" target="_blank" rel="noopener">Avaa grafiikka</a>
+       · <button type="button" id="copy">Kopioi</button></p>
+    <p class="muted">Selainlähteen koko 1920 × 1080. Viivettä voi säätää grafiikassa
+      nuolinäppäimillä (↑/↓ 0,5 s, PgUp/PgDn 5 s, +/− 0,1 s, 0 nollaa); säädetty viive
+      päivittyy osoitteeseen. H näyttää ohjeen.
+      <a href="#" id="forget" hidden>Unohda avain</a></p>
+  </section>
+</div>
+
+<div id="stage" class="stage" hidden>
+  <div id="card" class="card">
+    <div class="head">
+      <div id="o-title" class="title"></div>
+      <div id="o-sub" class="sub"></div>
+    </div>
+    <div class="clock">
+      <span id="o-label" class="label">Kilpailuaika</span>
+      <span id="o-clock" class="time"></span>
+    </div>
+    <ol id="o-rows" class="rows"></ol>
+  </div>
+  <div id="o-notice" class="notice" hidden></div>
+  <div id="o-hud" class="hud" hidden></div>
+</div>
+</body>
+</html>

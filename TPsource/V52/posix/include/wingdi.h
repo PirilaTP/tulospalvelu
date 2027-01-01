@@ -1,6 +1,6 @@
 ﻿/*
  * GDI and the print spooler for the POSIX build: declared so that tputilv2/Wrttext.cpp
- * compiles, not implemented.  OpenPrinterW, GetDefaultPrinterW and CreateDCW fail,
+ * compiles, not implemented.  OpenPrinterW, GetDefaultPrinterW, CreateDCW and CreateICW fail,
  * so printing to a Windows printer reports an error; printing to a file works.
  */
 #ifndef TP_POSIX_WINGDI_H
@@ -72,6 +72,7 @@ BOOL EndPagePrinter(HANDLE printer);
 BOOL WritePrinter(HANDLE printer, LPVOID buf, DWORD len, LPDWORD written);
 
 HDC CreateDCW(LPCWSTR driver, LPCWSTR device, LPCWSTR output, const void *mode);
+HDC CreateICW(LPCWSTR driver, LPCWSTR device, LPCWSTR output, const void *mode);
 BOOL DeleteDC(HDC dc);
 int GetDeviceCaps(HDC dc, int index);
 int StartDocW(HDC dc, const DOCINFOW *info);

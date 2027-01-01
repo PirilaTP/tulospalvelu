@@ -199,6 +199,17 @@
 #define LSAKOT 5
 #endif
 
+// Length of the shooting string ampsakot. ampsakot[LSAKOT] is the
+// penalty-lap counter of the leg (UnitSakkoKierr), not a terminator: with
+// LSAKOT shootings the string has no NUL inside the array (H-186).
+inline int ampsakotLen(const char *a)
+{
+	int n = 0;
+	while (n < LSAKOT && a[n])
+		n++;
+	return n;
+}
+
 #define LSARJA 10
 #define LPSARJA 40
 
@@ -532,6 +543,8 @@ typedef struct {
    void *seur;
    } hajtp;
 
+namespace tp { class DocSink; }   // Tp/DocSink.h
+
 class tulostusparamtp {
 public:
 	PRFILE *lstf;
@@ -588,6 +601,15 @@ public:
 	wchar_t decsep;		   // desimaalierotin
 	bool poistanollat;
 	int automaali[9];
+	bool vainluku;       // read-only mode, nothing is saved or sent (V-TLS-2)
+	tp::DocSink *docsink; // structured copy of an HTML list (V-TLS-51), else 0
+	wchar_t (*docseurat)[LSEURA+1]; // club list of the API (V-TLS-10), empty row last; 0: seuranimi
+	INT *docpiirit;       // district flags of the API (V-TLS-10); 0: piirifl
+	const wchar_t *dociofstatus; // IOF ResultList status of the API (V-TLS-41); 0: Complete
+	bool docnoids;        // the API leaves Person Id out of the IOF list (V-TLS-6)
+	bool htmlalkufl;      // htmlalku used the HTMLALK?.TXT header: htmlloppu writes HTMLLOP?.TXT.
+	                      // Kept per output, not shared, so concurrent outputs (the API and
+	                      // autofile) do not mix (review of PR #118, finding 1b)
 	INT16 sarjalista[MAXSARJALUKU+MAXYHD];
 	wchar_t pistelista[VAIKALUKU+2];
 	bool paa_alkuteksti;
