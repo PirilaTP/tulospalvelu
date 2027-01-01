@@ -4934,11 +4934,11 @@ eikä ohjelmaa ajettu tätä vertailua varten.
 ### 14.2 Vaatimusdokumentin muutokset
 
 - Ensimmäinen versio (`59df9fd`, 2026-11-19, luonnos 11): 251 vaatimusta.
-- Nyt (luonnos 18, 2026-12-31): 296 vaatimusta, joista 252 M, 40 S ja 4 C.
+- Luonnos 18 (2026-12-31): 296 vaatimusta, joista 252 M, 40 S ja 4 C.
 - Lisätty 45: tietojen syöttö V-SYO 18, välimuisti V-VM 8, edustapalvelin V-PRX 8, rajapintakone V-VKA 5,
   tietoturva V-SEC 2 sekä yksi kustakin ryhmästä V-WS, V-KUO, V-TST ja V-PST.
 - Mitään ei poistettu eikä prioriteetteja muutettu. Linjaukset muuttuivat päätöksillä (luku 10), esimerkiksi K31
-  (syötön vastaus ei odota pääkoneen kuittausta) sekä 2026-12-31 K26, K28 ja K34.
+  (syötön vastaus ei odota pääkoneen kuittausta) sekä 2026-12-31 K26, K28 ja K34. Luonnos 19 (2027-01-01) lisäsi V-WS-6e:n ja avoimen kysymyksen K35 PR:n #45 katselmoinnin perusteella; vaatimuksia on nyt 297, joista 252 M, 41 S ja 4 C.
 
 ### 14.3 Kattavuus
 
@@ -4960,7 +4960,7 @@ eikä ohjelmaa ajettu tätä vertailua varten.
 | Vaatimus | Pri | Tila |
 |---|---|---|
 | V-VKA-2 alkutila täyssynkronoinnilla (K26) | M | Päätetty, suunniteltu. Nyt ladataan `KILP.DAT`-kopio datahakemistosta. |
-| V-WS-6, V-WS-6d EXTRA-sanoma `punch`-tapahtuman lähteenä (K28, K34) | M/S | Päätetty, suunniteltu. Nyt `punch` syntyy tallennetusta väliajasta. |
+| V-WS-6, V-WS-6d EXTRA-sanoma `punch`-tapahtuman lähteenä (K28, K34) | M/S | Päätetty, suunniteltu. Nyt `punch` syntyy tallennetusta väliajasta. EXTRA/1:n aika on kymmenyksinä (`Hk/HkIV.cpp` `tall_ec`), joten tästä lähteestä `time_of_day` on kymmenyksen tarkkuudella (luonnos 19). |
 | V-ARK-8 esitehtävät (SportIdent-haaran merge ensin) | M | Ohitettu omistajan päätöksellä (luku 1); vanhan `Tests/run.sh`:n korjaus tekemättä. |
 | V-PRX-5 `X-Forwarded-Proto` → `https`/`wss` kuvauksissa | M | Osittain: kuvausten `servers` tulee asetuksesta `server.public_base_url` tai pyynnöstä, mutta otsaketta `X-Forwarded-Proto` ei lueta. |
 | V-AUT-4 avainten lisäys ja poisto ilman uudelleenkäynnistystä | S | Ei toteutettu. |
@@ -4971,7 +4971,9 @@ eikä ohjelmaa ajettu tätä vertailua varten.
 | V-KLP-5 ennätys ja tavoite, V-KLP-6 ranking, V-KLP-7 vertailu | S/C | Ei toteutettu. |
 | V-TUR-16 vaihtoalueittain (`by_area`) | S | Ei toteutettu. |
 | V-TLS-13 `results/options` | S | Ei toteutettu. |
-| V-WS-6b saman leimauksen suodatus | S | Ei koodissa; tarpeellinen vasta K28:n toteutuksen myötä. |
+| V-WS-6b saman leimauksen suodatus | S | Ei koodissa; tarpeellinen vasta K28:n toteutuksen myötä. Luonnos 19 tarkentaa: tunnisteen aika on leimausaika, ja rajapintakoneen uudelleenkäynnistyksen jälkeen toisto on mahdollinen. |
+| V-WS-6e SportIdent-leimojen ilmoitussanoma | S | Suunniteltu, ei koodia. PR:n #45 katselmointi (2026-12-31): SportIdentin sanoma tehdään myöhemmin omana muutoksenaan omalla alakoodilla, joka vain ilmoittaa leimasta; alakoodi 1 ei sovi. Vaatimus luettelee rajapinnan tarvitsemat kentät (kortti, rastikoodi, leimausaika, lähde, vaihe, lähettäjä) ja säännön, jolla samasta leimasta ei synny kahta `punch`-tapahtumaa. Siihen asti K34 (b) on voimassa, eikä #126 tarvitse muutoksia. |
+| K35 tuntemattomien korttien leimat ilmoitussanomasta | — | Avoin kysymys omistajalle (vaatimukset luku 13); K34 (a) kieltää nyt julkaisun EXTRA-lähteestä. |
 | V-TVM-9, V-TVM-11 levyvälimuisti | S | Asetukset on (`documents.disk_cache`, `cache_max_bytes`); levyvälimuisti on oletuksena pois (luku 12). |
 
 S-vaatimusten lykkäys on kirjattu tähän tiedostoon vaiheiden aloitusluvuissa (9 ja 12).

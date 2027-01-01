@@ -1,10 +1,14 @@
 # REST-rajapinta: kilpailun status, kuuluttaja (CIS) ja tilannekuva — vaatimukset
 
-> Tila: luonnos 18 (2026-12-31). Luonnos 18 kirjaa päätökset K26 (instanssin alkutila
+> Tila: luonnos 19 (2027-01-01). Luonnos 19 kirjaa SportIdent-leimojen ilmoitussanomaa koskevat
+> vaatimukset PR:n #45 katselmoinnin vastauksen mukaan: oma alakoodi, joka vain ilmoittaa leimasta
+> (V-WS-6e), toistojen käsittely uudelleenkäynnistyksen jälkeen (V-WS-6b), EXTRA-sanoman ajan
+> tarkkuus (V-WS-6d) ja uusi avoin kysymys K35 (tuntemattomien korttien leimat).
+> Luonnos 18 (2026-12-31) kirjaa päätökset K26 (instanssin alkutila
 > täyssynkronoinnilla pääkoneelta, V-VKA-2) ja K28 (EXTRA-sanoma `punch`-tapahtuman lähteenä,
 > V-WS-6, V-WS-6d) sekä niiden tarkennuksen K34 (tuntemattoman kortin leimaa ei julkaista;
 > SportIdent-radioleimoista `punch` syntyy edelleen tallennuksesta). Luvussa 2.4 on huomio
-> SportIdent-toteutuksesta puuttuvista EXTRA-sanomista. Avoimia kysymyksiä ei ole.
+> SportIdent-toteutuksesta puuttuvista EXTRA-sanomista.
 > Luonnos 17 (2026-12-03) pienentää dokumenttivälimuistin oletuskoon 32 MB:iin
 > (V-TVM-11, V-KONF-2), koska ohjelma on 32-bittinen; peruste kuten V-VM-9:ssä.
 > Luonnos 16 (2026-12-02) muuttaa V-KONF-2:n oletukset turvallisiksi pull requestin
@@ -145,7 +149,13 @@ SI Centerin haku (`siParsePunch` → `set_tulos`, `Hk/HkIV.cpp`, `Juk/VIv.cpp`) 
 kilpailijan tietueeseen, ja muut koneet saavat vain tietueen päivityksen (luettu haarasta
 `upstream/feature/sportident-reader`, 4200800, 2026-12-31). Siksi päätöksen K28 nopeampi `punch`-lähde
 koskee vain Emit-väliaikalukijoita, ja SportIdent-radioleimoista `punch` syntyy tallennuksesta (K34).
-Jos SportIdent-toteutukseen lisätään myöhemmin EXTRA-sanoma, K34 (b) arvioidaan uudelleen.
+Kysymys esitettiin PR:ssä #45 (SportIdent-toteutus). Vastaus (2026-12-31, katselmoija): sanomaa ei
+tehdä #45:ssä vaan myöhemmin omana muutoksenaan. Alakoodi 1 ei sovi, koska vastaanottaja ajaa `tall_ec`:n,
+joka kohdistaa leiman ja yrittää tallentaa sen uudelleen, voi lisätä toisen ajanottojonon rivin ja valitsee
+väliaikapisteen omista lähdeasetuksistaan; lisäksi alakoodi 1 välittää ajan vain kymmenyksinä. Tilalle
+ehdotetaan omaa alakoodia, joka vain ilmoittaa leimasta eikä johda tallennukseen (V-WS-6e). Siihen asti
+K34 (b) on voimassa. Kun ilmoitussanoma on toteutettu, K34 (b) korvautuu V-WS-6e:llä niiden lähteiden
+osalta, joista sanoma tulee.
 
 ### 2.5 Java-vertaisverkkototeutus (haara `poc-on-crossplatform-compilation-and-network-level-java-support`)
 
@@ -160,7 +170,7 @@ sovelluksen ulkopuolella. Rajapinnan kannalta olennaiset havainnot:
 | C++-palvelin hylkää vertaisen, jonka ALKUT-sanoman vaihe ei ole `k_pv+1` (`tark_alku`). Haara kovakoodaa vaiheen 1 ja varoittaa, jos vertaisen `nrec` eroaa (`onPeerHandshake`) | V-VKA-1, K25 |
 | Haara lataa `KILP.DAT`-kopion ja päivittää sitä sanomilla. Täyssynkronointia (KILPT) ei ole toteutettu | V-VKA-2, K26 |
 | Kirjoitus tehdään lue-muokkaa-lähetä-tapana paikallisesta kopiosta koko `pv`-lohkolla ja pakotuslipulla (`pakota=1`). Kuittaus (ACK), uudelleenyritykset ja 10 s aikakatkaisu | V-VKA-4 |
-| Vastaanotetaan: ALKUT, KILPT, KILPPVT, VAIN_TULOST, EXTRA (checkpoint, shutdown). Ei vielä: AIKAT, EMITT, EMITVA, SEURAT, FILESEND | V-WS-6d, K28 |
+| Vastaanotetaan: ALKUT, KILPT, KILPPVT, VAIN_TULOST, EXTRA (checkpoint, shutdown). Ei vielä: AIKAT, EMITT, EMITVA, SEURAT, FILESEND | V-WS-6d, V-WS-6e, K28 |
 | VAIN_TULOST: `splitIndex` −1 = lähtö, 0 = maali, >0 = väliaika. Aika 0 tarkoittaa tyhjennystä. Väliajat eivät ole vielä haaran tietomallissa | V-PST-9 |
 | Lähtöaika keskipäivästä ja "ei asetettu" −24 h. Yksikkö epäjohdonmukainen koodikommenteissa | luku 2.2, V-API-5 |
 | `set_tark` hyväksyy tilakoodit `-TIHKOEVPXMB`. Haaran lukija käsittelee myös pienet kirjaimet | V-API-6 |
@@ -402,9 +412,10 @@ Pääkäyttötapa on pollaus (`since`). WebSocket on tarkoitettu väliaikapistei
 | V-WS-5 | M | Viive siitä, kun tieto on tallennettu tälle instanssille, WebSocket-viestiksi on alle 500 ms. Tapahtuma luodaan samassa kohdassa, jossa `addtapahtuma` nyt kutsutaan (`HkDat.cpp`, `vdat.cpp`), eli tallennuksen jälkeen. Vaatimus ei kata viivettä ennen tallennusta: SI Centerin hakuväli (`SIHAKUVÄLI`), GPRS-yhteys ja tiedonsiirto pääkoneelta. Tapahtumassa on `time_of_day` (leiman aika sellaisena kuin se on tallennettu, SRR:ssä `SRRKORTTIAIKA`-asetuksen mukaan leimasimen tai tietokoneen kello) ja `stored_at` (tallennushetki tällä instanssilla), jotta asiakas näkee kokonaisviiveen. |
 | V-WS-6 | M | **Leimaustiedot (K13, K16).** Rajapinta ei avaa omaa yhteyttä leimauslaitteisiin, SI Centeriin tai pääkoneelle. Instanssi saa tiedot olemassa olevilla sovelluksen tiedonsiirto- ja lukijamäärityksillä. `punch`-tapahtuman lähde on päätöksen K28 mukaan EXTRA-sanoma (V-WS-6d); tämän kohdan tallennukseen perustuva määritelmä kuvaa nykyistä toteutusta ja jää voimaan niille leimoille, joista EXTRA-sanomaa ei tule, kuten SportIdent-radioleimoille (K34, huomio luvussa 2.4). Koska ajan lähde ei välity verkossa (SI-4), tallennukseen perustuva `punch`-tapahtuma määritellään näin: se syntyy, kun tälle instanssille tallennetussa kilpailijatietueessa **väliaikapisteen** (rastikoodilla tunnistettu piste, `index` ≥ 1) aika asetetaan tai muuttuu. Kortinluennan rastileimat eivät tuota `punch`-tapahtumia, koska emit-luenta tallentaa ne emit-tietueisiin eikä väliaikapisteiden aikoihin `va[]` (K22). Maali- ja lähtöajan muutokset julkaistaan `passing`- ja `start_change`-tapahtumina, ei `punch`-tapahtumina. Tapahtumassa on rastikoodi, `time_of_day`, `stored_at`, kilpailija ja kortin numero (V-MAL-5) `safety`-roolille. Tapahtuma julkaistaan vasta tallennuksen jälkeen. Tallentamaton, hylätty (esim. `siSaaTallentaa` estää korvauksen) tai kilpailijaan kohdistamaton leima ei tuota tapahtumaa. |
 | V-WS-6a | M | Jos leimauksen tallennus johtaa väliaikaan, `punch`- ja `passing`-tapahtumat julkaistaan samalla `seq`-järjestyksellä (`punch` ensin). Asiakas voi tilata kumman tahansa tai molemmat. |
-| V-WS-6b | S | Jos samaa leimausta vastaanotetaan useasti (uudelleenlähetys verkossa), tapahtuma julkaistaan vain kerran (kortti + koodi + aika). |
+| V-WS-6b | S | Jos samaa leimausta vastaanotetaan useasti (uudelleenlähetys verkossa), tapahtuma julkaistaan vain kerran (kortti + koodi + aika). Aika on leimausaika, ei vastaanottoaika. SI Centerin leimat voivat tulla myöhässä tai uudelleen haettuina lukijan uudelleenkäynnistyksen jälkeen; ne tunnistetaan samalla tunnisteella. Tunnisteet pidetään muistissa, joten rajapintakoneen oman uudelleenkäynnistyksen jälkeen ennen käynnistystä julkaistu leima voidaan julkaista uudelleen, kun se tulee uudestaan. Asiakas tunnistaa käynnistyksen `gap`-viestistä (V-WS-4) tai `started_at`-kentästä (V-VER-1, V-VER-6) ja yhdistää toistot samalla tunnisteella. |
 | V-WS-6c | M | **Yksi leimojen hakija.** SI Centerin haku (`SIGPRS`) ja suoraan kytketyt lukijat konfiguroidaan vain yhdelle instanssille (yleensä pääkone). Rajapintakone saa leimat tiedonsiirrossa (SI-3). Rajapinta näyttää kohdassa `GET /api/v1/status/api`, onko tällä instanssilla oma leimalähde, ja kirjaa lokiin varoituksen, jos rajapinta on päällä ja `SIGPRS` on asetettu. |
-| V-WS-6d | S | **EXTRA-sanoman checkpoint lähteenä (K28).** `punch`-tapahtuman lähde on EXTRA-sanoman alakoodi 1: väliaikalukijan leima, jota ei ole vielä kohdistettu kilpailijaan (kortti, piste, aika; lähetys `laheta_ec`, vastaanotto `tall_ec`, `doc/sanomat-ja-tiedonsiirto.md` luku 3.1). Tapahtuma julkaistaan, kun sanoma on vastaanotettu, eikä se odota leiman tallennusta kilpailijan tietueeseen; tämä pienentää viivettä. Väliaikapisteen tallennettu aika julkaistaan edelleen `passing`- tai `correction`-tapahtumana (V-WS-6a). Kilpailija kohdistetaan kortin numerolla tämän instanssin tiedoista. Uudelleenlähetetty sama leima julkaistaan vain kerran (V-WS-6b: kortti + koodi + aika). Leimaa, jonka korttia ei löydy tämän instanssin tiedoista, ei julkaista (K34). SportIdent-radioleimoista (SRR/D3, SI Center) ei tule EXTRA-sanomaa, joten niistä tuotetaan `punch` edelleen tallennuksesta V-WS-6:n mukaan (K34, huomio luvussa 2.4). Nykyinen toteutus julkaisee `punch`-tapahtuman tallennetusta väliajasta (`doc/rest-api-toteutus.md`); muutos on suunniteltu. |
+| V-WS-6d | S | **EXTRA-sanoman checkpoint lähteenä (K28).** `punch`-tapahtuman lähde on EXTRA-sanoman alakoodi 1: väliaikalukijan leima, jota ei ole vielä kohdistettu kilpailijaan (kortti, piste, aika; lähetys `laheta_ec`, vastaanotto `tall_ec`, `doc/sanomat-ja-tiedonsiirto.md` luku 3.1). Tapahtuma julkaistaan, kun sanoma on vastaanotettu, eikä se odota leiman tallennusta kilpailijan tietueeseen; tämä pienentää viivettä. Väliaikapisteen tallennettu aika julkaistaan edelleen `passing`- tai `correction`-tapahtumana (V-WS-6a). Kilpailija kohdistetaan kortin numerolla tämän instanssin tiedoista. Alakoodi 1 välittää ajan kymmenyksinä keskipäivästä (`laheta_ec`; `Hk/HkIV.cpp` `tall_ec`), joten tapahtuman `time_of_day` on tästä lähteestä kymmenyksen tarkkuudella, vaikka tallennettu aika voi olla tarkempi. Uudelleenlähetetty sama leima julkaistaan vain kerran (V-WS-6b: kortti + koodi + aika). Leimaa, jonka korttia ei löydy tämän instanssin tiedoista, ei julkaista (K34). SportIdent-radioleimoista (SRR/D3, SI Center) ei tule EXTRA-sanomaa, joten niistä tuotetaan `punch` edelleen tallennuksesta V-WS-6:n mukaan (K34, huomio luvussa 2.4). Nykyinen toteutus julkaisee `punch`-tapahtuman tallennetusta väliajasta (`doc/rest-api-toteutus.md`); muutos on suunniteltu. |
+| V-WS-6e | S | **SportIdent-leimojen ilmoitussanoma (PR #45:n katselmointi, suunniteltu).** Kun SportIdent-lukijat (SRR, D3, SI Center) saavat oman EXTRA-alakoodin, joka vain ilmoittaa leimasta, rajapinta tuottaa siitä `punch`-tapahtuman eikä tallenna mitään. Rajapinta tarvitsee sanomasta: (1) kortin numero; (2) rastikoodi; (3) **leimausaika** (ei vastaanotto- eikä hakuaika), tarkkuus vähintään kymmenys, mieluiten sama kuin tallennetulla ajalla; (4) lähde: SRR, D3 tai Center; (5) vaihe (`k_pv`), jotta toisen vaiheen leima hylätään; (6) lähettävän koneen tunnus. Alakoodin numero on alle 16 ja vapaa sekä HK:ssa (tarkistaa alakoodin 4 alinta bittiä) että viestissä (tarkistaa koko arvon), ja vanhat versiot ohittavat sanoman; tämä todetaan ennen toteutusta. Toistot tunnistetaan V-WS-6b:n mukaan. **Sama leima kahdesti:** lähteestä, josta ilmoitussanoma tulee, ei tuoteta `punch`-tapahtumaa tallennuksesta (K34 b); jos ilmoitus puuttuu (esimerkiksi vanha lukijaversio), `punch` tuotetaan tallennuksesta, ja tallennuksesta tuleva `punch` ohitetaan, jos sama kortti ja koodi on julkaistu ilmoituksesta ajalla, joka eroaa tallennetusta enintään kymmenyksen. Tapahtumassa kerrotaan lähde (`source`: `extra`, `announce` tai `stored`) ja ajan tarkkuus, ja `stored_at` puuttuu ilmoituslähteisestä tapahtumasta. Tuntemattomat kortit: K35. |
 | V-WS-7 | M | Palvelin lähettää pingin 30 s välein ja sulkee yhteyden, jos pongia ei tule. Yhteyksien enimmäismäärä on asetettavissa (oletus 32). Hidas asiakas katkaistaan, kun sen lähetysjono ylittää rajan, eikä se saa hidastaa muita. Yhden yhteyden tilauksessa on enintään 200 rastia ja sarjaa yhteensä; rajan ylittävä tilaus hylätään ja tilaus jää ennalleen. Yli 20 asiakkaan viestiä sekunnissa sulkee yhteyden koodilla 1008 (ratkaisu 144). |
 | V-WS-8 | M | Viestit kuvataan AsyncAPI 3.0 -dokumentilla. OpenAPI-dokumentissa on päivityspäätepiste ja viittaus AsyncAPI-dokumenttiin. |
 
@@ -1065,4 +1076,8 @@ GET /api/v1/safety/changeover?class=H21          (rooli: safety, viesti)
 
 ## 13. Avoimet kysymykset
 
-Avoimia kysymyksiä ei ole (2026-12-31). Viimeisimmät avoimet kysymykset K26, K28 ja K34 on päätetty (luku 10).
+| # | Kysymys | Vaikutus |
+|---|---|---|
+| K35 | Julkaistaanko SportIdentin ilmoitussanoman (V-WS-6e) leima, jonka korttia ei löydy tämän instanssin tiedoista? K34 (a) kieltää tuntemattoman kortin leiman julkaisun EXTRA-lähteestä. Ilmoitussanoma kattaisi myös tuntemattomat kortit (PR #45:n katselmointi), ja tuntematon kortti metsässä voisi kiinnostaa `safety`-roolia (esimerkiksi tapahtuma vain sille, ilman kilpailijatietoja). | V-WS-6d, V-WS-6e, K34, V-MAL-5 |
+
+K26, K28 ja K34 on päätetty 2026-12-31 (luku 10). K35 on lisätty 2027-01-01.
