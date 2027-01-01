@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <stdio.h>
+#include "RestCis.h"
 #include "RestRank.h"
 
 namespace rest {
@@ -82,23 +83,6 @@ struct StartLess {
 	}
 };
 
-// Visible split points in course order, with the model point of each.
-struct Visible {
-	std::vector<SplitPoint> splits;
-	std::vector<int> modelPoint;
-};
-
-Visible visiblePoints(const ClassModel &m, int limit)
-{
-	Visible v;
-	v.splits = rest::buildSplits(m.splitDefs, m.courses, m.distance, limit);
-	for (size_t i = 0; i < v.splits.size(); i++) {
-		int idx = v.splits[i].index;
-		v.modelPoint.push_back(idx >= m.pointCount ? 0 : idx);
-	}
-	return v;
-}
-
 // Leg times (time at the point minus time at the previous visible point)
 // and their ranks among the rows ranked at the point (split_mode=leg).
 struct LegTimes {
@@ -107,7 +91,7 @@ struct LegTimes {
 	long long best;              // fastest ranked leg time, -1 = none
 };
 
-LegTimes legTimes(const ClassModel &m, const Visible &v, size_t k)
+LegTimes legTimes(const ClassModel &m, const VisiblePoints &v, size_t k)
 {
 	LegTimes lt;
 	lt.ms.assign(m.rows.size(), -1);
@@ -289,13 +273,42 @@ bool parseStandingsQuery(const HttpRequest &req, StandingsQuery &q, std::string 
 			return false;
 		}
 	}
+	p = req.param("order");
+	if (p) {
+		if (*p == "smart")
+			q.smart = true;
+		else if (*p != "rank") {
+			message = "order must be rank or smart.";
+			return false;
+		}
+		if (q.smart && q.point != "finish") {
+			message = "order=smart needs point=finish.";
+			return false;
+		}
+	}
+	p = req.param("heat");
+	if (p) {
+		int h = 0;
+		bool ok = !p->empty() && p->size() <= 4;
+		for (size_t i = 0; ok && i < p->size(); i++) {
+			if ((*p)[i] < '0' || (*p)[i] > '9')
+				ok = false;
+			else
+				h = h * 10 + ((*p)[i] - '0');
+		}
+		if (!ok || h < 1) {
+			message = "heat must be a positive number.";
+			return false;
+		}
+		q.heat = h;
+	}
 	return true;
 }
 
 int writeStandings(JsonWriter &w, const ClassModel &m, const StandingsQuery &q,
 	const StandingsContext &c, std::string &errCode, std::string &errMsg)
 {
-	Visible v = visiblePoints(m, c.visibilityLimit);
+	VisiblePoints v = visiblePointsOf(m, c.visibilityLimit);
 	PointRef pt;
 	if (!resolvePoint(q.point, v.splits, m.pointCount, pt)) {
 		errCode = "point_not_found";
@@ -328,7 +341,10 @@ int writeStandings(JsonWriter &w, const ClassModel &m, const StandingsQuery &q,
 
 	// Rows of the answer, in order.
 	std::vector<int> rows;
-	if (pt.modelPoint >= 0) {
+	long long nowLocalMs = msOfDay(c.nowMs + (long long)c.utcOffsetMin * 60000LL);
+	if (q.smart) {
+		rows = smartOrder(m, v, nowLocalMs);
+	} else if (pt.modelPoint >= 0) {
 		if (pt.modelPoint < (int)m.order.size())
 			rows = m.order[pt.modelPoint];
 		std::vector<int> extra;
@@ -369,6 +385,14 @@ int writeStandings(JsonWriter &w, const ClassModel &m, const StandingsQuery &q,
 		less.m = &m;
 		std::sort(rows.begin(), rows.end(), less);
 	}
+	if (q.heat > 0) {
+		std::vector<int> kept;
+		for (size_t i = 0; i < rows.size(); i++)
+			if (m.rows[rows[i]].extra.heat == q.heat)
+				kept.push_back(rows[i]);
+		rows.swap(kept);
+	}
+	ArrivalEstimator estimator(m, v, c.minSamples, c.relay);
 
 	w.key("class").beginObject().field("id", m.classIdx + 1).field("name", m.className).endObject();
 	if (c.relay)
@@ -381,6 +405,9 @@ int writeStandings(JsonWriter &w, const ClassModel &m, const StandingsQuery &q,
 	fieldText(w, "name", pt.name);
 	w.endObject();
 	w.field("count", (int)rows.size());
+	w.field("order", q.smart ? "smart" : "rank");
+	if (q.heat > 0)
+		w.field("heat", q.heat);
 
 	long long nowLocal = msOfDay(c.nowMs + (long long)c.utcOffsetMin * 60000LL);
 	int mp = pt.modelPoint;
@@ -475,6 +502,13 @@ int writeStandings(JsonWriter &w, const ClassModel &m, const StandingsQuery &q,
 				w.endObject();
 			}
 			w.endArray();
+		}
+		writeRowExtra(w, m, row, c.relay);
+		if (q.smart) {
+			if (onCourse(m, rows[i], nowLocal))
+				writeExpected(w, m, v, estimator.next(rows[i]), c.utcOffsetMin);
+			else
+				w.fieldNull("expected");
 		}
 		w.endObject();
 	}

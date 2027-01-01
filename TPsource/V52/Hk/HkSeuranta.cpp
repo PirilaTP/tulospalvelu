@@ -108,6 +108,68 @@ void hkSeurantaRivi(kilptietue &kilp, int d, ModelRow &row)
 				p.rankKey = pyoristatls(k, 2);
 		}
 	}
+	hkSeurantaLisat(kilp, row);
+}
+
+void hkSeurantaLisat(kilptietue &kilp, ModelRow &row)
+{
+	rest::RowExtra &x = row.extra;
+	int srj = kilp.Sarja();
+	kilppvtp &pv = kilp.pv[k_pv];
+
+	// Subclass as the print code writes it (F_ALISRJ, Hk/HkTulostus.cpp).
+	wchar_t as[16];
+	as[0] = 0;
+	if (kilp.sukup > L' ') {
+		as[0] = kilp.sukup;
+		as[1] = 0;
+	}
+	if (kilp.ikasarja == 1)
+		wcscat(as, L"YL");
+	else if (kilp.ikasarja == 2)
+		wcscat(as, L"AV");
+	else if (kilp.ikasarja > 0 && kilp.ikasarja < 100)
+		swprintf(as + wcslen(as), L"%02d", (int)kilp.ikasarja);   // bcc32 form, as the print code
+	x.subclass = utf8(as);
+	x.heat = pv.era > 0 ? pv.era : 0;
+	ratatp *rt = haerata(&kilp);
+	x.course = rt ? utf8(rt->tunnus) : utf8(pv.rata);
+	x.title = utf8(kilp.arvo);
+	x.personalBestMs = pv.enn > 0 ? (long long)pv.enn : -1;
+	x.targetMs = pv.tav > 0 ? (long long)pv.tav : -1;
+	if (kilp.pisteet[0] || kilp.pisteet[1] || kilp.pisteet[2]) {
+		for (int i = 0; i < 3; i++)
+			x.ranking.push_back(kilp.pisteet[i]);
+	}
+	x.drawGroup = kilp.arvryhma > 0 ? kilp.arvryhma : 0;
+	if (srj < 0 || srj >= sarjaluku)
+		return;
+
+	// Shooting penalties of biathlon type (asakkolaji 1): misses per
+	// shooting, '-' = not recorded (as hkPenaltyFacts, Hk/HkRest.cpp).
+	int ns = Sarjat[srj].lsak[k_pv];
+	if (pvparam[k_pv].asakkolaji == 1 && ns > 0) {
+		if (ns > LSAKKO)
+			ns = LSAKKO;
+		for (int i = 0; i < ns; i++) {
+			wchar_t c = pv.asakot[i];
+			x.shootings += c >= L'0' && c <= L'9' ? (char)c : '-';
+		}
+	}
+	if (Sarjat[srj].pistetulos())
+		x.points = pv.pvpisteet[0];
+	// Multi-stage total (time based only; a points total is not a time).
+	if (kilpparam.n_pv_akt > 1 && k_pv > Sarjat[srj].enspv && !Sarjat[srj].pisteytulos()) {
+		long t = kilp.ytulos(k_pv);
+		x.totalRanked = t > 0 && kilp.y_hyv(k_pv);
+		x.totalMs = t > 0 ? (long long)t : -1;
+	}
+	// Pursuit: start behind the first start of the class.
+	if (Sarjat[srj].luonne[k_pv] == 2) {
+		long long first = clockOfDay(Sarjat[srj].enslahto[k_pv]);
+		if (first >= 0 && row.startClockMs >= 0)
+			x.pursuitBehindMs = rest::msOfDay(row.startClockMs - first);
+	}
 }
 
 void hkTilanneSarja(int srj, rest::RosterClass &c)

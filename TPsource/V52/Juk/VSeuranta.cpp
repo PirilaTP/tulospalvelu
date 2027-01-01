@@ -102,6 +102,24 @@ bool vSeurantaRivi(kilptietue &kilp, int d, int yos, ModelRow &row)
 			(kilpparam.rogaining && tl < 72LL * TUNTI * 30001LL)))
 			p.rankKey = (long long)tl;
 	}
+
+	// Phase 6 row fields (V-SRJ-9, V-SRJ-10, V-SRJ-11). The relay has no
+	// subclass, heat, personal best, target or draw group; vip is set by
+	// the caller (vipLaji).
+	rest::RowExtra &x = row.extra;
+	wchar_t w[HAJONTA + LARVO + 24];
+	x.course = utf8(ansitowcs(w, kilp.ostiet[os].hajonta, HAJONTA + 1));
+	x.title = utf8(ansitowcs(w, kilp.ostiet[os].arvo, LARVO + 1));
+	long lt = kilp.osTulos(os, 0);   // 0 unless accepted
+	x.legTimeMs = lt > 0 ? (long long)lt : -1;
+	x.legRanked = lt > 0;
+	int ns = Sarjat[srj].paikat[os];   // shootings (as vPenaltyFacts, Juk/VRest.cpp)
+	if (ns > LSAKOT)
+		ns = LSAKOT;
+	for (int i = 0; i < ns; i++) {
+		char c = kilp.ostiet[os].ampsakot[i];
+		x.shootings += c >= '0' && c <= '9' ? c : '-';
+	}
 	return true;
 }
 

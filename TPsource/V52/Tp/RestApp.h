@@ -55,6 +55,9 @@ bool restApiRunning(void);
 // visibility.commentator_min_level of the running configuration (1 if
 // not running).
 int restApiCommentatorMinLevel(void);
+// estimate.min_samples of the running configuration (3 if not running;
+// V-ARV-1).
+int restApiEstimateMinSamples(void);
 // events.buffer_size of the running configuration (5000 if not running,
 // V-PST-4).
 int restApiEventsBufferSize(void);
@@ -71,6 +74,13 @@ void restApiClearDocuments(void);
 // (RestLinks.h); read again when the file changes (checked at most every
 // 10 s). "" when there is none.
 std::string restApiBackgroundUrl(long long nationalId, long long iofId, const std::string &country);
+
+// Rereads restapi.xml when its modification time has changed (V-KONF-3,
+// V-AUT-4): keys added or removed apply to the next request without a
+// restart. Checks at most every 2 s; an invalid file is logged and the
+// running settings stay. Called by the adapters' loader thread, outside
+// the program's locks.
+void restApiCheckConfig(void);
 
 // Appends a line to restapi.log (thread safe).
 void restApiLog(const std::string &line);

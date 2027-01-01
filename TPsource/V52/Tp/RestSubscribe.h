@@ -73,10 +73,13 @@ struct WsClientMessage {
 	std::vector<std::string> pointIds;   // as given, for the acknowledgement
 	std::vector<int> classIds;    // class index + 1
 	unsigned int typeMask;        // bit (1 << EventType); 0 = none given
+	unsigned int derivedMask;     // bit (1 << WsDerived); 0 = none given (V-PST-6)
+	int topN;                     // top_n: N of the top_n events; 0 = not given
 	bool hasSince;
 	long long since;              // subscribe: send buffered events after this seq
 	std::string id;               // optional client id, echoed back
-	WsClientMessage() : op(WS_CLIENT_SUBSCRIBE), typeMask(0), hasSince(false), since(0) {}
+	WsClientMessage() : op(WS_CLIENT_SUBSCRIBE), typeMask(0), derivedMask(0), topN(0), hasSince(false),
+		since(0) {}
 };
 
 // Parses a text message. classNames: index = classId - 1 (names or ids are
@@ -90,14 +93,37 @@ bool parseWsClientMessage(const std::string &text, const std::vector<std::string
 // "{code}" or "{code}.{n}".
 bool parseWsPoint(const std::string &id, WsPoint &out);
 
+// Derived CIS events (V-PST-6). They are not stored in the event buffer:
+// each is a passing event (EVENT_PASSING) sent again under another type
+// to the connections that asked for it, with the seq of the passing.
+// new_leader: the passing has rank 1 at its point (a new leader or an
+// equal time with the leader); top_n: rank 1..N, N from the subscription
+// (top_n, 1..50, default 3); vip_passing: the competitor has a VIP
+// highlight class (Event::vip 1..3).
+enum WsDerived {
+	WS_DERIVED_NEW_LEADER = 0,
+	WS_DERIVED_TOP_N,
+	WS_DERIVED_VIP_PASSING,
+	WS_DERIVED_COUNT
+};
+
+const int WS_TOP_N_DEFAULT = 3;
+const int WS_TOP_N_MAX = 50;
+
+// "new_leader", "top_n", "vip_passing"; -1 / "" for others.
+int wsDerivedFromName(const std::string &name);
+const char *wsDerivedName(int d);
+
 // Subscription state of one connection.
 struct WsSubscription {
 	bool active;                  // false until the first subscribe
 	std::vector<WsPoint> points;  // empty = all
 	std::vector<std::string> pointIds;
 	std::vector<int> classIds;    // empty = all
-	unsigned int typeMask;        // 0 = all
-	WsSubscription() : active(false), typeMask(0) {}
+	unsigned int typeMask;        // 0 = all (none when derivedMask is set)
+	unsigned int derivedMask;     // derived CIS events wanted (V-PST-6)
+	int topN;                     // N of top_n
+	WsSubscription() : active(false), typeMask(0), derivedMask(0), topN(WS_TOP_N_DEFAULT) {}
 };
 
 // Applies subscribe or unsubscribe (ping changes nothing).
@@ -105,6 +131,11 @@ void applyWsMessage(WsSubscription &s, const WsClientMessage &m);
 
 // True if the event is sent to a connection with this subscription.
 bool wsMatches(const WsSubscription &s, const Event &e);
+
+// Messages of one event for the subscription: the event itself if
+// wsMatches, then the derived events it gives (V-PST-6). Appends to out.
+void wsMessagesFor(const WsSubscription &s, const Event &e, const PassingsContext &c,
+	std::vector<std::string> &out);
 
 // Query for the events after since that the subscription may want, in
 // seq order (the caller still filters with wsMatches): at most limit.

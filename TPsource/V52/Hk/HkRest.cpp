@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <algorithm>
 #include "HkDeclare.h"
 #include "BuildNo.h"
 #include "RestApp.h"
@@ -30,6 +31,7 @@
 #include "RestReadModel.h"
 #include "RestStandings.h"
 #include "RestCompetitors.h"
+#include "RestCis.h"
 #include "RestPassings.h"
 #include "RestSafety.h"
 #include "RestDocs.h"
@@ -71,6 +73,17 @@ long long clockOfDay(long t)
 	return msOfDay((long long)t + (long long)t0 * TUNTI);
 }
 
+// Highlight class 0..3 of record d from the VIP lines of korostus<pv>.lst
+// (lueKorRajat, Hk/HkInit.cpp); 0 if the list was not read. Under
+// tall_CriticalSection (V-SRJ-12, V-PST-6).
+int hkVip(int d)
+{
+	if (!vipLaji || d < 0 || d > maxrec)
+		return 0;
+	int v = (int)vipLaji[d];
+	return v >= 0 && v <= 3 ? v : 0;
+}
+
 // Common fields of an event about competitor d (new record values).
 void fillCompetitor(Event &e, kilptietue &k, int d, long long now)
 {
@@ -87,6 +100,7 @@ void fillCompetitor(Event &e, kilptietue &k, int d, long long now)
 	setEventTextW(e.club, sizeof(e.club), k.seura);
 	setEventTextW(e.country, sizeof(e.country), k.maa);
 	e.badge = (int)k.Badge(k_pv, 0);
+	e.vip = (char)hkVip(d);
 }
 
 // Pass of the code of split point piste (1-based) on the class's split
@@ -282,6 +296,11 @@ public:
 		int laika = (int)pvparam[k_pv].laika;
 		m.timeDecimals = laika > 9 ? (laika - 9 > 3 ? 3 : laika - 9) : 0;
 		int stage = k_pv;
+		m.pursuit = Sarjat[classIdx].luonne[k_pv] == 2;
+		m.hasTotals = kilpparam.n_pv_akt > 1 && k_pv > Sarjat[classIdx].enspv &&
+			!Sarjat[classIdx].pisteytulos();
+		std::vector<int> vips;
+		vips.reserve(records.size());
 		rest::CsGuard lk2(&kilpdat_CriticalSection);
 		for (size_t i = 0; i < records.size(); i++) {
 			int d = records[i];
@@ -291,6 +310,7 @@ public:
 				continue;
 			copies.k[recs.size()] = kilparr[d];
 			recs.push_back(d);
+			vips.push_back(hkVip(d));
 		}
 		lk2.release();
 		lockMs = restNowMs() - t;
@@ -300,6 +320,7 @@ public:
 		for (size_t i = 0; i < recs.size(); i++) {
 			rows.push_back(ModelRow());
 			hkSeurantaRivi(copies.k[i], recs[i], rows.back());
+			rows.back().extra.vip = vips[i];
 		}
 		if (vaiheenvaihto || k_pv != stage)
 			return false;   // the rows may mix two stages
@@ -478,6 +499,7 @@ unsigned __stdcall loaderThread(void *)
 	while (!atomicLoad(&hkLoaderStop)) {
 		try {
 			hkLoader->runOnce(*hkSource);
+			restApiCheckConfig();   // V-AUT-4
 			maybeBuildRoster();
 		} catch (std::exception &e) {
 			loaderFailed(e.what());   // try again on the next round
@@ -1288,7 +1310,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 {
 	int limit = 9;
 	if (id == R_V1_CLASS_SPLITS || id == R_V1_CONTROLS) {
-		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+		if (!visibilityLimit(roles, restApiCommentatorMinLevel(), req.param("min_level"), limit))
 			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
 	}
 	int utcOff = restUtcOffsetMinutes();
@@ -1333,7 +1355,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 	}
 
 	if (id == R_V1_CLASS_STANDINGS) {
-		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+		if (!visibilityLimit(roles, restApiCommentatorMinLevel(), req.param("min_level"), limit))
 			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
 		StandingsQuery q;
 		std::string msg;
@@ -1345,6 +1367,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 		c.nowMs = restNowMs();
 		c.utcOffsetMin = utcOff;
 		c.visibilityLimit = limit;
+		c.minSamples = restApiEstimateMinSamples();
 		std::string code;
 		int st = writeStandings(out, *model.as<ClassModel>(), q, c, code, msg);
 		if (st != 200)
@@ -1353,7 +1376,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 	}
 
 	if (id == R_V1_COMPETITOR) {
-		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+		if (!visibilityLimit(roles, restApiCommentatorMinLevel(), req.param("min_level"), limit))
 			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
 		if (model.empty() || modelRow < 0)
 			return HandlerResult::fail(503, "not_ready", "The competitor could not be read now.");
@@ -1361,6 +1384,7 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 		c.nowMs = restNowMs();
 		c.utcOffsetMin = utcOff;
 		c.visibilityLimit = limit;
+		c.minSamples = restApiEstimateMinSamples();
 		c.showIds = (roles & ROLE_COMMENTATOR) != 0;
 		{
 			// Background link of the program's "Tietoa" button (V-KLP-4).
@@ -1427,6 +1451,87 @@ HandlerResult HkData::handle(RouteId id, const RouteMatch &m, const HttpRequest 
 		if (!log)
 			return HandlerResult::fail(503, "not_ready", "The event log is not running.");
 		writePassings(out, *code, log->query(q), c);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_CONTROL_EXPECTED || id == R_V1_CONTROL_BEST) {
+		// Approaching competitors and the best at a control (V-PST-7, V-PST-8).
+		if (!visibilityLimit(roles, restApiCommentatorMinLevel(), req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+		std::vector<std::string> names;
+		rest::CsGuard lk16(&tall_CriticalSection);
+		for (int srj = 0; srj < sarjaluku; srj++)
+			names.push_back(utf8FromWide(Sarjat[srj].sarjanimi));
+		lk16.release();
+		const std::string *code = m.param("code");
+		ControlQuery q;
+		int st;
+		std::string ecode, msg;
+		if (!parseControlQuery(code ? *code : std::string(), req, names, id == R_V1_CONTROL_EXPECTED, q,
+			st, ecode, msg))
+			return HandlerResult::fail(st, ecode.c_str(), msg);
+		std::vector<SnapshotRef> refs;
+		std::vector<const ClassModel *> models;
+		for (int srj = 0; srj < (int)names.size() && hkStore && hkSource; srj++) {
+			if (!q.classIdx.empty() &&
+				std::find(q.classIdx.begin(), q.classIdx.end(), srj) == q.classIdx.end())
+				continue;
+			SnapshotRef r = hkStore->get(srj, 0, *hkSource);
+			if (r.empty())
+				return HandlerResult::fail(503, "not_ready", "The classes could not be read now.");
+			refs.push_back(r);
+			models.push_back(r.as<ClassModel>());
+		}
+		if (!controlUsed(models, q, limit))
+			return HandlerResult::fail(404, "control_not_found", "No visible split point has this code.");
+		CisContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.visibilityLimit = limit;
+		c.minSamples = restApiEstimateMinSamples();
+		if (id == R_V1_CONTROL_EXPECTED)
+			writeControlExpected(out, models, q, c);
+		else
+			writeControlBest(out, models, q, c);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_COMPETITORS_COMPARE) {
+		// Split comparison of two competitors (V-KLP-7).
+		if (!visibilityLimit(roles, restApiCommentatorMinLevel(), req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+		int bib[2], leg;
+		std::string msg;
+		if (!parseCompareQuery(req, false, bib[0], bib[1], leg, msg))
+			return HandlerResult::fail(400, "invalid_parameter", msg);
+		int d[2] = { 0, 0 }, srj[2] = { -1, -1 };
+		rest::CsGuard lk17(&tall_CriticalSection);
+		for (int i = 0; i < 2 && !vaiheenvaihto; i++) {
+			if (bib[i] >= minkilpno && bib[i] <= maxkilpno)
+				d[i] = getpos(bib[i]);
+			if (d[i] > 0 && d[i] < nrec) {
+				rest::CsGuard lk18(&kilpdat_CriticalSection);
+				srj[i] = hkSeurantaSarja(kilparr[d[i]]);
+				lk18.release();
+			}
+		}
+		lk17.release();
+		if (srj[0] < 0 || srj[1] < 0)
+			return HandlerResult::fail(404, "competitor_not_found", "Unknown competitor.");
+		SnapshotRef r[2];
+		int row[2] = { -1, -1 };
+		for (int i = 0; i < 2 && hkStore && hkSource; i++) {
+			r[i] = hkStore->get(srj[i], 0, *hkSource);
+			if (!r[i].empty())
+				row[i] = findRow(*r[i].as<ClassModel>(), d[i]);
+		}
+		if (row[0] < 0 || row[1] < 0)
+			return HandlerResult::fail(503, "not_ready", "The competitors are not in the read model yet.");
+		CisContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.visibilityLimit = limit;
+		writeCompare(out, *r[0].as<ClassModel>(), row[0], *r[1].as<ClassModel>(), row[1], c);
 		return HandlerResult();
 	}
 
@@ -1859,7 +1964,7 @@ HandlerResult HkData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleS
 	(void)id;
 	bool full = (expandRoles(roles) & ROLE_COMMENTATOR) != 0;
 	int limit = 9;
-	visibilityLimit(roles, commentatorMinLevel, 0, limit);
+	visibilityLimit(roles, restApiCommentatorMinLevel(), 0, limit);
 	int code = 0;
 	for (size_t k = 0; k < q.point.size(); k++) {
 		if (q.point[k] < '0' || q.point[k] > '9' || k > 5)

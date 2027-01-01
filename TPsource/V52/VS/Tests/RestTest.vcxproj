@@ -131,6 +131,8 @@
     <ClCompile Include="..\..\Tests\rest\RestLinksTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestEntryTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestDnsTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestReloadTest.cpp" />
+    <ClCompile Include="..\..\Tests\rest\RestCisTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestStartTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestBadgeTest.cpp" />
     <ClCompile Include="..\..\Tests\rest\RestPenaltyTest.cpp" />
@@ -151,6 +153,7 @@
     <ClCompile Include="..\..\Tp\RestChanges.cpp" />
     <ClCompile Include="..\..\Tp\RestReadModel.cpp" />
     <ClCompile Include="..\..\Tp\RestStandings.cpp" />
+    <ClCompile Include="..\..\Tp\RestCis.cpp" />
     <ClCompile Include="..\..\Tp\RestPassings.cpp" />
     <ClCompile Include="..\..\Tp\RestCompetitors.cpp" />
     <ClCompile Include="..\..\Tp\RestJsonReader.cpp" />
@@ -186,6 +189,7 @@
     <ClInclude Include="..\..\Tp\RestChanges.h" />
     <ClInclude Include="..\..\Tp\RestReadModel.h" />
     <ClInclude Include="..\..\Tp\RestStandings.h" />
+    <ClInclude Include="..\..\Tp\RestCis.h" />
     <ClInclude Include="..\..\Tp\RestPassings.h" />
     <ClInclude Include="..\..\Tp\RestCompetitors.h" />
     <ClInclude Include="..\..\Tp\RestLock.h" />

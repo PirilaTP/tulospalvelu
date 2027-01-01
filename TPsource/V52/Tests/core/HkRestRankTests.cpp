@@ -151,3 +151,79 @@ TEST_CASE("V-TST-3 HK read model ranks equal the program's ranks")
 	tp::info(tp::fmt("0.2 s apart: bib 1 rank %d, bib 7 rank %d", prog[1][0], prog[7][0]));
 	CHECK(compared >= 15);
 }
+
+// Phase 6 (V-SRJ-9..11, V-KLP-5, V-KLP-6): the extra row fields come from
+// the record as the program stores them.
+TEST_CASE("REST phase 6 HK row fields from the record")
+{
+	REQUIRE(tp::sandboxOk());
+	tph::initBase();
+	REQUIRE(tp::fileSize("KilpSrj.xml") > 0);
+	wcscpy(sarjaxmlfname, L"KilpSrj.xml");
+	REQUIRE(luesarjat() == 0);
+	REQUIRE(sarjaluku == 1);
+	luekentat(0);
+	Sarjat[0].valuku[0] = 2;
+	Sarjat[0].va_koodi[0][0] = 31;
+	Sarjat[0].va_koodi[0][1] = 32;
+	pvparam[0].pyor[0] = 1;   // as the first test: the fixture leaves them 0
+	for (int i = 1; i < 6; i++)
+		pvparam[0].pyor[i] = SEK;
+	k_pv = 0;
+	emitfl = 0;
+	maxyhteys = 0;
+	loki = 0;
+	minkilpno = 1;
+	maxkilpno = 200;
+
+	kilptietue x;
+	x.nollaa();
+	x.setIdAll(12);
+	wcscpy(x.sukunimi, L"Aalto");
+	wcscpy(x.etunimi, L"Testi");
+	x.setSarjaAll(0);
+	x.sukup = L'M';
+	x.ikasarja = 35;
+	wcscpy(x.arvo, L"SM");
+	x.pisteet[0] = 0;
+	x.pisteet[1] = 12;
+	x.pisteet[2] = 1450;
+	x.arvryhma = 2;
+	x.pv[0].era = 2;
+	x.pv[0].enn = 2100 * S;
+	x.pv[0].tav = 2000 * S;
+	wcscpy(x.pv[0].rata, L"A1");
+	x.pv[0].tlahto = 10 * H + 30 * S;
+	x.pv[0].va[0].vatulos = 10 * H + 30 * S;
+	wcscpy(x.pv[0].asakot, L"01-");
+	x.set_tark(L'-', 0);
+
+	rest::ModelRow r;
+	hkSeurantaRivi(x, 1, r);
+	const rest::RowExtra &e = r.extra;
+	CHECK(e.subclass == "M35");
+	CHECK(e.heat == 2);
+	CHECK(e.title == "SM");
+	CHECK(e.personalBestMs == 2100000);
+	CHECK(e.targetMs == 2000000);
+	REQUIRE(e.ranking.size() == 3);
+	CHECK(e.ranking[2] == 1450);
+	CHECK(e.drawGroup == 2);
+	CHECK(e.shootings.empty());       // asakkolaji 0: not used
+	CHECK(e.totalMs == -1);           // one stage
+	CHECK(e.pursuitBehindMs == -1);   // not a pursuit
+	tp::info(tp::fmt("course \"%s\"", e.course.c_str()));
+	CHECK(e.course == "A1");          // no course file: the record's course id
+
+	x.ikasarja = 1;
+	x.sukup = L'N';
+	pvparam[0].asakkolaji = 1;
+	Sarjat[0].lsak[0] = 3;
+	Sarjat[0].luonne[0] = 2;
+	Sarjat[0].enslahto[0] = 10 * H;
+	rest::ModelRow r2;
+	hkSeurantaRivi(x, 1, r2);
+	CHECK(r2.extra.subclass == "NYL");
+	CHECK(r2.extra.shootings == "01-");
+	CHECK(r2.extra.pursuitBehindMs == 30000);
+}

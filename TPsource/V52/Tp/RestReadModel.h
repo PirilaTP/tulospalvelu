@@ -44,6 +44,30 @@ struct ModelPoint {
 	ModelPoint() : timeMs(-1), rankKey(-1), clockMs(-1) {}
 };
 
+// Phase 6 fields of a row (V-SRJ-9..12, V-KLP-5, V-KLP-6), copied by the
+// adapters with the rest of the row. Values that the program does not
+// have are left at the "none" value.
+struct RowExtra {
+	std::string subclass;      // as the program prints it (F_ALISRJ); "" = none
+	int heat;                  // heat of the stage (kilppvtp.era); 0 = none
+	std::string course;        // course id (ratatp.tunnus, relay hajonta); "" = none
+	int vip;                   // highlight class 0..3 (VIP lines of korostus<pv>.lst)
+	long long totalMs;         // multi-stage total time (HK ytulos); -1 = none
+	bool totalRanked;          // the total counts for a rank (y_hyv)
+	long long pursuitBehindMs; // pursuit: start behind the first start of the class; -1 = none
+	long long legTimeMs;       // relay: the runner's own leg time (osTulos); -1 = none
+	bool legRanked;            // the leg time counts for a leg rank
+	std::string shootings;     // misses per shooting, '0'..'9' or '-' (not recorded); "" = none
+	long long points;          // points of the stage (kilppvtp.pvpisteet[0]); -1 = none
+	long long personalBestMs;  // V-KLP-5 (kilppvtp.enn); -1 = none
+	long long targetMs;        // V-KLP-5 (kilppvtp.tav); -1 = none
+	std::vector<long long> ranking;   // V-KLP-6: kilptietue.pisteet[0..2]; empty = none
+	int drawGroup;             // V-KLP-6: draw group (arvryhma); 0 = none
+	std::string title;         // kilptietue.arvo (title); "" = none
+	RowExtra() : heat(0), vip(0), totalMs(-1), totalRanked(false), pursuitBehindMs(-1), legTimeMs(-1),
+		legRanked(false), points(-1), personalBestMs(-1), targetMs(-1), drawGroup(0) {}
+};
+
 struct ModelRow {
 	int record;           // record number (DATAREF)
 	int bib;
@@ -64,17 +88,24 @@ struct ModelRow {
 	long long nationalId; // 0 = none
 	long long startClockMs;   // -1 = none
 	std::vector<ModelPoint> points;
+	RowExtra extra;
 	// Filled by computeStandings, one entry per point.
 	std::vector<int> rank;          // 0 = none
 	std::vector<long long> gapMs;   // -1 = none
+	// Filled by computeStandings from extra (V-SRJ-9): rank and gap of the
+	// total and of the relay leg time; 0 / -1 = none.
+	int totalRank;
+	long long totalGapMs;
+	int legRank;
+	long long legGapMs;
 	ModelRow() : record(0), bib(0), leg(0), runner(-1), status('-'), counted(true), teamNo(0),
-		iofId(0), nationalId(0), startClockMs(-1) {}
+		iofId(0), nationalId(0), startClockMs(-1), totalRank(0), totalGapMs(-1), legRank(0), legGapMs(-1) {}
 };
 
 class ClassModel : public Snapshot {
 public:
 	ClassModel() : classIdx(-1), leg(0), pointCount(0), year(0), month(0), day(0),
-		timeDecimals(0), copyMs(0), lockMs(0) {}
+		timeDecimals(0), hasTotals(false), pursuit(false), copyMs(0), lockMs(0) {}
 	int classIdx;
 	int leg;              // 0-based leg slot (always 0 in HK)
 	int pointCount;       // 1 + number of splits
@@ -87,6 +118,8 @@ public:
 	std::vector<CourseDef> courses;
 	int year, month, day;
 	int timeDecimals;     // 0..3 (kilpparam.laika)
+	bool hasTotals;       // multi-stage competition with a time total (V-SRJ-9)
+	bool pursuit;         // pursuit start: rows carry the start gap (V-SRJ-9)
 	std::vector<ModelRow> rows;
 	// Per point: indexes of the ranked rows, best first (ties by bib).
 	std::vector<std::vector<int> > order;

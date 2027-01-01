@@ -74,11 +74,14 @@ struct StandingsQuery {
 	bool splitsAll;                    // splits=all
 	std::vector<std::string> splits;   // splits={id},{id} (V-SRJ-4)
 	bool splitModeLeg;                 // split_mode=leg
+	bool smart;                        // order=smart (V-SRJ-7): finished, on the course, not started
+	int heat;                          // heat=n (V-SRJ-11); 0 = every heat
 	StandingsQuery() : point("finish"), upcoming(false), includeDnf(false), includeDsq(false),
-		includeDns(false), splitsAll(false), splitModeLeg(false) {}
+		includeDns(false), splitsAll(false), splitModeLeg(false), smart(false), heat(0) {}
 };
 
-// Reads point, upcoming, include, splits and split_mode. False with a
+// Reads point, upcoming, include, splits, split_mode, order and heat.
+// order=smart needs point=finish. False with a
 // message for an invalid value (400 invalid_parameter).
 bool parseStandingsQuery(const HttpRequest &req, StandingsQuery &q, std::string &message);
 
@@ -87,11 +90,14 @@ struct StandingsContext {
 	int utcOffsetMin;
 	int visibilityLimit;      // visibilityLimit() of the caller (V-JUL-1)
 	bool relay;
-	StandingsContext() : nowMs(0), utcOffsetMin(0), visibilityLimit(9), relay(false) {}
+	int minSamples;           // estimate.min_samples (V-ARV-1) for expected
+	StandingsContext() : nowMs(0), utcOffsetMin(0), visibilityLimit(9), relay(false), minSamples(3) {}
 };
 
 // Writes the payload fields. Returns 200, or 404 / 400 with errCode and
-// errMsg set (point_not_found, invalid_parameter).
+// errMsg set (point_not_found, invalid_parameter). Every row carries the
+// extra fields of writeRowExtra (RestCis.h); with order=smart the rows on
+// the course also carry expected (V-SRJ-8).
 int writeStandings(JsonWriter &w, const ClassModel &m, const StandingsQuery &q,
 	const StandingsContext &c, std::string &errCode, std::string &errMsg);
 

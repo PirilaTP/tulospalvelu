@@ -93,6 +93,10 @@ TEST_CASE("V-TST-3 relay read model ranks equal the program's ranks")
 		k.joukkue = 1;
 		for (int os = 0; os < 3; os++) {
 			sprintf(k.ostiet[os].nimi, "Juoksija %d-%d", t.bib, os + 1);
+			if (i == 0) {
+				strcpy(k.ostiet[os].hajonta, "AB");   // phase 6 fields (V-SRJ-11)
+				strcpy(k.ostiet[os].arvo, "SM");
+			}
 			k.ostiet[os].keskhyl = t.leg[os].tark;
 			k.ostiet[os].va[0].aika = clockAt(base, t.leg[os].finish);
 			k.ostiet[os].va[1].aika = clockAt(base, t.leg[os].split1);
@@ -141,6 +145,16 @@ TEST_CASE("V-TST-3 relay read model ranks equal the program's ranks")
 				if (prog > 0)
 					compared++;
 			}
+			// Phase 6 (V-SRJ-9): the runner's own leg time as osTulos.
+			long lt = k.osTulos(os, 0);
+			CHECK(r.extra.legTimeMs == (lt > 0 ? (long long)lt : -1));
+			CHECK(r.extra.legRanked == (lt > 0));
+			if (lt > 0)
+				CHECK(r.legRank > 0);
+			CHECK(r.extra.course == (d == 1 ? "AB" : ""));
+			CHECK(r.extra.title == (d == 1 ? "SM" : ""));
+			CHECK(r.extra.heat == 0);
+			CHECK(r.extra.subclass.empty());
 		}
 	}
 	CHECK(compared >= 30);

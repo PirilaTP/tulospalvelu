@@ -22,7 +22,7 @@ namespace rest {
 static const RoleSet READ = ROLE_PUBLIC;
 static const RoleSet STATUS_ROLES = ROLE_COMMENTATOR | ROLE_OPERATIONS;  // V-STA-1
 
-// Operations of phases 1 to 5 (requirements chapter 11). Keep in step with
+// Operations of phases 1 to 6 (requirements chapter 11). Keep in step with
 // doc/api/openapi.yaml; Tests/rest/RestSpecTest.cpp checks it.
 static const RouteDef ROUTES[] = {
 	{ R_API_ROOT,            "GET", "/api",                           "getApiRoot",          ACCESS_OPEN,  0, DOMAIN_ANY },
@@ -46,7 +46,10 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_CLASS_STANDINGS,  "GET", "/api/v1/classes/{class}/standings", "getClassStandings", ACCESS_ROLES, READ, DOMAIN_ANY },
 	{ R_V1_CLASS_LEG_STANDINGS, "GET", "/api/v1/classes/{class}/legs/{leg}/standings", "getClassLegStandings", ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
 	{ R_V1_CONTROL_PASSINGS, "GET", "/api/v1/controls/{code}/passings", "getControlPassings", ACCESS_ROLES, ROLE_COMMENTATOR, DOMAIN_ANY },
+	{ R_V1_CONTROL_EXPECTED, "GET", "/api/v1/controls/{code}/expected", "getControlExpected", ACCESS_ROLES, ROLE_COMMENTATOR, DOMAIN_ANY },
+	{ R_V1_CONTROL_BEST,     "GET", "/api/v1/controls/{code}/best",   "getControlBest",      ACCESS_ROLES, ROLE_COMMENTATOR, DOMAIN_ANY },
 	{ R_V1_COMPETITORS,      "GET", "/api/v1/competitors",            "searchCompetitors",   ACCESS_ROLES, ROLE_COMMENTATOR, DOMAIN_ANY },
+	{ R_V1_COMPETITORS_COMPARE, "GET", "/api/v1/competitors/compare", "compareCompetitors", ACCESS_ROLES, READ, DOMAIN_ANY },
 	{ R_V1_COMPETITOR,       "GET", "/api/v1/competitors/{bib}",      "getCompetitor",       ACCESS_ROLES, READ, DOMAIN_INDIVIDUAL_ONLY },
 	{ R_V1_TEAM,             "GET", "/api/v1/teams/{bib}",            "getTeam",             ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
 	{ R_V1_TEAM_LEG,         "GET", "/api/v1/teams/{bib}/legs/{leg}", "getTeamLeg",          ACCESS_ROLES, READ, DOMAIN_RELAY_ONLY },
@@ -94,7 +97,8 @@ static const RouteDef ROUTES[] = {
 	{ R_V1_COMPETITOR_PENALTY_LAPS_ADD, "POST", "/api/v1/competitors/{bib}/penalty-laps", "addPenaltyLaps", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_INDIVIDUAL_ONLY },
 	{ R_V1_TEAM_LEG_PENALTY_LAPS,    "GET", "/api/v1/teams/{bib}/legs/{leg}/penalty-laps", "getLegPenaltyLaps", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
 	{ R_V1_TEAM_LEG_PENALTY_LAPS_ADD, "POST", "/api/v1/teams/{bib}/legs/{leg}/penalty-laps", "addLegPenaltyLaps", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_RELAY_ONLY },
-	{ R_V1_PENALTIES_LIST,           "GET", "/api/v1/penalties", "listPenalties", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_ANY }
+	{ R_V1_PENALTIES_LIST,           "GET", "/api/v1/penalties", "listPenalties", ACCESS_ROLES, ROLE_ENTRY, DOMAIN_ANY },
+	{ R_V1_ADMIN_RELOAD,             "POST", "/api/v1/admin/reload", "reloadConfig", ACCESS_ROLES, ROLE_OPERATIONS, DOMAIN_ANY }
 };
 
 typedef char route_table_complete[sizeof(ROUTES) / sizeof(ROUTES[0]) == R_ROUTE_COUNT ? 1 : -1];

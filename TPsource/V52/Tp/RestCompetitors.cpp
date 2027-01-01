@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3 or later; see RestApp.h.
 
 #include "RestCompetitors.h"
+#include "RestCis.h"
 
 #include "RestModel.h"
 #include "RestRank.h"
@@ -144,6 +145,10 @@ void writeCompetitorDetail(JsonWriter &w, const ClassModel &m, int row, const Co
 	pointFields(w, m, r, 0);
 	w.endObject();
 
+	// Phase 6: row fields (V-SRJ-9..12) and background (V-KLP-5, V-KLP-6).
+	writeRowExtra(w, m, r, c.relay);
+	writeCompetitorExtra(w, m, r);
+
 	// On the course: started, no finish time, no outcome (V-KLP-1).
 	long long nowLocal = msOfDay(c.nowMs + (long long)c.utcOffsetMin * 60000LL);
 	if (r.points[0].timeMs < 0 && statusGroup(r.status) == STATUS_GROUP_RUNNING &&
@@ -160,6 +165,12 @@ void writeCompetitorDetail(JsonWriter &w, const ClassModel &m, int row, const Co
 			.endObject();
 	} else
 		w.fieldNull("running");
+	if (onCourse(m, row, nowLocal)) {
+		VisiblePoints v = visiblePointsOf(m, c.visibilityLimit);
+		ArrivalEstimator est(m, v, c.minSamples, c.relay);
+		writeExpected(w, m, v, est.next(row), c.utcOffsetMin);
+	} else
+		w.fieldNull("expected");
 }
 
 void writeTeamLeg(JsonWriter &w, const ClassModel &m, int row, const CompetitorContext &c)

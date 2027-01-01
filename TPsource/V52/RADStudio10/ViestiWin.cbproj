@@ -618,6 +618,9 @@
         <CppCompile Include="..\Tp\RestStandings.cpp">
             <BuildOrder>168</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\Tp\RestCis.cpp">
+            <BuildOrder>185</BuildOrder>
+        </CppCompile>
         <CppCompile Include="..\Tp\RestPassings.cpp">
             <BuildOrder>169</BuildOrder>
         </CppCompile>

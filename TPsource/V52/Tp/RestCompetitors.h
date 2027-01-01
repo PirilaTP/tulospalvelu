@@ -30,8 +30,9 @@ struct CompetitorContext {
 	bool showIds;             // commentator role or higher (V-KLP-2)
 	bool background;          // detail: write background_url (V-KLP-4)
 	std::string backgroundUrl;  // "" = null
+	int minSamples;           // estimate.min_samples (V-ARV-1) for expected
 	CompetitorContext() : nowMs(0), utcOffsetMin(0), visibilityLimit(9), relay(false),
-		showIds(false), background(false) {}
+		showIds(false), background(false), minSamples(3) {}
 };
 
 // Index of the row of record d in the model, -1 if not there.

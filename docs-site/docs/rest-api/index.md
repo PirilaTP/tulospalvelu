@@ -41,6 +41,8 @@ ohjelmalle, ja tietojen syötön voi sallia suoraan pääkoneella.
 | Kilpailu, sarjat, väliaikapisteet, rastit | kaikille | |
 | Sarjan tilanne maalissa tai väliaikapisteellä, kilpailijan ja joukkueen tiedot | kaikille (piilotetun sarjan tulokset vain turvallisuusroolille) | [Sovellukset](sovellukset.md#kuuluttaja) |
 | Rastiohitukset ja haku nimellä tai tunnisteella | kuuluttaja | [Sovellukset](sovellukset.md#kuuluttaja) |
+| Rastia lähestyvät arvioituine saapumisaikoineen, rastin paras aika ja kärki | kuuluttaja | |
+| Kahden kilpailijan väliaikavertailu | kaikille | |
 | Tapahtumat reaaliajassa (WebSocket) | rooleittain | |
 | Tilannekuva: maastossa olevat, myöhässä olevat, viimeksi nähdyt, viestin vaihtoalue | turvallisuus | [Sovellukset](sovellukset.md#tilannekuva) |
 | Tulosluettelot HTML-, JSON-, PDF- ja IOF XML -muodossa | kaikille | [Sovellukset](sovellukset.md#tulosluettelot) |

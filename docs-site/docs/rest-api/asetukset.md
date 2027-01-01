@@ -7,7 +7,15 @@ elementtinsä, ja asetukset ovat sen määreitä, esimerkiksi
 
 Ohjelma kirjoittaa käynnistyksessä jokaisen käytetyn arvon lokiin `restapi.log` (rivit
 `config osa.asetus = arvo`). Tuntematon asetus tai virheellinen arvo hylkää koko tiedoston, eikä
-rajapinta silloin käynnisty. Muutokset tulevat voimaan, kun ohjelma käynnistetään uudelleen.
+rajapinta silloin käynnisty.
+
+Ohjelma huomaa tiedoston muutoksen käydessään muutaman sekunnin kuluessa ja lukee sen uudelleen;
+saman tekee pyyntö `POST /api/v1/admin/reload` (rooli `operations`). Avaimet, roolit, näkyvyys,
+pyyntöraja ja muut pyyntöä koskevat asetukset tulevat voimaan heti. `server`-osan osoite ja portti,
+`events buffer_size`, `cache`-osan aikavälit ja koko `documents`-osa tulevat voimaan vasta, kun
+ohjelma käynnistetään uudelleen; lokiin tulee niistä rivi `warning config ... changed`.
+Virheellinen tiedosto ei kaada käynnissä olevaa rajapintaa: edelliset asetukset jäävät voimaan ja
+lokiin tulee rivi `config_reload_rejected`.
 
 Kyllä/ei-arvot kirjoitetaan `yes` tai `no`. Luettelot erotetaan pilkuilla.
 

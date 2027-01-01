@@ -18,6 +18,7 @@
 #include "RestDocJson.h"
 #include "RestCache.h"
 #include "RestChanges.h"
+#include "RestCis.h"
 #include "RestCompetitors.h"
 #include "RestConfig.h"
 #include "RestEvents.h"

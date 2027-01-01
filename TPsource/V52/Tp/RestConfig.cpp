@@ -95,6 +95,35 @@ bool isLoopbackAddress(const std::string &a)
 	return a.compare(0, 4, "127.") == 0 || a == "localhost" || a == "::1";
 }
 
+std::vector<std::string> settingsNeedingRestart(const RestConfig &a, const RestConfig &b)
+{
+	std::vector<std::string> out;
+#define REST_CHANGED(field, name) if (!(a.field == b.field)) out.push_back(name)
+	REST_CHANGED(server.port, "server.port");
+	REST_CHANGED(server.bindAddress, "server.bind_address");
+	REST_CHANGED(eventsBufferSize, "events.buffer_size");
+	REST_CHANGED(cache.rebuildMinIntervalMs, "cache.rebuild_min_interval_ms");
+	REST_CHANGED(cache.staleMaxMs, "cache.stale_max_ms");
+	REST_CHANGED(cache.snapshotIntervalMs, "cache.snapshot_interval_ms");
+	REST_CHANGED(documents.htmlFormatFile, "documents.html_format_file");
+	REST_CHANGED(documents.pdfFormatFile, "documents.pdf_format_file");
+	REST_CHANGED(documents.pdfPrinter, "documents.pdf_printer");
+	REST_CHANGED(documents.tempDir, "documents.temp_dir");
+	REST_CHANGED(documents.queueMax, "documents.queue_max");
+	REST_CHANGED(documents.timeoutS, "documents.timeout_s");
+	REST_CHANGED(documents.minIntervalHtmlS, "documents.min_interval_html_s");
+	REST_CHANGED(documents.minIntervalPdfS, "documents.min_interval_pdf_s");
+	REST_CHANGED(documents.iofMinIntervalS, "documents.iof_min_interval_s");
+	REST_CHANGED(documents.staleMaxS, "documents.stale_max_s");
+	REST_CHANGED(documents.formatCheckIntervalS, "documents.format_check_interval_s");
+	REST_CHANGED(documents.prewarmMinutes, "documents.prewarm_minutes");
+	REST_CHANGED(documents.prewarmMax, "documents.prewarm_max");
+	REST_CHANGED(documents.cacheMaxBytes, "documents.cache_max_bytes");
+	REST_CHANGED(documents.diskCache, "documents.disk_cache");
+#undef REST_CHANGED
+	return out;
+}
+
 std::string RestConfig::exposureWarning() const
 {
 	if (isLoopbackAddress(server.bindAddress))

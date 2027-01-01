@@ -798,6 +798,14 @@ int RestServer::connections() const
 	return n;
 }
 
+ReloadOutcome RestServer::reloadConfig(const std::string &who, std::vector<std::string> &log)
+{
+	rest::CsGuard lk13(&impl_->serviceLock);
+	ReloadOutcome o = impl_->service->reload(who, log);
+	lk13.release();
+	return o;
+}
+
 void RestServer::setConfig(const RestConfig &cfg)
 {
 	rest::CsGuard lk12(&impl_->serviceLock);

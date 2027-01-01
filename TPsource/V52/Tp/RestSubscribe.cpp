@@ -167,7 +167,7 @@ bool parseWsClientMessage(const std::string &text, const std::vector<std::string
 	for (size_t i = 0; i < root.size(); i++) {
 		const std::string &k = root.keyAt(i);
 		if (k != "op" && k != "id" && k != "controls" && k != "classes" && k != "types" &&
-			k != "since")
+			k != "since" && k != "top_n")
 			return fail("invalid_parameter", "Unknown field: " + k, errCode, message);
 	}
 	if (out.op == WS_CLIENT_PING)
@@ -196,9 +196,21 @@ bool parseWsClientMessage(const std::string &text, const std::vector<std::string
 		return false;
 	for (size_t i = 0; i < items.size(); i++) {
 		int t = eventTypeFromName(items[i]);
-		if (t < 0)
+		if (t >= 0) {
+			out.typeMask |= 1u << t;
+			continue;
+		}
+		int d = wsDerivedFromName(items[i]);
+		if (d < 0)
 			return fail("invalid_parameter", "Unknown event type: " + items[i], errCode, message);
-		out.typeMask |= 1u << t;
+		out.derivedMask |= 1u << d;
+	}
+	JsonRef topN = root.member("top_n");
+	if (topN.exists()) {
+		long long n;
+		if (out.op != WS_CLIENT_SUBSCRIBE || !topN.asInteger(n) || n < 1 || n > WS_TOP_N_MAX)
+			return fail("invalid_parameter", "top_n must be 1..50 (subscribe only).", errCode, message);
+		out.topN = (int)n;
 	}
 	JsonRef since = root.member("since");
 	if (since.exists()) {
@@ -226,6 +238,9 @@ void applyWsMessage(WsSubscription &s, const WsClientMessage &m)
 		for (size_t i = 0; i < m.classIds.size(); i++)
 			addUnique(s.classIds, m.classIds[i]);
 		s.typeMask |= m.typeMask;
+		s.derivedMask |= m.derivedMask;
+		if (m.topN > 0)
+			s.topN = m.topN;
 	} else if (m.op == WS_CLIENT_UNSUBSCRIBE) {
 		for (size_t i = 0; i < m.points.size(); i++) {
 			for (size_t k = s.points.size(); k-- > 0;) {
@@ -238,18 +253,50 @@ void applyWsMessage(WsSubscription &s, const WsClientMessage &m)
 		for (size_t i = 0; i < m.classIds.size(); i++)
 			removeAll(s.classIds, m.classIds[i]);
 		s.typeMask &= ~m.typeMask;
+		s.derivedMask &= ~m.derivedMask;
 		// unsubscribe without lists ends the subscription
-		if (m.points.empty() && m.classIds.empty() && m.typeMask == 0)
+		if (m.points.empty() && m.classIds.empty() && m.typeMask == 0 && m.derivedMask == 0)
 			s = WsSubscription();
 	}
+}
+
+namespace {
+
+const char *const DERIVED_NAMES[WS_DERIVED_COUNT] = { "new_leader", "top_n", "vip_passing" };
+
+// Class and point filters of the subscription.
+bool wsWhereMatches(const WsSubscription &s, const Event &e);
+
+} // namespace
+
+int wsDerivedFromName(const std::string &name)
+{
+	for (int i = 0; i < WS_DERIVED_COUNT; i++)
+		if (name == DERIVED_NAMES[i])
+			return i;
+	return -1;
+}
+
+const char *wsDerivedName(int d)
+{
+	return d >= 0 && d < WS_DERIVED_COUNT ? DERIVED_NAMES[d] : "";
 }
 
 bool wsMatches(const WsSubscription &s, const Event &e)
 {
 	if (!s.active)
 		return false;
+	if (s.typeMask == 0 && s.derivedMask != 0)
+		return false;   // only derived events asked for
 	if (s.typeMask && !(s.typeMask & (1u << e.type)))
 		return false;
+	return wsWhereMatches(s, e);
+}
+
+namespace {
+
+bool wsWhereMatches(const WsSubscription &s, const Event &e)
+{
 	if (!s.classIds.empty() &&
 		std::find(s.classIds.begin(), s.classIds.end(), e.classId) == s.classIds.end())
 		return false;
@@ -268,6 +315,8 @@ bool wsMatches(const WsSubscription &s, const Event &e)
 	return false;
 }
 
+} // namespace
+
 EventQuery wsResumeQuery(const WsSubscription &s, long long since, size_t limit)
 {
 	EventQuery q;
@@ -277,6 +326,12 @@ EventQuery wsResumeQuery(const WsSubscription &s, long long since, size_t limit)
 	q.controlCode = EVENT_CONTROL_ALL;
 	q.classIds = s.classIds;
 	q.typeMask = s.typeMask;
+	if (s.derivedMask) {
+		if (q.typeMask == 0)
+			q.typeMask = 1u << EVENT_PASSING;   // derived events only
+		else
+			q.typeMask |= 1u << EVENT_PASSING;
+	}
 	return q;
 }
 
@@ -323,7 +378,12 @@ std::string wsSubscribedMessage(const WsSubscription &s, const WsClientMessage &
 	for (int t = 0; t < EVENT_TYPE_COUNT; t++)
 		if (s.typeMask & (1u << t))
 			w.value(eventTypeName(t));
+	for (int d = 0; d < WS_DERIVED_COUNT; d++)
+		if (s.derivedMask & (1u << d))
+			w.value(wsDerivedName(d));
 	w.endArray();
+	if (s.derivedMask & (1u << WS_DERIVED_TOP_N))
+		w.field("top_n", s.topN);
 	w.field("active", s.active);
 	w.field("last_seq", lastSeq);
 	w.endObject();
@@ -337,6 +397,33 @@ std::string wsEventMessage(const Event &e, const PassingsContext &c)
 	writeEventFields(w, e, c);   // "type" is the event type (V-WS-4)
 	w.endObject();
 	return w.str();
+}
+
+void wsMessagesFor(const WsSubscription &s, const Event &e, const PassingsContext &c,
+	std::vector<std::string> &out)
+{
+	if (wsMatches(s, e))
+		out.push_back(wsEventMessage(e, c));
+	if (!s.active || !s.derivedMask || e.type != EVENT_PASSING || !wsWhereMatches(s, e))
+		return;
+	for (int d = 0; d < WS_DERIVED_COUNT; d++) {
+		if (!(s.derivedMask & (1u << d)))
+			continue;
+		bool hit = (d == WS_DERIVED_NEW_LEADER && e.rank == 1) ||
+			(d == WS_DERIVED_TOP_N && e.rank >= 1 && e.rank <= s.topN) ||
+			(d == WS_DERIVED_VIP_PASSING && e.vip > 0);
+		if (!hit)
+			continue;
+		JsonWriter w;
+		w.beginObject();
+		writeEventFields(w, e, c, wsDerivedName(d));
+		w.field("derived_from", eventTypeName(e.type));
+		if (d == WS_DERIVED_TOP_N)
+			w.field("top_n", s.topN);
+		w.field("vip", (int)e.vip);
+		w.endObject();
+		out.push_back(w.str());
+	}
 }
 
 std::string wsGapMessage(long long since, long long oldestSeq, long long lastSeq)

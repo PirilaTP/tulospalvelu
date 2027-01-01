@@ -220,3 +220,102 @@ TEST_CASE("Subscribe: server messages are valid JSON")
 	CHECK(d.root().member("error").asString() == "class_not_found");
 	CHECK(d.root().member("message").asString() == "Unknown class: \"X\"");
 }
+
+TEST_CASE("Derived CIS events: new_leader, top_n and vip_passing (V-PST-6)")
+{
+	WsSubscription s;
+	WsClientMessage m = parse("{\"op\":\"subscribe\",\"controls\":[\"150\"],"
+		"\"types\":[\"new_leader\",\"top_n\"],\"top_n\":5}");
+	CHECK(m.typeMask == 0);
+	CHECK(m.derivedMask == ((1u << WS_DERIVED_NEW_LEADER) | (1u << WS_DERIVED_TOP_N)));
+	CHECK(m.topN == 5);
+	applyWsMessage(s, m);
+	CHECK(s.topN == 5);
+	// Only derived events were asked for: the passing itself is not sent,
+	// but the buffer query still reads passings.
+	EventQuery q = wsResumeQuery(s, 0, 10);
+	CHECK(q.typeMask == (1u << EVENT_PASSING));
+
+	PassingsContext c;
+	c.classNames = names();
+	Event e = ev(EVENT_PASSING, 1, 2, 150, 1);
+	e.seq = 60;
+	e.rank = 1;
+	std::vector<std::string> out;
+	CHECK_FALSE(wsMatches(s, e));
+	wsMessagesFor(s, e, c, out);
+	REQUIRE(out.size() == 2);
+	JsonDocument d;
+	REQUIRE(d.parse(out[0]));
+	CHECK(d.root().member("type").asString() == "new_leader");
+	CHECK(d.root().member("derived_from").asString() == "passing");
+	long long n = 0;
+	CHECK(d.root().member("seq").asInteger(n));
+	CHECK(n == 60);
+	REQUIRE(d.parse(out[1]));
+	CHECK(d.root().member("type").asString() == "top_n");
+	CHECK(d.root().member("top_n").asInteger(n));
+	CHECK(n == 5);
+
+	// Rank 5 is in the top 5 but not a new leader; rank 6 gives nothing.
+	out.clear();
+	e.rank = 5;
+	wsMessagesFor(s, e, c, out);
+	CHECK(out.size() == 1);
+	out.clear();
+	e.rank = 6;
+	wsMessagesFor(s, e, c, out);
+	CHECK(out.empty());
+	// The point filter applies: another control gives nothing.
+	out.clear();
+	Event o = ev(EVENT_PASSING, 1, 3, 151, 1);
+	o.rank = 1;
+	wsMessagesFor(s, o, c, out);
+	CHECK(out.empty());
+	// Only passings give derived events.
+	out.clear();
+	Event k = ev(EVENT_CORRECTION, 1, 2, 150, 1);
+	k.rank = 1;
+	wsMessagesFor(s, k, c, out);
+	CHECK(out.empty());
+
+	// vip_passing together with the passing itself; default N 3.
+	WsSubscription v;
+	applyWsMessage(v, parse("{\"op\":\"subscribe\",\"types\":[\"passing\",\"vip_passing\"]}"));
+	CHECK(v.topN == WS_TOP_N_DEFAULT);
+	Event p = ev(EVENT_PASSING, 2, EVENT_POINT_FINISH, 0);
+	p.rank = 9;
+	p.vip = 2;
+	out.clear();
+	wsMessagesFor(v, p, c, out);
+	REQUIRE(out.size() == 2);
+	REQUIRE(d.parse(out[0]));
+	CHECK(d.root().member("type").asString() == "passing");
+	REQUIRE(d.parse(out[1]));
+	CHECK(d.root().member("type").asString() == "vip_passing");
+	CHECK(d.root().member("vip").asInteger(n));
+	CHECK(n == 2);
+	p.vip = 0;
+	out.clear();
+	wsMessagesFor(v, p, c, out);
+	CHECK(out.size() == 1);
+
+	// The acknowledgement lists the derived types and N.
+	REQUIRE(d.parse(wsSubscribedMessage(s, m, names(), 60)));
+	CHECK(d.root().member("types").size() == 2);
+	CHECK(d.root().member("types").at(0).asString() == "new_leader");
+	CHECK(d.root().member("top_n").asInteger(n));
+	CHECK(n == 5);
+
+	// Unsubscribing the derived types ends the subscription.
+	applyWsMessage(s, parse("{\"op\":\"unsubscribe\",\"types\":[\"new_leader\",\"top_n\"]}"));
+	CHECK(s.derivedMask == 0);
+	CHECK(s.active);
+	applyWsMessage(s, parse("{\"op\":\"unsubscribe\"}"));
+	CHECK_FALSE(s.active);
+
+	CHECK(parseError("{\"op\":\"subscribe\",\"types\":[\"top_n\"],\"top_n\":0}") == "invalid_parameter");
+	CHECK(parseError("{\"op\":\"subscribe\",\"types\":[\"top_n\"],\"top_n\":51}") == "invalid_parameter");
+	CHECK(parseError("{\"op\":\"unsubscribe\",\"top_n\":3}") == "invalid_parameter");
+	CHECK(parseError("{\"op\":\"subscribe\",\"types\":[\"leader\"]}") == "invalid_parameter");
+}

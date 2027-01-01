@@ -239,6 +239,21 @@ struct WsSession {
 		rateCount(0) {}
 };
 
+// Reads and parses the configuration file again (V-KONF-3, V-AUT-4): the
+// program's file access stays outside this pure unit. True with cfg
+// filled; false with errors ("line 12: ...") if the file cannot be read
+// or is invalid.
+typedef bool (*ConfigLoader)(void *ctx, RestConfig &cfg, std::vector<std::string> &errors);
+
+// Outcome of RestService::reload.
+struct ReloadOutcome {
+	bool ok;
+	std::vector<std::string> errors;          // when !ok
+	std::vector<std::string> restartRequired; // settingsNeedingRestart
+	int keys;                                 // API keys in force after the reload
+	ReloadOutcome() : ok(false), keys(0) {}
+};
+
 // One handled request.
 struct ServiceResult {
 	HttpResponse response;
@@ -273,6 +288,15 @@ public:
 	// Replaces the configuration (POST /api/v1/admin/reload, V-KONF-3).
 	// Rate limit windows are kept.
 	void setConfig(const RestConfig &cfg);
+	// The reader of POST /api/v1/admin/reload and of reload(); not set ->
+	// 503 not_available.
+	void setConfigLoader(ConfigLoader fn, void *ctx) { loader_ = fn; loaderCtx_ = ctx; }
+	// Reads the file with the loader and, if it is valid, puts it in force
+	// with setConfig; an invalid file leaves the running settings as they
+	// are (V-KONF-3). Keys added or removed take effect for the next
+	// request (V-AUT-4); settings of settingsNeedingRestart keep their
+	// running values until the next start. who goes into the log line.
+	ReloadOutcome reload(const std::string &who, std::vector<std::string> &log);
 	// Result document store (phase 4, V-TLS-5); not owned, may be NULL.
 	// Its statistics go into GET /api/v1/status/api (V-TVM-14).
 	void setDocStore(DocStore *store) { documents_ = store; }
@@ -350,6 +374,8 @@ private:
 	AppInfo app_;
 	ApiDescriptions docs_;
 	DataProvider *data_;
+	ConfigLoader loader_;
+	void *loaderCtx_;
 	DocStore *documents_;
 	bool pdfAvailable_;
 	RateLimiter limiter_;

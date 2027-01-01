@@ -29,7 +29,7 @@ static const unsigned int AUTH_FAILURES_PER_MIN = 10;
 
 RestService::RestService(const RestConfig &cfg, const AppInfo &app, const ApiDescriptions &docs,
 	DataProvider *data)
-	: cfg_(cfg), auth_(cfg.authSettings()), app_(app), docs_(docs), data_(data), documents_(0), pdfAvailable_(false),
+	: cfg_(cfg), auth_(cfg.authSettings()), app_(app), docs_(docs), data_(data), loader_(0), loaderCtx_(0), documents_(0), pdfAvailable_(false),
 	  limiter_((unsigned int)cfg.rateLimitPerMinPerKey), authFailures_(AUTH_FAILURES_PER_MIN),
 	  lastPruneMs_(0), cache_((size_t)(cfg.cache.maxBytes > 0 ? cfg.cache.maxBytes : 0)),
 	  rejectLog_((unsigned int)cfg.log.maxRejectLinesPerMin),
@@ -93,6 +93,47 @@ void RestService::setConfig(const RestConfig &cfg)
 	cache_.setMaxBytes((size_t)(cfg.cache.maxBytes > 0 ? cfg.cache.maxBytes : 0));
 	cache_.clear();
 	rejectLog_.setLimit((unsigned int)cfg.log.maxRejectLinesPerMin);
+}
+
+static std::string itos(long long v);
+
+ReloadOutcome RestService::reload(const std::string &who, std::vector<std::string> &log)
+{
+	ReloadOutcome o;
+	if (!loader_) {
+		o.errors.push_back("no configuration file");
+		return o;
+	}
+	RestConfig cfg;
+	if (!loader_(loaderCtx_, cfg, o.errors)) {
+		if (o.errors.empty())
+			o.errors.push_back("configuration not read");
+		for (size_t i = 0; i < o.errors.size(); i++)
+			log.push_back("config_error " + o.errors[i]);
+		log.push_back("config_reload_rejected by " + who + ": the previous settings stay in force");
+		return o;
+	}
+	o.ok = true;
+	o.restartRequired = settingsNeedingRestart(cfg_, cfg);
+	o.keys = (int)cfg.auth.keys.size();
+	// The settings that need a restart keep their running values, so that
+	// describe() and the service agree with what is in force.
+	RestConfig next = cfg;
+	next.server.port = cfg_.server.port;
+	next.server.bindAddress = cfg_.server.bindAddress;
+	next.eventsBufferSize = cfg_.eventsBufferSize;
+	next.cache.rebuildMinIntervalMs = cfg_.cache.rebuildMinIntervalMs;
+	next.cache.staleMaxMs = cfg_.cache.staleMaxMs;
+	next.cache.snapshotIntervalMs = cfg_.cache.snapshotIntervalMs;
+	next.documents = cfg_.documents;
+	setConfig(next);
+	log.push_back("config_reloaded by " + who + " keys=" + itos(o.keys));
+	for (size_t i = 0; i < o.restartRequired.size(); i++)
+		log.push_back("warning config " + o.restartRequired[i] + " changed: takes effect at the next start");
+	std::string warning = next.exposureWarning();   // K33
+	if (!warning.empty())
+		log.push_back(warning);
+	return o;
 }
 
 std::string RestService::isoTime(long long ms, int utcOffsetMin)
@@ -585,6 +626,34 @@ ServiceResult RestService::handle(const HttpRequest &req, const std::string &pee
 					w.key("entries").beginArray();
 					for (size_t i = 0; i < rows.size(); i++)
 						AuditLog::writeEntry(w, rows[i], utcOffsetMin);
+					w.endArray().endObject();
+					sendJson(res, req, w.str());
+					res.response.setHeader("Cache-Control", "no-store");
+					break;
+				}
+				case R_V1_ADMIN_RELOAD: {
+					// Reread restapi.xml (V-KONF-3): new and removed keys apply to
+					// the next request (V-AUT-4).
+					if (!loader_) {
+						sendError(res, &req, 503, "not_available", "The configuration cannot be reloaded.");
+						break;
+					}
+					ReloadOutcome o = reload(a.clientId.empty() ? std::string("anonymous") : "client=" + a.clientId, res.log);
+					if (!o.ok) {
+						std::string msg = "Invalid configuration; the previous settings stay in force.";
+						for (size_t i = 0; i < o.errors.size() && i < 5; i++)
+							msg += " " + o.errors[i];
+						sendError(res, &req, 422, "invalid_config", msg);
+						break;
+					}
+					JsonWriter w;
+					w.beginObject()
+						.field("generated", isoTime(nowMs, utcOffsetMin))
+						.field("reloaded", true)
+						.field("keys", o.keys);
+					w.key("restart_required").beginArray();
+					for (size_t i = 0; i < o.restartRequired.size(); i++)
+						w.value(o.restartRequired[i]);
 					w.endArray().endObject();
 					sendJson(res, req, w.str());
 					res.response.setHeader("Cache-Control", "no-store");
@@ -1906,11 +1975,10 @@ void RestService::wsResume(WsSession &s, long long since, std::vector<std::strin
 		return;
 	}
 	for (size_t i = 0; i < r.events.size(); i++) {
-		if (wsMatches(s.sub, r.events[i])) {
-			out.push_back(wsEventMessage(r.events[i], s.ctx));
-			s.messages++;
-			wsMessages_++;
-		}
+		size_t before = out.size();
+		wsMessagesFor(s.sub, r.events[i], s.ctx, out);   // with derived events (V-PST-6)
+		s.messages += (long long)(out.size() - before);
+		wsMessages_ += (long long)(out.size() - before);
 	}
 	s.cursor = r.lastSeq;
 }
@@ -2003,11 +2071,10 @@ std::vector<std::string> RestService::wsPoll(WsSession &s, long long nowMs, int 
 	if (nowMs - s.ctxAtMs > WS_CONTEXT_MS)
 		wsRefreshContext(s, nowMs, utcOffsetMin);
 	for (size_t i = 0; i < r.events.size(); i++) {
-		if (wsMatches(s.sub, r.events[i])) {
-			out.push_back(wsEventMessage(r.events[i], s.ctx));
-			s.messages++;
-			wsMessages_++;
-		}
+		size_t before = out.size();
+		wsMessagesFor(s.sub, r.events[i], s.ctx, out);   // with derived events (V-PST-6)
+		s.messages += (long long)(out.size() - before);
+		wsMessages_ += (long long)(out.size() - before);
 	}
 	s.cursor = r.more && !r.events.empty() ? r.events.back().seq : r.lastSeq;
 	return out;

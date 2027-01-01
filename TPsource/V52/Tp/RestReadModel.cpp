@@ -59,6 +59,32 @@ void computeStandings(ClassModel &m)
 			row.gapMs[p] = (lead >= 0 && t >= 0) ? t - lead : -1;
 		}
 	}
+
+	// Total and relay leg ranks (V-SRJ-9): smallest time first, rows that
+	// are not counted or not accepted take no rank.
+	size_t n = m.rows.size();
+	std::vector<long long> total(n, -1), leg(n, -1);
+	std::vector<bool> totalOk(n, false), legOk(n, false);
+	for (size_t r = 0; r < n; r++) {
+		const ModelRow &row = m.rows[r];
+		total[r] = row.extra.totalMs;
+		totalOk[r] = row.counted && row.extra.totalRanked && row.extra.totalMs >= 0;
+		leg[r] = row.extra.legTimeMs;
+		legOk[r] = row.counted && row.extra.legRanked && row.extra.legTimeMs >= 0;
+	}
+	std::vector<int> totalRanks, legRanks;
+	std::vector<long long> totalGaps, legGaps;
+	rankValues(total, totalOk, totalRanks, 0);
+	gapsToLeader(total, totalOk, totalGaps);
+	rankValues(leg, legOk, legRanks, 0);
+	gapsToLeader(leg, legOk, legGaps);
+	for (size_t r = 0; r < n; r++) {
+		ModelRow &row = m.rows[r];
+		row.totalRank = totalRanks[r];
+		row.totalGapMs = totalGaps[r];
+		row.legRank = legRanks[r];
+		row.legGapMs = legGaps[r];
+	}
 }
 
 // ---------------------------------------------------------------------

@@ -99,6 +99,9 @@ public:
 	// Replaces the service configuration under the server's lock
 	// (V-KONF-3). Address and port take effect at the next start().
 	void setConfig(const RestConfig &cfg);
+	// RestService::reload under the server's lock (V-KONF-3, V-AUT-4): the
+	// file watch of restApiCheckConfig. log receives the log lines.
+	ReloadOutcome reloadConfig(const std::string &who, std::vector<std::string> &log);
 
 	struct Impl;
 private:

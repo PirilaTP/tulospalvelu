@@ -62,8 +62,9 @@ tuleva pyyntö saa vain roolin `public`. Jos avaat rajapinnan laajemmin, ohjelma
 lokiin varoituksen `warning open_api`.
 
 Virheellinen tai tuntematon asetus hylkää koko tiedoston, eikä rajapinta silloin käynnisty
-(lokiin rivi `start_failed`). Asetukset luetaan käynnistyksessä, joten muutos tulee voimaan, kun
-ohjelma käynnistetään uudelleen.
+(lokiin rivi `start_failed`). Käynnissä oleva ohjelma lukee muuttuneen tiedoston uudelleen
+muutaman sekunnin kuluessa, joten avaimen voi lisätä tai poistaa ohjelmaa käynnistämättä; osa
+asetuksista tulee voimaan vasta uudelleenkäynnistyksessä ([Asetukset](asetukset.md)).
 
 ### API-avaimet
 

@@ -21,6 +21,7 @@
 <tr><td class="m">GET</td><td class="m">/api/v1/openapi.yaml</td><td>none</td><td>This description as YAML (V-SPEC-1).</td></tr>
 <tr><td class="m">GET</td><td class="m">/api/v1/asyncapi.json</td><td>none</td><td>WebSocket description as JSON (V-SPEC-1).</td></tr>
 <tr><td class="m">GET</td><td class="m">/api/v1/asyncapi.yaml</td><td>none</td><td>WebSocket description as YAML (V-SPEC-1).</td></tr>
+<tr><td class="m">POST</td><td class="m">/api/v1/admin/reload</td><td>operations</td><td>Read the settings file again (V-AUT-4).</td></tr>
 </table>
 <h3>competition</h3>
 <p class="d">Competition, classes and split points.</p>
@@ -44,6 +45,9 @@
 <tr><td class="m">GET</td><td class="m">/api/v1/classes/{class}/standings</td><td>public</td><td>Standings of a class at a point (V-SRJ-1..6).</td></tr>
 <tr><td class="m">GET</td><td class="m">/api/v1/classes/{class}/legs/{leg}/standings</td><td>public</td><td>Standings of one relay leg (V-SRJ-1..6, V-API-11). Relay only; 400 in an individual competition.</td></tr>
 <tr><td class="m">GET</td><td class="m">/api/v1/controls/{code}/passings</td><td>commentator</td><td>Passings of a control, newest first (V-PST-1..5).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/controls/{code}/expected</td><td>commentator</td><td>Competitors approaching a control with the estimated arrival (V-PST-7, V-ARV-1).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/controls/{code}/best</td><td>commentator</td><td>Best time, leaders and best leg at a control per class (V-PST-8).</td></tr>
+<tr><td class="m">GET</td><td class="m">/api/v1/competitors/compare</td><td>public</td><td>Split comparison of two competitors (V-KLP-7).</td></tr>
 <tr><td class="m">GET</td><td class="m">/api/v1/competitors</td><td>commentator</td><td>Find competitors by id or name (V-KLP-3).</td></tr>
 <tr><td class="m">GET</td><td class="m">/api/v1/competitors/{bib}</td><td>public</td><td>One competitor with every split, the result and the running state (V-KLP-1, V-KLP-2). Individual competition only.</td></tr>
 <tr><td class="m">GET</td><td class="m">/api/v1/teams/{bib}</td><td>public</td><td>A relay team with the result of every leg (V-KLP-1, V-API-11). Relay only.</td></tr>
@@ -123,6 +127,9 @@
 <tr><td class="m">start_change</td><td>server to client</td><td>Start time set, changed or cleared.</td></tr>
 <tr><td class="m">penalty</td><td>server to client</td><td>Shooting penalties changed.</td></tr>
 <tr><td class="m">competitor_update</td><td>server to client</td><td>Name, club, class or card changed.</td></tr>
+<tr><td class="m">new_leader</td><td>server to client</td><td>Derived (V-PST-6): a passing with rank 1 at its point.</td></tr>
+<tr><td class="m">top_n</td><td>server to client</td><td>Derived (V-PST-6): a passing with rank 1..N.</td></tr>
+<tr><td class="m">vip_passing</td><td>server to client</td><td>Derived (V-PST-6): a passing of a competitor with a VIP highlight class.</td></tr>
 <tr><td class="m">gap</td><td>server to client</td><td>Requested events are no longer buffered; reload the state over REST (V-WS-4).</td></tr>
 <tr><td class="m">error</td><td>server to client</td><td>A client message could not be used; the connection stays open.</td></tr>
 </table>

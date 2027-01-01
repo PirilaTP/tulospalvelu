@@ -6,6 +6,7 @@
 
 #include <windows.h>
 #include <stdio.h>
+#include <string.h>
 #include <wchar.h>
 #include <string>
 #include <vector>
@@ -49,6 +50,9 @@ static FILETIME linksTime;
 static DWORD linksChecked;
 static bool linksRead = false;
 static LogFile logFile;
+static CRITICAL_SECTION configLock;   // configTime, configChecked
+static FILETIME configTime;            // restapi.xml as last read
+static DWORD configChecked;
 
 // Opens the log as configured (log.file empty = no log, finding 5).
 static void applyLogConfig(const LogConfig &lc)
@@ -150,6 +154,39 @@ static std::string resourceText(const char *name)
 
 // The descriptions embedded in this build (V-SPEC-2). A missing resource
 // is logged; its operation then answers 503 not_available.
+// Modification time of the configuration file; false if it is missing.
+static bool configFileTime(FILETIME &t)
+{
+	WIN32_FILE_ATTRIBUTE_DATA a;
+	if (!GetFileAttributesExW(restParam.c_str(), GetFileExInfoStandard, &a))
+		return false;
+	t = a.ftLastWriteTime;
+	return true;
+}
+
+// ConfigLoader of the service (V-KONF-3, V-AUT-4): reads and parses the
+// file; a valid file also reopens the log as configured. Called under the
+// server's service lock.
+static bool loadConfig(void *, RestConfig &cfg, std::vector<std::string> &errors)
+{
+	FILETIME t;
+	bool haveTime = configFileTime(t);
+	std::string xml;
+	if (!readFile(restParam, xml)) {
+		errors.push_back("config file not readable");
+		return false;
+	}
+	{
+		CsGuard guard(&configLock);
+		if (haveTime)
+			configTime = t;   // an invalid file is not retried until it changes
+	}
+	if (!parseRestConfig(xml, cfg, errors))
+		return false;
+	applyLogConfig(cfg.log);
+	return true;
+}
+
 static ApiDescriptions loadDescriptions(void)
 {
 	ApiDescriptions d;
@@ -176,6 +213,7 @@ bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error, D
 	if (!logLockInit) {
 		InitializeCriticalSection(&logLock);
 		InitializeCriticalSection(&linkLock);
+		InitializeCriticalSection(&configLock);
 		logLockInit = true;
 	}
 	{
@@ -187,6 +225,12 @@ bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error, D
 	restApiLog("start " + app.application + " " + app.appBuild + ", REST API " REST_API_VERSION);
 
 	std::string xml;
+	{
+		CsGuard guard(&configLock);
+		if (!configFileTime(configTime))
+			memset(&configTime, 0, sizeof(configTime));
+		configChecked = GetTickCount();
+	}
 	if (!readFile(restParam, xml)) {
 		error = L"REST-rajapinnan asetustiedostoa ei voitu lukea: " + restParam;
 		restApiLog("start_failed config file not readable");
@@ -212,6 +256,7 @@ bool restApiStart(DataProvider *data, const AppInfo &app, std::wstring &error, D
 		restApiLog(warning);
 
 	service = new RestService(cfg, app, loadDescriptions(), data);
+	service->setConfigLoader(loadConfig, 0);
 	// Audit log of data entry (V-SYO-8, decision 150).
 	if (!service->openAuditFile())
 		restApiLog("warning audit file " + cfg.entry.auditFile + " cannot be opened: entries kept in memory only");
@@ -293,6 +338,26 @@ bool restApiStop(void)
 	return clean;
 }
 
+void restApiCheckConfig(void)
+{
+	if (!logLockInit || !server)
+		return;
+	{
+		CsGuard guard(&configLock);
+		DWORD now = GetTickCount();
+		if (now - configChecked < 2000)
+			return;
+		configChecked = now;
+		FILETIME t;
+		if (!configFileTime(t) || CompareFileTime(&t, &configTime) == 0)
+			return;
+	}
+	std::vector<std::string> log;
+	server->reloadConfig("file_change", log);
+	for (size_t i = 0; i < log.size(); i++)
+		restApiLog(log[i]);
+}
+
 bool restApiRunning(void)
 {
 	return server != 0 && server->running();
@@ -301,6 +366,11 @@ bool restApiRunning(void)
 int restApiCommentatorMinLevel(void)
 {
 	return service ? service->config().visibility.commentatorMinLevel : 1;
+}
+
+int restApiEstimateMinSamples(void)
+{
+	return service ? service->config().estimateMinSamples : 3;
 }
 
 int restApiEventsBufferSize(void)

@@ -34,6 +34,7 @@ käännetty paikallisesti `build-gui.ps1`:llä.
 | 3. WebSocket ja tilannekuva | **Aloitettu 2026-12-02** haarassa `feature/rest-api-phase3` (luku 10). Erät 1–6 valmiit: JSON-lukija, WebSocket-kättely ja -kehykset, tilausviestit; `/api/v1/ws` palvelimessa, `punch`-tapahtumat, AsyncAPI valmiiksi (luku 10.6). Erä 3 valmis: koko kilpailun lukumalli (luku 10.7). Erä 4 valmis: `safety/summary`, `in-forest`, `last-seen` ja viestin `changeover` (luku 10.8). Erä 5 valmis: Tilannekuva-sovellus, WebSocket CIS-sovellukseen, e2e-testit (luku 10.9). Erä 6 valmis: kuormitustesti WebSocket- ja tilannekuva-asiakkailla, kaikki rajat täyttyvät (luku 10.10). |
 | 4. Tulosluettelot ja viimeistely | **Aloitettu 2026-12-03** haarassa `feature/rest-api-phase4` (luku 12): lähtötilanne, kytkentäkohdat, eräjako ja päätökset (12.1–12.4); erä 1, tulostusputken lukutila, tehty (12.5); erä 2, H-091 sekä dokumenttivälimuisti, jono ja työsäie, tehty (12.6); erä 3a, HTML-tulosluettelot, tehty (12.7); erä 3b, JSON-tulosluettelot, tehty (12.8); erä 3c, rajausparametrit, tehty (12.9); erä 4, IOF XML -tulosluettelo, tehty (12.10); erä 5, PDF-tulosluettelot, tehty (12.11); erä 6, viimeistely, tehty (12.12; H-149 ja H-151 korjattu, rekisteri päivitetty b6db484); katselmoinnin (#118) korjaukset tehty (12.13); upstreamin `main` yhdistetty 2026-12-12 (12.14); palkintojenjaon sovellus (12.15); kuormitustesti dokumenttien kanssa (V-KUO-5a) ajettu (12.16). |
 | 5. Tietojen syöttö | **Aloitettu 2026-12-15** haarassa `feature/rest-api-phase5` (luku 13): lähtötilanne, kytkentäkohdat, eräjako ja erän 1 ratkaisut (13.1–13.4); erä 1, osa 1: oikeudet, yhteystila, `ping`, audit-loki (13.5); erä 2: syöttöputki, ei lähtenyt ja avoimeksi palautus, erätoiminto (13.6); erä 3: uusi lähtöaika (13.7); erä 4: kortin vaihto (13.8); erä 5: ammunnan sakot (13.9); erä 6: viestin juoksijatiedot (13.10); erä 7: viimeistely, kahden ohjelman testi ja käyttöönotto-ohje (13.11); käyttöohjeen luku ja rivinvaihtojen korjaus (13.12); ampumapaikan sovellus (13.13); ei lähteneiden ja kortin vaihdon sovellukset sekä tunneliohje (13.14). Vertailu vaatimuksiin ja käyttöhuomiot (luku 14); MCP-palvelimen suunnitelma (luku 15). |
+| 6. CIS-lisäominaisuudet ja asetusten uudelleenluku | **Toteutettu 2027-01-01** haarassa `feature/rest-api-phase6` (luku 16): V-AUT-4, V-SRJ-7…12, V-PST-6…8, V-KLP-5…7. Testattu g++:lla, MSVC:llä ja ydintesteillä; ohjelmaa ei ole ajettu muutosten kanssa. |
 
 Kaikki REST-yksiköt käännetään nyt myös C++Builderin klassisella `bcc32`:lla osana HkKisaWiniä ja
 ViestiWiniä (`build-gui.ps1`, 2026-11-29). bcc32 löysi erän 1 virheen, jota g++ ja MSVC eivät
@@ -4963,12 +4964,12 @@ eikä ohjelmaa ajettu tätä vertailua varten.
 | V-WS-6, V-WS-6d EXTRA-sanoma `punch`-tapahtuman lähteenä (K28, K34) | M/S | Päätetty, suunniteltu. Nyt `punch` syntyy tallennetusta väliajasta. EXTRA/1:n aika on kymmenyksinä (`Hk/HkIV.cpp` `tall_ec`), joten tästä lähteestä `time_of_day` on kymmenyksen tarkkuudella (luonnos 19). |
 | V-ARK-8 esitehtävät (SportIdent-haaran merge ensin) | M | Ohitettu omistajan päätöksellä (luku 1); vanhan `Tests/run.sh`:n korjaus tekemättä. |
 | V-PRX-5 `X-Forwarded-Proto` → `https`/`wss` kuvauksissa | M | Osittain: kuvausten `servers` tulee asetuksesta `server.public_base_url` tai pyynnöstä, mutta otsaketta `X-Forwarded-Proto` ei lueta. |
-| V-AUT-4 avainten lisäys ja poisto ilman uudelleenkäynnistystä | S | Ei toteutettu. |
-| V-SRJ-7 `order=smart`, V-SRJ-8 arvio matkalla oleville | S | Ei toteutettu (luku 9). |
-| V-SRJ-9 yhteistulos ja viestin kokonaisaika, V-SRJ-10 sakot, V-SRJ-11 `subclass`/`heat`/`course`, V-SRJ-12 `vip` | S | Ei sarjan tilanteen riveillä (`StandingsRow`); `heat` ja `subclass` ovat tulosluetteloissa (`Tp/RestResultDocs.cpp`). |
-| V-PST-6 johdetut tapahtumat `new_leader`, `top_n`, `vip_passing` | S | Ei koodissa eikä AsyncAPI-kuvauksessa. |
-| V-PST-7 `controls/{code}/expected`, V-PST-8 `controls/{code}/best` | S | Ei toteutettu. |
-| V-KLP-5 ennätys ja tavoite, V-KLP-6 ranking, V-KLP-7 vertailu | S/C | Ei toteutettu. |
+| V-AUT-4 avainten lisäys ja poisto ilman uudelleenkäynnistystä | S | Toteutettu haarassa `feature/rest-api-phase6` (luku 16.1). |
+| V-SRJ-7 `order=smart`, V-SRJ-8 arvio matkalla oleville | S | Toteutettu haarassa `feature/rest-api-phase6` (luku 16.2); järjestys ei ole bitilleen sama kuin ohjelman. |
+| V-SRJ-9 yhteistulos ja viestin kokonaisaika, V-SRJ-10 sakot, V-SRJ-11 `subclass`/`heat`/`course`, V-SRJ-12 `vip` | S | Toteutettu haarassa `feature/rest-api-phase6` (luku 16.2); yhteistulos vain aikaperusteisena. |
+| V-PST-6 johdetut tapahtumat `new_leader`, `top_n`, `vip_passing` | S | Toteutettu haarassa `feature/rest-api-phase6` WebSocketiin (luku 16.3). |
+| V-PST-7 `controls/{code}/expected`, V-PST-8 `controls/{code}/best` | S | Toteutettu haarassa `feature/rest-api-phase6` (luku 16.3). |
+| V-KLP-5 ennätys ja tavoite, V-KLP-6 ranking, V-KLP-7 vertailu | S/C | Toteutettu haarassa `feature/rest-api-phase6` (luvut 16.2 ja 16.3). |
 | V-TUR-16 vaihtoalueittain (`by_area`) | S | Ei toteutettu. |
 | V-TLS-13 `results/options` | S | Ei toteutettu. |
 | V-WS-6b saman leimauksen suodatus | S | Ei koodissa; tarpeellinen vasta K28:n toteutuksen myötä. Luonnos 19 tarkentaa: tunnisteen aika on leimausaika, ja rajapintakoneen uudelleenkäynnistyksen jälkeen toisto on mahdollinen. |
@@ -5152,3 +5153,114 @@ Periaatteet:
 Rajapinnan muutokset, jotka helpottaisivat MCP-palvelinta, ovat luvussa 14.7: kenttävalinta, vanhimmasta
 alkava sivutus, johdetut tapahtumat, `dry_run`, `Idempotency-Key` ja tapahtumien REST-kysely. MCP-palvelin
 voidaan tehdä ilman niitä, mutta silloin se korvaa ne omalla logiikallaan.
+
+## 16. Vaihe 6 (CIS-lisäominaisuudet ja asetusten uudelleenluku): toteutus (2027-01-01)
+
+Haara `feature/rest-api-phase6` (PR:n #126 haarasta `6d982a0`). Luku kuvaa haaran nykyistä koodia (laji A).
+Toteutetut vaatimukset: V-AUT-4, V-SRJ-7…12, V-PST-6…8 ja V-KLP-5…7 (luvun 14.4 S- ja C-rivit lukuun ottamatta
+V-TUR-16:ta, V-TLS-13:a ja V-WS-6b/6e:tä).
+
+### 16.1 Asetusten uudelleenluku (V-AUT-4)
+
+- `POST /api/v1/admin/reload` (rooli `operations`) lukee asetustiedoston (`restapi.xml`) uudelleen. Ohjelman latausäie tarkistaa
+  tiedoston muutosajan kahden sekunnin välein (`restApiCheckConfig`, `com/RestApp.cpp`) ja lukee muuttuneen
+  tiedoston itse, joten avaimen lisäämiseen tai poistamiseen riittää tiedoston tallennus.
+- Pyyntökohtaiset asetukset tulevat voimaan heti: avaimet, roolit, nopeusrajat, näkyvyys
+  (`visibility.commentator_min_level` luetaan nyt jokaisessa pyynnössä) ja muut.
+- `server.port`, `server.bind_address`, `events.buffer_size`, välimuistin kolme aikaväliä ja kaikki
+  `documents.*`-asetukset pitävät käynnissä olevan arvonsa seuraavaan käynnistykseen. Ne luetellaan vastauksen
+  kentässä `restart_required`, ja lokiin kirjoitetaan varoitus (`settingsNeedingRestart`, `Tp/RestConfig.cpp`).
+- Virheellinen tiedosto hylätään (422 `invalid_config`, enintään viisi virhettä), edelliset asetukset jäävät
+  voimaan ja virheet kirjataan lokiin. Lokiin kirjataan myös, kuka luvun teki (`client=<id>` tai `file_change`).
+- Uudelleenluku tehdään palvelun lukon alla (`RestServer::reloadConfig`), joten käsittelyssä oleva pyyntö näkee
+  joko vanhat tai uudet asetukset kokonaan.
+
+### 16.2 Sarjan tilanne ja kilpailija (V-SRJ-7…12, V-KLP-5, V-KLP-6)
+
+- Uusi puhdas yksikkö `Tp/RestCis.h/.cpp` toteuttaa CIS-lisäominaisuudet lukumallin kopioilla, kaikkien
+  ohjelman lukkojen ulkopuolella (V-SUO-1).
+- `order=smart` (vain `point=finish`) noudattaa ohjelman tilanneikkunan järjestystä (`SmartJarj`,
+  `cbHk/TulosUnit.cpp`):
+  1. ensin maaliin tulleet maalijärjestyksessä;
+  2. sitten viimeiseltä näkyvältä väliaikapisteeltä ensimmäiseen päin kukin radalla oleva tuoreimman
+     väliaikansa sijan mukaan sen ensimmäisen jo listatun rivin eteen, jonka sija siinä pisteessä on huonompi;
+  3. lopuksi ne, joilla ei ole aikaa, lähtöjärjestyksessä.
+
+  Tasasijojen järjestys voi poiketa ohjelmasta (ohjelma ratkaisee ne lähtöajalla, rajapinta pisteen
+  järjestyksellä), joten järjestys ei ole bitilleen sama. Keskeyttäneet, hylätyt ja lähtemättömät jätetään pois.
+- Radalla olevilla riveillä on `order=smart`-haussa ja kilpailijan tiedoissa `expected`: arvioitu aika, kesto,
+  kellonaika ja virtuaalinen sija seuraavalla näkyvällä pisteellä (V-SRJ-8).
+  - Arvio lasketaan sääntöjen V-ARV-1 mukaan (`ArrivalEstimator`).
+  - Ensisijaisesti käytetään sarjan mediaaniaikaa samalla välillä, kun otoksia on vähintään `estimate.min_samples`.
+  - Muuten käytetään sarjan mediaanivauhtia kerrottuna välin pituudella. Vauhti lasketaan kunkin kilpailijan
+    kauimmaiseen hyväksyttyyn pisteeseen, jonka matka tunnetaan.
+  - Jos kumpikaan ei onnistu, `estimate_method` on `none` ja aikakentät ovat `null`.
+  - Viestissä juoksijalle, jolla ei vielä ole väliaikaa osuudellaan, arvio lasketaan vaihdon kellonajasta:
+    kellonaika ja kesto annetaan, mutta joukkueaika ja virtuaalinen sija ovat `null`.
+- Rivin lisäkentät (V-SRJ-9…12):
+  - `subclass` (kuten tuloste `F_ALISRJ`), `heat`, `course` ja `vip` (0–3, `korostus<pv>.lst`, viestissä
+    `korostus.lst`);
+  - `shootings` (ampumahiihtotyyppiset sakot, `asakkolaji` 1) ja `points`;
+  - monivaiheisessa kilpailussa `total` (yhteisaika, -sija ja ero; vain aikaperusteinen yhteistulos);
+  - takaa-ajossa `start_behind_ms`;
+  - viestissä `leg_result` (juoksijan oma osuusaika ja osuussija; rivin `time_ms` on joukkueen aika).
+- Suodatus `heat=`.
+- Kilpailijan tiedoissa myös `personal_best`, `target`, `ranking {points, draw_group}` ja `title`
+  (V-KLP-5, V-KLP-6). Viestin juoksijalla ei ole ennätystä, tavoitetta eikä arvontaryhmää, joten ne ovat `null`.
+- Poiminta:
+  - `hkSeurantaLisat` (`Hk/HkSeuranta.cpp`) ja `vSeurantaRivi` (`Juk/VSeuranta.cpp`);
+  - VIP-luokka kopioidaan `vipLaji`-taulusta lukon alla (`hkVip`, `vVip`);
+  - luokan liput `hasTotals` ja `pursuit` asetetaan `copyClass`-funktiossa;
+  - yhteisaika ja osuusaika sijoitetaan `computeStandings`-funktiossa samalla säännöllä kuin muut sijat.
+
+### 16.3 Rastin tapahtumat ja vertailu (V-PST-6…8, V-KLP-7)
+
+- `GET /api/v1/controls/{code}/expected?classes=&window_s=` (rooli `commentator`, V-PST-7):
+  - palauttaa rastia lähestyvät (lähteneet, ei maalissa, ei keskeyttänyt, ei vielä tätä pistettä) kaikista
+    sarjoista ja viestissä kaikilta osuuksilta, joiden näkyvissä väliaikapisteissä koodi on;
+  - jokaisesta annetaan arvio ja virtuaalinen sija, ja rivit ovat järjestyksessä aikaisintaan saapuvasta alkaen;
+  - myöhässä olevat ovat mukana (`expected_in_s` negatiivinen);
+  - `window_s` rajaa rivit niihin, joiden arvioitu saapuminen on ikkunan sisällä.
+- `GET /api/v1/controls/{code}/best?classes=` (rooli `commentator`, V-PST-8) palauttaa sarjoittain (viestissä
+  sarjoittain ja osuuksittain) ja koodin ohituksittain:
+  - ohittaneiden määrän;
+  - parhaan ajan ja kärjen (tasa-ajat jakavat kärjen);
+  - parhaan rastivälin edelliseltä näkyvältä pisteeltä.
+- `GET /api/v1/competitors/compare?bibs=a,b` (julkinen, V-KLP-7):
+  - vertailee kahta kilpailijaa yhteisissä näkyvissä pisteissä, tunnisteiden perusteella myös eri sarjojen välillä;
+  - jokaisesta yhteisestä pisteestä annetaan molempien ajat ja sijat, ero b − a sekä rastivälit ja niiden ero;
+  - viestissä `leg=` on pakollinen, ja silloin vertaillaan joukkueiden sen osuuden juoksijoita.
+- Johdetut tapahtumat `new_leader`, `top_n` ja `vip_passing` WebSocketissa (V-PST-6):
+  - Tilaus luettelee ne kentässä `types`, ja `top_n`-kenttä (1–50, oletus 3) antaa N:n.
+  - Tapahtumia ei tallenneta puskuriin: kukin on ohitustapahtuma (`passing`), joka lähetetään uudelleen
+    johdetulla tyypillä, samalla `seq`-numerolla ja kentällä `derived_from`.
+  - `new_leader` lähetetään, kun ohituksen sija pisteessä on 1. Se tarkoittaa myös tasa-aikaa kärjen kanssa.
+  - Rastin ja sarjan suodatus pätee kuten muihin tapahtumiin.
+  - Jos tilauksessa on vain johdettuja tyyppejä, itse ohituksia ei lähetetä.
+  - Tapahtumaan lisättiin VIP-luokka (`Event::vip`; koko 208 tavua ennallaan, tarkistettu `RestEvents.cpp`:ssä).
+
+### 16.4 Testit
+
+| Testi | Kattaa |
+|---|---|
+| `Tests/rest/RestCisTest.cpp` (uusi, 14 testitapausta) | älykäs järjestys, arviot ja virtuaalinen sija (mediaaniaika, mediaanivauhti, ei arviota, viestin osuus ilman väliaikaa), rivin ja kilpailijan lisäkentät, `heat=`, `order=smart` sarjan tilanteessa, rastin `expected` ja `best`, vertailu |
+| `Tests/rest/RestReloadTest.cpp` (uusi) | avaimen lisäys ja poisto, virheellinen tiedosto, roolit ja metodit, käynnistyksen vaativat asetukset, K33-varoitus, `settingsNeedingRestart` |
+| `Tests/rest/RestSubscribeTest.cpp` | johdetut tapahtumat, suodatus, `top_n`, kuittaus, tilauksen purku |
+| `Tests/core/HkRestRankTests.cpp` (uusi testitapaus `hk-rest-row-fields`) | HK:n lisäkentät tietueesta (alasarja, erä, rata, arvo, ennätys, tavoite, ranking, arvontaryhmä, sakot, takaa-ajo) |
+| `Tests/core/VRestRankTests.cpp` | viestin osuusaika ja -sija (`osTulos`), hajonta ja arvo |
+| `Tests/rest/RestLayout.h` | uusien rakenteiden koko bcc32:n pakkauksella |
+
+Tulokset on koottu lukuun 16.5.
+
+### 16.5 Tila ja avoimet
+
+- Testit (ajettu haarassa ennen commitia): g++ (`Tests/rest/run.sh`) 343/343 testitapausta ja
+  12852 tarkistusta; MSVC `RestTest.exe` 364/364 ja 13176 tarkistusta; ydintestit
+  (`Tests/run_core_tests.py`) PASS=83 ja XFAIL=24, joista uusi `hk-rest-row-fields` sekä `hk-rest-ranks`
+  ja `juk-rest-ranks` ovat läpi; bcc32-käännös (`build-gui.ps1`) onnistui kaikille neljälle projektille.
+- Kuvaukset: `doc/api/openapi.yaml` (uudet reitit, parametrit `order` ja `heat`, kentät) ja
+  `doc/api/asyncapi.yaml` (johdetut tapahtumat); `kuvaukset.py tarkista` on läpi.
+- Ohjelmaa ei ole ajettu näiden muutosten kanssa (ei HkKisaWin- eikä ViestiWin-ajoa), joten adapterien
+  kenttäpoiminta on testattu vain ydintesteillä.
+- Älykäs järjestys ei ole bitilleen sama kuin ohjelman (tasasijat).
+- `new_leader` ei erota ensimmäistä ohittajaa uudesta kärjestä. Molemmat ovat sijalla 1 ohitushetkellä.

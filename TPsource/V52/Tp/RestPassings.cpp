@@ -132,10 +132,10 @@ void writePassings(JsonWriter &w, const std::string &code, const EventQueryResul
 	w.endArray();
 }
 
-void writeEventFields(JsonWriter &w, const Event &e, const PassingsContext &c)
+void writeEventFields(JsonWriter &w, const Event &e, const PassingsContext &c, const char *typeName)
 {
 	w.field("seq", e.seq);
-	w.field("type", eventTypeName(e.type));
+	w.field("type", typeName ? typeName : eventTypeName(e.type));
 	w.field("recorded_at", RestService::isoTime(e.recordedAtMs, c.utcOffsetMin));
 	if (e.classId >= 1 && e.classId <= (int)c.classNames.size())
 		w.field("class", c.classNames[e.classId - 1]);

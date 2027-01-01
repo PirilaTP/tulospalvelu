@@ -158,6 +158,15 @@ struct RestConfig {
 // True for 127.x.x.x, "localhost" and "::1".
 bool isLoopbackAddress(const std::string &address);
 
+// Settings that a reload of the file cannot change in a running program
+// (V-KONF-3, V-AUT-4): the listening address and port, and the sizes and
+// intervals that the event log, the read models and the document worker
+// take at the start. Returns "section.name" of each one whose value differs
+// between running and loaded; the new value takes effect at the next start.
+// Keys, roles, visibility, rate limits, CORS, entry, safety, WebSocket and
+// log settings take effect at once.
+std::vector<std::string> settingsNeedingRestart(const RestConfig &running, const RestConfig &loaded);
+
 #pragma pack(pop)
 
 // Parses restapi.xml text into cfg (starting from defaults). On failure

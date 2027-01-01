@@ -33,6 +33,7 @@
 #include "RestReadModel.h"
 #include "RestStandings.h"
 #include "RestCompetitors.h"
+#include "RestCis.h"
 #include "RestPassings.h"
 #include "RestSafety.h"
 #include "VSeuranta.h"
@@ -62,6 +63,17 @@ long long clockOfDay(long t)
 	return msOfDay((long long)t + (long long)t0 * TUNTI);
 }
 
+// Highlight class 0..3 of team record d from the VIP lines of korostus.lst
+// (lueKorRajat, Juk/VInit.cpp); 0 if the list was not read. Under
+// tall_CriticalSection (V-SRJ-12, V-PST-6).
+int vVip(int d)
+{
+	if (!vipLaji || d < 0 || d > maxrec)
+		return 0;
+	int v = (int)vipLaji[d];
+	return v >= 0 && v <= 3 ? v : 0;
+}
+
 // Common fields of an event about team record d; os = runner index
 // (ostiet) or -1 for the team.
 void fillTeam(Event &e, kilptietue &k, int d, int os, long long now)
@@ -71,6 +83,7 @@ void fillTeam(Event &e, kilptietue &k, int d, int os, long long now)
 	e.classId = k.sarja + 1;
 	e.bib = k.kilpno;
 	e.record = d;
+	e.vip = (char)vVip(d);
 	wchar_t b[LSEURA + OSNIMIL + 8];
 	if (os >= 0) {
 		e.leg = Sarjat[k.sarja].yosuus[os] + 1;
@@ -243,6 +256,8 @@ public:
 		std::vector<char> raw(size > 0 ? records.size() * (size_t)size : 0);
 		std::vector<int> recs;
 		recs.reserve(records.size());
+		std::vector<int> vips;
+		vips.reserve(records.size());
 		rest::CsGuard lk1(&tall_CriticalSection);
 		long long t = restNowMs();
 		if (classIdx >= sarjaluku) {
@@ -274,6 +289,7 @@ public:
 					continue;
 				memcpy(&raw[recs.size() * (size_t)size], kilparr + (size_t)d * size, size);
 				recs.push_back(d);
+				vips.push_back(vVip(d));
 			}
 			lk2.release();
 		}
@@ -289,6 +305,8 @@ public:
 			rows.push_back(ModelRow());
 			if (!vSeurantaRivi(k, recs[i], leg, rows.back()))
 				rows.pop_back();
+			else
+				rows.back().extra.vip = vips[i];
 		}
 		if (pointCount <= 0)
 			pointCount = 1;   // no such leg: an empty model
@@ -483,6 +501,7 @@ unsigned __stdcall loaderThread(void *)
 	while (!atomicLoad(&vLoaderStop)) {
 		try {
 			vLoader->runOnce(*vSource);
+			restApiCheckConfig();   // V-AUT-4
 			maybeBuildRoster();
 		} catch (std::exception &e) {
 			loaderFailed(e.what());   // try again on the next round
@@ -1344,7 +1363,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 {
 	int limit = 9;
 	if (id == R_V1_CLASS_SPLITS || id == R_V1_CLASS_LEG_SPLITS || id == R_V1_CONTROLS) {
-		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+		if (!visibilityLimit(roles, restApiCommentatorMinLevel(), req.param("min_level"), limit))
 			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
 	}
 	int utcOff = restUtcOffsetMinutes();
@@ -1389,7 +1408,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 	}
 
 	if (id == R_V1_CLASS_STANDINGS || id == R_V1_CLASS_LEG_STANDINGS) {
-		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+		if (!visibilityLimit(roles, restApiCommentatorMinLevel(), req.param("min_level"), limit))
 			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
 		StandingsQuery q;
 		std::string msg;
@@ -1402,6 +1421,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		c.utcOffsetMin = utcOff;
 		c.visibilityLimit = limit;
 		c.relay = true;
+		c.minSamples = restApiEstimateMinSamples();
 		std::string code;
 		int st = writeStandings(out, *model.as<ClassModel>(), q, c, code, msg);
 		if (st != 200)
@@ -1410,7 +1430,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 	}
 
 	if (id == R_V1_TEAM_LEG) {
-		if (!visibilityLimit(roles, commentatorMinLevel, req.param("min_level"), limit))
+		if (!visibilityLimit(roles, restApiCommentatorMinLevel(), req.param("min_level"), limit))
 			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
 		if (model.empty() || modelRow < 0)
 			return HandlerResult::fail(503, "not_ready", "The team could not be read now.");
@@ -1419,6 +1439,7 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		c.utcOffsetMin = utcOff;
 		c.visibilityLimit = limit;
 		c.relay = true;
+		c.minSamples = restApiEstimateMinSamples();
 		c.showIds = (roles & ROLE_COMMENTATOR) != 0;
 		{
 			// Background link of the program's "Tietoa" button (V-KLP-4).
@@ -1523,6 +1544,92 @@ HandlerResult VData::handle(RouteId id, const RouteMatch &m, const HttpRequest &
 		out.endArray();
 		out.field("count", count);
 		out.field("more", more);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_CONTROL_EXPECTED || id == R_V1_CONTROL_BEST) {
+		// Approaching runners and the best at a control, every leg of the
+		// classes (V-PST-7, V-PST-8).
+		if (!visibilityLimit(roles, restApiCommentatorMinLevel(), req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+		wchar_t nb[LPSARJA + 41];
+		std::vector<std::string> names;
+		std::vector<int> legCount;
+		rest::CsGuard lk16(&tall_CriticalSection);
+		for (int srj = 0; srj < sarjaluku; srj++) {
+			names.push_back(utf8FromWide(Sarjat[srj].Sarjanimi(nb, false)));
+			legCount.push_back(Sarjat[srj].ntosuus > MAXOSUUSLUKU ? MAXOSUUSLUKU : Sarjat[srj].ntosuus);
+		}
+		lk16.release();
+		const std::string *code = m.param("code");
+		ControlQuery q;
+		int st;
+		std::string ecode, msg;
+		if (!parseControlQuery(code ? *code : std::string(), req, names, id == R_V1_CONTROL_EXPECTED, q,
+			st, ecode, msg))
+			return HandlerResult::fail(st, ecode.c_str(), msg);
+		std::vector<SnapshotRef> refs;
+		std::vector<const ClassModel *> models;
+		for (int srj = 0; srj < (int)names.size() && vStore && vSource; srj++) {
+			if (!q.classIdx.empty() &&
+				std::find(q.classIdx.begin(), q.classIdx.end(), srj) == q.classIdx.end())
+				continue;
+			for (int leg = 0; leg < legCount[srj]; leg++) {
+				SnapshotRef r = vStore->get(srj, leg, *vSource);
+				if (r.empty())
+					return HandlerResult::fail(503, "not_ready", "The classes could not be read now.");
+				refs.push_back(r);
+				models.push_back(r.as<ClassModel>());
+			}
+		}
+		if (!controlUsed(models, q, limit))
+			return HandlerResult::fail(404, "control_not_found", "No visible split point has this code.");
+		CisContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.visibilityLimit = limit;
+		c.relay = true;
+		c.minSamples = restApiEstimateMinSamples();
+		if (id == R_V1_CONTROL_EXPECTED)
+			writeControlExpected(out, models, q, c);
+		else
+			writeControlBest(out, models, q, c);
+		return HandlerResult();
+	}
+
+	if (id == R_V1_COMPETITORS_COMPARE) {
+		// Split comparison of the runners of two teams on one leg (V-KLP-7).
+		if (!visibilityLimit(roles, restApiCommentatorMinLevel(), req.param("min_level"), limit))
+			return HandlerResult::fail(400, "invalid_parameter", "min_level must be 0..10.");
+		int bib[2], leg;
+		std::string msg;
+		if (!parseCompareQuery(req, true, bib[0], bib[1], leg, msg))
+			return HandlerResult::fail(400, "invalid_parameter", msg);
+		SnapshotRef r[2];
+		int row[2] = { -1, -1 };
+		for (int i = 0; i < 2; i++) {
+			char nb[16];
+			sprintf(nb, "%d", bib[i]);
+			std::string s(nb);
+			int d, srj, legs;
+			findTeam(&s, d, srj, legs);
+			if (d == 0)
+				return HandlerResult::fail(404, "team_not_found", "Unknown team.");
+			if (leg > legs || leg > MAXOSUUSLUKU)
+				return HandlerResult::fail(404, "leg_not_found", "Unknown leg.");
+			if (vStore && vSource)
+				r[i] = vStore->get(srj, leg - 1, *vSource);
+			if (!r[i].empty())
+				row[i] = findRow(*r[i].as<ClassModel>(), d);
+		}
+		if (row[0] < 0 || row[1] < 0)
+			return HandlerResult::fail(503, "not_ready", "The teams are not in the read model yet.");
+		CisContext c;
+		c.nowMs = restNowMs();
+		c.utcOffsetMin = utcOff;
+		c.visibilityLimit = limit;
+		c.relay = true;
+		writeCompare(out, *r[0].as<ClassModel>(), row[0], *r[1].as<ClassModel>(), row[1], c);
 		return HandlerResult();
 	}
 
@@ -1964,7 +2071,7 @@ HandlerResult VData::prepareDocument(RouteId id, const ResultDocQuery &q, RoleSe
 		// left out; a class with a split point hidden from the role on any
 		// leg has no SplitTime (V-TLS-6).
 		int limit = 9;
-		visibilityLimit(roles, commentatorMinLevel, 0, limit);
+		visibilityLimit(roles, restApiCommentatorMinLevel(), 0, limit);
 		spec.splits = q.splits;
 		for (int srj = 0; srj < sarjaluku; srj++) {
 			sarjatietue &s = Sarjat[srj];

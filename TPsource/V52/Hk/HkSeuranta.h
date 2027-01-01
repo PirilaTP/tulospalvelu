@@ -39,6 +39,10 @@ int hkSeurantaPisteet(int srj);
 // accepted and counted competitors with a result at the point, else -1.
 void hkSeurantaRivi(kilptietue &kilp, int d, rest::ModelRow &row);
 
+// Phase 6 row fields (V-SRJ-9..11, V-KLP-5, V-KLP-6) of the stage k_pv;
+// called by hkSeurantaRivi. vip is set by the caller (vipLaji).
+void hkSeurantaLisat(kilptietue &kilp, rest::ModelRow &row);
+
 // Whole competition (V-VM-5, phase 3). The class entry of srj without the
 // split points and courses (the adapter adds those).
 void hkTilanneSarja(int srj, rest::RosterClass &c);

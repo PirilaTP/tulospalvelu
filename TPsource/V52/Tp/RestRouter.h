@@ -51,7 +51,10 @@ enum RouteId {
 	R_V1_CLASS_STANDINGS,       // phase 2 (V-SRJ-1..6)
 	R_V1_CLASS_LEG_STANDINGS,
 	R_V1_CONTROL_PASSINGS,      // V-PST-1..5
+	R_V1_CONTROL_EXPECTED,      // phase 6: approaching the control (V-PST-7)
+	R_V1_CONTROL_BEST,          // best time and leader at the control (V-PST-8)
 	R_V1_COMPETITORS,           // V-KLP-3
+	R_V1_COMPETITORS_COMPARE,   // phase 6: two competitors' splits (V-KLP-7); before {bib}
 	R_V1_COMPETITOR,            // V-KLP-1
 	R_V1_TEAM,                  // V-KLP-1, V-API-11
 	R_V1_TEAM_LEG,
@@ -97,6 +100,7 @@ enum RouteId {
 	R_V1_TEAM_LEG_PENALTY_LAPS,     // relay leg
 	R_V1_TEAM_LEG_PENALTY_LAPS_ADD,
 	R_V1_PENALTIES_LIST,            // GET /api/v1/penalties (V-SYO-29)
+	R_V1_ADMIN_RELOAD,              // phase 6: reread restapi.xml (V-KONF-3, V-AUT-4)
 	R_ROUTE_COUNT
 };
 

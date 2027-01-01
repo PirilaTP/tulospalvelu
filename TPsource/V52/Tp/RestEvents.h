@@ -103,6 +103,8 @@ struct Event {
 	                            // NUL terminated (V-SYO-16)
 	char shooting;              // penalty only: the shooting that changed, 1..;
 	                            // 0 = none or several
+	char vip;                   // highlight class 0..3 of the competitor (V-SRJ-12,
+	                            // V-PST-6: vip_passing); 0 = none
 };
 
 

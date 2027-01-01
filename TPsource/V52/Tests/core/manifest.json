@@ -619,6 +619,20 @@
       ]
     },
     {
+      "id": "hk-rest-row-fields",
+      "program": "TpCoreHk",
+      "test_case": "REST phase 6 HK row fields from the record",
+      "kind": "control",
+      "expected": "PASS: HkSeuranta fills the phase 6 row fields (subclass as F_ALISRJ, heat, course, title, personal best, target, ranking points, draw group, biathlon shootings, pursuit start behind) from the record",
+      "timeout": 30,
+      "data": [
+        {
+          "src": "data/hk/run1_kilpsrj.xml",
+          "dst": "KilpSrj.xml"
+        }
+      ]
+    },
+    {
       "id": "juk-print-readonly",
       "program": "TpCoreJuk",
       "test_case": "V-TST-4a relay result list in read-only mode changes nothing",

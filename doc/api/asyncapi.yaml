@@ -21,6 +21,17 @@ info:
     before a program restart); the client then reloads the state over REST and
     goes on from last_seq (V-WS-4, V-PRX-17).
 
+    Derived commentator events (V-PST-6): the types new_leader, top_n and
+    vip_passing are not stored; each is a passing sent again under that type,
+    with the seq of the passing and derived_from = passing, to the connections
+    that list the type. new_leader: the passing has rank 1 at its point (a new
+    leader or an equal time with the leader). top_n: rank 1..N, N from top_n
+    of the subscribe (1..50, default 3). vip_passing: the competitor has a VIP
+    highlight class 1..3 (korostus<pv>.lst; the relay korostus.lst). The
+    control and class sets apply to them as to other events. When only
+    derived types are listed, the passings themselves are not sent; list
+    passing too to get both.
+
     Limits (V-WS-7): the server pings every websocket.ping_interval_s seconds and
     closes a connection that does not answer the next one; a client more than
     websocket.max_queue events behind is closed with code 1008; at most
@@ -64,6 +75,9 @@ channels:
       start_change: { $ref: '#/components/messages/start_change' }
       penalty: { $ref: '#/components/messages/penalty' }
       competitor_update: { $ref: '#/components/messages/competitor_update' }
+      new_leader: { $ref: '#/components/messages/new_leader' }
+      top_n: { $ref: '#/components/messages/top_n' }
+      vip_passing: { $ref: '#/components/messages/vip_passing' }
       gap: { $ref: '#/components/messages/gap' }
       error: { $ref: '#/components/messages/error' }
 operations:
@@ -101,6 +115,9 @@ operations:
       - { $ref: '#/channels/events/messages/start_change' }
       - { $ref: '#/channels/events/messages/penalty' }
       - { $ref: '#/channels/events/messages/competitor_update' }
+      - { $ref: '#/channels/events/messages/new_leader' }
+      - { $ref: '#/channels/events/messages/top_n' }
+      - { $ref: '#/channels/events/messages/vip_passing' }
       - { $ref: '#/channels/events/messages/gap' }
 components:
   securitySchemes:
@@ -147,7 +164,8 @@ components:
           classes: { type: array, description: 'Class names or ids (V-API-8).', items: { type: [string, integer] } }
           types:
             type: array
-            items: { type: string, enum: [passing, status, correction, start_change, punch, penalty, competitor_update] }
+            items: { type: string, enum: [passing, status, correction, start_change, punch, penalty, competitor_update, new_leader, top_n, vip_passing] }
+          top_n: { type: integer, minimum: 1, maximum: 50, description: 'N of the top_n events (V-PST-6); default 3.' }
           since: { type: integer, minimum: 0, description: Send the buffered events after this seq first. }
     unsubscribe:
       summary: Removes from the subscription; without lists ends it (V-WS-3).
@@ -206,6 +224,15 @@ components:
     competitor_update:
       summary: Name, club, class or card changed.
       payload: { $ref: '#/components/schemas/Event' }
+    new_leader:
+      summary: 'Derived (V-PST-6): a passing with rank 1 at its point.'
+      payload: { $ref: '#/components/schemas/DerivedEvent' }
+    top_n:
+      summary: 'Derived (V-PST-6): a passing with rank 1..N.'
+      payload: { $ref: '#/components/schemas/DerivedEvent' }
+    vip_passing:
+      summary: 'Derived (V-PST-6): a passing of a competitor with a VIP highlight class.'
+      payload: { $ref: '#/components/schemas/DerivedEvent' }
     gap:
       summary: Requested events are no longer buffered; reload the state over REST (V-WS-4).
       payload:
@@ -229,6 +256,17 @@ components:
           message: { type: string }
           id: { type: [string, 'null'] }
   schemas:
+    DerivedEvent:
+      description: The fields of the passing, type set to the derived type (V-PST-6).
+      allOf:
+        - $ref: '#/components/schemas/Event'
+        - type: object
+          required: [derived_from, vip]
+          properties:
+            type: { type: string, enum: [new_leader, top_n, vip_passing] }
+            derived_from: { const: passing }
+            top_n: { type: integer, description: top_n only. }
+            vip: { type: integer, minimum: 0, maximum: 3 }
     Subscription:
       type: object
       required: [type, id, controls, classes, types, active, last_seq]
@@ -238,6 +276,7 @@ components:
         controls: { type: array, items: { type: string } }
         classes: { type: array, items: { type: string } }
         types: { type: array, items: { type: string } }
+        top_n: { type: integer, description: Given when top_n is subscribed. }
         active: { type: boolean }
         last_seq: { type: integer }
     Event:
@@ -246,7 +285,7 @@ components:
       required: [seq, type, recorded_at, class, bib, name, club, country, point, index, control_code, time_ms, time, clock_time, rank, behind_ms, status, status_code, cleared]
       properties:
         seq: { type: integer }
-        type: { type: string, enum: [passing, status, correction, start_change, punch, penalty, competitor_update] }
+        type: { type: string, enum: [passing, status, correction, start_change, punch, penalty, competitor_update, new_leader, top_n, vip_passing], description: 'The event type; the last three are derived (V-PST-6).' }
         recorded_at: { type: string, format: date-time, description: When this instance stored it (stored_at of V-WS-5). }
         class: { type: [string, 'null'] }
         leg: { type: integer, description: Relay only. }

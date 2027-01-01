@@ -704,6 +704,12 @@
             "$ref": "#/components/parameters/SplitMode"
           },
           {
+            "$ref": "#/components/parameters/Order"
+          },
+          {
+            "$ref": "#/components/parameters/Heat"
+          },
+          {
             "$ref": "#/components/parameters/MinLevel"
           }
         ],
@@ -779,6 +785,12 @@
           },
           {
             "$ref": "#/components/parameters/SplitMode"
+          },
+          {
+            "$ref": "#/components/parameters/Order"
+          },
+          {
+            "$ref": "#/components/parameters/Heat"
           },
           {
             "$ref": "#/components/parameters/MinLevel"
@@ -859,6 +871,192 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Passings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/controls/{code}/expected": {
+      "get": {
+        "tags": [
+          "results"
+        ],
+        "operationId": "getControlExpected",
+        "summary": "Competitors approaching a control with the estimated arrival (V-PST-7, V-ARV-1).",
+        "description": "The competitors on the course (started, no finish time, no dnf, dsq or dns) that have\nnot yet passed the control, from every class (relay: every leg) whose visible split\npoints include the code. Each has the estimated arrival at the control from its last\npassed visible point (V-ARV-1): the median leg time of the class (leg) when there are at\nleast estimate.min_samples samples, else the median pace of the class times the\ndistance, else none. rank is the virtual rank the estimated time would get at the\ncontrol. In a relay a runner without a split on the leg is estimated from the\nchangeover clock: clock_time and duration_ms are given, time_ms and rank are null.\nSoonest first, overdue ones (expected_in_s negative) included; rows without an estimated\nclock last. window_s keeps the rows expected within that many seconds (and leaves out\nthe rows without an estimate). The counterpart of the relay program's approaching\nrunners window. Not cached.\n",
+        "x-roles": [
+          "commentator"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ControlCode"
+          },
+          {
+            "$ref": "#/components/parameters/Classes"
+          },
+          {
+            "name": "window_s",
+            "in": "query",
+            "required": false,
+            "description": "Only the rows expected within this many seconds from now (1..86400).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 86400
+            }
+          },
+          {
+            "$ref": "#/components/parameters/MinLevel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlExpected"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/controls/{code}/best": {
+      "get": {
+        "tags": [
+          "results"
+        ],
+        "operationId": "getControlBest",
+        "summary": "Best time, leaders and best leg at a control per class (V-PST-8).",
+        "description": "One entry per class (relay: per class and leg) and pass of the code among the visible\nsplit points: how many have passed, the best time and the leader(s) (equal best times\nshare the lead), and the best leg time from the previous visible point (or the start).\nNot cached.\n",
+        "x-roles": [
+          "commentator"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ControlCode"
+          },
+          {
+            "$ref": "#/components/parameters/Classes"
+          },
+          {
+            "$ref": "#/components/parameters/MinLevel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlBest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/competitors/compare": {
+      "get": {
+        "tags": [
+          "results"
+        ],
+        "operationId": "compareCompetitors",
+        "summary": "Split comparison of two competitors (V-KLP-7).",
+        "description": "Both competitors and, for every visible point they have in common (the same point id,\nso also across classes), both times, the difference b - a and the leg times from the\nprevious common point with their difference. In a relay bibs are team numbers and leg\nis required: the runners of that leg are compared. Not cached.\n",
+        "x-roles": [
+          "public"
+        ],
+        "parameters": [
+          {
+            "name": "bibs",
+            "in": "query",
+            "required": true,
+            "description": "Two different bib (relay team) numbers a,b, for example 12,31.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "leg",
+            "in": "query",
+            "required": false,
+            "description": "Relay only and required there; 400 in an individual competition.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "$ref": "#/components/parameters/MinLevel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitorCompare"
                 }
               }
             }
@@ -4296,6 +4494,53 @@
         }
       }
     },
+    "/api/v1/admin/reload": {
+      "post": {
+        "tags": [
+          "service"
+        ],
+        "operationId": "reloadConfig",
+        "summary": "Read the settings file again (V-AUT-4).",
+        "description": "Reads the settings file (restapi.xml) again without restarting the program, as the\nprogram does by itself within a few seconds when the file changes. Keys, roles, rate\nlimits, visibility and the other settings that are read per request take effect at\nonce. server.port, server.bind_address, events.buffer_size, the cache intervals and\nevery documents setting keep their running values until the next start; they are\nlisted in restart_required and logged as warnings. An invalid file is rejected with\n422: the previous settings stay in force and the errors are logged. No request body.\n",
+        "x-roles": [
+          "operations"
+        ],
+        "responses": {
+          "200": {
+            "description": "Reloaded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReloadResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "description": "The settings file is invalid; the previous settings stay in force.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
     "/api/v1/dns": {
       "post": {
         "tags": [
@@ -4735,6 +4980,41 @@
             "leg"
           ],
           "default": "cumulative"
+        }
+      },
+      "Order": {
+        "name": "order",
+        "in": "query",
+        "required": false,
+        "description": "rank (default) or smart (V-SRJ-7, point=finish only): the finished rows in finish\norder; then each row on the course placed by its rank at its most recent visible split\njust before the first row already listed that was slower there; then the rows without a\ntime in start order. Follows the program's smart order (SmartJarj) but not bit for bit.\nWith smart the rows on the course carry expected (V-SRJ-8).\n",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "rank",
+            "smart"
+          ],
+          "default": "rank"
+        }
+      },
+      "Heat": {
+        "name": "heat",
+        "in": "query",
+        "required": false,
+        "description": "Only the rows of this heat (V-SRJ-11).",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "ControlCode": {
+        "name": "code",
+        "in": "path",
+        "required": true,
+        "description": "Control code 1..999999.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999999
         }
       },
       "Code": {
@@ -7514,6 +7794,179 @@
             "items": {
               "$ref": "#/components/schemas/SplitTime"
             }
+          },
+          "subclass": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Subclass as the program prints it: sex letter and age group (YL, AV or a number) (V-SRJ-11)."
+          },
+          "heat": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Heat of the stage (V-SRJ-11)."
+          },
+          "course": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Course id (relay spread) (V-SRJ-11)."
+          },
+          "vip": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "VIP highlight class from korostus<pv>.lst (relay korostus.lst); 0 = none (V-SRJ-12)."
+          },
+          "shootings": {
+            "description": "Shooting penalties of biathlon type (V-SRJ-10); null when not used.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Shootings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "points": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Points of the stage when the class is ranked by points (V-SRJ-10)."
+          },
+          "total": {
+            "description": "Multi-stage competition after the first stage of the class, time based totals only (V-SRJ-9).",
+            "$ref": "#/components/schemas/PointResult"
+          },
+          "start_behind_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Pursuit only - start behind the first start of the class (V-SRJ-9)."
+          },
+          "start_behind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "leg_result": {
+            "description": "Relay only - the runner's own leg time and leg rank (V-SRJ-9); the row time is the team time.",
+            "$ref": "#/components/schemas/PointResult"
+          },
+          "expected": {
+            "description": "order=smart, rows on the course only - estimated arrival at the next visible point (V-SRJ-8).",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Expected"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Shootings": {
+        "type": "object",
+        "required": [
+          "misses",
+          "total"
+        ],
+        "properties": {
+          "misses": {
+            "type": "array",
+            "items": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "description": "Misses per shooting; null = not recorded."
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "Expected": {
+        "type": "object",
+        "required": [
+          "point",
+          "index",
+          "from",
+          "time_ms",
+          "time",
+          "duration_ms",
+          "clock_time",
+          "rank",
+          "estimate_method",
+          "estimate_samples"
+        ],
+        "description": "Estimated arrival (V-ARV-1). The time fields are null and estimate_method none when no method applies.",
+        "properties": {
+          "point": {
+            "type": "string",
+            "description": "Point id of the target."
+          },
+          "index": {
+            "type": "integer"
+          },
+          "from": {
+            "type": "string",
+            "description": "Point id of the last passed visible point, or start."
+          },
+          "time_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Estimated time at the point as the point's times count it; null in a relay leg without a split."
+          },
+          "time": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "From the last passed point (or the start) to the target."
+          },
+          "clock_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Virtual rank of the estimated time at the point."
+          },
+          "estimate_method": {
+            "type": "string",
+            "enum": [
+              "median_leg",
+              "median_pace",
+              "none"
+            ]
+          },
+          "estimate_samples": {
+            "type": "integer"
           }
         }
       },
@@ -7555,6 +8008,17 @@
               },
               "count": {
                 "type": "integer"
+              },
+              "order": {
+                "type": "string",
+                "enum": [
+                  "rank",
+                  "smart"
+                ]
+              },
+              "heat": {
+                "type": "integer",
+                "description": "Given when heat= filters the rows."
               },
               "rows": {
                 "type": "array",
@@ -8025,10 +8489,643 @@
                     "type": "null"
                   }
                 ]
+              },
+              "expected": {
+                "description": "On the course - estimated arrival at the next visible point (V-SRJ-8).",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Expected"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "subclass": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "heat": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "course": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "vip": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "shootings": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Shootings"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "points": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "total": {
+                "$ref": "#/components/schemas/PointResult"
+              },
+              "start_behind_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "start_behind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "leg_result": {
+                "$ref": "#/components/schemas/PointResult"
+              },
+              "personal_best_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Personal best as stored (V-KLP-5)."
+              },
+              "personal_best": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "target_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Target time as stored (V-KLP-5)."
+              },
+              "target": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ranking": {
+                "description": "Ranking points and draw group used in the draw (V-KLP-6); null when none stored.",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "points",
+                      "draw_group"
+                    ],
+                    "properties": {
+                      "points": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        },
+                        "description": "The program's points fields 1..3 (the third is the ranking)."
+                      },
+                      "draw_group": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Title of the competitor (V-KLP-6)."
               }
             }
           }
         ]
+      },
+      "ControlExpected": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "control",
+              "window_s",
+              "count",
+              "rows"
+            ],
+            "properties": {
+              "control": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "window_s": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "count": {
+                "type": "integer"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "class",
+                    "bib",
+                    "name",
+                    "start_time",
+                    "last_passed",
+                    "expected",
+                    "expected_in_s"
+                  ],
+                  "properties": {
+                    "class": {
+                      "type": "string"
+                    },
+                    "leg": {
+                      "type": "integer",
+                      "description": "Relay only."
+                    },
+                    "bib": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "club": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "team": {
+                      "$ref": "#/components/schemas/Team"
+                    },
+                    "start_time": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "last_passed": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "point",
+                            "index",
+                            "time_ms",
+                            "time"
+                          ],
+                          "properties": {
+                            "point": {
+                              "type": "string"
+                            },
+                            "index": {
+                              "type": "integer"
+                            },
+                            "time_ms": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "time": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "expected": {
+                      "$ref": "#/components/schemas/Expected"
+                    },
+                    "expected_in_s": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Seconds from now to the estimated clock time; negative when overdue."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ControlBest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "control",
+              "classes"
+            ],
+            "properties": {
+              "control": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "classes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "class",
+                    "point",
+                    "index",
+                    "name",
+                    "passed",
+                    "best_time_ms",
+                    "best_time",
+                    "leaders",
+                    "best_leg"
+                  ],
+                  "properties": {
+                    "class": {
+                      "type": "string"
+                    },
+                    "leg": {
+                      "type": "integer",
+                      "description": "Relay only."
+                    },
+                    "point": {
+                      "type": "string"
+                    },
+                    "index": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "passed": {
+                      "type": "integer",
+                      "description": "Ranked passings at the point."
+                    },
+                    "best_time_ms": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "best_time": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "leaders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "bib",
+                          "name",
+                          "club",
+                          "time_ms",
+                          "time"
+                        ],
+                        "properties": {
+                          "bib": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "club": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "time_ms": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "time": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "best_leg": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "time_ms",
+                            "time",
+                            "bib",
+                            "name",
+                            "club"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "description": "Point id of the previous visible point, or start."
+                            },
+                            "time_ms": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "time": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "bib": {
+                              "type": "integer"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "club": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "CompetitorCompare": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "competitors",
+              "same_class",
+              "common_points",
+              "points"
+            ],
+            "properties": {
+              "competitors": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "class",
+                    "bib",
+                    "name",
+                    "status",
+                    "status_code",
+                    "time_ms",
+                    "time",
+                    "rank"
+                  ],
+                  "properties": {
+                    "class": {
+                      "type": "string"
+                    },
+                    "leg": {
+                      "type": "integer"
+                    },
+                    "bib": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "club": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "team": {
+                      "$ref": "#/components/schemas/Team"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "status_code": {
+                      "type": "string"
+                    },
+                    "time_ms": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "time": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "rank": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "same_class": {
+                "type": "boolean"
+              },
+              "common_points": {
+                "type": "integer"
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "point",
+                    "from",
+                    "name",
+                    "time_ms",
+                    "rank",
+                    "diff_ms",
+                    "diff",
+                    "leg_ms",
+                    "leg_diff_ms",
+                    "leg_diff"
+                  ],
+                  "properties": {
+                    "point": {
+                      "type": "string"
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "time_ms": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "description": "[a, b]"
+                    },
+                    "rank": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    },
+                    "diff_ms": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "b - a; negative when b was faster."
+                    },
+                    "diff": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "leg_ms": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    },
+                    "leg_diff_ms": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "leg_diff": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ReloadResult": {
+        "type": "object",
+        "required": [
+          "generated",
+          "reloaded",
+          "keys",
+          "restart_required"
+        ],
+        "properties": {
+          "generated": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reloaded": {
+            "type": "boolean",
+            "const": true
+          },
+          "keys": {
+            "type": "integer",
+            "description": "Number of API keys now in force."
+          },
+          "restart_required": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Changed settings that take effect at the next start."
+          }
+        }
       },
       "CompetitorSearchResult": {
         "allOf": [
