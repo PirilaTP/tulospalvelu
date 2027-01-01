@@ -39,6 +39,11 @@
 #include "VDeclare.h"
 #endif
 #include "TpLaitteet.h"
+#if defined(SPORTIDENT)
+#include "SICenterJson.h"
+#include "SITulkinta.h"
+#endif
+#include "EmitBadge.h"
 #include "IRfidReader.h"
 
 #include <wincom.h>
@@ -594,6 +599,14 @@ static bool pakotalaika_hyvaksy(INT32 stored, INT32 t, INT32 tlahto)
 		|| abs((long)NORMKELLO(t - stored)) <= (long)pakotalaikaraja * SEK;
 	}
 
+// GETREC -> change -> tallenna in the same tall_CriticalSection lock: otherwise a parallel
+// save (data transfer, user interface) can be lost when the old copy is written over it.
+// CRITICAL_SECTION is recursive, so the own lock of tallenna() is fine.
+struct SiTallLukko {
+	SiTallLukko() { EnterCriticalSection(&tall_CriticalSection); }
+	~SiTallLukko() { LeaveCriticalSection(&tall_CriticalSection); }
+};
+
 void tall_etulos(INT32 badge, INT32 t, INT32 tms, INT r_no, int Jono)
    {
    INT kno, d, piste = -2, jono = 0;
@@ -647,11 +660,16 @@ void tall_etulos(INT32 badge, INT32 t, INT32 tms, INT r_no, int Jono)
 	if ((d = getpos(kno)) > 0) {
 		bool tallfl = false;
 		int tt;
+		INT32 t_tunn;
 
 		itm.kno = kno;
+		t += aikajono[jono]->aikakorjaus;
+		t_tunn = t;
+		if (tunnjono >= 0)
+			t_tunn = tunn_hae_aika(t, kno);   // takes the ajat lock: before the tall lock
+		SiTallLukko tallLukko;   // lock before GETREC, see SiTallLukko
 		kilp.GETREC(d);
 		entkilp = kilp;
-		t += aikajono[jono]->aikakorjaus;
 		tt = itm.t;
 		itm.t += aikajono[jono]->aikakorjaus * AIKAJAK;
 		itm.date = tm_copydate(itm.t, tt, itm.date);
@@ -675,7 +693,7 @@ void tall_etulos(INT32 badge, INT32 t, INT32 tms, INT r_no, int Jono)
 			piste = 0;
 			}
 		 if (tunnjono >= 0) {
-			t = tunn_hae_aika(t, kno);
+			t = t_tunn;
 			}
 		if (piste >= 0 && t != TMAALI0) {
 			INT32 tls0;
@@ -714,9 +732,7 @@ void tall_etulos(INT32 badge, INT32 t, INT32 tms, INT r_no, int Jono)
 				}
 			}
 		if (tallfl) {
-			EnterCriticalSection(&tall_CriticalSection);
 			kilp.tallenna(d,TRUE, 0, 0, &entkilp);
-			LeaveCriticalSection(&tall_CriticalSection);
 			}
 		}
 	else {
@@ -942,6 +958,11 @@ static bool samatleimat(emittp *em1, emittp *em2, int regnlaji)
 //		return(memcmp(em1->ctrlcode, em2->ctrlcode,
 //			sizeof(em1->ctrlcode)+sizeof(em1->ctrltime)) == 0);
 
+#ifdef SPORTIDENT
+	// SportIdent: all rows are compared (also the codes of the reader range), see siSamaLeimalista
+	if (regnlaji == LID_SPORTIDENT)
+		return(siSamaLeimalista((unsigned char *) em1->ctrlcode, (unsigned char *) em2->ctrlcode, MAXNLEIMA));
+#endif
 	for (int i = 0; i < MAXNLEIMA; i++) {
 		if (((em1->ctrlcode[i] > 0 && em1->ctrlcode[i] < 240) ||
 			(em2->ctrlcode[i] > 0 && em2->ctrlcode[i] < 240)) &&
@@ -951,6 +972,57 @@ static bool samatleimat(emittp *em1, emittp *em2, int regnlaji)
 		}
 	return(true);
 }
+
+#ifdef SPORTIDENT
+// SportIdent: warning if a card is read more than 12 h after the reset (or, if
+// there is none, after the first punch). The usual cause is a wrongly
+// set clock of the control units or an old, earlier punched card. Over 65535 s
+// (18 h 12 min) does not fit into the 16-bit ctrltime field of emittp: the reader row
+// and the finish time and result calculated from it will then be wrong (the value wraps).
+static void siLukuaikaVaroitus(INT32 badge, INT32 lukuaika)
+	{
+	wchar_t msg[300];
+
+	if (lukuaika <= 12L*3600L)
+		return;
+	swprintf(msg, L"SportIdent-kortti %ld luettu %ld h %02ld min nollauksen tai ensimm\xe4isen leiman j\xe4lkeen. Tarkista leimasinten kello.%s",
+		(long) badge, (long) (lukuaika / 3600), (long) (lukuaika / 60 % 60),
+		lukuaika > 65535L ?
+			L" Aika ylitt\xe4\xe4 18 h 12 min, joten kortin maaliaika ja tulos ovat virheellisi\xe4." : L"");
+	if (loki)
+		wkirjloki(msg);
+#ifdef _CONSOLE
+	writeerror_w(msg, 2000);
+#else
+	writewarning_w(msg, 5000);
+#endif
+	}
+#endif
+
+#ifdef SPORTIDENT
+// SportIdent: warning if the card has more punches than fit into emittp
+// (MAXNLEIMA - 2, see tall_emit); the extra punches are left out.
+static void siYlimLeimat(INT32 badge, const char *cc, int mahtuu)
+	{
+	wchar_t msg[200];
+	int k, n = 0;
+
+	for (k = mahtuu; k < 66; k++)
+		if (cc[k])
+			n++;
+	if (!n)
+		return;
+	swprintf(msg, L"SportIdent-kortilla %ld on %d leimaa enemm\xe4n kuin mahtuu (%d). Ylim\xe4\xe4r\xe4iset leimat j\xe4\xe4v\xe4t pois.",
+		(long) badge, n, mahtuu - 1);
+	if (loki)
+		wkirjloki(msg);
+#ifdef _CONSOLE
+	writeerror_w(msg, 2000);
+#else
+	writewarning_w(msg, 5000);
+#endif
+	}
+#endif
 
 // The previous card of each reader, used to skip repeated transmissions of one reading
 static emittp *ed_em[NREGNLY];
@@ -971,9 +1043,6 @@ INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
    emittp em;
 	INT32 emtm;
    INT mm, sek, osat;
-#ifdef SPORTIDENT
-	INT32 start;
-#endif
 
 	regnlyhetki[r_no] = t_time_l(biostime(0,0), t0);
 	if (!ed_em[r_no]) {
@@ -1030,7 +1099,7 @@ INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
 	  em.package = 20000000L + r_no;
 	  for (i = 0; i < r_msg_len[r_no]; i++)
 		 vastaus->bytes[i] ^= '\xdf';
-	  em.badge = *(UINT32 *) vastaus->r12.badge & 0xffffffL;
+	  em.badge = combineBadge24LE((unsigned char) vastaus->r12.badge[0], (unsigned char) vastaus->r12.badge[1], (unsigned char) vastaus->r12.badge[2]);
 	  em.badgeweek = vastaus->r12.week;
 	  em.badgeyear = vastaus->r12.year;
 
@@ -1105,42 +1174,29 @@ INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
 #ifdef SPORTIDENT
    if (regnly[r_no] == LID_SPORTIDENT) {
       em.badge = vastaus->r21data.badge;
+		em.package = EMITPKG_SPORTIDENT + r_no;   // SportIdent - see HkDef.h: ON_SPORTIDENT_EM
 		em.time = vastaus->r21data.lukija;
-		if (vastaus->r21data.start == 61166L)
-			vastaus->r21data.start = TMAALI0;
-		start = vastaus->r21data.start;
-		if (vastaus->r21data.check == 61166L)
-			vastaus->r21data.check = TMAALI0;
-		if (vastaus->r21data.finish == 61166L)
-			vastaus->r21data.finish = TMAALI0;
-      em.maali = TMAALI0/KSEK;
-      for (i = 0; i < MAXNLEIMA; i++) {
-         em.ctrlcode[i] = vastaus->r21data.cc[i];
-         em.ctrltime[i] = vastaus->r21data.ct[i];
-			if (start == TMAALI0 && em.ctrltime[i])
-				start = em.ctrltime[i];
-			if (em.ctrltime[i] && start != TMAALI0) {
-				em.ctrltime[i] =
-					(vastaus->r21data.ct[i] - start + 86400L) % 86400L;
-				}
-         }
-		for (i = MAXNLEIMA; i > 1; i--)
-			if (em.ctrlcode[i-1])
-				break;
-		if (i < MAXNLEIMA-1 && i > 1) {
-			if (vastaus->r21data.finish != TMAALI0 && start != TMAALI0) {
-				em.ctrlcode[i] = 240;
-				em.ctrltime[i] =
-					(vastaus->r21data.finish - start + 86400L) % 86400L;
-				i++;
-				}
-			em.ctrlcode[i] = 250;
-			if (start != TMAALI0)
-				em.ctrltime[i] =
-					(vastaus->r21data.lukija/10 - start + 86400L) % 86400L;
-			else
-				em.ctrltime[i] = (vastaus->r21data.lukija/10 + 86400L) % 86400L;
-			}
+		// Punches into emittp: siEmitLeimat (SITulkinta.cpp, unit tested)
+		// - the zero moment (start, or if missing the reset/check or the
+		// first punch), times relative to it, the last two places
+		// reserved for the finish (240) and the reader row (250).
+		{
+		SIResultTp sir;
+		long lukuaika;
+
+		sir.badge = vastaus->r21data.badge;
+		sir.lukija = vastaus->r21data.lukija;
+		sir.start = vastaus->r21data.start;
+		sir.check = vastaus->r21data.check;
+		sir.finish = vastaus->r21data.finish;
+		memcpy(sir.cc, vastaus->r21data.cc, sizeof(sir.cc));
+		memcpy(sir.ct, vastaus->r21data.ct, sizeof(sir.ct));
+		em.maali = TMAALI0/KSEK;
+		siYlimLeimat(em.badge, vastaus->r21data.cc, MAXNLEIMA-2);
+		siEmitLeimat(&sir, t0, (unsigned char *) em.ctrlcode, em.ctrltime, MAXNLEIMA, &lukuaika);
+		if (lukuaika >= 0)
+			siLukuaikaVaroitus(em.badge, lukuaika);
+		}
 		}
 #endif
    if (em.time != TMAALI0/KSEK)
@@ -1337,7 +1393,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 		 }
 	  }
 #ifdef _CONSOLE
-	if (em.badge == 200 && memcmp(&em.sc, "emiTag", 6) != 0) {
+	if (ViallinenEmit200(em.badge) && memcmp(&em.sc, "emiTag", 6) != 0) {
 		kno = 0;
 		kbg = 0;
 		writeerror_w(L"Koodinsa menettänyt kortti (näyttää 200). Vastaa jatkokysymyksiin", 0);
@@ -1655,7 +1711,7 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 
 	if (kilp0)
 		kilp0->nollaa();
-	if (em.badge == 200 && memcmp(&em.sc, "emiTag", 6) != 0) {
+	if (ViallinenEmit200(em.badge) && memcmp(&em.sc, "emiTag", 6) != 0) {
 		if (esiluenta) {
 			wcscat(msgtxt, L"Viallinen kortti (koodi 200). Käyttö estetty. ");
 			em.badge = 0;
@@ -1991,6 +2047,9 @@ INT pros_emit(kilptietue *kilp0, wchar_t *msgtxt)
 			em.kilpno = 0;
 		}
 //   em.kirjaus = t_time_l(biostime(0,0), t0);
+   // SportIdent: the finish field of the card is stored as the finish control of the course
+   if (em.kilpno > 0 && kilp.id() == em.kilpno)
+	  emitMaaliKoodiRadalle(&em, haerata(&kilp));
    j = putem(&em, emithead2, 0);
    if (em.badge && em.kilpno && !j) {
 	  if (em.kilpno && em.badge)
@@ -2828,7 +2887,7 @@ INT tall_regnly(san_type *vastaus, INT r_no)
 
 //   else t = t0_regn[r_no];
 //#ifdef MERI5
-	if (wcswcind(kilpparam.kilplaji, L"NPU") >= 0 && regnly[r_no] != LID_RESERV_1 && rata == 0) {
+	if (wcswcind(kilpparam.kilplaji, L"NPU") >= 0 && regnly[r_no] != LID_SRRLUKIJA && rata == 0) {
 //		rata = 1;
 		if (piste >= 98) {
 			rata = (piste+2) / 100;
@@ -3675,7 +3734,7 @@ void vahaku(LPVOID lpCn)
 {
 	wchar_t page[100], edate[16], st[16], msg[200], *pMsg;
 
-	int er = 0, keTserial;
+	int er = 0, keTserial, katkaistu = 0;
 	static wchar_t *eMsg[] = {
 		L"Muistin varaaminen ei onnistunut",
 		L"Virhe pyyntöä lähetettäessä",
@@ -3710,7 +3769,7 @@ void vahaku(LPVOID lpCn)
 		swprintf(msg, L"%10d http-haku alkaa", mstimer());
 		wkirjloki(msg);
 		}
-	if ((er = httphaku(eTParam.eThost , eTParam.eTport, page, 0, eTParam.buf, eTParam.buflen, &eTParam.haettu)) != 0) {
+	if ((er = httphaku(eTParam.eThost , eTParam.eTport, page, 0, eTParam.buf, eTParam.buflen, &eTParam.haettu, &katkaistu)) != 0) {
 		if (er <= -3) {
 			swprintf(msg, L"Virhe väliaikahaussa: %s", eMsg[-3-er]);
 			}
@@ -3720,6 +3779,15 @@ void vahaku(LPVOID lpCn)
 			swprintf(msg, L"Virhe väliaikahaussa: %s", pMsg);
 			}
 		writeerror_w(msg, 2000, true);
+		}
+	// The response did not fit into the buffer: the consumer (etHaku) handles whole lines only,
+	// so the cut-off last line is ignored and the rest is fetched from the message cursor (Mmin) next time.
+	if (!er && katkaistu && loki) {
+		wchar_t msg2[160];
+
+		swprintf(msg2, L"EMITHTTP: the response did not fit the buffer (%d bytes); the rest is fetched at the next poll",
+			eTParam.buflen);
+		wkirjloki(msg2);
 		}
 	if (testi && loki) {
 		wchar_t msg[100];
@@ -3778,6 +3846,488 @@ void etHaku(void)
 			}
 		inhttpVa = 0;
 		}
+}
+#endif
+
+#if defined(SPORTIDENT)
+// Set by siCenterHaku before the poll thread is started (not by the thread), so that
+// a second poll cannot start in between; cleared by the thread when it ends.
+static volatile LONG siInHaku;
+
+// Like tall_etulos: an existing finish or split time is not replaced unless
+// the new time is within the newest-time limit of the old one. Thus a late
+// GPRS punch does not replace e.g. a finish camera time or a manually corrected time, and
+// of repeated punches the first one stays in force. The start time is not checked:
+// the start time field also holds a drawn start time, so an "already set" condition
+// would block all start punches in a interval start.
+static bool siSaaTallentaa(INT32 ed, INT32 tm, int kno, INT32 badge, int piste)
+{
+	char msg[140];
+
+	if (siAikaSaaTallentaa(ed, tm, uusinaika))   // SICenterJson.cpp, unit tested
+		return true;
+	if (loki) {
+		sprintf(msg, "SIGPRS: kilpailijalla %d on jo aika pisteessa %d - leimaa (badge %ld) ei tallennettu",
+			kno, piste, (long) badge);
+		kirjloki(msg);
+		}
+	return false;
+}
+
+// Unknown cards of a response. Their messages are shown only after the punches are
+// stored (siNaytaTuntemattomat): an exit or a stage change can start while a
+// message is open, and it would wait for the storing that waits for the message.
+#define SI_MAXTUNTEMATON 20
+static struct {INT32 badge, tm;} siTuntematon[SI_MAXTUNTEMATON];
+static int siNtuntematon;
+
+static void siLisaaTuntematon(INT32 badge, INT32 tm)
+{
+	if (siNtuntematon < SI_MAXTUNTEMATON) {   // the log has them all
+		siTuntematon[siNtuntematon].badge = badge;
+		siTuntematon[siNtuntematon].tm = tm;
+		siNtuntematon++;
+		}
+}
+
+// Handles one punch returned by the SportIdent Center REST API:
+// looks up the competitor by card number (bdg2kno, as with other
+// Sportident/Emit punches) and stores the start, finish, or split
+// time depending on the punch type (pu->type). "Check"/"Clear" are
+// ignored; "Control" and "Unknown" are both treated as possible split
+// times, since some Center API punches arrive with type "Unknown"
+// even though they are actually ordinary control punches.
+void siParsePunch(SIPunchTp *pu)   // not static: core tests call it
+{
+	INT32 badge, tm;
+	long msday;
+	int kno, piste, d;
+	bool talletettu = false, eilahtoa = false;
+	kilptietue kilp;
+	ratatp *rt;
+	char msg[160];
+
+	if (!strcmp(pu->type, "Check") || !strcmp(pu->type, "Clear"))
+		return;
+	badge = atol(pu->card);
+	if (badge <= 0)
+		return;
+
+	// pu->time is the Center API's own "local" ms-epoch value (already
+	// in local time per the documentation). The internal time unit is
+	// 1 tick = 1 ms (TUNTI=3600000, MINUUTTI=60000, see TpDef.h), so we
+	// only need the ms-of-day part minus t0 (in hours, converted to ms)
+	// - no tick-scale conversion needed. Same formula as VIv.cpp's
+	// tall_etulos uses (there, purajak(itm.t) produces the same value:
+	// (tms*10)/AIKAJAK = tms, since AIKAJAK=10). NORMKELLO-style
+	// day-rollover normalization already happens inside the
+	// tall_lajat_pv/set_tulos calls. Computed up front (before the badge
+	// lookup) so it's available for the unmatched-badge notice below too.
+	msday = (long) (pu->time % 86400000LL);
+	// Wrapped to -12 h .. +12 h from t0, like the times of the other readers:
+	// the date of the queue row is derived from this value
+	tm = (INT32) NORMKELLO(msday - t0*3600000L);
+
+	kno = bdg2kno(badge);
+	if (kno <= 0) {
+		if (loki) {
+			sprintf(msg, "SIGPRS: badgea %ld ei loydy kilpailijoista", (long) badge);
+			kirjloki(msg);
+			}
+		if (ilmtunt) {
+			siLisaaTuntematon(badge, tm);
+			}
+		if (vaajat) {
+			// unmatched card: queue it (kno=0, badge only) in the same
+			// unassigned-time list tall_ec() uses for unmatched EMIT codes,
+			// so it can be reviewed and linked to a competitor later.
+			aikatp itm;
+			memset(&itm, 0, sizeof(itm));
+			itm.t = tm * AIKAJAK;
+			itm.date = tm_date(itm.t);
+			itm.jono = (UINT8) aika_jono[0][1];
+			itm.badge = badge;
+			tall_rivi(aika_jono[0][1], &itm, NULL, NULL, 0, 0, 0, false);
+			}
+		return;
+		}
+	d = getpos(kno);
+	if (d <= 0) {
+		if (loki) {
+			sprintf(msg, "SIGPRS: kilpailijan %d tietuetta ei loydy (badge %ld)", kno, (long) badge);
+			kirjloki(msg);
+			}
+		return;
+		}
+	{
+	SiTallLukko tallLukko;
+	kilp.GETREC(d);
+
+	// Stored rounded as in tall_etulos
+	INT32 tmp = pyoristatls(tm, 1);
+
+	if (!strcmp(pu->type, "Start")) {
+		kilp.tall_lajat_pv(tmp, k_pv);
+		piste = -1;
+		talletettu = true;
+		}
+	else if (!strcmp(pu->type, "Finish")) {
+		piste = 0;
+		}
+	else {
+		// "Control" and "Unknown" both land here. Per SportIdent's own docs,
+		// an "Unknown" punch can actually be a Start/Finish/Check/Clear, not
+		// just a Control - so the real type has to be derived from pu->code.
+		// siResolvePunch() (SICenterJson.cpp, unit tested) applies the actual
+		// precedence: configured Start code (SISTARTKOODI), then the course's
+		// own finish code (maalirasti()), then a normal numbered split.
+		// The split number comes from the series' own split-point codes
+		// (Sarjat[].va_koodi), not from the control's position on the
+		// course - split points are configured per series by code.
+		rt = haerata(&kilp);
+		if (!rt) {
+			if (loki) {
+				sprintf(msg, "SIGPRS: kilpailijan %d rataa ei loydy (badge %ld)", kno, (long) badge);
+				kirjloki(msg);
+				}
+			return;
+			}
+		piste = siResolvePunch(pu->type, pu->code, siParam.sistartkoodi,
+			maalirasti(rt, pu->code), Sarjat[kilp.Sarja()].va_koodi[k_pv],
+			Sarjat[kilp.Sarja()].valuku[k_pv]);
+		if (piste == SI_PUNCH_NOTFOUND) {
+			if (loki) {
+				sprintf(msg, "SIGPRS: rastikoodia %d ei ole kilpailijan %d sarjan valiaikapisteissa (badge %ld)",
+					pu->code, kno, (long) badge);
+				kirjloki(msg);
+				}
+			return;
+			}
+		if (piste == SI_PUNCH_START) {
+			kilp.tall_lajat_pv(tmp, k_pv);
+			piste = -1;
+			talletettu = true;
+			}
+		}
+	// Finish or split. A result is stored relative to the start time, so without
+	// one it would be lost (as in tall_etulos).
+	if (piste >= 0) {
+		if (kilp.TLahto() == TMAALI0)
+			eilahtoa = true;
+		else if (siSaaTallentaa(kilp.maali(piste), tmp, kno, badge, piste)) {
+			kilp.set_tulos(piste, tmp);
+			talletettu = true;
+			}
+		}
+	if (talletettu)
+		kilp.tallenna(d, 0, 0, 0, 0);
+	}
+	// Every recognised punch also goes to the timing queue, as in tall_etulos (after
+	// the tall lock is released), so that a punch that was not stored is not lost.
+	int jono = aika_jono[0][1];
+	bool jonossa = false;
+	if (aikajono[jono]) {
+		aikatp itm;
+		memset(&itm, 0, sizeof(itm));
+		itm.t = tm * AIKAJAK;
+		itm.date = tm_date(itm.t);
+		itm.jono = (UINT8) jono;
+		itm.badge = badge;
+		itm.kno = kno;
+		itm.piste = piste;
+		jonossa = tall_rivi(jono, &itm, NULL, NULL, 0, 0, 0, false) == 0;
+		}
+	if (loki) {
+		if (talletettu)
+			sprintf(msg, "SIGPRS: tallennettu kno=%d badge=%ld type=%s code=%d tm=%ld",
+				kno, (long) badge, pu->type, pu->code, (long) tm);
+		else
+			sprintf(msg, "SIGPRS: ei tulokseen kno=%d badge=%ld type=%s code=%d tm=%ld%s%s",
+				kno, (long) badge, pu->type, pu->code, (long) tm,
+				eilahtoa ? " - lahtoaika puuttuu" : "",
+				jonossa ? " (aikajonossa)" : "");
+		kirjloki(msg);
+		}
+}
+
+// Start of the current day (local time) in milliseconds from the epoch -
+// the same scale as "time"/after of the Center API (see SITIME).
+static __int64 siTanaanAlku(void)
+{
+	SYSTEMTIME st;
+	FILETIME ft;
+	ULARGE_INTEGER u;
+
+	GetLocalTime(&st);
+	st.wHour = st.wMinute = st.wSecond = st.wMilliseconds = 0;
+	if (!SystemTimeToFileTime(&st, &ft))
+		return 0;
+	u.LowPart = ft.dwLowDateTime;
+	u.HighPart = ft.dwHighDateTime;
+	// FILETIME: 100 ns periods since 1.1.1601
+	return (__int64) ((u.QuadPart - 116444736000000000ULL) / 10000ULL);
+}
+
+// Today as yyyymmdd (local time), for the cursor state file.
+static long siTanaanPvm(void)
+{
+	SYSTEMTIME st;
+
+	GetLocalTime(&st);
+	return st.wYear * 10000L + st.wMonth * 100L + st.wDay;
+}
+
+// Fetches and processes new punches from the Center REST API. Runs in
+// its own thread (_beginthread) so that a slow/laggy http call doesn't
+// block the tausta() loop - same principle as vahaku() for EMITHTTP.
+static int siHaeSivu(void *page, char *buf, int buflen, int *haettu,
+	int *katkaistu, int *tila)
+{
+	return httphaku(siParam.sihost, 443, (wchar_t *) page, 1,
+		buf, buflen, haettu, katkaistu, tila);
+}
+
+// 1 while the punches of a response are being stored, 2 if siCenterOdota gave up waiting.
+static volatile LONG siKasittely;
+
+// Exit or stage change has begun: no more punches are stored.
+static bool siLopetetaan(void)
+{
+	return !taustaon || vaiheenvaihto;
+}
+
+// Waits until the poll thread has stopped storing punches. Called after
+// siLopetetaan() has become true and before the files are closed. The poll
+// thread is not waited for while it only fetches: it stores nothing afterwards.
+// The wait is limited: a message shown while storing can be waiting for this thread.
+void siCenterOdota(void)
+{
+	for (int i = 0; InterlockedCompareExchange(&siKasittely, 0, 0); i++) {
+		if (i >= 100) {   // 5 s
+			InterlockedCompareExchange(&siKasittely, 2, 1);
+			if (loki)
+				wkirjloki(L"SIGPRS: leimojen tallennus ei paattynyt ajoissa");
+			return;
+			}
+#ifndef _CONSOLE
+		// writeerror_w of the poll thread waits for this thread (SendMessage)
+		MSG m;
+		PeekMessage(&m, NULL, 0, 0, PM_NOREMOVE);
+#endif
+		Sleep(50);
+		}
+}
+
+// Shows the messages of the unknown cards after the punches are stored.
+static void siNaytaTuntemattomat(void)
+{
+	for (int i = 0; i < siNtuntematon && !siLopetetaan(); i++) {
+		wchar_t wmsg[150], st[16];
+		AIKATOWSTRS(st, siTuntematon[i].tm, t0);
+		swprintf(wmsg, L"SIGPRS: tuntematon kortti %ld saapunut, aika: %8.8s", (long) siTuntematon[i].badge, st);
+		writeerror_w(wmsg, 4000, true);
+		}
+	siNtuntematon = 0;
+}
+
+// Advances the cursor and saves it to sicenter.sta for a restart.
+static void siTallennaKohdistin(long id, const wchar_t *avain)
+{
+	wchar_t rivi[700];
+	FILE *tilaf;
+
+	if (id == siParam.afterId)
+		return;
+	siParam.afterId = id;
+	if (siTilaMuodosta(rivi, 700, siTanaanPvm(), id, avain) &&
+		(tilaf = _wfopen(L"sicenter.sta", L"wb")) != NULL) {
+		fwrite(rivi, sizeof(wchar_t), wcslen(rivi), tilaf);
+		fclose(tilaf);
+		}
+}
+
+// Stores the punches of a response and advances the cursor. Returns false if
+// stopped by siLopetetaan(): the cursor then advances only past the punches
+// already stored, so the rest are fetched again.
+// Not static: core tests call it.
+bool siKasitteleVastaus(SIPunchTp *punches, int n, const wchar_t *avain)
+{
+	long maxId = siParam.afterId;
+	__int64 maxTime = siParam.sitime;
+	int i, k;
+
+	// set before siLopetetaan() is checked, see siCenterOdota
+	InterlockedExchange(&siKasittely, 1);
+	for (i = 0; i < n && !siLopetetaan(); i++) {
+		siParsePunch(&punches[i]);
+		if (InterlockedCompareExchange(&siKasittely, 0, 0) != 1) {
+			// siCenterOdota gave up: the files may be closed already
+			siNtuntematon = 0;
+			InterlockedExchange(&siKasittely, 0);
+			return false;
+			}
+		}
+	if (i < n) {
+		// The highest stored id below every id not stored
+		for (k = 0; k < i; k++) {
+			int j = i;
+			while (j < n && punches[j].id > punches[k].id)
+				j++;
+			if (j == n && punches[k].id > maxId)
+				maxId = punches[k].id;
+			}
+		siTallennaKohdistin(maxId, avain);
+		siNtuntematon = 0;
+		InterlockedExchange(&siKasittely, 0);
+		return false;
+		}
+	for (i = 0; i < n; i++) {
+		if (punches[i].id > maxId)
+			maxId = punches[i].id;
+		if (punches[i].time > maxTime)
+			maxTime = punches[i].time;
+		}
+	siParam.sitime = maxTime;
+	siTallennaKohdistin(maxId, avain);
+	InterlockedExchange(&siKasittely, 0);
+	siNaytaTuntemattomat();
+	return true;
+}
+
+static void siVahaku(LPVOID lpCn)
+{
+	// Grows when a response does not fit (siHaeKasvavaan)
+	static char *httpbuf = NULL;
+	static int httpkoko = 200000;
+	static int alustettu = 0;
+	static bool virheIlmoitettu = false;
+	static wchar_t avain[600];
+	wchar_t page[1200], msg[600], snippet[451], rivi[700];
+	SIPunchTp *punches = NULL;
+	int er, n, i, slen, katkaistu = 0, tila = 0;
+	FILE *tilaf;
+
+	if (!httpbuf && (httpbuf = (char *) malloc(httpkoko)) == NULL) {
+		siInHaku = 0;
+		return;
+		}
+	// First poll of this run: continue from the cursor saved today with the
+	// same settings. The key is made before SITIME gets its default.
+	if (!alustettu) {
+		alustettu = 1;
+		swprintf(avain, L"%s;%s;%s;%I64d", siParam.sihost, siParam.sigprs, siParam.siuser,
+			siParam.sitime);
+		if (siParam.afterId <= 0 && (tilaf = _wfopen(L"sicenter.sta", L"rb")) != NULL) {
+			slen = (int) fread(rivi, sizeof(wchar_t), 699, tilaf);
+			rivi[slen] = 0;
+			fclose(tilaf);
+			siParam.afterId = siTilaLue(rivi, siTanaanPvm(), avain);	// SICenterJson.cpp, unit tested
+			if (siParam.afterId > 0 && loki) {
+				swprintf(msg, L"SIGPRS: jatketaan leiman %ld j\xe4lkeen (sicenter.sta)", siParam.afterId);
+				wkirjloki(msg);
+				}
+			}
+		}
+	// Without the SITIME parameter after=0 would return the whole history of the modem,
+	// which usually does not fit into the buffer - by default the punches of
+	// the current day are fetched.
+	if (siParam.afterId <= 0 && siParam.sitime <= 0)
+		siParam.sitime = siTanaanAlku();
+	// First poll (or every poll until we have a real punch id) uses the
+	// time-based after= cursor; once a poll has returned at least one
+	// punch (afterId > 0), switch to the id-based afterId= cursor, which
+	// is the more precise/stable pagination cursor per the API docs -
+	// after= and afterId= are not meant to be combined in one request.
+	siPunchPolku(page, sizeof(page)/sizeof(page[0]), siParam.sigprs, siParam.siuser,
+		siParam.afterId, siParam.sitime);	// SICenterJson.cpp, unit tested
+	er = siHaeKasvavaan(siHaeSivu, page, &httpbuf, &httpkoko, 16*1024*1024,
+		&siParam.haettu, &katkaistu, &tila);
+	siParam.buf = httpbuf;
+	siParam.buflen = httpkoko;
+	msg[0] = 0;
+	if (er != 0)
+		swprintf(msg, L"SIGPRS: virhe %d leimojen haussa", er);
+	else if (tila != 200)
+		swprintf(msg, L"SIGPRS: palvelin vastasi HTTP %d - leimoja ei haettu", tila);
+	else if (katkaistu)
+		// Truncated JSON is not parsed: the cursor would not advance and the same
+		// error would repeat at every poll.
+		swprintf(msg, L"SIGPRS: vastaus ei mahdu puskuriin (%d tavua) - aseta SITIME= my\xf6hemm\xe4ksi",
+			siParam.buflen);
+	else if (siParam.haettu > 0 && siParam.haettu < siParam.buflen) {
+		siParam.buf[siParam.haettu] = 0;
+		// room for every punch of the response (a punch object is over 40 bytes)
+		int maxn = siParam.haettu/40 + 1;
+		punches = (SIPunchTp *) malloc(maxn * sizeof(*punches));
+		n = punches ? parseSIPunches(siParam.buf, punches, maxn) : 0;
+		if (n < 0) {
+			// dump the full raw response to a file so it can be inspected
+			// without any truncation - the on-screen message only shows a
+			// short preview (see below).
+			FILE *dumpf = fopen("sigprs_dump.json", "wb");
+			if (dumpf) {
+				fwrite(siParam.buf, 1, siParam.haettu, dumpf);
+				fclose(dumpf);
+				}
+			// naive byte->wchar_t copy for the preview - the response might not
+			// even be valid UTF-8 (e.g. an HTML error page), so we deliberately
+			// avoid MultiByteToWideChar here and just show the raw bytes.
+			slen = siParam.haettu;
+			if (slen > 450)
+				slen = 450;
+			for (i = 0; i < slen; i++)
+				snippet[i] = (unsigned char) siParam.buf[i];
+			snippet[slen] = 0;
+			swprintf(msg, L"SIGPRS: virheellinen JSON-vastaus (%d tavua, katso sigprs_dump.json): %s",
+				siParam.haettu, snippet);
+			}
+		else if (n > 0) {
+			siKasitteleVastaus(punches, n, avain);
+			}
+		}
+	// nothing is shown or logged while the program is closing
+	if (siLopetetaan()) {
+		free(punches);
+		siInHaku = 0;
+		return;
+		}
+	// writeerror_w is called from this worker thread as the EMITHTTP thread (vahaku) does.
+	// Each failure is logged; the message box is shown once when an outage
+	// starts and once when it ends, not at every poll.
+	if (msg[0] && loki)
+		wkirjloki(msg);
+	switch (siVirheIlmoitus(msg[0] != 0, &virheIlmoitettu)) {
+		case 1:
+			writeerror_w(msg, 4000, true);
+			break;
+		case 2:
+			writeerror_w(L"SIGPRS: leimojen haku toimii taas", 4000, true);
+			break;
+		}
+	free(punches);
+	siInHaku = 0;
+}
+
+// Called from the tausta() loop: starts the siVahaku thread every
+// sihakuvali seconds, if SIGPRS is set and the previous poll has finished.
+void siCenterHaku(void)
+{
+	static int edhaku = -1;
+	int t;
+
+	if (!taustaon || vaiheenvaihto || (!siParam.sigprs[0] && !siParam.siuser[0]) || siInHaku)
+		return;
+	t = biostime(0, 0L);
+	// edhaku = start time of the previous poll. The difference is calculated modulo
+	// DAYTICKS so that biostime, which resets at midnight, does not stop
+	// the polls (t + interval would exceed the day and t would never reach it).
+	if (edhaku >= 0 &&
+		(t - edhaku + DAYTICKS) % DAYTICKS < (siParam.sihakuvali * 182L) / 10L)   // seconds -> biostime ticks (18.2 Hz)
+		return;
+	edhaku = t;
+	siInHaku = 1;
+	if ((unsigned long) _beginthread(siVahaku, 40960, NULL) == (unsigned long) -1)
+		siInHaku = 0;
 }
 #endif
 
@@ -3861,6 +4411,9 @@ void tausta(INT spoolfl)
 #endif
 #ifdef EMITHTTP
 	etHaku();
+#endif
+#if defined(SPORTIDENT)
+	siCenterHaku();
 #endif
 		i = 0;
 		if ((tdif = t - ivtime[i]) > 0 || tdif + intv[i] < 0) {

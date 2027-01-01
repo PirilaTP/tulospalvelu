@@ -35,6 +35,8 @@
 #include "HkDeclare.h"
 #include "HkMuotoilu.h"
 #include "TpLaitteet.h"
+#include "SICenterJson.h"
+#include "SITulkinta.h"
 #include "BuildNo.h"
 
 #define ALGE
@@ -557,6 +559,9 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 	wchar_t *p;
 	wchar_t msg[401];
 	INT i, j, ny, nf,nc,ncl,pos;
+#if defined(SPORTIDENT)
+	int siGprsLahde = -1;	// round of the loop that gave the SIGPRS list
+#endif
 	INT32 y, y1;
 
 	aptr = (wchar_t *)argptr;
@@ -2282,6 +2287,40 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 			   }
 			continue;
 			}
+		 // This whole function (lue_parametrit) reads startup parameters from the
+		 // command line / config file, one keyword per iteration of the enclosing loop,
+		 // and configures the matching global state. The block below handles the
+		 // SRRLUKIJA keyword: it registers one connection slot in regnly[]/port_regnly[]
+		 // as a SportIdent SRR (Short Range Radio) reader, so that reader is then treated
+		 // as a normal EMIT-style card-reading timing input device, alongside the plain
+		 // LUKIJA keyword handled directly below.
+		 // SRRLUKIJA[n][=port]: configure connection slot n (default: last slot) as an SRR reader.
+		 if( !wmemcmpU(fldn, L"SRRLUKIJA",9)) {
+			pos = 9;                                    // length of the "SRRLUKIJA" prefix
+			ny = yhteys_no(fldn, &pos) - 1;             // optional trailing connection index (e.g. SRRLUKIJA2=), 0-based
+			if (pos == 9 || ny > NREGNLY-1 || ny < 0)   // no valid index found or out of range
+				ny = siLukijaPaikka(regnly, NREGNLY, LID_SRRLUKIJA);   // a free slot, from the last one
+			regnly[ny] = LID_SRRLUKIJA;                 // mark this slot as an SRR reader
+			port_regnly[ny] = 1;                        // default serial port; may be overridden below
+			if (ajanottofl == -1)
+			   ajanottofl = 0;                          // enable timing unless explicitly disabled
+			emitfl = 1;                                 // EMIT-style card reading is in use
+			kaikki_ajat[ny+1] = 2;                      // accept every reading on this connection immediately, skip double-read confirmation
+			if ((p = wcstok(fldn, L"=", &ctx)) != NULL) {  // parse the "=port" part, if given
+			   if ((p = wcstok(NULL,L":,-/", &ctx)) != NULL) {
+				  port_regnly[ny] = _wtoi(p);              // override the serial port number
+				  }
+			   }
+			continue;
+			}
+		 // SRRKORTTIAIKA: for Air+ punches of the SRR dongle the computer's clock is
+		 // stored by default (not the card's/station's own, possibly unsynchronised
+		 // clock) - see siritaika() in Tp/TpLaitteet.cpp. This parameter restores
+		 // the old behaviour (the card's/station's own time).
+		 if( !wmemcmpU(fldn, L"SRRKORTTIAIKA",13)) {
+			srrkorttiaika = 1;
+			continue;
+			}
 		 if( !wmemcmpU(fldn, L"LUKIJA",6)) {
 			pos = 6;
 			ny = yhteys_no(fldn, &pos) - 1;
@@ -2456,6 +2495,75 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 				continue;
 				}
 #endif
+#if defined(SPORTIDENT)
+		 // SIHOST=host: SportIdent Center REST API hostname (default
+		 // center-origin.sportident.com, set at startup).
+		 if( !wmemcmpU(fldn, L"SIHOST=",7)) {
+			wcsncpy(siParam.sihost, fldn+7, sizeof(siParam.sihost)/sizeof(siParam.sihost[0])-1);
+			continue;
+			}
+		 // SIGPRS=modem or SIGPRSn=modem: SportIdent Center REST API's
+		 // "modem" parameter (one or more modem serial numbers,
+		 // comma-separated). The lines of one file add up, so a long list
+		 // can be divided: SIGPRS1=, SIGPRS2=... A later file (or the
+		 // command line) replaces the list of an earlier one. The number n
+		 // has no other meaning.
+		 if( !wmemcmpU(fldn, L"SIGPRS",6)) {
+			p = fldn+6;
+			while (*p >= L'0' && *p <= L'9')
+				p++;
+			if (*p == L'=') {
+				if (siGprsLahde != i) {
+					siGprsLahde = i;
+					siParam.sigprs[0] = 0;
+					}
+				// readcfg reads at most 77 characters of a line
+				if (!siLisaaModeemit(siParam.sigprs, sizeof(siParam.sigprs)/sizeof(siParam.sigprs[0]),
+					fld[ncl] + (p+1-fldn), i < 2 && wcslen(fld[ncl]) >= 77))
+					writeerror_w(L"SIGPRS: osa modeemeista j\xe4i pois. Jaa luettelo usealle SIGPRS-riville"
+						L" (rivi enint\xe4\xe4n 76 merkki\xe4, yhteens\xe4 255).", 0);
+				}
+			continue;
+			}
+		 // SIUSER=name: the Center REST API "user" parameter. It can be used with SIGPRS or alone.
+		 // Taken from the original field (fld), not the upper-cased copy, because the value is
+		 // sent to the server as written.
+		 if( !wmemcmpU(fldn, L"SIUSER=",7)) {
+			wcsncpy(siParam.siuser, fld[ncl]+7, sizeof(siParam.siuser)/sizeof(siParam.siuser[0])-1);
+			for (p = siParam.siuser; *p && *p != L' '; p++) ;
+			*p = 0;
+			continue;
+			}
+		 // SITIME=time: the "after" parameter (ms since epoch, local time) -
+		 // only punches at or after this time are fetched. Updated
+		 // automatically after every successful poll.
+		 if( !wmemcmpU(fldn, L"SITIME=",7)) {
+			siParam.sitime = _wtoi64(fldn+7);
+			continue;
+			}
+		 // SIHAKUVALI=n: how often (in seconds) the Center REST API is polled. Also
+		 // accepted as SIHAKUV\xC4LI= (the documented spelling before 2026-09-25).
+		 if( !wmemcmpU(fldn, L"SIHAKUVALI=",11) || !wmemcmpU(fldn, L"SIHAKUV\xC4LI=",11)) {
+			siParam.sihakuvali = _wtoi(fldn+11);
+			if (siParam.sihakuvali < 1)
+				siParam.sihakuvali = 1;
+			continue;
+			}
+		 // SISTARTKOODI=n: SI control code used by the Start station. A
+		 // SIGPRS punch with type "Unknown" can actually be a Start/Finish/
+		 // Check/Clear punch, not just a Control - this tells siParsePunch
+		 // which code identifies a Start punch (Finish is identified per-
+		 // course via the existing rastikoodi[]/maalirasti() convention).
+		 if( !wmemcmpU(fldn, L"SISTARTKOODI=",13)) {
+			siParam.sistartkoodi = _wtoi(fldn+13);
+			continue;
+			}
+		 // SIAIKARAJA=s: time limit of reading one SportIdent card in seconds (default 5, 1-60).
+		 if( !wmemcmpU(fldn, L"SIAIKARAJA=",11)) {
+			siParam.siaikaraja = _wtoi(fldn+11);
+			continue;
+			}
+#endif
 		 if( !wmemcmpU(fldn, L"MTR",3)) {
 			ny = NREGNLY-1;
 			if ((ny = _wtoi(fldn+3)-1) >= NREGNLY || ny < 0)
@@ -2477,11 +2585,13 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 				}
 #ifdef SPORTIDENT
 		 if( !wmemcmpU(fldn, L"SPORTIDENT",10)) {
-			ny = NREGNLY-1;
-			if ((ny = _wtoi(fldn+3)-1) >= NREGNLY || ny < 0)
-				ny = NREGNLY-1;
+			pos = 10;
+			ny = yhteys_no(fldn, &pos) - 1;
+			if (pos == 10 || ny > NREGNLY-1 || ny < 0)
+				ny = siLukijaPaikka(regnly, NREGNLY, LID_SPORTIDENT);
 			regnly[ny] = LID_SPORTIDENT;
             port_regnly[ny] = 1;
+            usb_regnly[ny] = 1;         // default USB station (BSM8); SPORTIDENT=port:R = old RS-232
             if (ajanottofl == -1)
 			   ajanottofl = 0;
             emitfl = 1;
@@ -2494,6 +2604,11 @@ static void lue_parametrit(int argc, wchar_t* argv[], wchar_t *cfgflname)
 			if ((p = wcstok(fldn, L"=", &ctx)) != NULL) {
 			   if ((p = wcstok(NULL,L":,-/", &ctx)) != NULL) {
 				  port_regnly[ny] = _wtoi(p);
+				  // SPORTIDENT=port:R - old RS-232 station (4800 bps,
+				  // "remote mode" initialisation, see start_regnly)
+				  if ((p = wcstok(NULL,L":,-/", &ctx)) != NULL &&
+					(*p == L'R' || *p == L'r'))
+					usb_regnly[ny] = 0;
 				  }
 			   }
 			continue;
@@ -3302,6 +3417,8 @@ int aloitus(int argc, wchar_t* argv[], wchar_t *cfgflname)
 	if (kilpparam.vakanttisarja < 0) {
 		kilpparam.vakanttisarja = sarjaluku - 1;
 		}
+	// SportIdent reader but the badge type is not SportIdent -> warning (TpLaitteet.cpp)
+	SITunnistinVaroitus();
 	if (ToimintaTila == 2 && kilpparam.badgelaji > L' ' && emitfl == 0) {
 		if (vaajat)
 			emitfl = -1;
@@ -3763,6 +3880,9 @@ void lopetus1(void)
 	ProsEmitOn = false;
 #endif
    taustaon = 0;
+#if defined(SPORTIDENT)
+	siCenterOdota();   // a Center poll may be storing punches
+#endif
 	if (lsttulparam.lstf) {
 		closeprfile(lsttulparam.lstf);
 	  }

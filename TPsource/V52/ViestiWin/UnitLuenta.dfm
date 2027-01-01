@@ -234,6 +234,7 @@ object FormLuenta: TFormLuenta
     Top = 206
     Width = 75
     Height = 35
+    Cancel = True
     Caption = 'Peruuta'
     TabOrder = 6
     TabStop = False
@@ -384,6 +385,11 @@ object FormLuenta: TFormLuenta
         Caption = 'Huomauta &suljetusta osuudesta'
         Checked = True
         OnClick = HuomautasuljetustaClick
+      end
+      object Huomautanollaamattomasta: TMenuItem
+        Caption = 'Huomauta &nollaamattomasta SportIdent-kortista'
+        Checked = True
+        OnClick = HuomautanollaamattomastaClick
       end
     end
     object Help1: TMenuItem

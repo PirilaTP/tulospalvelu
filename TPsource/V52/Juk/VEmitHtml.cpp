@@ -56,6 +56,7 @@ void EmitHtmlTulos(kilptietue& kilp, INT sj, tulostusparamtp *tulprm)
    INT ep = -1, os, i, sj1 = 0, maxrlkm;
    INT32 tl, tl0 = TMAALI0;
 
+	as[0] = 0;
 	if (kilp.Maali(0, 0) != TMAALI0 ||
 		(wcswcind(kilp.Tark(0, 1), L"E-") < 0)) {
 

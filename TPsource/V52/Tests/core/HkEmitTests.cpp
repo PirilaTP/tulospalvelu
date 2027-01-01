@@ -18,6 +18,7 @@
 // which record stays active on a station that receives a record and after a
 // reload, the wait at a stage change, and the expiry of the wait.
 
+#include <process.h>
 #include <time.h>
 #include <fcntl.h>
 #include <io.h>
@@ -278,3 +279,243 @@ TEST_CASE("PR120-8 an expired wait ends without another card")
 	CHECK(emitRapKilpno == 0);
 	CHECK(!emit_odotus_vanhentunut());
 }
+
+#if defined(SPORTIDENT)
+#include <stdio.h>
+#include <string.h>
+#include <string>
+#include "SICenterJson.h"
+
+void siParsePunch(SIPunchTp *pu);            // Hk/HkIV.cpp
+
+// Review of PR #45, item 8: an online finish punch of a competitor with no start
+// time goes to the timing queue and is not reported as stored.
+TEST_CASE("PR45-8 an online finish punch without a start time is queued")
+{
+	kaksiKorttiaFixture();
+	kilptietue kilp;
+	kilp.GETREC(1);
+	REQUIRE(kilp.TLahto() == TMAALI0);
+	ilmtunt = 0;
+	aikajono[0] = new aikajonotp(100);
+	wchar_t lokinimi[] = L"sigprs.log";
+	loki = 1;
+	lokitulparam.lstf = openprfile(lokinimi, -1, FALSE, 1, 0, 0);
+	REQUIRE(lokitulparam.lstf != NULL);
+
+	SIPunchTp pu;
+	memset(&pu, 0, sizeof(pu));
+	pu.id = 1;
+	sprintf(pu.card, "%d", BADGE1);
+	strcpy(pu.type, "Finish");
+	pu.time = 12*3600*1000LL;
+	siParsePunch(&pu);
+
+	closeprfile(lokitulparam.lstf);
+	lokitulparam.lstf = NULL;
+	loki = 0;
+	std::string log;
+	FILE *f = fopen("sigprs.log", "rb");
+	REQUIRE(f != NULL);
+	for (int c; (c = fgetc(f)) != EOF; )
+		if (c != 0)
+			log += (char) c;
+	fclose(f);
+	REQUIRE(log.find("SIGPRS") != std::string::npos);
+
+	kilp.GETREC(1);
+	CHECK((kilp.maali(0) == TMAALI0 || kilp.maali(0) == 0));
+	CHECK(log.find("SIGPRS: tallennettu") == std::string::npos);
+	CHECK(log.find("aikajonossa") != std::string::npos);
+	CHECK(aikajono[0]->rwtime == 1);
+}
+
+bool siKasitteleVastaus(SIPunchTp *punches, int n, const wchar_t *avain);   // Hk/HkIV.cpp
+
+// A response that arrives while the program is closing or changing
+// stage is not
+// processed and the cursor does not advance.
+TEST_CASE("SI Center HK: a response arriving at exit or stage change is not processed")
+{
+	kaksiKorttiaFixture();
+	ilmtunt = 0;
+	aikajono[0] = new aikajonotp(100);
+	SIPunchTp pu;
+	memset(&pu, 0, sizeof(pu));
+	pu.id = 7;
+	sprintf(pu.card, "%d", BADGE1);
+	strcpy(pu.type, "Finish");
+	pu.time = 12*3600*1000LL;
+	siParam.afterId = 0;
+
+	// the program is closing
+	taustaon = 0;
+	CHECK(!siKasitteleVastaus(&pu, 1, L"test"));
+	CHECK(aikajono[0]->rwtime == 0);
+	CHECK(siParam.afterId == 0);            // fetched again later
+	// the stage is changing
+	taustaon = 1;
+	vaiheenvaihto = true;
+	CHECK(!siKasitteleVastaus(&pu, 1, L"test"));
+	CHECK(aikajono[0]->rwtime == 0);
+	CHECK(siParam.afterId == 0);            // fetched again later
+	vaiheenvaihto = false;
+	taustaon = 1;
+	CHECK(siKasitteleVastaus(&pu, 1, L"test"));
+	CHECK(aikajono[0]->rwtime == 1);
+	CHECK(siParam.afterId == 7);
+}
+
+// The storing thread of the next two tests.
+static SIPunchTp siSaiePu[2];
+static volatile LONG siSaieValmis;
+static void siSaie(void *)
+{
+	siKasitteleVastaus(siSaiePu, 2, L"test");
+	InterlockedExchange(&siSaieValmis, 1);
+}
+
+// Starts storing two punches (ids 7 and 8). The caller holds the queue
+// lock, so the thread stops inside the first punch.
+static void siKaynnistaSaie(void)
+{
+	memset(siSaiePu, 0, sizeof(siSaiePu));
+	for (int i = 0; i < 2; i++) {
+		siSaiePu[i].id = 7 + i;
+		sprintf(siSaiePu[i].card, "%d", BADGE1);
+		strcpy(siSaiePu[i].type, "Finish");
+		siSaiePu[i].time = 12*3600*1000LL;
+	}
+	siParam.afterId = 0;
+	taustaon = 1;
+	siSaieValmis = 0;
+	_beginthread(siSaie, 0, NULL);
+	Sleep(500);
+}
+
+static void siOdotaSaie(void)
+{
+	for (int i = 0; i < 100 && !siSaieValmis; i++)
+		Sleep(50);
+}
+
+// Stopped in the middle of a response: the punch already stored is not fetched
+// again (it could go to another stage), the other one is.
+TEST_CASE("SI Center HK: a stopped response continues after the stored punch")
+{
+	kaksiKorttiaFixture();
+	aikajono[0] = new aikajonotp(100);
+	EnterCriticalSection(&ajat_CriticalSection);
+	siKaynnistaSaie();
+	taustaon = 0;
+	LeaveCriticalSection(&ajat_CriticalSection);
+	siCenterOdota();
+	CHECK(aikajono[0]->rwtime == 1);
+	CHECK(siParam.afterId == 7);
+	siOdotaSaie();
+	taustaon = 1;
+}
+
+// The wait at exit ends also when the storing thread is blocked, and that thread
+// does not save its position afterwards.
+TEST_CASE("SI Center HK: the wait at exit is limited")
+{
+	kaksiKorttiaFixture();
+	aikajono[0] = new aikajonotp(100);
+	EnterCriticalSection(&ajat_CriticalSection);
+	siKaynnistaSaie();
+	taustaon = 0;
+	siCenterOdota();                          // would never return without a limit
+	CHECK(siSaieValmis == 0);
+	LeaveCriticalSection(&ajat_CriticalSection);
+	siOdotaSaie();
+	CHECK(siSaieValmis == 1);
+	CHECK(siParam.afterId == 0);
+	taustaon = 1;
+}
+
+// The message of an unknown card is shown after the punches are stored: an exit
+// started from the message would otherwise wait for itself.
+TEST_CASE("SI Center HK: unknown card message is shown after storing")
+{
+	kaksiKorttiaFixture();
+	aikajono[0] = new aikajonotp(100);
+	ilmtunt = 1;
+	taustaon = 1;
+	SIPunchTp pu;
+	memset(&pu, 0, sizeof(pu));
+	pu.id = 7;
+	strcpy(pu.card, "99887766");
+	strcpy(pu.type, "Finish");
+	pu.time = 12*3600*1000LL;
+	size_t n0 = tp::uiMessages().size();
+	siParsePunch(&pu);
+	CHECK(tp::uiMessages().size() == n0);
+	siKasitteleVastaus(&pu, 0, L"test");
+	CHECK(tp::uiMessages().size() == n0 + 1);
+	siKasitteleVastaus(&pu, 1, L"test");
+	CHECK(tp::uiMessages().size() == n0 + 2);
+}
+
+// Center punches of a night event: wrapped around the base hour and rounded as the
+// punches of the other readers (tall_etulos).
+TEST_CASE("SI Center HK: punches are wrapped around the base hour and rounded")
+{
+	kaksiKorttiaFixture();
+	kilparr[1].set_tark(L'P');                // absent: not in the ranking lists, which the fixture lacks
+	t0 = 20;
+	for (int i = 0; i < (int) (sizeof(pvparam[k_pv].pyor)/sizeof(pvparam[k_pv].pyor[0])); i++)
+		pvparam[k_pv].pyor[i] = i ? SEK : 1;      // [0] is not rounded
+	aikajono[0] = new aikajonotp(100);
+
+	SIPunchTp pu;
+	memset(&pu, 0, sizeof(pu));
+	sprintf(pu.card, "%d", BADGE1);
+	pu.id = 1;
+	strcpy(pu.type, "Start");
+	pu.time = 23*3600000LL + 500;             // 23:00:00.500
+	siParsePunch(&pu);
+	pu.id = 2;
+	strcpy(pu.type, "Finish");
+	pu.time = 30*60000LL + 789;               // 00:30:00.789
+	siParsePunch(&pu);
+
+	REQUIRE(aikajono[0]->rwtime == 2);
+	aikatp row;
+	int loytyi = 0;
+	for (int i = 0; i < 2; i++) {
+		gettm(i, &row, 0);
+		// 4 h 30 min after the base hour, not -19 h 30 min
+		if (purajak(row.t) == 4*3600000L + 30*60000L + 789)
+			loytyi++;
+		}
+	CHECK(loytyi == 1);
+	kilptietue kilp;
+	kilp.GETREC(1);
+	CHECK(kilp.TLahto() == 3*3600000L);
+	CHECK(kilp.tulos_pv(k_pv, 0, 0) == 90*60000L);
+}
+
+// A radio punch (SRR dongle or online control) stores the same competition time
+// as the other readers, also when the base hour is not 12.
+void tallSRRleima(int r_no, const unsigned char *data, int dlen);   // Tp/TpLaitteet.cpp
+
+TEST_CASE("SI radio HK: a punch is stored relative to the base hour")
+{
+	kaksiKorttiaFixture();
+	t0 = 10;                                  // the base hour is not 12
+	srrkorttiaika = 1;                        // the time of the message, not the clock
+	aikajono[0] = new aikajonotp(100);
+
+	// D3 data: control 31, card 200200, punch time 11:00:00 (39600 s = 0x9AB0)
+	static const unsigned char d3[10] = {0, 31, 0, 2, 0, 200, 0, 0x9A, 0xB0, 0};
+	tallSRRleima(0, d3, sizeof(d3));
+
+	REQUIRE(aikajono[0]->rwtime == 1);
+	aikatp row;
+	gettm(0, &row, 0);
+	CHECK(row.badge == 200200);
+	// stored times are relative to the base hour
+	CHECK(purajak(row.t) == (11 - 10) * 3600000L);
+}
+#endif

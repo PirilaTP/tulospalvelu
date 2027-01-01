@@ -52,6 +52,8 @@
 #include "UnitMessages.h"
 #include "UnitMsgs.h"
 #include "UnitIlmoitus.h"
+#include "TpLaitteet.h"
+#include <System.TypInfo.hpp>
 
 void rem_pr(void);
 
@@ -270,13 +272,177 @@ int select3(int nButton, wchar_t *Teksti, wchar_t *Otsikko,
 	if (!Sender)
 		Sender = FormMain;
 	if (TFormSelect3 *FS = new TFormSelect3(Sender)) {
-		FS->Kysy(nButton, Teksti, Otsikko, Vast1, Vast2, Vast3);
+		UnicodeString siTeksti = SIsana(Teksti);
+		FS->Kysy(nButton, siTeksti.c_str(), Otsikko, Vast1, Vast2, Vast3);
 		retval = FS->ShowModal();
 		delete FS;
 	}
 	return(retval);
 }
 
+
+//---------------------------------------------------------------------------
+// SportIdent vocabulary: when SportIdent is in use in the competition
+// (IsSportidentInUse()), the "Emit" words of the user interface are shown
+// as "Sportident". Stored keys (setting parameters, XML tags,
+// file names, help keywords) are not changed - only the displayed texts.
+//
+// Changed: "Emit" -> "Sportident", "Emit-" -> "Sportident-",
+//   the compound word "Emitluenta" -> "Sportident-luenta",
+//   "Emit&yhteenveto" -> "Sportident-&yhteenveto", the same in lower case.
+// Not changed (Emit hardware and services, stored keys):
+//   "emiTag...", "EMIT..." (upper case), "EmitSQL" (a capital letter follows),
+//   "Emitin" (the server of the Emit company), "Emit RTR2" (device model),
+//   "Emitkello"/"Emit-kello", file names ("emitrek.lst").
+
+static bool siIso(wchar_t c)
+{
+	return (c >= L'A' && c <= L'Z') || (c >= 0xC0 && c <= 0xDE && c != 0xD7);
+}
+
+static bool siPieni(wchar_t c)
+{
+	return (c >= L'a' && c <= L'z') || (c >= 0xDF && c <= 0xFF && c != 0xF7);
+}
+
+static bool siKirjain(wchar_t c)
+{
+	return siIso(c) || siPieni(c);
+}
+
+static bool siAlkaa(const std::wstring &s, size_t i, const wchar_t *sana)
+{
+	for (; *sana; sana++, i++)
+		if (i >= s.size() || towlower(s[i]) != *sana)
+			return false;
+	return true;
+}
+
+UnicodeString SIsana(const UnicodeString &teksti)
+{
+	std::wstring s, t;
+	size_t i, j, k;
+
+	if (teksti.Pos(L"mit") == 0 || !IsSportidentInUse())
+		return teksti;
+	s = teksti.c_str();
+	for (i = 0; i + 6 <= s.size(); i++)         // texts of the emiTag device are left unchanged
+		if (siAlkaa(s, i, L"emitag"))
+			return teksti;
+	for (i = 0; i < s.size(); i++) {
+		bool muuta = false;
+		wchar_t ed = i ? s[i-1] : 0, seur;
+
+		if ((s[i] == L'E' || s[i] == L'e') && s.compare(i+1, 3, L"mit") == 0 &&
+			(!siKirjain(ed) || (s[i] == L'E' && siPieni(ed)))) {
+			j = i + 4;
+			seur = j < s.size() ? s[j] : 0;
+			muuta = true;
+			if (siIso(seur))                                   // EmitSQL, emiTag
+				muuta = false;
+			else if (siAlkaa(s, j, L"in") && (j+2 >= s.size() || !siKirjain(s[j+2])))
+				muuta = false;                                 // Emitin (yhtio)
+			else if (siAlkaa(s, j, L"kello") || siAlkaa(s, j, L"-kello"))
+				muuta = false;                                 // Emit-kello
+			else if (seur == L' ' && j+2 < s.size() && siIso(s[j+1]) && siIso(s[j+2]))
+				muuta = false;                                 // Emit RTR2
+			else {
+				for (k = j; k < s.size() && siKirjain(s[k]); k++) ;
+				if (k+1 < s.size() && s[k] == L'.' && siKirjain(s[k+1]))
+					muuta = false;                             // emitrek.lst
+				}
+			if (muuta) {
+				t += (s[i] == L'E') ? L"Sportident" : L"sportident";
+				if (siPieni(seur) || (seur == L'&' && j+1 < s.size() && siPieni(s[j+1])))
+					t += L'-';                                 // yhdyssana
+				i += 3;
+				continue;
+				}
+			}
+		t += s[i];
+		}
+	return UnicodeString(t.c_str());
+}
+
+// Form components that are not changed: the choice of badge type (it has
+// both Emit card and SportIdent), the device model lists and the control
+// window of emiTag and Emit devices (UnitEmiTag, only for Emit devices).
+static const wchar_t *SIohitettavat[] = {
+	L"CBTunnistin", L"CBLaite1", L"FormEmiTag", L"emiTagluennanohjaus1",
+	L"Emitlaitteidenyhteydetjaohjaus1", L"emiTagohjaus1", NULL};
+
+static void siMerkkijono(TComponent *c, const wchar_t *ominaisuus)
+{
+	if (IsPublishedProp(c, ominaisuus) && PropIsType(c, ominaisuus, tkUString)) {
+		UnicodeString vanha = GetStrProp(c, ominaisuus), uusi = SIsana(vanha);
+		if (uusi != vanha)
+			SetStrProp(c, ominaisuus, uusi);
+		}
+}
+
+static void siLista(TStrings *lista)
+{
+	for (int i = 0; i < lista->Count; i++) {
+		UnicodeString uusi = SIsana(lista->Strings[i]);
+		if (uusi != lista->Strings[i])
+			lista->Strings[i] = uusi;
+		}
+}
+
+static void siKomponentti(TComponent *c)
+{
+	for (int i = 0; SIohitettavat[i]; i++)
+		if (c->Name == SIohitettavat[i])
+			return;
+	siMerkkijono(c, L"Caption");
+	siMerkkijono(c, L"Hint");
+	if (TRadioGroup *rg = dynamic_cast<TRadioGroup *>(c))
+		siLista(rg->Items);                    // ItemIndex sailyy
+	else if (TComboBox *cb = dynamic_cast<TComboBox *>(c)) {
+		int valittu = cb->ItemIndex;           // replacing Strings[i] would reset the selection
+		siLista(cb->Items);
+		if (cb->ItemIndex != valittu)
+			cb->ItemIndex = valittu;
+		}
+	for (int i = 0; i < c->ComponentCount; i++)
+		siKomponentti(c->Components[i]);
+}
+
+// Changes the captions, hints and list choices of a form (and of the components
+// it owns, also menus). Idempotent: "Sportident" does not contain the
+// word "emit", so a repeated call changes nothing.
+void SIsanatLomakkeelle(TComponent *lomake)
+{
+	if (lomake && !lomake->ComponentState.Contains(csDestroying) && IsSportidentInUse())
+		siKomponentti(lomake);
+}
+
+// Screen->OnActiveFormChange: whenever a form is activated, its texts and
+// the texts of the main window (menu) are updated. The main window is created before
+// the settings (e.g. SPORTIDENT1=) have been read, so it is updated here
+// later and not already when it is created.
+class TSIsanasto : public TObject
+{
+public:
+	void __fastcall AktiivinenMuuttui(TObject *Sender)
+	{
+		if (!IsSportidentInUse())
+			return;
+		SIsanatLomakkeelle(FormMain);
+		if (Screen->ActiveForm && Screen->ActiveForm != FormMain)
+			SIsanatLomakkeelle(Screen->ActiveForm);
+	}
+};
+
+static TSIsanasto *SIsanasto;
+
+void SIsanastoKaynnista(void)
+{
+	if (!SIsanasto) {
+		SIsanasto = new TSIsanasto;
+		Screen->OnActiveFormChange = SIsanasto->AktiivinenMuuttui;
+		}
+}
 INT luesarja(wchar_t *snimi, wchar_t *tc, bool salliyhd)
 {
 	return(0);
@@ -413,7 +579,7 @@ MESSAGE void __fastcall TFormMain::warnMsgHandler(TMyMessage &msg)
 	if (FSwarning)
 		return;
 	if ((FSwarning = new TFormIlmoitus(FormMain)) != NULL) {
-		FSwarning->Teksti = ((perr_ptrs_tp *) msg.lparam)->msg;
+		FSwarning->Teksti = SIsana(((perr_ptrs_tp *) msg.lparam)->msg);
 		FSwarning->Otsikko = ((perr_ptrs_tp *) msg.lparam)->ots;
 		FSwarning->Show();
 		}
@@ -453,7 +619,7 @@ MESSAGE void __fastcall TFormMain::errorMsgHandler(TMyMessage &msg)
 	wait = (msg.wparam & 0x0000ffff);
 	vainok = (msg.wparam & 0x10000000) != 0;
 	if (TFormSelect3 *FS = new TFormSelect3(FormMain)) {
-		FS->Kysy(vainok ? 1 : 2, ((perr_ptrs_tp *) msg.lparam)->msg ,
+		FS->Kysy(vainok ? 1 : 2, SIsana(((perr_ptrs_tp *) msg.lparam)->msg).c_str() ,
 			((perr_ptrs_tp *) msg.lparam)->ots, L"OK", L"Poistu ohjelmasta", L"", wait);
 		retval = FS->ShowModal();
 		delete FS;

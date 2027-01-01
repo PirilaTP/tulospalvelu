@@ -228,6 +228,7 @@ typedef struct _SYSTEMTIME {
 	WORD wYear, wMonth, wDayOfWeek, wDay, wHour, wMinute, wSecond, wMilliseconds;
 } SYSTEMTIME, *LPSYSTEMTIME;
 typedef struct _FILETIME { DWORD dwLowDateTime, dwHighDateTime; } FILETIME, *LPFILETIME;
+typedef union _ULARGE_INTEGER { struct { DWORD LowPart, HighPart; }; uint64_t QuadPart; } ULARGE_INTEGER;
 typedef struct _TIME_ZONE_INFORMATION {
 	LONG Bias;
 	WCHAR StandardName[32];
@@ -253,6 +254,15 @@ BOOL SystemTimeToTzSpecificLocalTime(const TIME_ZONE_INFORMATION *tz, const SYST
 DWORD GetTickCount(void);
 ULONGLONG GetTickCount64(void);
 void Sleep(DWORD ms);
+// Used by the SportIdent Center poll thread (HkIV.cpp, VIv.cpp).
+inline LONG InterlockedExchange(volatile LONG *target, LONG value)
+{
+	return __atomic_exchange_n(target, value, __ATOMIC_SEQ_CST);
+}
+inline LONG InterlockedCompareExchange(volatile LONG *target, LONG value, LONG comparand)
+{
+	return __sync_val_compare_and_swap(target, comparand, value);
+}
 
 /* ---- Threads and locks -------------------------------------------------- */
 /* CRITICAL_SECTION is re-entrant on Windows, so it is a recursive mutex here. */

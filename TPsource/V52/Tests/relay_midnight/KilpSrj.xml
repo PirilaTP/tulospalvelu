@@ -1,0 +1,142 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Event createTime="2026-12-19T21:02:27+02:00" creator="ViestiWin 5.20.044/2026-07-31">
+	<Software>
+		<VersionId>VI520</VersionId>
+		<FileFormat>
+			<Legs>9</Legs>
+			<Intermediaries>0</Intermediaries>
+		</FileFormat>
+	</Software>
+	<EventData>
+		<EventCode>para3abc</EventCode>
+		<Name>Rinnakkaisviesti 1-2-3ABC-4-5-6-7</Name>
+		<Date>2026-10-31</Date>
+		<Title>
+			Rinnakkaisosuustesti
+		</Title>
+		<Sport>
+			<Discipline>Orienteering</Discipline>
+		</Sport>
+		<Year>2026</Year>
+		<LegCount>9</LegCount>
+		<ClassCount>2</ClassCount>
+		<Badge>SportIdent*2</Badge>
+		<Badge>SportIdent</Badge>
+		<Precision>
+			<Internal>0,1</Internal>
+			<Rank>0,1</Rank>
+			<Results>1</Results>
+			<Intermediary>1</Intermediary>
+		</Precision>
+	</EventData>
+	<Classes>
+		<Class ClassNo="1">
+			<ClassId>PARN</ClassId>
+			<Name>Rinnakkaisviesti, kaikki odotetaan</Name>
+			<IdStart>101</IdStart>
+			<BibShift>0</BibShift>
+			<StartTime>23:40:00</StartTime>
+			<StartGate>1</StartGate>
+			<FinishGate>1</FinishGate>
+			<Fee>
+				<Full>0</Full>
+				<Reduced>0</Reduced>
+			</Fee>
+			<LegCount>7</LegCount>
+			<ResultListOrder>1</ResultListOrder>
+			<Legs>
+				<Leg LegNo="1">
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+				<Leg LegNo="2">
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+				<Leg LegNo="3">
+					<NumberOfCompetitors>3</NumberOfCompetitors>
+					<OnlyFirstFinishCounts>1</OnlyFirstFinishCounts>
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+				<Leg LegNo="4">
+					<StartsAtPreviousFirstFinish>1</StartsAtPreviousFirstFinish>
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+				<Leg LegNo="5">
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+				<Leg LegNo="6">
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+				<Leg LegNo="7">
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+			</Legs>
+		</Class>
+		<Class ClassNo="2">
+			<ClassId>PARE</ClassId>
+			<Name>Rinnakkaisviesti, ensimmainen ratkaisee</Name>
+			<IdStart>201</IdStart>
+			<BibShift>0</BibShift>
+			<StartTime>23:40:00</StartTime>
+			<StartGate>1</StartGate>
+			<FinishGate>1</FinishGate>
+			<Fee>
+				<Full>0</Full>
+				<Reduced>0</Reduced>
+			</Fee>
+			<LegCount>7</LegCount>
+			<ResultListOrder>2</ResultListOrder>
+			<Legs>
+				<Leg LegNo="1">
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+				<Leg LegNo="2">
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+				<Leg LegNo="3">
+					<NumberOfCompetitors>3</NumberOfCompetitors>
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+				<Leg LegNo="4">
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+				<Leg LegNo="5">
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+				<Leg LegNo="6">
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+				<Leg LegNo="7">
+					<Distance>
+						<Value />
+					</Distance>
+				</Leg>
+			</Legs>
+		</Class>
+	</Classes>
+</Event>

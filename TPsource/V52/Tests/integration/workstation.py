@@ -150,6 +150,9 @@ class Workstation:
 
     def start(self):
         """Starts HkMaali and accepts the opening screen; returns at the main menu."""
+        # screen.txt outlives a restart: empty it, or the main menu of the previous
+        # run is taken for this one's and the opening screen is never accepted.
+        self.put_file('screen.txt', '')
         self.proc = subprocess.Popen(['docker', 'start', '-ai', self.container], stdin=subprocess.PIPE,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         # Accept the settings, then acknowledge notices ("... Paina Enter"), such as the

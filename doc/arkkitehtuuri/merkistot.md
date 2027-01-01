@@ -293,7 +293,7 @@ program. Per-program table: `kaantajaerot.md` section 5.
 | `Hk/HkAjat.cpp:191`, `:234`, `:235` | esim. / e.g. `L"AIKATAULUKKO T�YSI"` (U+FFFD) | Rikki HK-ohjelmissa kääntäjästä riippumatta / broken in HK programs with any compiler |
 | `Juk/vajat.cpp:155`, `:191`, `:193` | esim. / e.g. `"AIKATAULUKKO T�YSI"` (U+FFFD) | Rikki viestiohjelmissa kääntäjästä riippumatta / broken in relay programs with any compiler |
 | `Juk/vajat.cpp:417` | `L"…Lähde…"` | Rikki ViestiWinissä / broken in ViestiWin |
-| `Tp/TpLaitteet.cpp` (29 kpl, esim. / e.g. `:1548`, `:2581`) | esim. / e.g. `L"Muisti ei riitä sanomapuskureille"` | Rikki kaikissa ohjelmissa, joihin rivi käännetään (GUI ja konsoli) / broken in every program the line is compiled into |
+| `Tp/TpLaitteet.cpp` (29 kpl, esim. / e.g. `:1548`, `:2581`) | esim. / e.g. `L"Muisti ei riitä sanomapuskureille"` | Korjattu PR #45:ssä (escape-merkintä, ks. alla). Aiemmin rikki kaikissa ohjelmissa, joihin rivi käännetään (GUI ja konsoli) / fixed in PR #45 (escapes, see below); earlier broken in every program the line is compiled into |
 
 U+FFFD-merkit syntyivät commitissa `5a65c64`, kun tiedosto muunnettiin UTF-8:ksi
 ja alkuperäiset cp1252-merkit korvautuivat. Alkuperäiset tekstit ovat commitissa

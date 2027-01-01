@@ -76,8 +76,9 @@ If linker heap errors occur: run `bcdedit /set IncreaseUserVa 3072` as Administr
 
 doctest tests in `TPsource\V52\Tests\`: build `TPsource\V52\VS\Tests\TpTest.sln` and
 run `TpTest.exe`, or with g++ `make test` in `TPsource/V52` (the same test files, from
-`TpTest.vcxproj`; `Tests/run.sh` builds only two of them); CI runs
-the latter on Linux.
+`TpTest.vcxproj`; `Tests/run.sh` is a quicker g++ path that builds only part of them).
+CI runs `make test` on Linux, `Tests/run.sh` in the `unit-tests-gcc` job and the MSVC build
+in `unit-tests-msvc`.
 
 Integration tests: HkMaali workstations in Docker containers exchanging data over
 UDP, as user stories (`TPsource/V52/Tests/integration/README.md`):

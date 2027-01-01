@@ -60,6 +60,7 @@ __published:	// IDE-managed Components
 	TMenuItem *Valinnat1;
 	TMenuItem *Huomautaohitetusta;
 	TMenuItem *Huomautasuljetusta;
+	TMenuItem *Huomautanollaamattomasta;
 	TMenuItem *Help1;
 	TProgressBar *ProgressBar1;
 	TMenuItem *Laitteet1;
@@ -79,6 +80,7 @@ __published:	// IDE-managed Components
 	void __fastcall FormShow(TObject *Sender);
 	void __fastcall HuomautaohitetustaClick(TObject *Sender);
 	void __fastcall HuomautasuljetustaClick(TObject *Sender);
+	void __fastcall HuomautanollaamattomastaClick(TObject *Sender);
 	void __fastcall Help1Click(TObject *Sender);
 	void __fastcall EdtViivakoodiEnter(TObject *Sender);
 	void __fastcall EdtViivakoodiExit(TObject *Sender);
@@ -97,6 +99,8 @@ END_MESSAGE_MAP(TComponent)
 
 	int __fastcall NaytaJoukkue(void);
 	void __fastcall Nollaa(void);
+	void __fastcall PeruValinta(void);
+	void __fastcall NaytaVaaraVaihe(void);
 	bool __fastcall EdellinenVahvistamatta(void);
 	int __fastcall TarkKoodi(int badge);
 	cellTp Cells[5][MAXOSUUSLUKU];
@@ -107,6 +111,8 @@ END_MESSAGE_MAP(TComponent)
 	int Badge;
 	int Tietue;
 	bool OdottaaKorttia;
+	int NaytettyLeimat;	// uusi_si_leimat of the card shown
+	void __fastcall NaytaKorttiViesti(void);
 	bool ViivakoodiVahvistuksessa;
 	TextFl *luentaFl;
 	wchar_t lokiLine[200];

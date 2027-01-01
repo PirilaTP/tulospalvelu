@@ -967,6 +967,9 @@ void lopetus1(void)
       emit_rap_suljettaessa();
 #endif
    taustaon = 0;
+#if defined(SPORTIDENT)
+	siCenterOdota();   // a Center poll may be storing punches
+#endif
    ProsEmitOn = false;
    inkirjSQLThread = false;
 
