@@ -5029,7 +5029,7 @@ Ehdotukset ovat suunnitelmia (laji E); mitään niistä ei ole tehty.
    helpottaisi agentteja, jotka eivät pidä yhteyttä auki.
 7. **Rastin nimi** asetuksista (14.6/1) ja palvelimen kello millisekunteina (14.6/3).
 
-## 15. MCP-palvelin tekoälyintegraatioille (suunnitelma, 2026-12-31)
+## 15. MCP-palvelin tekoälyintegraatioille (suunnitelma, 2026-12-31, kirjasto ja asetukset 2027-01-02)
 
 Luku on suunnitelma (laji E). Mitään siitä ei ole toteutettu, eikä omistaja ole päättänyt toteutuksesta.
 Rajapinnan nykyiset ominaisuudet, joihin suunnitelma nojaa, on tarkistettu kuvauksista ja koodista (laji A,
@@ -5059,12 +5059,13 @@ Rajaus:
 tekoälyavustaja ── MCP (stdio tai Streamable HTTP) ── MCP-palvelin ── HTTPS/WSS ── Caddy ── HkKisaWin/ViestiWin
 ```
 
-- **Kieli:** Python, kuten repon muut työkalut; MCP:n virallinen Python-SDK. Sijainti esimerkiksi `proxy/mcp/`
-  tai oma hakemisto `tools/mcp/`.
+- **Kieli ja kirjasto:** Python 3.11 tai uudempi ja MCP:n virallinen Python-SDK `mcp` 2.x (valinta ja perustelut
+  luvussa 15.9). Sijainti on oma hakemisto `mcp/` repon juuressa, `proxy/`-hakemiston rinnalla (15.10.1).
 - **Kuljetus:** stdio, kun avustaja ja palvelin ovat samalla koneella (kuuluttajan kannettava), ja Streamable HTTP,
   kun palvelin on edustapalvelimen rinnalla. HTTP-kuljetus tarvitsee oman tunnistuksensa (OAuth tai avain), eikä
   sitä avata julkiseen verkkoon ilman sitä.
-- **Työkalujen lähde:** `GET /api/v1/openapi.json` (laji A: 66 `operationId`:tä, roolit kentässä `x-roles`).
+- **Työkalujen lähde:** `GET /api/v1/openapi.json` (laji A: 66 `operationId`:tä `main`-haaran kuvauksessa ja 70
+  haarassa `feature/rest-api-phase6`, roolit kentässä `x-roles`).
   Työkalut tuotetaan kuvauksesta, jotta uudet reitit eivät vaadi käsityötä, mutta kuvaukset ja valinta
   hiotaan käsin (15.3).
 
@@ -5093,7 +5094,10 @@ Periaatteet:
 - **Työkalujen kuvaukset** kertovat yksiköt (ms, paikallinen aika), roolin ja sen, että syötön 200 ei ole
   pääkoneen hyväksyntä (K31).
 - **Muutama koostava työkalu** käsin, esimerkiksi "rastin ensimmäiset" tai "kärjen muutokset sitten X", kunnes
-  rajapinnassa on johdetut tapahtumat (V-PST-6).
+  rajapinnassa on johdetut tapahtumat (V-PST-6). Haarassa `feature/rest-api-phase6` ne ovat jo rajapinnassa (laji A,
+  luku 16): tapahtumat `new_leader`, `top_n` ja `vip_passing` sekä reitit `/controls/{code}/expected`,
+  `/controls/{code}/best` ja `/competitors/compare`. Kun haara on yhdistetty, koostavia työkaluja ei tarvita, vaan
+  nämä reitit ovat tavallisia lukutyökaluja.
 
 ### 15.4 Resurssit ja tapahtumat
 
@@ -5114,8 +5118,9 @@ Periaatteet:
   se ei ole työkalun parametri eikä näy vastauksissa tai lokeissa.
 - **Jäljitettävyys:** audit-loki kirjaa avaimen `client_id`:n (laji A), joten tekoälyn tekemät muutokset erottuvat
   ihmisten tekemistä (`getAuditLog`).
-- Koska avainten lisäys vaatii uudelleenkäynnistyksen (V-AUT-4), MCP-avaimet kannattaa lisätä `restapi.xml`:ään
-  ennen kilpailua.
+- `main`-haarassa avainten lisäys vaatii uudelleenkäynnistyksen, joten MCP-avaimet kannattaa lisätä
+  `restapi.xml`:ään ennen kilpailua. Haarassa `feature/rest-api-phase6` avaimet luetaan uudelleen ilman
+  uudelleenkäynnistystä (V-AUT-4, luku 16.1), joten avaimen voi lisätä tai poistaa kilpailun aikana.
 
 ### 15.6 Syöttö turvallisesti
 
@@ -5153,6 +5158,259 @@ Periaatteet:
 Rajapinnan muutokset, jotka helpottaisivat MCP-palvelinta, ovat luvussa 14.7: kenttävalinta, vanhimmasta
 alkava sivutus, johdetut tapahtumat, `dry_run`, `Idempotency-Key` ja tapahtumien REST-kysely. MCP-palvelin
 voidaan tehdä ilman niitä, mutta silloin se korvaa ne omalla logiikallaan.
+
+### 15.9 Kirjaston valinta
+
+Versiot on tarkistettu PyPI:stä 2027-01-02 (laji A ulkoisesta lähteestä; versiot vanhenevat).
+
+| Vaihtoehto | Tila 2027-01-02 | Arvio |
+|---|---|---|
+| **`mcp` 2.x**, virallinen Python-SDK (`modelcontextprotocol/python-sdk`) | 2.4.1 (2026-12-23), MIT, Python ≥ 3.11; 2.0.0 julkaistiin samana päivänä kuin protokollaversio 2026-07-28 | **Valitaan.** |
+| `mcp` 1.x | saa vain korjauksia | Ei uuteen koodiin. |
+| FastMCP 4.x (`fastmcp`) | 4.2.12, Apache-2.0, rakentuu `mcp` 2.x:n päälle; `from_openapi` tuottaa työkalut OpenAPI-kuvauksesta | Ei valita. |
+| TypeScript- tai Go-SDK | virallisia | Ei valita: tuo uuden ajoympäristön. |
+| Oma protokollatoteutus standardikirjastolla | — | Ei valita. |
+| MCP HkKisaWiniin tai ViestiWiniin (C++) | — | Ei valita: rajaus 15.1. |
+
+Perustelut:
+- **Virallinen SDK seuraa protokollaa.** Protokollasta on julkaistu neljä versiota puolessatoista vuodessa (2025-03-26,
+  2025-06-18, 2025-11-25 ja 2026-07-28). Viimeisin poisti muutosluettelonsa mukaan Streamable HTTP:n istunnot ja `Mcp-Session-Id`-otsakkeen ja
+  lisäsi otsakkeet `Mcp-Method` ja `Mcp-Name`. SDK:n tekijät tekevät nämä muutokset, ei tämä projekti.
+- **SDK:ssa on kaikki tarvittava:** stdio ja Streamable HTTP, työkalujen merkinnät (`readOnlyHint`,
+  `destructiveHint`, `idempotentHint`), rakenteiset vastaukset, resurssit ja vahvistuspyyntö (elicitation,
+  15.6/1). Nimettyjä riippuvuuksia on noin 17, muun muassa `pydantic`, `starlette`, `uvicorn` ja HTTP-asiakas
+  `httpx2`, joita palvelin käyttää myös itse.
+- **FastMCP ei sovi tähän, vaikka `from_openapi` houkuttelee:**
+  - se tuottaa oletuksena työkalun jokaisesta reitistä, kun tässä halutaan valittu joukko (15.3);
+  - vastauksia ei karsita (15.3);
+  - syöttö vaatii omat tarkistukset (15.6), ja ne kirjoitettaisiin joka tapauksessa käsin;
+  - nimettyjä riippuvuuksia on noin 25 enemmän kuin SDK:lla (esimerkiksi `watchfiles`, `pyperclip`, `cyclopts`
+    ja `joserfc`);
+  - pääversio vaihtui 4.0.0:aan 2026-08-31, ja versioita julkaistaan tiheään.
+
+  Työkalujen tuotto OpenAPI-kuvauksesta tehdään itse (15.10.4). Se on pieni osa: syöteskeema otetaan
+  `operationId`:n parametreista ja pyynnön rungosta.
+- **TypeScript- ja Go-SDK:t** toimisivat, mutta repon työkalut ovat Pythonia, eikä kilpailukoneilla ole Nodea
+  (Node on vain portaalin testissä).
+- **Oma toteutus** standardikirjastolla onnistuisi stdio-kuljetukselle, mutta HTTP-kuljetus, tunnistus ja
+  protokollan muutokset jäisivät projektin ylläpidettäviksi.
+
+Riippuvuudet:
+- **`mcp==2.4.1`** tarkkana versiona. Ei `mcp>=2`: SDK:n 2.x-sarja on vielä nuori, ja päivitys tehdään omana
+  muutoksenaan testien kanssa.
+- **`websockets`** (17.x, BSD-3-Clause) WebSocket-tilaukseen (15.4). Se on ainoa riippuvuus SDK:n omien lisäksi.
+  HTTP-kutsut rajapintaan tehdään SDK:n mukana tulevalla `httpx2`:lla.
+- **Lukitus:** `mcp/requirements.lock` tiivisteineen (`pip install --require-hashes -r mcp/requirements.lock`),
+  samaan tapaan kuin `doc/api/tools/requirements.lock`, mutta tiivisteillä, koska palvelin käsittelee avaimia ja
+  on verkossa.
+- **Python 3.11 tai uudempi** (SDK:n vaatimus). Asetustiedosto luetaan standardikirjaston `tomllib`-moduulilla,
+  joten asetuksiin ei tarvita lisäkirjastoa. Repon muiden työkalujen vaatimus (3.8) ei koske MCP-palvelinta.
+
+### 15.10 Konfiguraatio
+
+Kokonaisuudessa on neljä asetuspaikkaa, ja jokaisella on yksi tehtävä:
+
+| Paikka | Kuka muokkaa | Mitä |
+|---|---|---|
+| `restapi.xml` (ohjelman kansio) | tulospalvelun ylläpitäjä | MCP:n rajapinta-avaimet, roolit ja `entry_ops` (15.10.2) |
+| `tulospalvelu-mcp.toml` (MCP-palvelimen kone) | MCP-palvelimen ylläpitäjä | rajapinnan osoite, avaintiedosto, kuljetus, työkaluryhmät, tapahtumat ja syöttö (15.10.3) |
+| `Caddyfile` | edustapalvelimen ylläpitäjä | `/mcp`-reitti vain HTTP-kuljetuksessa (15.10.5) |
+| MCP-asiakkaan asetus (esim. `.mcp.json`) | avustajan käyttäjä | käynnistyskomento ja asetustiedoston polku, ei avaimia (15.10.6) |
+
+#### 15.10.1 Hakemisto ja käynnistys
+
+```
+mcp/
+  README.md                      käyttöönotto (suomi ja englanti kuten proxy/README.md)
+  pyproject.toml                 paketti tulospalvelu-mcp, komento tulospalvelu-mcp
+  requirements.lock              tarkat versiot tiivisteineen
+  tulospalvelu-mcp.example.toml  esimerkkiasetukset kommentteineen
+  tulospalvelu_mcp/              koodi: config, api (HTTP ja WebSocket), tools, resources, events, entry
+  tests/                         yksikkötestit ja testikilpailua vastaan ajettavat testit
+```
+
+Käynnistys: `python -I -m tulospalvelu_mcp --config <polku>`. Ilman `--config`-valitsinta polku luetaan
+ympäristömuuttujasta `TULOSPALVELU_MCP_CONFIG`. Oletuspolkua ei ole, jotta väärä tiedosto ei tule käyttöön
+huomaamatta. `--check` lukee asetukset, tarkistaa yhteyden ja avaimen roolit (15.10.4) ja lopettaa, joten sitä voi
+käyttää ennen kilpailua.
+
+Julkaisu: oma ZIP-tiedosto `tulospalvelu-mcp-<versio>.zip` julkaisun liitteeksi, kuten `tulospalvelu-proxy`. Tämä
+on ehdotus; julkaisuprosessia ei muuteta ennen omistajan päätöstä.
+
+#### 15.10.2 Avaimet `restapi.xml`:ssä
+
+MCP-palvelin ei tarvitse rajapintaan uusia asetuksia. Sille lisätään tavalliset avaimet (laji A: attribuutit
+`client_id`, `description`, `sha256`, `roles`, `expires`, `entry_ops` ja `entry_force`, `Tp/RestConfig.cpp`):
+
+```xml
+<auth mode="on" anonymous_roles="public">
+  <!-- MCP: commentator's assistant (read only) -->
+  <key client_id="mcp-kuuluttaja" description="MCP: kuuluttajan avustaja"
+       sha256="..." roles="commentator" expires="2027-06-30"/>
+  <!-- MCP: race office (dashboard data, read only) -->
+  <key client_id="mcp-toimisto" description="MCP: kilpailutoimisto"
+       sha256="..." roles="safety" expires="2027-06-30"/>
+  <!-- MCP: data entry, only with [entry] enabled in tulospalvelu-mcp.toml; never entry_force -->
+  <key client_id="mcp-syotto" description="MCP: syöttö (ei lähteneet)"
+       sha256="..." roles="entry" entry_ops="dns" expires="2027-06-30"/>
+</auth>
+```
+
+Säännöt:
+- `client_id` alkaa `mcp-`, jotta tekoälyn kutsut erottuvat lokeista ja audit-lokista.
+- `expires` on aina annettu (pelkkä päivä tarkoittaa päivän loppua, laji A: `parseIsoTime`).
+- Syöttöavain on eri avain kuin lukuavain, koska `entry` ei sisällä lukuoikeuksia (laji A: `Tp/RestAuth.h`). Avaimen
+  `entry_ops` on yläraja. MCP-palvelimen `[entry] operations` voi vain rajata sitä lisää.
+- `entry_force` jätetään pois (15.6/3).
+
+#### 15.10.3 `tulospalvelu-mcp.toml`
+
+Kaikki avaimet, oletusarvot ja tarkistukset. Tuntematon avain tai väärän tyyppinen arvo on virhe, ja palvelin ei
+käynnisty; näin kirjoitusvirhe ei ota hiljaa käyttöön oletusta.
+
+```toml
+# tulospalvelu-mcp.toml: MCP server of the timekeeping REST API. No secrets in this file.
+
+[api]
+base_url = "https://tulospalvelu.lan"      # required: the Caddy address (K30), no path
+key_file = "C:/tulospalvelu-mcp/lukuavain.txt"   # required unless key_env: file that holds the read key
+# key_env = "TULOSPALVELU_MCP_KEY"         # alternative: environment variable that holds the read key
+# ca_file = "C:/tulospalvelu-mcp/ca.pem"   # CA of an internal TLS certificate; default: system store
+timeout_s = 10                             # one HTTP request
+max_retry_wait_s = 30                      # longest Retry-After (429, 503) that is waited for; longer = error to the assistant
+application = "any"                        # any | HkKisaWin | ViestiWin: refuse to start against the other program
+
+[server]
+transport = "stdio"                        # stdio | http
+name = "tulospalvelu"                      # server name shown by the MCP client
+# http only:
+bind = "127.0.0.1"                         # behind Caddy (15.10.5)
+allow_remote_bind = false                  # must be true for a bind address other than loopback
+port = 8765
+path = "/mcp"
+tokens_file = "C:/tulospalvelu-mcp/mcp-tokens.txt"   # SHA-256 hashes of the MCP client tokens, one per line
+allowed_origins = []                       # Origin values allowed in addition to none (DNS rebinding protection)
+
+[tools]
+groups = ["competition", "standings", "results", "events"]   # also: safety, operations, entry
+exclude = []                               # operationIds left out of the groups
+compact = true                             # drop split tables etc. unless the tool is asked for them
+max_rows = 100                             # rows per tool answer; more = truncated flag and a hint
+
+[events]
+enabled = true                             # WebSocket subscription (15.4); needs the group "events"
+types = ["passing", "status", "new_leader", "top_n", "vip_passing"]
+classes = []                               # empty = all
+controls = []                              # empty = all
+top_n = 3
+buffer = 5000                              # events kept for the assistant
+max_wait_s = 25                            # longest wait of the tool "events since seq"
+
+[entry]
+enabled = false                            # entry tools only when true and the group "entry" is listed
+key_file = "C:/tulospalvelu-mcp/syottoavain.txt"   # required when enabled: the entry key (not the read key)
+operations = ["dns"]                       # subset of the key's entry_ops
+confirm = "elicit"                         # elicit: the server asks the human; client: rely on the client's own prompt
+require_connected = true                   # refuse entry when /api/v1/ping says connected = false
+
+[log]
+file = "C:/tulospalvelu-mcp/mcp.log"       # default: stderr (never stdout: it carries stdio MCP messages)
+level = "info"                             # error | warning | info | debug
+```
+
+Tarkistukset käynnistyksessä:
+- **`base_url`** on `https://`-osoite tai `http://127.0.0.1`/`http://localhost`. Salaamaton etäosoite kuljettaisi
+  avaimen selväkielisenä.
+- **Avaimet** luetaan tiedostosta (`key_file`) tai ympäristömuuttujasta (`key_env`), eivät koskaan asetustiedostosta
+  (15.5). Tiedosto on yksi rivi, ja sen loppuvälit poistetaan. Avainta ei kirjoiteta lokiin eikä virheviesteihin.
+- **Avaintiedoston oikeudet** tarkistetaan: Windowsissa varoitus, jos muilla kuin omistajalla ja järjestelmällä on
+  lukuoikeus; POSIX:ssa virhe, jos tila sallii muiden lukea (kuten `ssh`).
+- **`[server] transport = "http"`** vaatii `tokens_file`:n. Tunnisteet ovat MCP-asiakkaiden omia satunnaisia
+  tunnisteita (`Authorization: Bearer`), eivät rajapinnan avaimia, ja tiedostossa ovat vain niiden SHA-256-tiivisteet,
+  kuten `restapi.xml`:ssä. OAuth jätetään myöhemmäksi: suljetussa kilpailuverkossa ei ole valtuutuspalvelinta.
+- **`bind`** muu kuin silmukkaosoite vaatii `allow_remote_bind = true`, koska palvelin on tarkoitettu Caddyn taakse.
+- **`[entry] enabled = true`** vaatii, että ryhmä `entry` on listassa `groups`, `key_file` on annettu eikä ole sama
+  tiedosto kuin `[api] key_file`, ja `operations` ei ole tyhjä.
+- **`confirm = "elicit"`** (oletus): jos MCP-asiakas ei tue vahvistuspyyntöä, syöttötyökalu kieltäytyy ja kertoo
+  syyn. `confirm = "client"` luottaa asiakkaan omaan lupakyselyyn (`destructiveHint`), ja se kirjataan lokiin
+  varoituksena käynnistyksessä.
+- **`[events] enabled = true`** ilman ryhmää `events` on virhe. Ryhmä ilman `enabled = true` on myös virhe.
+
+#### 15.10.4 Käynnistyksen yhteystarkistus ja työkalujen tuotto
+
+1. `GET /api/version`: `api_version`:n pääversion on oltava 1, ja `application` tarkistetaan asetusta `application`
+   vasten. Kentät `features.websocket` ja `features.entry` kertovat, voiko tapahtuma- tai syöttöryhmän ottaa
+   käyttöön; jos ei, ryhmä jätetään pois ja siitä kirjataan varoitus.
+2. `GET /api/v1/openapi.json` (ETag välimuistiin): työkalut tuotetaan niistä `operationId`:istä, jotka kuuluvat
+   valittuihin ryhmiin (15.3) ja joiden `x-roles` sallii avaimen roolin. Ryhmien ja `operationId`:iden luettelo on
+   koodissa, ei kuvauksessa, koska valinta on käsityötä (15.3). Kuvauksesta otetaan parametrit, pyynnön runko ja
+   yhteenveto. Jos luettelossa on `operationId`, jota kuvauksessa ei ole (vanhempi ohjelmaversio), työkalu jätetään
+   pois ja siitä kirjataan varoitus.
+3. Roolit tarkistetaan yhdellä kevyellä kutsulla ryhmää kohden (esim. `getCompetition`, `getSafetySummary`,
+   `getStatusApi`). 403 poistaa ryhmän ja kirjaa varoituksen. Syöttöavaimelle kutsutaan `GET /api/v1/ping`.
+4. `--check` tulostaa tuloksen (ohjelma, versio, ryhmät, työkalujen määrä ja varoitukset) ja lopettaa. Sen
+   paluuarvo on 0 vain, jos kaikki pyydetyt ryhmät saatiin käyttöön.
+
+#### 15.10.5 Caddy (vain HTTP-kuljetus)
+
+stdio-kuljetus ei tarvitse muutoksia edustapalvelimeen. HTTP-kuljetuksessa MCP-palvelin on samalla koneella kuin
+Caddy, ja Caddy tuo TLS:n (V-AUT-5):
+
+```
+	handle /mcp* {
+		reverse_proxy 127.0.0.1:8765 {
+			# Streamable HTTP may answer with an event stream; pass it on at once.
+			flush_interval -1
+		}
+	}
+```
+
+Reitti lisätään `proxy/Caddyfile`:en kommentoituna, ja käyttöönotto-ohje kertoo, milloin se otetaan käyttöön.
+MCP-palvelimen oma tunnistus (`tokens_file`) on pakollinen myös Caddyn takana, koska Caddy ei tarkista tunnisteita.
+MCP-palvelimen `base_url` osoittaa tällöinkin Caddyyn (K30), ei suoraan ohjelman porttiin.
+
+#### 15.10.6 MCP-asiakkaan asetus
+
+Esimerkki asiakkaasta, joka käynnistää palvelimen stdio-kuljetuksella (Claude Desktop ja Claude Code käyttävät
+tätä muotoa; VS Code käyttää avainta `servers`, muuten samoin):
+
+```json
+{
+  "mcpServers": {
+    "tulospalvelu": {
+      "command": "C:/tulospalvelu-mcp/venv/Scripts/python.exe",
+      "args": ["-I", "-m", "tulospalvelu_mcp", "--config", "C:/tulospalvelu-mcp/tulospalvelu-mcp.toml"]
+    }
+  }
+}
+```
+
+Asiakkaan asetukseen ei kirjoiteta avainta (ei myöskään kenttään `env`), koska asiakkaan asetustiedostot
+kopioidaan ja jaetaan helposti. Avain on vain `key_file`:ssä. HTTP-kuljetuksessa asiakkaalle annetaan osoite
+`https://tulospalvelu.lan/mcp` ja oma tunniste, jonka tiiviste on `tokens_file`:ssä.
+
+#### 15.10.7 Ratkaisuehdotukset
+
+Toteuttajan ehdotukset; omistaja ei ole vahvistanut niitä (laji E).
+
+200. **MCP-palvelin käyttää virallista Python-SDK:ta `mcp` 2.x tarkalla versiolla** (nyt 2.4.1). FastMCP:tä ei
+     käytetä (15.9).
+201. **Ainoa lisäriippuvuus on `websockets`**, ja kaikki riippuvuudet lukitaan tiivisteineen
+     (`mcp/requirements.lock`).
+202. **Palvelin on omassa hakemistossaan `mcp/`** ja julkaistaan omana ZIP-tiedostonaan, kuten edustapalvelimen
+     paketti.
+203. **Asetukset ovat TOML-tiedostossa `tulospalvelu-mcp.toml`**, joka luetaan `tomllib`-moduulilla. Tuntematon avain
+     on virhe. Oletuspolkua ei ole.
+204. **Avaimet ovat vain tiedostossa tai ympäristömuuttujassa**, eivät asetustiedostossa eivätkä MCP-asiakkaan
+     asetuksessa. Lukuavain ja syöttöavain ovat eri avaimia.
+205. **Rajapinnan avaimille ei tule uusia asetuksia.** MCP käyttää tavallisia avaimia, joiden `client_id` alkaa
+     `mcp-` ja joilla on aina `expires`. `entry_force` ei koskaan ole käytössä.
+206. **HTTP-kuljetus vain Caddyn takana ja omalla tunnisteella** (`tokens_file`, SHA-256-tiivisteet); OAuth
+     myöhemmin, jos sille tulee tarve.
+207. **Syötön vahvistus on oletuksena palvelimen oma vahvistuspyyntö (`confirm = "elicit"`)**. Jos asiakas ei tue
+     sitä, syöttö kieltäytyy. Asiakkaan lupakyselyyn luottaminen on erillinen valinta, ja siitä kirjataan varoitus.
+208. **Työkalujen valinta on koodissa, skeemat kuvauksesta.** Työkalut tuotetaan käynnistyksessä ohjelman omasta
+     OpenAPI-kuvauksesta, joten ne vastaavat ajossa olevaa ohjelmaversiota.
 
 ## 16. Vaihe 6 (CIS-lisäominaisuudet ja asetusten uudelleenluku): toteutus (2027-01-01)
 
