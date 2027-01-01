@@ -92,6 +92,8 @@ int viimTap = MAXTAPAHTUMA-1;
 bool TapEtunimiensin = true;
 wchar_t tapfilename[] = L"taplista.txt";
 void lopetus1(void);
+void vRestStart(void);   // Juk/VRest.cpp
+void vRestStop(void);
 void luetapahtumat(void);
 void talltapahtumat(void);
 void LukumaaratTh(LPVOID lpCn);
@@ -270,6 +272,8 @@ void __fastcall TFormMain::Initialisoi(wchar_t *kilphak, wchar_t *cfgflnm)
 		}
 	lkmThreadOn = 1;
 	hLkmThread = _beginthread(LukumaaratTh, 20480, 0);
+	// REST API (V-KONF-1): only with the RESTAPI parameter; data are loaded here
+	vRestStart();
 	if (sqlparam.autostart && !FormMySQL)
 		FormMySQL = new TFormMySQL(this);
 
@@ -983,6 +987,7 @@ void __fastcall TFormMain::FormCloseQuery(TObject *Sender, bool &CanClose)
 	  CanClose = false;
 	  }
    else {
+	  vRestStop();
 	  lopetus1();
 	  Sleep(500);
 	  }

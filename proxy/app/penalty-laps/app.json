@@ -1,0 +1,8 @@
+{
+  "name": "penalty-laps",
+  "title": "Sakkokierrokset",
+  "description": "Biathlon penalty loop: record the penalty laps skied by bib, one lap at a time or several at once, and list the shooting penalties and laps by competitor. Needs an entry key with the penalty_laps operation (the list also works with penalties). Finnish user interface.",
+  "version": "1.0.0",
+  "roles": ["entry"],
+  "api": "v1"
+}

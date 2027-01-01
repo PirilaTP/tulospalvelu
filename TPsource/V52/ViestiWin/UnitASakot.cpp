@@ -45,6 +45,7 @@ __fastcall TFormASakot::TFormASakot(TComponent* Owner)
 	EditS[1] = EditS2;
 	EditS[2] = EditS3;
 	EditS[3] = EditS4;
+	EditS[4] = EditS5;
 	InitializeCriticalSection(&sakkoGrid_CriticalSection);
 }
 //---------------------------------------------------------------------------
@@ -61,10 +62,10 @@ void __fastcall TFormASakot::EditKnoExit(TObject *Sender)
 			Osuus = Sarjat[Kilp.sarja].osuusluku;
 			for (int os = 0; os < Sarjat[Kilp.sarja].osuusluku; os++) {
 				int i;
-				for (i = 0; i < Sarjat[Kilp.sarja].paikat[os]; i++)
+				for (i = 0; i < PaikatLkm(os); i++)
 					if (Kilp.Ampsakot(os)[i] < L'0')
 						break;
-				if (i < Sarjat[Kilp.sarja].paikat[os]) {
+				if (i < PaikatLkm(os)) {
 					Osuus = os;
 					os = Sarjat[Kilp.sarja].osuusluku;
 					break;
@@ -80,7 +81,7 @@ void __fastcall TFormASakot::NaytaKilp(void)
 	int i;
 	wchar_t st[60], as[20];
 
-	for (i = 0; i < 4; i++) {
+	for (i = 0; i < NEDITS; i++) {
 		EditS[i]->Text = L"";
 		EditS[i]->Color = clWindow;
 		}
@@ -107,11 +108,11 @@ void __fastcall TFormASakot::NaytaKilp(void)
 				EditAika->Text = L"";
 				}
 			}
-		for (i = 0; i < Sarjat[Kilp.sarja].paikat[Osuus]; i++) {
+		for (i = 0; i < PaikatLkm(Osuus); i++) {
 			EditS[i]->Visible = true;
 			EditS[i]->Text = Kilp.Ampsakot(Osuus, st)[i];
 			}
-		for (i = Sarjat[Kilp.sarja].paikat[Osuus]; i < 4; i++)
+		for (i = PaikatLkm(Osuus); i < NEDITS; i++)
 			EditS[i]->Visible = false;
 		}
 	else {
@@ -151,11 +152,11 @@ void __fastcall TFormASakot::EditOsuusKeyPress(TObject *Sender, System::WideChar
 		if (dKilp && Osuus < Sarjat[Kilp.sarja].osuusluku) {
 			int i;
 
-			for (i = Sarjat[Kilp.sarja].paikat[Osuus] - 1; i >= 0; i--) {
+			for (i = PaikatLkm(Osuus) - 1; i >= 0; i--) {
 				if (Kilp.Ampsakot( Osuus, st)[i] >= L'0')
 					break;
 				}
-			if (i == Sarjat[Kilp.sarja].paikat[Osuus] - 1)
+			if (i == PaikatLkm(Osuus) - 1)
 				i = -1;
 			if (Kilp.Ampsakot( Osuus, st)[i+1] >= L'0')
 				EditS[i+1]->Color = clRed;
@@ -181,7 +182,7 @@ void __fastcall TFormASakot::EditS1KeyPress(TObject *Sender, System::WideChar &K
 {
 	if (Key == L'\r') {
 		Key = 0;
-		if (Sarjat[Kilp.sarja].paikat[Osuus] > 1)
+		if (PaikatLkm(Osuus) > 1)
 			FocusControl(EditS[1]);
 		else
 			FocusControl(Button1);
@@ -194,7 +195,7 @@ void __fastcall TFormASakot::EditS2KeyPress(TObject *Sender, System::WideChar &K
 {
 	if (Key == L'\r') {
 		Key = 0;
-		if (Sarjat[Kilp.sarja].paikat[Osuus] > 2)
+		if (PaikatLkm(Osuus) > 2)
 			FocusControl(EditS[2]);
 		else
 			FocusControl(Button1);
@@ -207,7 +208,7 @@ void __fastcall TFormASakot::EditS3KeyPress(TObject *Sender, System::WideChar &K
 {
 	if (Key == L'\r') {
 		Key = 0;
-		if (Sarjat[Kilp.sarja].paikat[Osuus] > 3)
+		if (PaikatLkm(Osuus) > 3)
 			FocusControl(EditS[3]);
 		else
 			FocusControl(Button1);
@@ -229,7 +230,7 @@ void __fastcall TFormASakot::Button1Click(TObject *Sender)
 {
 	wchar_t st[60] = L"";
 
-	for (int i = 0; i < Sarjat[Kilp.sarja].paikat[Osuus]; i++)
+	for (int i = 0; i < PaikatLkm(Osuus); i++)
 	   st[i] = EditS[i]->Text[1];
 	EnterCriticalSection(&tall_CriticalSection);
 	Kilp.getrec(dKilp);
@@ -264,6 +265,7 @@ void __fastcall TFormASakot::FormResize(TObject *Sender)
 	EditS2->Top = EditKno->Top;
 	EditS3->Top = EditKno->Top;
 	EditS4->Top = EditKno->Top;
+	EditS5->Top = EditKno->Top;
 	Label1->Top = EditKno->Top + EditKno->Height + 2 * Screen->PixelsPerInch / 96;
 	Label2->Top = Label1->Top;
 	Label3->Top = Label1->Top;
@@ -345,6 +347,26 @@ void __fastcall TFormASakot::EditS3Exit(TObject *Sender)
 void __fastcall TFormASakot::EditS4Exit(TObject *Sender)
 {
 	EditSExit(3);
+}
+//---------------------------------------------------------------------------
+void __fastcall TFormASakot::EditS5Exit(TObject *Sender)
+{
+	EditSExit(4);
+}
+//---------------------------------------------------------------------------
+
+// Shootings the window handles on leg os: the series value paikat, which
+// the series editors and XML import do not bound, limited to the edit
+// fields (H-187).
+int TFormASakot::PaikatLkm(int os)
+{
+	int n = Sarjat[Kilp.sarja].paikat[os];
+
+	if (n < 0)
+		n = 0;
+	if (n > NEDITS)
+		n = NEDITS;
+	return(n);
 }
 //---------------------------------------------------------------------------
 

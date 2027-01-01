@@ -1,0 +1,8 @@
+{
+  "name": "stream-overlay",
+  "title": "Stream-grafiikka (online-rasti)",
+  "description": "Full HD overlay for a video stream: the name of an online control and the competition time, then the five latest at the control with the gap to the first and the running time from the first passing. Adjustable delay to match the video. Settings in the query string; a setup page builds the address. Finnish user interface.",
+  "version": "1.0.0",
+  "roles": ["commentator"],
+  "api": "v1"
+}

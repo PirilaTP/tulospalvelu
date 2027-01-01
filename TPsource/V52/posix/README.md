@@ -40,7 +40,7 @@ refuses (arm64 reads them fine).
 | Part | File | Notes |
 |---|---|---|
 | Types, constants, A/W names | `include/windows.h` | `DWORD` and `LONG` are 32 bits as on Win32. Generic names (`CreateFile`) follow `UNICODE` |
-| Files, time, threads, locks, code pages, Winsock names | `win32compat.cpp` | `CRITICAL_SECTION` is a recursive mutex. File names: `\` becomes `/`, a name that does not exist as written is looked up without regard to case. Code pages: CP_ACP = 1252, CP_OEMCP = 850 |
+| Files, time, threads, events, locks, code pages, Winsock names | `win32compat.cpp` | `CRITICAL_SECTION` is a recursive mutex. Events (`CreateEvent`) are unnamed; `Interlocked*` are GCC atomics with full barriers. File names: `\` becomes `/`, a name that does not exist as written is looked up without regard to case. Code pages: CP_ACP = 1252, CP_OEMCP = 850 |
 | C run-time extensions | `include/msvcrt.h`, `win32compat.cpp` | See "printf and scanf" below; two-argument `wcstok`; `_wfopen`, `_itow`, ... |
 | Console | `include/wincon.h`, `console.cpp`, `console_stdio.cpp`, `terminal.cpp`, `keys.cpp` | See "Console" below |
 | `main` | `main.cpp` | Converts the arguments from UTF-8 and calls `wmain`, as on Windows |

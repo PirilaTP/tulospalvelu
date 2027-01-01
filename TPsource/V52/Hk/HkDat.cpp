@@ -35,6 +35,7 @@
 #include <sys/stat.h>
 #include <dos.h>
 #include "HkDeclare.h"
+#include "PrintReadOnly.h"
 #include <wtext16.h>
 #ifdef _BORLAND_
 #include "UnitMySQL.h"
@@ -605,6 +606,29 @@ void kilptietue::GETREC(INT d)
 	EnterCriticalSection(&kilpdat_CriticalSection);
 	*this = kilparr[d];
 	LeaveCriticalSection(&kilpdat_CriticalSection);
+	// Read-only print mode (V-TLS-2): this thread sees the ranks it
+	// calculated without saving them.
+	if (lukutila()) {
+		int sj;
+		for (int piste = 0; piste < printReadOnly.indexes(); piste++)
+			if (printReadOnly.get(d, piste, &sj))
+				set_sija(piste, sj);
+		}
+	}
+
+// Read-only mode of the print pipeline (V-TLS-2, Tp/PrintReadOnly.h).
+// Only the thread that entered the mode sees the table.
+tp::PrintReadOnly printReadOnly;
+
+bool lukutila(void)
+	{
+	return(printReadOnly.engaged() && printReadOnly.active(GetCurrentThreadId()));
+	}
+
+// Rank of record d at control point piste (index of set_sija).
+void lukutilaSija(int d, int piste, int sija)
+	{
+	printReadOnly.set(d, piste, sija);
 	}
 
 void kilptietue::PUTREC(INT d, int tallenna)
@@ -614,6 +638,9 @@ void kilptietue::PUTREC(INT d, int tallenna)
 		return;
 		}
 	EnterCriticalSection(&kilpdat_CriticalSection);
+	// REST API: old record (still in kilparr) against the new one (V-VM-13, V-VM-17)
+	if (tallenna)
+		restTallennus(d, &kilparr[d], this);
 	kilparr[d] = *this;
 	if (tallenna) {
 		for (int i = 0; i < 2; ++i) {
@@ -723,6 +750,7 @@ void kilptietue::addtall(INT *dataf, INT kielto)
 //	keyfromwname(keyn, nimi(st,sizeof(st)/sizeof(wchar_t),false), NIMIINDL);
 	addix(&nameindex, keyn, *dataf);
 	addjarjarr(this, *dataf, 0, &keskeyta);
+	restMuutos(*dataf, Sarja());
 	if (emitfl && Badge(k_pv, 0))
 		addbadge(pv[k_pv].badge[0], id(), 0);
 	if (kilpparam.kaksibadge && emitfl && Badge(k_pv, 1))
@@ -763,6 +791,7 @@ void deltall(INT d, INT kielto)
 //	keyfromwname(keyn, kilp.nimi(st, sizeof(st)/sizeof(wchar_t), false), NIMIINDL);
 	delix(&nameindex, keyn, d);
 	delfrec(d);
+	restMuutos(d, kilp.Sarja());
 //	deleterec(d);
 	if (comfl && !keskeyta) {
 		laheta(d, kilp.kilpno, 0, 0, FALSE, kielto, 0);
@@ -782,10 +811,13 @@ int haeseurvapaa(int seurvapaa)
 	return(i);
 	}
 
-void lisaToimet(kilptietue *kilp, kilptietue *ekilp, int kcmp, int *m_pv, int *m_ajat)
+// Called from tallenna, which runs under tall_CriticalSection. The page
+// print takes print_CriticalSection, so it is queued and printed by its
+// own thread without tall (H-091: no lock order tall -> print).
+void lisaToimet(int d, kilptietue *kilp, kilptietue *ekilp, int kcmp, int *m_pv, int *m_ajat)
 {
 	if (wcswcind(ekilp->tark(), L"VE") >= 0 && kilp->tark() == L'-') {
-		sivuTuloste(kilp);
+		sivuTulosteJonoon(d);
 		}
 }
 
@@ -1373,7 +1405,7 @@ void kilptietue::tallenna(INT d, INT comtarfl, INT kielto, INT pakota_lah, kilpt
 				}
 			}
 		if (lisaToimetOn) {
-			lisaToimet(this, &kilp, kcmp, m_pv, m_ajat);
+			lisaToimet(d, this, &kilp, kcmp, m_pv, m_ajat);
 			}
 		if (keskeyta > 2) {
 			writeerror_w(L"Indeksointivirhe, Ohjelma keskeytetään", 0, true);

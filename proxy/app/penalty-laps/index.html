@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f5fbf">
+<title>Sakkokierrokset</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<!-- Penalty loop application of the tulospalvelu proxy: penalty laps
+     skied by bib, and the list of shooting penalties and laps by
+     competitor. Role entry, operation penalty_laps. -->
+<header>
+  <h1 id="title">Sakkokierrokset</h1>
+  <p id="details" class="muted"></p>
+  <p id="link" class="link" hidden></p>
+  <nav id="tabs" class="tabs" aria-label="Näkymä" hidden>
+    <button type="button" id="tab-entry" aria-pressed="true">Kirjaus</button>
+    <button type="button" id="tab-list" aria-pressed="false">Luettelo</button>
+  </nav>
+</header>
+
+<main>
+  <p id="message" class="message" role="alert" hidden></p>
+
+  <form id="keyform" class="keyform" hidden>
+    <label for="key">API-avain (rooli entry, toiminto penalty_laps)</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <button type="submit">Ota käyttöön</button>
+  </form>
+
+  <div id="entry" hidden>
+    <div id="modes" class="modes" role="group" aria-label="Kirjaustapa">
+      <button type="button" id="mode-single" aria-pressed="true">Kierros kerrallaan</button>
+      <button type="button" id="mode-count" aria-pressed="false">Useita kerralla</button>
+    </div>
+
+    <form id="bibform" class="bibform">
+      <label for="bib" id="bib-label">Kilpailunumero</label>
+      <div class="bibrow">
+        <input id="bib" type="text" inputmode="numeric" maxlength="9" autocomplete="off" required>
+        <button type="submit" id="bib-go">+1 kierros</button>
+      </div>
+      <p id="bib-help" class="muted"></p>
+    </form>
+
+    <p id="result" class="result" role="status" hidden></p>
+
+    <section id="card" class="card" hidden aria-live="polite">
+      <div class="who">
+        <span id="c-bib" class="bibno"></span>
+        <span id="c-name" class="name"></span>
+        <span id="c-status" class="status" hidden></span>
+      </div>
+      <nav id="legs" class="legs" aria-label="Osuus" hidden></nav>
+      <p id="c-note" class="note" hidden></p>
+      <div id="c-facts" class="facts" hidden>
+        <div><span class="label">Ammunnat</span><span id="c-shootings" class="value"></span></div>
+        <div><span class="label">Ohilaukauksia</span><span id="c-total" class="value"></span></div>
+        <div><span class="label">Kierretty</span><span id="c-skied" class="value"></span></div>
+        <div><span class="label">Avoinna</span><span id="c-open" class="value big"></span></div>
+      </div>
+      <div id="c-actions" class="lapactions" hidden>
+        <div class="countrow">
+          <label for="count">Kierroksia</label>
+          <input id="count" type="number" inputmode="numeric" min="1" max="20" step="1" value="1">
+          <button type="button" id="add">Kirjaa</button>
+        </div>
+        <div class="quick">
+          <button type="button" id="add-open" class="secondary">Kaikki avoimet</button>
+          <button type="button" id="add-one" class="secondary">+1</button>
+          <button type="button" id="take-one" class="secondary">&minus;1 (peru yksi)</button>
+        </div>
+        <div id="confirm" class="confirm" hidden>
+          <p id="confirm-text"></p>
+          <button type="button" id="confirm-yes">Kirjaa silti</button>
+          <button type="button" id="confirm-no" class="secondary">Älä kirjaa</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" id="next" class="secondary">Seuraava kilpailija</button>
+        <button type="button" id="reload" class="secondary">Päivitä</button>
+      </div>
+    </section>
+
+    <section id="recent" class="recent" hidden>
+      <h2>Viimeisimmät kirjaukset</h2>
+      <ol id="recent-list"></ol>
+    </section>
+  </div>
+
+  <section id="list" class="listview" hidden>
+    <div class="listhead">
+      <label for="filter">Näytä</label>
+      <select id="filter">
+        <option value="recorded">Kirjatut ammunnat tai kierrokset</option>
+        <option value="open">Avoimet sakkokierrokset</option>
+        <option value="all">Kaikki ampujat</option>
+      </select>
+      <button type="button" id="list-reload" class="secondary">Päivitä</button>
+    </div>
+    <p id="list-summary" class="muted" role="status"></p>
+    <div class="tablewrap">
+      <table id="list-table">
+        <thead>
+          <tr>
+            <th scope="col" class="num">Nro</th>
+            <th scope="col" class="num leg-col">Os.</th>
+            <th scope="col">Nimi</th>
+            <th scope="col">Sarja</th>
+            <th scope="col">Ammunnat</th>
+            <th scope="col" class="num">Ohi</th>
+            <th scope="col" class="num">Kierr.</th>
+            <th scope="col" class="num">Avoinna</th>
+          </tr>
+        </thead>
+        <tbody id="list-body"></tbody>
+      </table>
+    </div>
+    <p id="list-empty" class="muted" hidden>Ei rivejä.</p>
+  </section>
+
+  <p id="store-note" class="storenote" hidden></p>
+</main>
+
+<footer>
+  <p class="muted">Kierros kerrallaan: kirjoita sakkokierroksen kiertävän kilpailijan numero ja paina
+  Enter, niin yksi kierros kirjautuu heti. Useita kerralla: hae kilpailija ja kirjaa kierrosten määrä
+  yhdellä kirjauksella. Viimeisimmän kirjauksen voi perua listasta. Luettelo näyttää ammuntojen
+  ohilaukaukset ja kierretyt kierrokset kilpailijoittain. Kirjaukset näkyvät ohjelman audit-lokissa
+  avaimen nimellä.
+  <a href="#" id="forget" hidden>Unohda avain</a></p>
+</footer>
+</body>
+</html>
