@@ -129,6 +129,10 @@ INT32 uusi_emit;
 // Punches left on the SportIdent card of uusi_emit, -1 = cleared or not SportIdent
 int uusi_si_leimat = -1;
 INT32 hylatty_emit;
+// A card given up in the read-in window, and the same card read again on the reader
+// that has it in ed_em: tall_emit skips the reading, the window tells why
+INT32 peruttu_emit;
+INT32 toistettu_emit;
 void prtemitsivu(void);
 void add_bdg_t(UINT32 badge, INT r_no, char byte9, UINT32 tms);
 
@@ -1210,8 +1214,12 @@ INT tall_emit(san_type *vastaus, UINT32 *vahvistus, INT r_no)
    if (em.badge && em.badge == ed_em[r_no]->badge &&
 		samatleimat(&em, ed_em[r_no], regnly[r_no])) {
 	  if (vahvistus) *vahvistus = em.badge;
+	  if (sisaanluenta && em.badge == peruttu_emit)
+		  toistettu_emit = em.badge;
 	  }
    else {
+	  if (em.badge == peruttu_emit)
+		  peruttu_emit = 0;
 	  *(ed_em[r_no]) = em;
 		if (sisaanluenta || RastiVaTuloste) {
 			addluenta(&em, si_leimat);

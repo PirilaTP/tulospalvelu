@@ -29,6 +29,8 @@ TFormLuenta *FormLuenta;
 
 extern INT32 uusi_emit;
 extern INT32 hylatty_emit;
+extern INT32 peruttu_emit;
+extern INT32 toistettu_emit;
 extern int uusi_si_leimat;
 extern bool luentaloki;
 static FILE *testifl;
@@ -88,6 +90,13 @@ void __fastcall TFormLuenta::PeruValinta(void)
 			Cells[c][os+1].style = style;
 		}
 	DG1->Refresh();
+}
+//---------------------------------------------------------------------------
+// The waiting card is given up: remember it, so that a dropped repeat can be reported
+static void MuistaPeruttuKortti(void)
+{
+	if (uusi_emit)
+		peruttu_emit = uusi_emit;
 }
 //---------------------------------------------------------------------------
 // A card read before the runner was selected is never saved: it could belong to
@@ -510,6 +519,14 @@ MESSAGE void __fastcall TFormLuenta::NewCardHandler(TMyMessage &msg)
 			luentaFl->WriteLine(lokiLine);
 			}
 		}
+	if (toistettu_emit) {
+		toistettu_emit = 0;
+		// Reported only when a selected runner's card is expected
+		if (!uusi_emit && OdottaaKorttia) {
+			EdtMsg->Text = L"Sama kortti, lue ensin toinen";
+			EdtMsg->Color = clFuchsia;
+			}
+		}
 	if (uusi_emit && (uusi_emit != _wtoi(EdtBadge->Text.c_str()) || uusi_si_leimat != NaytettyLeimat)) {
 		if (luentatesti) {
 			if (testifl) {
@@ -656,6 +673,7 @@ void __fastcall TFormLuenta::EdtOsuusKeyPress(TObject *Sender, System::WideChar 
 		}
 	if (Key == ESC) {
 		Key = 0;
+		MuistaPeruttuKortti();
 		Nollaa();
 		FocusControl(EdtKilpno);
 		}
@@ -754,6 +772,7 @@ void __fastcall TFormLuenta::BtnPeruutaClick(TObject *Sender)
 		EdtMsg->Text = L"Peruutettu. Syötä seuraava numero";
 		}
 	EdtMsg->Color = clAqua;
+	MuistaPeruttuKortti();
 	Nollaa();
 	// the warning of the cancelled card goes with it
 	if (MemoMsg->Visible && MemoMsg->Color == clFuchsia)
@@ -779,6 +798,7 @@ void __fastcall TFormLuenta::FormShow(TObject *Sender)
 	}
 	EdtMsg->Text = L"Lue viivakoodi tai syötä joukkueen numero";
 	EdtMsg->Color = clAqua;
+	MuistaPeruttuKortti();
 	Nollaa();
 }
 //---------------------------------------------------------------------------
