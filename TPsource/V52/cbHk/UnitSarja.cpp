@@ -423,9 +423,9 @@ void __fastcall TFormSarja::BtnTallennaClick(TObject *Sender)
 		else {
 			memmove(&Sarjat[SarjaNo], &Sarjat[SarjaNo+1], (srj-SarjaNo)*sizeof(Sarjat[0]));
 		   Sarjat[srj] = Sarja1;
-		   vaihdakilpsrj(srj, srj, sarjaluku-srj, false);
-		   vaihdakilpsrj(srj+1, SarjaNo, -1, false);
-		   vaihdakilpsrj(sarjaluku, sarjaluku, SarjaNo - sarjaluku, true);
+		   vaihdakilpsrj(SarjaNo, SarjaNo, sarjaluku-SarjaNo, false);
+		   vaihdakilpsrj(SarjaNo+1, srj, -1, false);
+		   vaihdakilpsrj(sarjaluku, sarjaluku, srj - sarjaluku, true);
 		   }
 		}
 	else {
