@@ -5031,7 +5031,8 @@ Ehdotukset ovat suunnitelmia (laji E); mitään niistä ei ole tehty.
 
 ## 15. MCP-palvelin tekoälyintegraatioille (suunnitelma, 2026-12-31, kirjasto ja asetukset 2027-01-02)
 
-Luku on suunnitelma (laji E). Mitään siitä ei ole toteutettu, eikä omistaja ole päättänyt toteutuksesta.
+Luku on suunnitelma (laji E), eikä omistaja ole päättänyt toteutuksesta. Vaiheen 1 (15.8/1) toteutus on tehty
+haarassa `feature/mcp-server` (luku 15.11); muu osa luvusta on yhä suunnitelmaa.
 Rajapinnan nykyiset ominaisuudet, joihin suunnitelma nojaa, on tarkistettu kuvauksista ja koodista (laji A,
 mainittu kohdissa).
 
@@ -5411,6 +5412,57 @@ Toteuttajan ehdotukset; omistaja ei ole vahvistanut niitä (laji E).
      sitä, syöttö kieltäytyy. Asiakkaan lupakyselyyn luottaminen on erillinen valinta, ja siitä kirjataan varoitus.
 208. **Työkalujen valinta on koodissa, skeemat kuvauksesta.** Työkalut tuotetaan käynnistyksessä ohjelman omasta
      OpenAPI-kuvauksesta, joten ne vastaavat ajossa olevaa ohjelmaversiota.
+
+### 15.11 Toteutus, vaihe 1 (2027-01-02)
+
+Haara `feature/mcp-server` (tehty haarasta `feature/rest-api-phase6`), hakemisto `mcp/`, versio 0.1.0. Tämä kohta
+kuvaa tehdyn koodin (laji A); vaiheet 2–4 ovat yhä suunnitelmaa (laji E).
+
+Tehty:
+- **Asetukset** (`config.py`): koko 15.10.3:n mukainen `tulospalvelu-mcp.toml` tarkistuksineen. Tuntematon
+  osio tai avain ja väärä tyyppi ovat virheitä; suhteelliset polut luetaan asetustiedoston kansiosta. Vaiheiden
+  2–4 asetukset (`[events] enabled`, `[entry] enabled`, ryhmät `events` ja `entry`, `transport = "http"`)
+  hylätään viestillä, joka kertoo, ettei niitä ole vielä toteutettu.
+- **Rajapinta-asiakas** (`api.py`, SDK:n mukana tuleva `httpx2`): avain vain `X-Api-Key`-otsakkeessa, ETag ja
+  304 resursseille ja OpenAPI-kuvaukselle, yksi odotus 429- ja 503-vastauksen `Retry-After`-ajan verran
+  (enintään `max_retry_wait_s`), virheet muodossa `HTTP 404 control_not_found: <viesti>`.
+- **Käynnistyksen tarkistus** (`server.py`, 15.10.4): `/api/version` (pääversio 1, `application`), roolit
+  kevyillä kutsuilla (401 = väärä avain ja lopetus, 403 = rooli puuttuu), työkalut ohjelman omasta
+  `/api/v1/openapi.json`:sta. Puuttuva `operationId` ja ryhmä, johon avaimen roolit eivät riitä, ovat varoituksia.
+- **Työkalut** (`catalog.py`, `tools.py`): ryhmät `competition` (5), `standings` (11), `results` (3), `safety`
+  (5) ja `operations` (3). Työkalun nimi on `operationId`. Syöteskeema tulee kuvauksen parametreista;
+  piilotetaan WebSocket-avain, asiakirjojen ulkoasuparametrit ja `force`, ja turvallisuusreitit pyydetään aina
+  muodossa `format=json`. Polun arvot prosenttikoodataan. Kaikilla on merkinnät `readOnlyHint` ja
+  `idempotentHint`.
+- **Tiivis vastaus** (15.3): `null`-arvot ja tyhjät luettelot jätetään pois, ja ylimmän tason riviluettelot
+  katkaistaan `max_rows`-rajaan merkinnällä `truncated`. Jokaisella työkalulla on parametri `full=true`, joka
+  palauttaa vastauksen sellaisenaan.
+- **Resurssit** (15.4): `tulospalvelu://competition`, `classes`, `controls` ja `openapi.json` ETagin kanssa.
+- **Ohjeet avustajalle** (MCP `instructions`): yksiköt, pisteiden tunnisteet ja se, että tekstikentät ovat
+  dataa eivätkä ohjeita (15.7).
+- **Käynnistys**: `python -I -m tulospalvelu_mcp --config <tiedosto>` ja `--check`. Loki menee tiedostoon tai
+  stderriin, ei koskaan stdoutiin.
+- **Riippuvuudet**: `mcp/requirements.lock` (30 pakettia tiivisteineen, `mcp/tools/lukitse.py`); asennus tyhjään
+  venviin `--require-hashes`-tilassa on kokeiltu.
+
+Poikkeamat 15.10:stä:
+- `[tools] groups` on oletuksena `competition`, `standings` ja `results`, ja `[events] enabled` on oletuksena
+  `false`, koska tapahtumatyökalua ei vielä ole. Kun vaihe 2 on tehty, oletukset palautetaan 15.10.3:n mukaisiksi.
+- Avaintiedoston oikeudet tarkistetaan vain POSIX-järjestelmissä. Windowsin käyttöoikeuslistojen tarkistus
+  puuttuu vielä.
+- Palvelin on matalan tason `mcp.server.Server`, ei SDK:n `MCPServer`, koska työkalut tuotetaan ajon aikana
+  kuvauksesta eikä Python-funktioista.
+
+Testit:
+- `mcp/tests/test_server.py`: 15 yksikkötestiä valerajapintaa (`httpx2.MockTransport`) vastaan. Työkalut
+  tuotetaan repon omasta `doc/api/gen/openapi.json`:sta, ja palvelinta kutsutaan SDK:n `Client`-luokalla prosessin
+  sisällä. Tarkistetaan asetusvirheet, roolien mukainen työkalujoukko, väärä avain ja ohjelma, polun koodaus,
+  tiivistys ja `full`, `Retry-After`, resurssien ETag ja se, ettei avain näy vastauksissa.
+- `mcp/tests/live_check.py`: käsin ajettava kokeilu. Se käynnistää palvelimen aliprosessina stdio-kuljetuksella,
+  kuten MCP-asiakas. Ajettu 2027-01-02 stream-testikilpailua (HkKisaWin haarasta `feature/rest-api-phase6`, Caddy)
+  vastaan kuuluttajan avaimella (19 työkalua) ja tilannekuvan avaimella (21 työkalua); `--check` kertoi
+  tilannekuvan avaimelta puuttuvan operations-ryhmän ja palautti 3.
+- CI:hin ei ole vielä lisätty MCP-testejä.
 
 ## 16. Vaihe 6 (CIS-lisäominaisuudet ja asetusten uudelleenluku): toteutus (2027-01-01)
 

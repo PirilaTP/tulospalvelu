@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tulospalvelu-mcp"
+dynamic = ["version"]
+description = "MCP server of the REST API of HkKisaWin and ViestiWin (doc/rest-api-toteutus.md chapter 15)"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.11"
+# Exact versions: see requirements.lock (with hashes) for installation.
+dependencies = ["mcp==2.4.1", "websockets==17.4"]
+
+[project.scripts]
+tulospalvelu-mcp = "tulospalvelu_mcp.__main__:main"
+
+[tool.setuptools]
+packages = ["tulospalvelu_mcp"]
+
+[tool.setuptools.dynamic]
+version = { attr = "tulospalvelu_mcp.__version__" }
