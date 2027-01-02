@@ -313,8 +313,13 @@ void outkilp(kilptietue *kilp, int osuus)
 			   }
 			}
 		 }
-		if (ampusakot)
-			vidspmsg(osr+ampusakot-1, YLX+4-Sarjat[kilp1.sarja].paikat[os], fore, back, kilp1.ostiet[os].ampsakot);
+		if (ampusakot) {
+			// A terminated copy: ampsakot[LSAKOT] is the lap counter (H-186).
+			char sak[LSAKOT+1];
+			memcpy(sak, kilp1.ostiet[os].ampsakot, LSAKOT);
+			sak[LSAKOT] = 0;
+			vidspmsg(osr+ampusakot-1, YLX+4-Sarjat[kilp1.sarja].paikat[os], fore, back, sak);
+			}
 #ifdef EMIT
 	  if(kilp1.ostiet[os].ylahto != TMAALI0) {
 			if (kilp1.ostiet[os].lahtolaji > 0)
@@ -561,9 +566,15 @@ static int inputkilp(kilptietue *kilp, int *osuus, int addfl)
 								break;
 					 case 5+EMIT1 :
 						if(!addfl && ampusakot && Sarjat[kilp->sarja].paikat[*osuus]) {
-						   inputstr(kilp->ostiet[*osuus].ampsakot,
+						   // Edit a copy: inputstr terminates at s[paikat], which is the
+						   // lap counter ampsakot[LSAKOT] with LSAKOT shootings (H-186).
+						   char sak[LSAKOT+1];
+						   memcpy(sak, kilp->ostiet[*osuus].ampsakot, LSAKOT);
+						   sak[LSAKOT] = 0;
+						   inputstr(sak,
 							  Sarjat[kilp->sarja].paikat[*osuus],YLX+4-Sarjat[kilp->sarja].paikat[*osuus],
 							  osr+ampusakot-1,term,&tc,FALSE);
+						   memcpy(kilp->ostiet[*osuus].ampsakot, sak, LSAKOT);
 									}
 								if (!addfl) {
 						   tarkstr[1] = 0;

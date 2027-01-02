@@ -138,6 +138,11 @@ void kilptietue::SiirraPvEhdoin(kilppvtp *Pv, int ipv)
 		pv[ipv] = *Pv;
 }
 
+// REST API change hooks: the API runs only in HkKisaWin (V-ARK-7, V-VM-18).
+void restTallennus(int d, kilptietue *vanha, kilptietue *uusi) { }
+void restMuutos(int d, int srj) { }
+void restSarjaMuutos(void) { }
+
 void kirjKilpSQL(int d)
 {
 }

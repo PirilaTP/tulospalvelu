@@ -2416,6 +2416,8 @@ int kirjVainRadatXml(wchar_t *outfname, IOFCourseData *CseData)
 
 void kirjEventXml(wchar_t *outfname, bool kirjSarjat, bool kirjRadat, bool kirjOsanottajat)
 {
+	if (kirjSarjat || kirjRadat)
+		restSarjaMuutos();
 	TextFl *outfl;
 	INT   level = 0;
 	wchar_t ln[200];

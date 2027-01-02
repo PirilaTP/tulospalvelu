@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f5fbf">
+<title>Palkintojenjako</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<!-- Prize ceremony application of the tulospalvelu proxy: result links per
+     class and whether the top 3 / top 10 are known. Role public. -->
+<header>
+  <h1 id="title">Palkintojenjako</h1>
+  <p id="details" class="muted"></p>
+</header>
+
+<main>
+  <p id="message" class="message" hidden></p>
+
+  <form id="keyform" class="keyform" hidden>
+    <label for="key">API-avain</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <button type="submit">Näytä</button>
+  </form>
+
+  <div id="tools" class="tools" hidden>
+    <a id="all-results" href="/api/v1/results.html" target="_blank" rel="noopener">Kaikkien sarjojen tulokset</a>
+    <label><input type="checkbox" id="only-ready"> Vain sarjat, joiden kolme parasta on selvillä</label>
+    <label><input type="checkbox" id="hide-done"> Piilota jaetuiksi merkityt</label>
+  </div>
+
+  <table id="classes" hidden>
+    <thead>
+      <tr><th>Sarja</th><th>Kolme parasta</th><th>Kymmenen parasta</th><th class="num">Maalissa</th><th class="num">Radalla</th><th>Jaettu</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</main>
+
+<footer>
+  <p id="freshness" class="muted"></p>
+  <p class="muted">Sijat ovat selvillä, kun kukaan radalla oleva tai vielä lähtemätön ei voi enää
+  ajallaan yltää niihin: hänen juoksuaikansa on jo pidempi kuin kolmannen tai kymmenennen aika.
+  Viestissä ja takaa-ajossa sijat ovat selvillä vasta, kun kaikki joukkueet tai kilpailijat ovat
+  maalissa tai keskeyttäneet. Tulokset ovat alustavia, kunnes ne on tarkastettu: hylkäys tai
+  korjaus voi vielä muuttaa sijoja. "Jaettu"-merkintä tallentuu vain tähän selaimeen.
+  <a href="#" id="forget" hidden>Unohda avain</a></p>
+</footer>
+</body>
+</html>

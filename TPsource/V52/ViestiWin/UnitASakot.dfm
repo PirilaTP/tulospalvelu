@@ -3,7 +3,7 @@ object FormASakot: TFormASakot
   Top = 0
   Caption = 'Ampumasakkojen sy'#246'tt'#246
   ClientHeight = 323
-  ClientWidth = 508
+  ClientWidth = 539
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -65,7 +65,7 @@ object FormASakot: TFormASakot
     Font.Style = []
     ParentFont = False
     ReadOnly = True
-    TabOrder = 6
+    TabOrder = 7
     Text = 'Nimi'
   end
   object EditS1: TEdit
@@ -136,6 +136,23 @@ object FormASakot: TFormASakot
     OnExit = EditS4Exit
     OnKeyPress = EditS4KeyPress
   end
+  object EditS5: TEdit
+    Left = 497
+    Top = 248
+    Width = 25
+    Height = 23
+    Alignment = taRightJustify
+    Font.Charset = DEFAULT_CHARSET
+    Font.Color = clWindowText
+    Font.Height = -12
+    Font.Name = 'Arial'
+    Font.Style = []
+    ParentFont = False
+    TabOrder = 5
+    Text = '-'
+    OnExit = EditS5Exit
+    OnKeyPress = EditS4KeyPress
+  end
   object EditAika: TEdit
     Left = 304
     Top = 248
@@ -150,7 +167,7 @@ object FormASakot: TFormASakot
     Font.Style = []
     ParentFont = False
     ReadOnly = True
-    TabOrder = 7
+    TabOrder = 8
     Text = 'Kello'
   end
   object EditPiste: TEdit
@@ -167,13 +184,13 @@ object FormASakot: TFormASakot
     Font.Style = []
     ParentFont = False
     ReadOnly = True
-    TabOrder = 8
+    TabOrder = 9
     Text = 'Piste'
   end
   object StringGrid1: TStringGrid
     Left = 16
     Top = 16
-    Width = 475
+    Width = 506
     Height = 226
     TabStop = False
     DefaultColWidth = 50
@@ -185,7 +202,7 @@ object FormASakot: TFormASakot
     Font.Name = 'Arial'
     Font.Style = []
     ParentFont = False
-    TabOrder = 9
+    TabOrder = 10
   end
   object Button1: TButton
     Left = 251
@@ -199,7 +216,7 @@ object FormASakot: TFormASakot
     Font.Name = 'Arial'
     Font.Style = []
     ParentFont = False
-    TabOrder = 5
+    TabOrder = 6
     OnClick = Button1Click
   end
   object Button2: TButton
@@ -208,7 +225,7 @@ object FormASakot: TFormASakot
     Width = 75
     Height = 25
     Caption = 'Seuraava'
-    TabOrder = 10
+    TabOrder = 11
     OnClick = Button2Click
   end
   object Button3: TButton
@@ -217,11 +234,11 @@ object FormASakot: TFormASakot
     Width = 75
     Height = 25
     Caption = 'Edellinen'
-    TabOrder = 11
+    TabOrder = 12
     OnClick = Button3Click
   end
   object Button4: TButton
-    Left = 403
+    Left = 434
     Top = 288
     Width = 88
     Height = 25
@@ -232,7 +249,7 @@ object FormASakot: TFormASakot
     Font.Name = 'Arial'
     Font.Style = []
     ParentFont = False
-    TabOrder = 12
+    TabOrder = 13
     OnClick = Button4Click
   end
   object EditOsuus: TEdit
@@ -248,7 +265,7 @@ object FormASakot: TFormASakot
     Font.Name = 'Arial'
     Font.Style = []
     ParentFont = False
-    TabOrder = 13
+    TabOrder = 14
     Text = '0'
     OnExit = EditOsuusExit
     OnKeyPress = EditOsuusKeyPress

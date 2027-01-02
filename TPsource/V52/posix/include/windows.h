@@ -267,6 +267,7 @@ typedef DWORD (*LPTHREAD_START_ROUTINE)(LPVOID);
 HANDLE CreateThread(LPSECURITY_ATTRIBUTES sa, SIZE_T stack, LPTHREAD_START_ROUTINE fn, LPVOID arg, DWORD flags, LPDWORD id);
 DWORD GetCurrentThreadId(void);
 #define GetCurrentProcess() ((HANDLE)0)
+/* Waits for a thread to end or an event to be set (CreateEvent). */
 DWORD WaitForSingleObject(HANDLE h, DWORD ms);
 #define WAIT_OBJECT_0 0
 #define WAIT_TIMEOUT 258
@@ -277,6 +278,23 @@ BOOL SetThreadPriority(HANDLE h, int prio);
 #define THREAD_PRIORITY_HIGHEST 2
 #define THREAD_PRIORITY_TIME_CRITICAL 15
 #define GetCurrentThread() ((HANDLE)0)
+
+/* Events: unnamed, auto-reset or manual-reset, as the programs use them. */
+HANDLE CreateEventW(LPSECURITY_ATTRIBUTES sa, BOOL manual, BOOL initial, LPCWSTR name);
+HANDLE CreateEventA(LPSECURITY_ATTRIBUTES sa, BOOL manual, BOOL initial, LPCSTR name);
+#define CreateEvent CreateEventW
+BOOL SetEvent(HANDLE h);
+BOOL ResetEvent(HANDLE h);
+
+/* Interlocked operations: full barriers, as on Windows. */
+static inline LONG InterlockedIncrement(volatile LONG *p) { return __atomic_add_fetch(p, 1, __ATOMIC_SEQ_CST); }
+static inline LONG InterlockedDecrement(volatile LONG *p) { return __atomic_sub_fetch(p, 1, __ATOMIC_SEQ_CST); }
+static inline LONG InterlockedExchange(volatile LONG *p, LONG v) { return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST); }
+static inline LONG InterlockedCompareExchange(volatile LONG *p, LONG v, LONG cmp)
+{
+	__atomic_compare_exchange_n(p, &cmp, v, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+	return cmp;   /* the value before, as on Windows */
+}
 
 /* ---- Text conversion ---------------------------------------------------- */
 #define CP_ACP 0

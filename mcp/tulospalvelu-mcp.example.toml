@@ -1,0 +1,28 @@
+# tulospalvelu-mcp.toml: settings of the MCP server of the timekeeping REST API
+# (doc/rest-api-toteutus.md 15.10.3). No secrets in this file: the keys are read
+# from the files or environment variables named here. Relative paths are taken
+# from the folder of this file. An unknown key is an error.
+
+[api]
+base_url = "https://tulospalvelu.lan"      # required: the Caddy address, no path
+key_file = "lukuavain.txt"                 # file with the read key (one line); or key_env
+# key_env = "TULOSPALVELU_MCP_KEY"         # environment variable with the read key
+# ca_file = "ca.pem"                       # CA of an internal TLS certificate; default: system store
+timeout_s = 10                             # one HTTP request
+max_retry_wait_s = 30                      # longest Retry-After (429, 503) waited for
+application = "any"                        # any | HkKisaWin | ViestiWin
+
+[server]
+transport = "stdio"                        # stdio (http comes later, 15.8/4)
+name = "tulospalvelu"
+
+[tools]
+# competition, standings, results, safety, operations (events and entry come later, 15.8)
+groups = ["competition", "standings", "results"]
+exclude = []                               # operationIds left out
+compact = true                             # leave out nulls, cut long lists; full=true in a call returns all
+max_rows = 100
+
+[log]
+# file = "mcp.log"                         # default: stderr (never stdout)
+level = "info"                             # error | warning | info | debug

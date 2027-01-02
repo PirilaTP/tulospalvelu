@@ -31,15 +31,16 @@
 // ---------------------------------------------------------------------------
 // Handles
 
-// A HANDLE from CreateFile or CreateThread points to one of these.  The console
+// A HANDLE from CreateFile, CreateThread or CreateEvent points to one of these.  The console
 // handles (GetStdHandle) are separate fixed values, see console.cpp.
 struct TpHandle {
-	enum Kind { File = 0x46494c45, Thread = 0x54485244 } kind;
+	enum Kind { File = 0x46494c45, Thread = 0x54485244, Event = 0x45564e54 } kind;
 	int fd;
 	pthread_t thread;
 	pthread_mutex_t lock;
 	pthread_cond_t done_cv;
-	bool done;
+	bool done;      // thread ended, or event set
+	bool manual;    // event: stays set until ResetEvent
 	LPTHREAD_START_ROUTINE start;
 	LPVOID arg;
 };
@@ -232,6 +233,13 @@ BOOL CloseHandle(HANDLE h)
 	if (TpHandle *t = as_handle(h, TpHandle::Thread)) {
 		// The thread may still run; it is detached and frees nothing of ours.
 		pthread_detach(t->thread);
+		return TRUE;
+	}
+	if (TpHandle *t = as_handle(h, TpHandle::Event)) {
+		t->kind = (TpHandle::Kind)0;
+		pthread_cond_destroy(&t->done_cv);
+		pthread_mutex_destroy(&t->lock);
+		delete t;
 		return TRUE;
 	}
 	return TRUE;
@@ -612,6 +620,8 @@ DWORD WaitForSingleObject(HANDLE h, DWORD ms)
 {
 	TpHandle *t = as_handle(h, TpHandle::Thread);
 	if (!t)
+		t = as_handle(h, TpHandle::Event);
+	if (!t)
 		return WAIT_FAILED;
 	pthread_mutex_lock(&t->lock);
 	if (ms == INFINITE) {
@@ -632,8 +642,53 @@ DWORD WaitForSingleObject(HANDLE h, DWORD ms)
 				break;
 	}
 	bool done = t->done;
+	if (done && t->kind == TpHandle::Event && !t->manual)
+		t->done = false;    // an auto-reset event releases one waiter
 	pthread_mutex_unlock(&t->lock);
 	return done ? WAIT_OBJECT_0 : WAIT_TIMEOUT;
+}
+
+HANDLE CreateEventW(LPSECURITY_ATTRIBUTES, BOOL manual, BOOL initial, LPCWSTR)
+{
+	TpHandle *t = new TpHandle();
+	t->kind = TpHandle::Event;
+	t->fd = -1;
+	t->manual = manual != FALSE;
+	t->done = initial != FALSE;
+	pthread_mutex_init(&t->lock, NULL);
+	pthread_cond_init(&t->done_cv, NULL);
+	return (HANDLE)t;
+}
+
+HANDLE CreateEventA(LPSECURITY_ATTRIBUTES sa, BOOL manual, BOOL initial, LPCSTR)
+{
+	return CreateEventW(sa, manual, initial, NULL);
+}
+
+BOOL SetEvent(HANDLE h)
+{
+	TpHandle *t = as_handle(h, TpHandle::Event);
+	if (!t)
+		return FALSE;
+	pthread_mutex_lock(&t->lock);
+	t->done = true;
+	if (t->manual)
+		pthread_cond_broadcast(&t->done_cv);
+	else
+		pthread_cond_signal(&t->done_cv);
+	pthread_mutex_unlock(&t->lock);
+	return TRUE;
+}
+
+BOOL ResetEvent(HANDLE h)
+{
+	TpHandle *t = as_handle(h, TpHandle::Event);
+	if (!t)
+		return FALSE;
+	pthread_mutex_lock(&t->lock);
+	t->done = false;
+	pthread_mutex_unlock(&t->lock);
+	return TRUE;
 }
 
 BOOL SetThreadPriority(HANDLE, int) { return TRUE; }
@@ -952,6 +1007,7 @@ BOOL WritePrinter(HANDLE, LPVOID, DWORD, LPDWORD written)
 	NOT_SUPPORTED(FALSE);
 }
 HDC CreateDCW(LPCWSTR, LPCWSTR, LPCWSTR, const void *) { NOT_SUPPORTED(NULL); }
+HDC CreateICW(LPCWSTR, LPCWSTR, LPCWSTR, const void *) { NOT_SUPPORTED(NULL); }
 BOOL DeleteDC(HDC) { return TRUE; }
 int GetDeviceCaps(HDC, int) { return 0; }
 int StartDocW(HDC, const DOCINFOW *) { NOT_SUPPORTED(SP_ERROR); }

@@ -1,0 +1,8 @@
+{
+  "name": "badge",
+  "title": "Kortin vaihto",
+  "description": "Competition office or start: change the punching card of a competitor or relay runner by bib; tells who holds a card already in use. Needs an entry key with the badge operation. Finnish user interface.",
+  "version": "1.0.0",
+  "roles": ["entry"],
+  "api": "v1"
+}

@@ -364,7 +364,7 @@ void __fastcall TFormComfile::naytaSanoma(int r)
 		SGSanoma->Cells[1][3] = UnicodeString(aikatowstr_cols_n(st, tl, t0, 0, 11));
 		SGSanoma->Cells[1][4] = UnicodeString(ComBuf.d.trk.kno);
 		SGSanoma->Cells[1][5] = UnicodeString(ComBuf.d.trk.osuus);
-		SGSanoma->Cells[1][5] = UnicodeString(ComBuf.d.trk.ampsakot);
+		SGSanoma->Cells[1][5] = UnicodeString(ComBuf.d.trk.ampsakot, ampsakotLen(ComBuf.d.trk.ampsakot));
 		SGSanoma->Cells[1][6] = UnicodeString(ComBuf.d.trk.sakko);
 		SGSanoma->Cells[1][8] = UnicodeString(ComBuf.d.trk.keskhyl);
 		}
@@ -550,7 +550,7 @@ void __fastcall TFormComfile::lataaJono(int jono)
 			d = combuf->d.trk.dk;
 			SGJono->Cells[8][r] = UnicodeString(combuf->d.trk.osuus);
 			SGJono->Cells[9][r] = UnicodeString(combuf->d.trk.keskhyl);
-			SGJono->Cells[10][r] = UnicodeString(combuf->d.trk.ampsakot);
+			SGJono->Cells[10][r] = UnicodeString(combuf->d.trk.ampsakot, ampsakotLen(combuf->d.trk.ampsakot));
 			}
 		if (combuf->pkgclass == 6) {
 			SGJono->Cells[5][r] = UnicodeString(combuf->d.em.kilpno);

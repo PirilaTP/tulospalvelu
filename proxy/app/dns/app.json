@@ -1,0 +1,8 @@
+{
+  "name": "dns",
+  "title": "Ei lähteneet",
+  "description": "Start: mark competitors or relay runners not started by bib, one at a time or as a list, and return a mark made by mistake. Needs an entry key with the dns operation. Finnish user interface.",
+  "version": "1.0.0",
+  "roles": ["entry"],
+  "api": "v1"
+}
