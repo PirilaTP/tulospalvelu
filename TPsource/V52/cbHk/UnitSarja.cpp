@@ -396,7 +396,10 @@ void __fastcall TFormSarja::BtnTallennaClick(TObject *Sender)
 				if (Application->MessageBoxW(L"Sarja lisätään annetun sarjanumeron paikalle. Vahvista",
 					L"Sarjan lisäys", MB_YESNO) != IDYES)
 					return;
-			memmove(&Sarjat[srj+1], &Sarjat[srj], (sarjaluku-srj)*sizeof(Sarjat[0]));
+			// One record at a time, not memmove: the C++Builder RTL memmove copies in the wrong
+			// direction when the block is larger than the destination address (#136).
+			for (int i = sarjaluku; i > srj; i--)
+				Sarjat[i] = Sarjat[i-1];
 			Sarjat[srj] = Sarja1;
 			sarjaluku++;
 			vaihdakilpsrj(srj, sarjaluku-2, 1, true);
@@ -414,7 +417,10 @@ void __fastcall TFormSarja::BtnTallennaClick(TObject *Sender)
 			L"Sarjan siirto", MB_YESNO) != IDYES)
 			return;
 		if (srj < SarjaNo) {
-			memmove(&Sarjat[srj+1], &Sarjat[srj], (SarjaNo-srj)*sizeof(Sarjat[0]));
+			// One record at a time, not memmove: the C++Builder RTL memmove copies in the wrong
+			// direction when the block is larger than the destination address (#136).
+			for (int i = SarjaNo; i > srj; i--)
+				Sarjat[i] = Sarjat[i-1];
 		   Sarjat[srj] = Sarja1;
 		   vaihdakilpsrj(SarjaNo, SarjaNo, sarjaluku-SarjaNo, false);
 		   vaihdakilpsrj(srj, SarjaNo-1, 1, false);
